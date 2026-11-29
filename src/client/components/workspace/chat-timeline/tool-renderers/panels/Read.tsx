@@ -24,6 +24,21 @@ interface ReadPanelProps {
   output: string;
 }
 
+/** Absolute references take the allow-listed route; a workspace-relative one
+ *  takes the scoped reader.
+ *
+ *  `/api/fs/read` strips the leading `/` and resolves the rest UNDER the
+ *  workspace root, so an ACP `locations[].path` (`/Users/…/src/a.ts`) became
+ *  `<root>/Users/…/src/a.ts` and answered 404 — measured with `agy` 1.5.3,
+ *  whose `read_file` sends no result payload at all, so the lazy fallback is
+ *  the ONLY body the card has. `/api/fs/read-reference` resolves an absolute
+ *  path through the same allow-list the drop path uses. */
+function lazyReadUrl(path: string): string {
+  const reference = /^(?:[A-Za-z]:[\\/]|\/|file:\/\/)/.test(path);
+  const route = reference ? '/api/fs/read-reference' : '/api/fs/read';
+  return `${route}?path=${encodeURIComponent(path)}`;
+}
+
 /** File & Directory content viewer untuk tool `read` / `view_file` / `read_file`. */
 export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   const [lazyContent, setLazyContent] = useState<string | null>(null);
@@ -82,7 +97,7 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   useEffect(() => {
     if (cleanFetchPath && !virtualPath && !isPictureOnly && !output && lazyContent === null && !loadingFile) {
       setLoadingFile(true);
-      fetch(`/api/fs/read?path=${encodeURIComponent(cleanFetchPath)}`)
+      fetch(lazyReadUrl(cleanFetchPath))
         .then(async (res) => {
           const data = (await res.json().catch(() => null)) as { content?: unknown; error?: unknown } | null;
           // The route refuses a file it will not hand back as text — a binary

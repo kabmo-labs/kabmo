@@ -24,6 +24,8 @@ describe('toolInputPath', () => {
     expect(toolInputPath({ AbsolutePath: '/e.ts' })).toBe('/e.ts');
     expect(toolInputPath({ absolute_path: '/f.ts' })).toBe('/f.ts');
     expect(toolInputPath({ notebook_path: 'n.ipynb' })).toBe('n.ipynb');
+    // antigravity's `read_file`.
+    expect(toolInputPath({ Path: '/g.jpg' })).toBe('/g.jpg');
   });
 
   test('prefers the plain key when a call carries several', () => {

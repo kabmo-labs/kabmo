@@ -39,6 +39,14 @@ async function raw(relPath: string, init?: RequestInit) {
   return res;
 }
 
+/** An ABSOLUTE reference: `root` is deliberately absent. */
+async function rawReference(reference: string) {
+  const url = new URL('http://localhost/api/fs/raw');
+  url.searchParams.set('path', reference);
+  const res = await serveRawFile({ request: new Request(url) } as never);
+  return res;
+}
+
 function write(relPath: string, bytes: Uint8Array) {
   const target = path.join(DIR, relPath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -115,6 +123,31 @@ describe('fs raw route', () => {
     expect(res.headers.get('content-type')).toBe('application/pdf');
     expect(res.headers.get('content-length')).toBe('4096');
     expect(res.headers.get('content-disposition')).toContain('report.pdf');
+  });
+
+  // An ACP `read_file` names its file ABSOLUTELY (`locations[].path`), and the
+  // reader paints an image from this route. Stripping the leading `/` pointed
+  // it at `<root>/Users/…` — a 404 over a file that exists.
+  test('an absolute path inside an allowed root is served', async () => {
+    const target = write('abs.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    const res = await rawReference(target);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+  });
+
+  test('a file:// reference is served under the same allow-list', async () => {
+    const target = write('abs-ref.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    const res = await rawReference(`file://${target}`);
+
+    expect(res.status).toBe(200);
+  });
+
+  test('an absolute path outside every allowed root is refused', async () => {
+    // `/etc/hosts` exists on every POSIX host; it is not on the allow-list.
+    const res = await rawReference('/etc/hosts');
+
+    expect(res.status).toBe(403);
   });
 
   // The HTML preview loads a page's relative assets through this route, inside

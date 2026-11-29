@@ -176,6 +176,10 @@ export function delegationLabel(
     ? rawInput.description
     : typeof rawInput?.prompt === 'string' && rawInput.prompt
       ? rawInput.prompt
-      : undefined;
+      // antigravity's `invoke_subagent` spells it `Prompt` (capital P). Without
+      // this the card's only label was the generic title `Run invoke_subagent`.
+      : typeof rawInput?.Prompt === 'string' && rawInput.Prompt
+        ? rawInput.Prompt
+        : undefined;
   return detail ?? title ?? 'Subagent';
 }

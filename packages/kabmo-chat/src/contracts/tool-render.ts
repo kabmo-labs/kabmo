@@ -24,7 +24,7 @@ export type ToolRenderKey =
   | 'todo' | 'task' | 'web_search' | 'lsp' | 'ast_edit' | 'resolve'
   | 'reject' | 'proc' | 'github' | 'checkpoint' | 'security_scan' | 'debug'
   | 'manage_skill' | 'context_notes' | 'memory_edit' | 'goal' | 'ask'
-  | 'think' | 'mcp' | 'wait'
+  | 'think' | 'mcp' | 'wait' | 'agent_admin'
   /** No panel: the body is the JSON fallback. */
   | 'custom';
 

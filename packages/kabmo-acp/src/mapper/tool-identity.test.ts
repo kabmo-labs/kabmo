@@ -21,6 +21,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { delegationLabel, normalizeKind, resolveToolIdentity } from './tool-identity';
+import { AcpFrameMapper } from './frames';
 import { acpDelegationRow } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/task-rows';
 import { normalizeAgentEvent } from '@/server/lib/chat/normalize-tools.server';
 import { parseMessageBlocks, toToolCallData } from '@kabmo-labs/kabmo-omp/session-parse/parse-message-blocks';
@@ -116,6 +117,14 @@ describe('delegationLabel', () => {
     expect(delegationLabel('task', { _toolName: 'task' }, 'Task: Subagent task')).toBe('Task: Subagent task');
   });
 
+  test('antigravity: the capital-P Prompt is the child task', () => {
+    // `invoke_subagent` sends `{Prompt, Role, TypeName}`; without this the
+    // only label was the generic title `Run invoke_subagent`.
+    expect(delegationLabel('invoke_subagent', { Prompt: 'draw a mountain', Role: 'Image Generator' }, 'Run invoke_subagent')).toBe(
+      'draw a mountain',
+    );
+  });
+
   test('an ordinary tool is not a delegation', () => {
     expect(delegationLabel('bash', { command: 'ls' }, 'ls')).toBeNull();
     expect(delegationLabel('read', undefined, 'read a.ts')).toBeNull();
@@ -145,6 +154,21 @@ describe('acpDelegationRow', () => {
 
   test('cursor’s wrapped task falls back to the intent for its label', () => {
     expect(acpDelegationRow({ _toolName: 'task' }, 'Task: Subagent task')).toEqual({ name: 'Task: Subagent task' });
+  });
+
+  test('antigravity’s child becomes a row, with its role as the agent', () => {
+    // Measured on `agy acp` 1.5.3: `invoke_subagent` sends capital-P `Prompt`,
+    // `Role` and `TypeName`, so the lowercase readers produced an EMPTY card.
+    expect(
+      acpDelegationRow(
+        { Prompt: 'Generate a kindergarten mountain drawing', Role: 'Image Generator', TypeName: 'image-generator' },
+        'Run invoke_subagent',
+      ),
+    ).toEqual({
+      name: 'Generate a kindergarten mountain drawing',
+      agent: 'Image Generator',
+      task: 'Generate a kindergarten mountain drawing',
+    });
   });
 
   test('a call with no child is not a delegation', () => {
@@ -185,6 +209,41 @@ describe('the card the frames produce', () => {
     });
     expect(cursor.find((event) => event.type === 'tool_execution_start')).toMatchObject({ toolName: 'task' });
     expect(panelOf(cursor)).toBe('task');
+  });
+
+  test('antigravity: management calls get the agent panel, the delegation gets task', () => {
+    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule', 'ask_question']) {
+      const stream = new AcpFrameMapper();
+      stream.reset();
+      const frames = stream.mapUpdate({
+        sessionUpdate: 'tool_call',
+        toolCallId: `m-${name}`,
+        name,
+        title: `Run ${name}`,
+        kind: 'other',
+        status: 'in_progress',
+        rawInput: { Action: 'list' },
+      });
+      // Its own card: not an empty Bash (title says "Run …") or Task (name
+      // contains "task"), and not the raw JSON fallback either.
+      expect(panelOf(frames)).toBe('agent_admin');
+    }
+
+    // A separate mapper keeps the delegation's frames free of any close frame.
+    const delegationMapper = new AcpFrameMapper();
+    delegationMapper.reset();
+    const delegation = delegationMapper.mapUpdate({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'i1',
+      name: 'invoke_subagent',
+      title: 'Run invoke_subagent',
+      kind: 'other',
+      status: 'in_progress',
+      rawInput: { Prompt: 'draw a mountain', Role: 'Image Generator' },
+    });
+    const start = delegation.find((event) => event.type === 'tool_execution_start');
+    expect(start).toMatchObject({ toolName: 'invoke_subagent', intent: 'draw a mountain' });
+    expect(panelOf(delegation)).toBe('task');
   });
 
   test('an adapter kind outside the spec stays generic, not a file read', async () => {

@@ -34,6 +34,7 @@ import { Resolve } from '@/client/components/workspace/chat-timeline/tool-render
 import { ManageSkill } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/ManageSkill';
 import { SearchFs } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/SearchFs';
 import { AskPanel } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel';
+import { AgentAdmin } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/AgentAdmin';
 import { Think } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/Think';
 import { Read } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/Read';
 import { Edit } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/Edit';
@@ -77,6 +78,7 @@ const PANELS: Record<ToolPanelKind, (props: { tool: ToolCallData }) => ReactNode
   think: Think,
   mcp: Mcp,
   wait: Wait,
+  agent_admin: AgentAdmin,
 };
 
 /** File a tool call targets: explicit `target`, result details, its arguments

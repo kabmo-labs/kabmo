@@ -25,8 +25,14 @@
  *  4. a virtual-device call (`write xd://lsp`, an `mcp__` name).
  *  5. the tool's own name, folded through the agent-vocabulary aliases.
  *  6. the adapter's `kind` (ACP's ten values) when no name names a panel.
- *  7. a conservative substring inference from the name/title.
+ *  7. a conservative substring inference — from the title only when the call
+ *     declared no name at all, from the name otherwise.
  * Anything else is `custom`, which the body renders as JSON.
+ *
+ * An orchestration verb (`manage_subagents`, `manage_task`, `define_subagent`,
+ * `send_message`, `schedule`, `ask_question`) has its OWN panel: antigravity
+ * titles every one of them `Run <name>`, and the substring rule turned those
+ * into empty Bash/Task cards that hid the call's arguments.
  */
 
 import type { ToolCallData, ToolType } from '@kabmo-labs/kabmo-chat/contracts/chat';
@@ -85,6 +91,12 @@ const PANEL_KINDS: Readonly<Record<string, ToolRenderKey>> = {
   security_scan: 'security_scan', debug: 'debug', manage_skill: 'manage_skill',
   context_notes: 'context_notes', memory_edit: 'memory_edit', goal: 'goal',
   ask: 'ask', think: 'think', wait: 'wait',
+  // The agent's own control plane. These are not file or exec operations and
+  // their adapter (antigravity) sends no result, so they get one structured
+  // card of their arguments instead of a guessed Bash/Task panel or raw JSON.
+  manage_task: 'agent_admin', manage_subagents: 'agent_admin',
+  define_subagent: 'agent_admin', send_message: 'agent_admin',
+  schedule: 'agent_admin', ask_question: 'agent_admin',
 };
 
 /** Devices whose panel is not named after the device itself. */
@@ -115,7 +127,7 @@ export const TOOL_RENDER_KEYS: readonly ToolRenderKey[] = [
   'read', 'edit', 'write', 'bash', 'eval', 'grep', 'search_fs', 'todo', 'task',
   'web_search', 'lsp', 'ast_edit', 'resolve', 'reject', 'proc', 'github',
   'checkpoint', 'security_scan', 'debug', 'manage_skill', 'context_notes',
-  'memory_edit', 'goal', 'ask', 'think', 'mcp', 'wait', 'custom',
+  'memory_edit', 'goal', 'ask', 'think', 'mcp', 'wait', 'agent_admin', 'custom',
 ];
 
 const RENDER_KEY_SET: Readonly<Record<string, true>> = Object.fromEntries(
@@ -235,13 +247,26 @@ function panelKeyFor(tool: ToolCallData, input: ToolRenderInput): ToolRenderKey 
     if (byDevice) return byDevice;
   }
 
-  const raw = canonicalAgentToolName(input.name || input.type || '').toLowerCase();
+  const declared = input.name || input.type || '';
+  const raw = canonicalAgentToolName(declared).toLowerCase();
   if (raw.startsWith('mcp__')) return 'mcp';
   const known = PANEL_KINDS[LEGACY_TOOL_ALIASES[raw] ?? raw];
   if (known) return known;
 
+  // An unmeasured orchestration verb (`manage_*`) is not a file or exec
+  // operation: `manage_task` contains "task" and antigravity titles the call
+  // `Run manage_task`, so the substring rules below would claim a panel and
+  // draw an empty Bash/Task card. The six measured names were matched above.
+  if (raw.startsWith('manage_')) return null;
+
   const byKind = KIND_KEYS[input.kind ?? input.rawKind ?? ''];
   if (byKind) return byKind;
 
-  return inferFromText(raw) ?? inferFromText(input.title ?? '') ?? null;
+  // Prose inference is a fallback for a call that declared NO name — the
+  // adapter put its identity in a title (which the ACP mapper lifts into
+  // `name`). A title is display copy: an unknown NAME is a real identity (a
+  // plugin/MCP tool), and guessing from a substring of either opened the
+  // wrong panel.
+  if (!declared) return inferFromText(input.title ?? '') ?? null;
+  return inferFromText(raw) ?? null;
 }

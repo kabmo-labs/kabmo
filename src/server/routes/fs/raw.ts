@@ -4,9 +4,10 @@
  */
 
 import { json, type LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
+import path from 'path';
 import { errorResponse } from '@/server/lib/route-adapter';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
-import { getDefaultFsRoot, resolveRoot, resolveWithinRoot } from '@kabmo-labs/kabmo-workspace/root/root';
+import { getDefaultFsRoot, resolveReferencedPath, resolveRoot, resolveWithinRoot } from '@kabmo-labs/kabmo-workspace/root/root';
 import { EDITOR_MAX_BYTES_BY_EXT, unsupportedEditorMessage } from '@kabmo-labs/kabmo-fs/media/file-kind';
 import { getFileExtension, getRawContentType } from '@kabmo-labs/kabmo-fs/media/mime';
 
@@ -26,7 +27,10 @@ import { getFileExtension, getRawContentType } from '@kabmo-labs/kabmo-fs/media/
  *
  * Scope resolution is identical to `/api/fs/read` (same root allow-list, same
  * `resolveWithinRoot` containment), so a path that reads as text can be served
- * as bytes and vice versa.
+ * as bytes and vice versa. An ABSOLUTE reference is resolved through
+ * `resolveReferencedPath` (the drop allow-list) instead of being made relative
+ * to `root`: an ACP `locations[].path` is absolute, and stripping its leading
+ * `/` pointed the `<img>` at `<root>/Users/…` — a 404 over a file that exists.
  */
 export async function serveRawFile({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
@@ -36,18 +40,34 @@ export async function serveRawFile({ request }: LoaderFunctionArgs) {
     return json({ error: 'Missing path' }, { status: 400 });
   }
 
-  let baseDir = await resolveRoot(url.searchParams.get('root'), await getDefaultFsRoot(isMockMode()));
+  // An absolute path is a REFERENCE, not a path relative to `root`: resolve it
+  // against the same allow-list a dropped file uses. A relative one keeps the
+  // Files panel's scoped resolution (`root` + nested `repo`).
+  const reference = /^file:\/\//i.test(filePath)
+    ? filePath.replace(/^file:\/\//, '')
+    : path.isAbsolute(filePath)
+      ? filePath
+      : null;
 
-  const repo = url.searchParams.get('repo');
-  if (repo && repo !== '.') {
-    const repoDir = resolveWithinRoot(baseDir, repo);
-    if (repoDir) {
-      baseDir = repoDir;
+  let cleanPath: string;
+  let fullPath: string | null;
+  if (reference) {
+    cleanPath = reference;
+    fullPath = await resolveReferencedPath(reference);
+  } else {
+    let baseDir = await resolveRoot(url.searchParams.get('root'), await getDefaultFsRoot(isMockMode()));
+
+    const repo = url.searchParams.get('repo');
+    if (repo && repo !== '.') {
+      const repoDir = resolveWithinRoot(baseDir, repo);
+      if (repoDir) {
+        baseDir = repoDir;
+      }
     }
-  }
 
-  const cleanPath = filePath.replace(/^\/+/, '');
-  const fullPath = resolveWithinRoot(baseDir, cleanPath);
+    cleanPath = filePath.replace(/^\/+/, '');
+    fullPath = resolveWithinRoot(baseDir, cleanPath);
+  }
 
   if (!fullPath) {
     return json({ error: 'Invalid path' }, { status: 403 });

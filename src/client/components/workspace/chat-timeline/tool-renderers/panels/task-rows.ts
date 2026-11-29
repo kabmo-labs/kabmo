@@ -31,13 +31,25 @@ export function acpDelegationRow(
 ): TaskRowShape | null {
   if (!input) return null;
   const description = typeof input.description === 'string' ? input.description.trim() : '';
-  const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : '';
+  // antigravity's `invoke_subagent` reports `Prompt`/`Role`/`TypeName` (capital
+  // letters). Reading only the lowercase spellings left `acpRow` null, so the
+  // panel returned null and the delegation card rendered EMPTY.
+  const prompt =
+    typeof input.prompt === 'string' && input.prompt.trim()
+      ? input.prompt.trim()
+      : typeof input.Prompt === 'string' && input.Prompt.trim()
+        ? input.Prompt.trim()
+        : '';
   const subagent =
     typeof input.subagent_type === 'string' && input.subagent_type.trim()
       ? input.subagent_type.trim()
       : typeof input.agent === 'string' && input.agent.trim()
         ? input.agent.trim()
-        : '';
+        : typeof input.Role === 'string' && input.Role.trim()
+          ? input.Role.trim()
+          : typeof input.TypeName === 'string' && input.TypeName.trim()
+            ? input.TypeName.trim()
+            : '';
   const wrapped = input._toolName === 'task';
   const task = description || prompt;
   if (!task && !wrapped && !subagent) return null;

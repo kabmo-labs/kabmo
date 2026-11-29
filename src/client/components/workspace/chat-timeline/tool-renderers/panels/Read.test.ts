@@ -53,6 +53,15 @@ describe('Read panel — lazy fallback', () => {
     expect(fetchCalls[0]).toContain('/api/fs/read?path=src%2Fx.ts');
   });
 
+  test('an absolute path takes the allow-listed reference route', async () => {
+    // `/api/fs/read` strips the leading `/` and resolves the rest UNDER the
+    // workspace root, so an ACP `locations[].path` answered 404 even when the
+    // file existed (`agy` 1.5.3 sends no tool result, so this is the only body).
+    fetchCalls.length = 0;
+    await mountRead(readTool({ target: '/Users/me/repo/src/x.ts', input: { Path: '/Users/me/repo/src/x.ts' } }));
+    expect(fetchCalls[0]).toContain('/api/fs/read-reference?path=%2FUsers%2Fme%2Frepo%2Fsrc%2Fx.ts');
+  });
+
   test('a refused read prints the server’s reason, never a fake body', async () => {
     // A binary or oversized file is refused by the route with its own sentence.
     // Printing `// Loaded file: <path>` described contents that were never read.

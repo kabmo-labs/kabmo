@@ -28,6 +28,9 @@ export const TOOL_PATH_KEYS: readonly string[] = [
   'filePath',
   'AbsolutePath',
   'absolutePath',
+  // antigravity's `read_file` names it `Path` (and `write_to_file` uses
+  // `TargetFile`, which is already above).
+  'Path',
   'file',
   'file_path',
   'absolute_path',

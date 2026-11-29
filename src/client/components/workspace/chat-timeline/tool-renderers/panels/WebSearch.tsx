@@ -61,7 +61,17 @@ export function WebSearch({ tool }: { tool: ToolCallData }) {
   const items = rawItems;
 
   if (items.length === 0) {
-    if (!tool.output) return null;
+    // An adapter may run the search and send only its prose summary (measured
+    // on antigravity 1.5.3: the tool frame carries no `rawOutput`/`content`).
+    // Returning null left a header-only card; naming the missing result is the
+    // honest body — the card must not look like a search that found nothing.
+    if (!tool.output) {
+      return (
+        <div className="rounded-lg border border-ink/8 bg-canvas/40 px-3 py-2 text-[11px] leading-relaxed text-ink/50">
+          The agent ran this search but did not include its results in the tool call.
+        </div>
+      );
+    }
     return <FallbackOutput text={tool.output} />;
   }
 

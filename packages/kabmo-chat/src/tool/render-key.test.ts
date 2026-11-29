@@ -113,6 +113,25 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
     expect(key({ title: 'Run Command' })).toBe('bash');
     expect(key({ title: 'Editing files' })).toBe('edit');
   });
+
+  test('the agent control plane gets its own panel, never a guessed Bash/Task card', () => {
+    // antigravity titles every one `Run <name>` and manage_task contains
+    // "task"; the substring rules used to claim a panel and draw an EMPTY
+    // Bash/Task card that hid the call's arguments.
+    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule', 'ask_question']) {
+      expect(key({ name, title: `Run ${name}`, kind: 'other', input: { Action: 'list' } })).toBe('agent_admin');
+    }
+    // The one manage_* that is a different panel keeps it.
+    expect(key({ name: 'manage_skill' })).toBe('manage_skill');
+    // An unmeasured manage_* still has no panel; the JSON fallback shows it.
+    expect(key({ name: 'manage_browser', title: 'Run manage_browser', kind: 'other' })).toBe('custom');
+  });
+
+  test('an unknown name does not borrow a panel from its title', () => {
+    // Display copy is not an identity: a plugin tool titled "Run Command" is
+    // still the plugin's tool, and the JSON fallback is the honest body.
+    expect(key({ name: 'VendorWidget', title: 'Run Command' })).toBe('custom');
+  });
 });
 
 describe('resolveToolRender — legacy aliases', () => {
