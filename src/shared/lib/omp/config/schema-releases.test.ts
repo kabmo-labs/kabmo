@@ -209,11 +209,13 @@ describe('OMP_SCHEMA release rows', () => {
         entry: want,
       });
     }
-    // `live.voice` became a free-form string that still ships the nine known
-    // voices as options: omp's own panel renders string+options as a submenu,
-    // and so does `RowEditor`, so the row must keep its options.
+    // `live.voice` became a free-form string that still ships the known voices
+    // as options: omp's own panel renders string+options as a submenu, and so
+    // does `RowEditor`, so the row must keep its options. 19.3.0 adds 17 Codex
+    // live voices (9 → 26); the live model itself moves to
+    // `gpt-live-1.1-codex`.
     expect(OMP_SCHEMA.entries['live.voice']?.type).toBe('string');
-    expect(OMP_SCHEMA.entries['live.voice']?.ui.options).toHaveLength(9);
+    expect(OMP_SCHEMA.entries['live.voice']?.ui.options).toHaveLength(26);
     // The generator reads the raw definition, where the marker is `credential`
     // (not the `Setting` instance's `isCredential` getter). Reading the getter
     // left every credential row in plain text — including this release's key.

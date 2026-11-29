@@ -16,21 +16,24 @@
  * vendor themselves — measured, and pinned by `glyph.test.ts`, which walks every
  * id here and fails if a provider would draw neither a mark nor initials. A
  * provider added upstream is one row here, not a new branch at a call site.
+ * 19.3.0 retired `google-antigravity` and `google-gemini-cli` (they are no
+ * longer vendor ids) and added `kimi-code-global`, `arkanecloud` and
+ * `refuseless`.
  *
  * Deliberately NOT here: user-registered slugs (`kenari`, `agentrouter`,
  * `custom`), which are the rows an import is FOR.
  */
 export const VENDOR_PROVIDER_IDS: readonly string[] = [
   'abliteration', 'aiand', 'aimlapi', 'alibaba-coding-plan', 'alibaba-token-plan', 'amazon-bedrock',
-  'anthropic', 'apple', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper', 'cline-pass',
-  'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek', 'devin',
-  'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud', 'google',
-  'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo',
-  'kimi-code', 'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-code',
-  'minimax-code-cn', 'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama',
-  'ollama-cloud', 'openai', 'openai-codex', 'openai-codex-device', 'opencode-go', 'opencode-zen',
-  'openrouter', 'qianfan', 'qwen-portal', 'sakana', 'siliconflow', 'siliconflow-cn',
-  'singularityapi-dev', 'singularityapi-tech', 'stepfun', 'synthetic', 'together', 'typesafe',
+  'anthropic', 'apple', 'arkanecloud', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper',
+  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek',
+  'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
+  'google', 'google-vertex', 'groq', 'huggingface', 'kilo', 'kimi-code', 'kimi-code-global', 'litellm',
+  'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-code', 'minimax-code-cn', 'mistral',
+  'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama', 'ollama-cloud', 'openai',
+  'openai-codex', 'openai-codex-device', 'opencode-go', 'opencode-zen', 'openrouter', 'qianfan',
+  'qwen-portal', 'refuseless', 'sakana', 'siliconflow', 'siliconflow-cn', 'singularityapi-dev',
+  'singularityapi-tech', 'stepfun', 'synthetic', 'together', 'typesafe',
   'umans', 'venice', 'vercel-ai-gateway', 'vllm', 'wafer-serverless', 'xai', 'xai-oauth', 'xiaomi',
   'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp', 'yolo-auto', 'zai',
   'zhipu-coding-plan', 'zhipu', 'zenmux', 'qwen-oauth', 'ollama-chat',

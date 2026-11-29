@@ -11,8 +11,11 @@
  * returns when its window elapses, and the window climbs one rung for every
  * back-to-back idle wait, restarting at the floor once the agent has done other
  * work in between. omp 19.0.0 standardized the ladder to two rungs — 5 s for a
- * first idle wait, 4 minutes for each back-to-back one — so there is no ceiling
- * to count down to any more.
+ * first idle wait, 4 minutes for each back-to-back one — so there is no total
+ * budget to count down to any more. 19.3.0 stretches the top rung to the
+ * session's prompt-cache lifetime less a minute (capped at 30 minutes), so a
+ * back-to-back job or service wait can report up to `30m` where it used to say
+ * `4m`; this module reads whatever the sentence says.
  *
  * Neither the rung nor the streak is a field on the result: both are stated in
  * omp's prose, which is what this module parses. It lives beside `wait.ts`
@@ -36,10 +39,12 @@ import { formatToolMs } from '@/shared/lib/chat/tool/labels';
  * (`WAIT_LADDER_MS` in `tools/wait.ts`). 19.1.0 skips the floor for JOB waits
  * in a top-level interactive session — an early return there can only end its
  * turn, one request more than blocking for the result — so the first job wait
- * in a Kabmo chat already reports the 4-minute window. A session recorded
- * before the pin still names the old windows, so this list is a reference for
- * the current pin only: the window a result reports is always parsed from
- * omp's sentence, never derived from the rung index.
+ * in a Kabmo chat already reports at least the 4-minute window. 19.3.0 makes
+ * the top rung a FLOOR when the prompt cache is known to live longer, capped at
+ * 30 minutes. A session recorded before the pin still names the old windows, so
+ * this list is a reference for the current pin only: the window a result
+ * reports is always parsed from omp's sentence, never derived from the rung
+ * index.
  */
 export const WAIT_LADDER_MS = [5_000, 240_000] as const;
 

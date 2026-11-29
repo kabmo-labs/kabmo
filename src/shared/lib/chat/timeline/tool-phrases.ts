@@ -43,6 +43,7 @@ export const TOOL_VERBS: Record<string, string> = {
   lsp: 'Running LSP',
   debug: 'Debugging',
   github: 'GitHub',
+  gitlab: 'GitLab',
   web_search: 'Searching the web',
   ask: 'Asking you',
   checkpoint: 'Checkpointing',
@@ -212,6 +213,7 @@ export function subjectFor(name: string, args: Record<string, unknown>): string 
     case 'debug':
       return pick(args, ['action', 'program']);
     case 'github':
+    case 'gitlab':
       return [pick(args, ['op']), pick(args, ['repo', 'pr', 'query'])].filter(Boolean).join(' ') || undefined;
     case 'ask':
       return askSubject(args);

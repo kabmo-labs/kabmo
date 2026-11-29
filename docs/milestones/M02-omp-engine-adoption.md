@@ -2945,3 +2945,96 @@ model-facing.
 | R130 | `bash.reapBackground` added; reaping is off in RPC | schema regenerated (647 → 648 settings / 486 → 487 entries); `schema-releases.test.ts` pins the row | `omp:schema:check`; `omp config list --json` answers 648 keys and `omp config get bash.reapBackground` returns `true` |
 | R131 | queue-chip docs only; wire shape unchanged | none | wire diff 77 commands / 308 definitions, 0 added/removed/changed leaves, 3 description lines |
 | R132 | host/TUI/model-facing changes | none | `BUILTIN_TOOL_NAMES` (29), `MODEL_ROLES`, the 89-spec slash registry and its 47 TUI-only names identical; tabs and `settings-defs.ts` unchanged |
+
+## 19.3.0 outcomes
+
+### R133 — the settings panel moves 648 → 659 settings and 487 → 499 entries (schema)
+
+The release adds 18 rows and removes 6, net +12. `display.toolActivity`
+(detailed / concise / hidden, default detailed) replaces the boolean
+`display.hideToolActivity`; the fullscreen terminal brings `tui.screen`
+(inline / fullscreen) plus `tui.copyOnSelect`, `tui.exitTranscript`,
+`tui.fullscreenMouse`, `tui.scrollbar`, `tui.wheelLines` and
+`tui.showLinkUrl`; the execution rows `wait.idleTimeout` (string, default
+ladder), `find.timeoutMs` (20000), `compaction.handoffTimeoutSeconds` (0),
+`images.questionRouting` (auto / active), `gitlab.enabled` (false),
+`codexResets.expirySalvage`, `speech.cloud`, `startup.modelScopeNotice`,
+`tier.devin` and `git.childRepoDiscovery` complete the list. Removed outright:
+`commands.enableClaudeUser`, `commands.enableOpencodeUser`,
+`providers.antigravityEndpoint`, `tools.speculativeExecution.enabled` and
+`.maxInFlight` — no module named them, and the rows would be writes omp
+refuses. Defaults moved with the release: `async.printWake` false → true,
+`tools.commandNotices` true → false, `tui.titleSpinner` braille → centered (a
+new value), `model.toolCallLoopGuard.exemptTools` gains `vibe_wait`.
+`providers.fetch` drops `native`/`trafilatura`/`lynx` for `local`, and
+`snapcompact.shape` renames `silver16-bw` to `cjk16-bw`; a stale panel would
+offer a value the binary rejects.
+
+### R134 — the RPC wire gains one command and four fields, all additive (no code)
+
+77 → 78 commands and 308 → 312 definitions. `clear_context` takes no params,
+answers `{ droppedCount }`, and fails with `session_busy` while a response
+streams or a foreground bash/eval runs. The new definitions are
+`ClearContextResult`, `LogoutAccountConnection`, `LogoutAccountLink` and
+`SessionAiu`; existing results add `LogoutAccount.connection`,
+`LogoutResult.signOutError`, `SessionStats.aiu` and `Usage.aiu` /
+`Usage.aiuMissing`. The notification, session-event and server-frame
+definitions are byte-identical. omp's `/clear` remains `handleTui`-only, so
+Kabmo's guard still refuses it; `clear_context` is not adopted (Kabmo has no
+clear-in-place action). `logout` still takes exactly `providerId`/`credentialId`
+— the SDK's removed `disconnect` was never on the wire.
+
+### R135 — `gitlab` is the 30th builtin, opt-in and drawn generically (phrase only)
+
+`BUILTIN_TOOL_NAMES` goes 29 → 30 with `gitlab`, gated by
+`gitlab.enabled: false`. Its args share `{ op, repo|mr|query }` with `github`,
+so `tool-phrases.ts` maps the name to a `GitLab` stem and the same subject
+joiner; the timeline draws it through `custom` (JSON) until a dedicated panel
+exists. `MODEL_ROLES` is identical.
+
+### R136 — three vendor providers arrive and two retire (census and glyphs)
+
+19.3.0's auth rules add `kimi-code-global`, `arkanecloud` and `refuseless`, and
+remove `google-antigravity` and `google-gemini-cli` outright. The import census
+follows that set — a retired id is now importable as a custom provider, a new
+one is recognised as the vendor's — and Kimi's global deployment folds onto
+Kimi's mark. The glyph/alias for the retired slugs stays: old sessions and the
+quota panel still resolve them.
+
+### R137 — the TUI-only guard was missing `/local` (code)
+
+Auditing the guard against 19.3.0's registry (90 specs, 41 `handleTui`-only, 46
+names with aliases) found the set unchanged from 19.2.1 but one row never
+present: `local`, which opens a `local://` file in `$EDITOR`. A typed `/local`
+was forwarded to the model as literal text — the exact failure the table
+exists to prevent. The row is added and pinned.
+
+### R138 — the remaining breaks are host-side or already measured (no code)
+
+- `bash` and eval `sh` no longer accept `cwd`; Kabmo's only bash RPC call is
+  `{ type: 'bash', command }`, and a model's tool args are omp's schema.
+- `logout` revokes at the provider and may return `signOutError`; the
+  credential is removed regardless, and Kabmo's route already reports
+  `remainingSource`. The new field is not surfaced.
+- A `wait`'s top window now stretches to the prompt-cache lifetime less a
+  minute, capped at 30m; the idle sentences Kabmo parses are unchanged and the
+  parser reads the window from prose (a `29m` case is pinned).
+- `bash` output notices are bracketed and shorter; Kabmo reads `details`
+  (`wallTimeMs`, `exitCode`, `async`), never that prose.
+- `omp models --json` adds a `compat` block; every Kabmo reader narrows its
+  fields and ignores unknown keys.
+- `auth.encrypt` is opt-in and seals omp's own `agent.db` credential store;
+  Kabmo asks `get_login_providers` rather than reading that store. Other
+  agents' config discovery was removed upstream; Kabmo reads those files
+  itself.
+- `/fast`, `/ultrafast` and `/computer` toggle with no argument and are
+  executed by omp under RPC; `/ultrafast` is new text mode, not a TUI-only gap.
+
+| # | Finding | Action | Verification |
+|---|---|---|---|
+| R133 | 18 rows added / 6 removed; three defaults, an array entry and two enums moved | schema regenerated (648 → 659 settings / 487 → 499 entries); `schema-releases.test.ts` pins the rows, removals and moved values | `omp:schema:check`; `omp config list --json` answers 659 keys with 0/499 panel rows missing; `omp config get` spot-checks (`display.toolActivity` detailed, `tui.screen` inline, `wait.idleTimeout` ladder) |
+| R134 | `clear_context` plus additive usage/logout fields | none; `Usage` readers narrow their own fields and Kabmo never sends `clear_context` | structural wire diff: 77 → 78 commands, 308 → 312 definitions, frames byte-identical, `logout` params unchanged |
+| R135 | `gitlab` joins the builtin roster | `tool-phrases.ts` gains the stem and subject; generic panel | `builtin-names.ts` diff; phrase test asserts `GitLab` and `mr_create g/p` |
+| R136 | three vendor providers added, two retired | `VENDOR_PROVIDER_IDS`, Kimi's glyph alias and three display names updated | auth `_order.kdl` and per-provider rules diffed; glyph coverage test walks the new ids and pins `kimi-code-global` → `kimi` |
+| R137 | `/local` was unguarded | `TUI_ONLY_SLASH_COMMANDS.local` added | `tui-only.test.ts` refuses `/local` and `/local main.log` |
+| R138 | host-side and prose-neutral changes | none | `session-commands.ts` sends no `cwd`; `provider-logout.ts` sends no `disconnect`; wait ids and bash `details` unchanged; `models --json` readers narrow fields |

@@ -17,20 +17,21 @@ import { PROVIDER_GLYPHS } from '@/client/components/common/provider-icon/glyphs
 import { providerInitials, resolveProviderGlyph } from '@/shared/lib/models/provider/glyph';
 
 /**
- * Every provider id omp 18.3.0 ships (`KnownProvider`) plus Kabmo's own
- * additions. A provider added upstream appears here as one more id, and the
- * coverage test below is what makes its missing mark a loud failure instead of a
- * blank badge in the picker.
+ * Every provider id omp ships (`KnownProvider`), plus Kabmo's own additions and
+ * the slugs omp retired but stored sessions still name. A provider added
+ * upstream appears here as one more id, and the coverage test below is what
+ * makes its missing mark a loud failure instead of a blank badge in the picker.
  */
 const PROVIDER_IDS = [
   'abliteration', 'aiand', 'aimlapi', 'alibaba-coding-plan', 'alibaba-token-plan', 'amazon-bedrock',
-  'anthropic', 'apple', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper', 'cline-pass',
-  'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek', 'devin',
-  'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud', 'google',
-  'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo', 'kimi-code',
-  'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-code', 'minimax-code-cn',
-  'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama', 'ollama-cloud', 'openai',
-  'openai-codex', 'opencode-go', 'opencode-zen', 'openrouter', 'qianfan', 'qwen-portal', 'sakana',
+  'anthropic', 'apple', 'arkanecloud', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper',
+  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek',
+  'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
+  'google', 'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo',
+  'kimi-code', 'kimi-code-global', 'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax',
+  'minimax-code', 'minimax-code-cn', 'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia',
+  'ollama', 'ollama-cloud', 'openai', 'openai-codex', 'opencode-go', 'opencode-zen', 'openrouter',
+  'qianfan', 'qwen-portal', 'refuseless', 'sakana',
   'siliconflow', 'siliconflow-cn', 'singularityapi-dev', 'singularityapi-tech', 'stepfun', 'synthetic',
   'together', 'typesafe', 'umans', 'venice', 'vercel-ai-gateway', 'vllm', 'wafer-serverless', 'web',
   'xai', 'xai-oauth', 'xiaomi', 'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp',
@@ -75,6 +76,7 @@ describe('resolveProviderGlyph', () => {
     expect(resolveProviderGlyph('openai-codex')).toBe(resolveProviderGlyph('codex'));
     expect(resolveProviderGlyph('opencode-zen')).toBe(resolveProviderGlyph('opencode-go'));
     expect(resolveProviderGlyph('gitlab-duo-agent')).toBe(resolveProviderGlyph('gitlab-duo'));
+    expect(resolveProviderGlyph('kimi-code-global')).toBe(resolveProviderGlyph('kimi'));
   });
 
   test('spelling differences fold to the same key', () => {

@@ -14,9 +14,19 @@ import { WAIT_LADDER_MS, waitIdleLabel, waitIdleOf } from '@/shared/lib/omp/sess
 
 describe('the idle ladder', () => {
   test('mirrors the two-rung ladder omp 19.0.0 gives a blocking wait', () => {
-    // The 30-minute cap is GONE, and 19.0.0 cut the five rungs to two: a first
-    // idle wait gets 5 s, every back-to-back one 4 minutes.
+    // omp cut the five rungs to two: a first idle wait gets 5 s, every
+    // back-to-back one 4 minutes. 19.3.0 stretches the TOP rung to the prompt
+    // cache lifetime less a minute (capped at 30m), which is a window the
+    // result states in prose — the base ladder is still these two values.
     expect([...WAIT_LADDER_MS]).toEqual([5_000, 240_000]);
+  });
+
+  test('reads the stretched top window 19.3.0 can report', () => {
+    // A cache lifetime longer than five minutes makes a back-to-back job or
+    // service wait block up to 30 minutes before it returns an idle sentence.
+    expect(
+      waitIdleOf('No job finished within 29m. Nothing else left? Call `wait` again right away: it then blocks up to 30m.'),
+    ).toEqual({ windowMs: 1_740_000 });
   });
 
   test('reads the window omp names on a first idle return', () => {

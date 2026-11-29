@@ -91,6 +91,7 @@ export const PROVIDER_GLYPH_ALIASES: Readonly<Record<string, string>> = {
   kilocode: 'kilocode',
   kimi: 'kimi',
   kimicode: 'kimi',
+  kimicodeglobal: 'kimi',
   litellm: 'litellm',
   llama: 'meta',
   llamacpp: 'llamacpp',

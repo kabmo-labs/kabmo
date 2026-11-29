@@ -40,6 +40,10 @@ describe('isTuiOnlySlashCommand', () => {
     for (const command of ['/clear', '/new', '/login', '/hotkeys', '/tree', '/resume', '/quit', '/exit']) {
       expect(isTuiOnlySlashCommand(command)).toBe(true);
     }
+    // `local` is `handleTui`-only in omp's registry; unguarded, a typed
+    // `/local` was sent to the model as prose.
+    expect(isTuiOnlySlashCommand('/local')).toBe(true);
+    expect(isTuiOnlySlashCommand('/local main.log')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);

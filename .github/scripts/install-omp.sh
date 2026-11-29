@@ -875,7 +875,78 @@ fi
 # the goal budget resume, LSP import ordering, checkout containment for
 # `..`-prefixed directory names, Copilot 1M ACP resume, model-catalog modifiers
 # and the shell/PTY descendant cleanup — host-side, TUI or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.2.1}"
+#
+# 19.3.0 (2026-11-28) is a BREAKING release upstream. The schema's `source` line
+# moves to 659 settings and the panel to 499 entries: 18 rows added, 6 removed,
+# net +12. `display.toolActivity` (enum detailed/concise/hidden, default
+# detailed) REPLACES `display.hideToolActivity`; the fullscreen terminal adds
+# `tui.screen` (inline/fullscreen) plus `tui.copyOnSelect`, `tui.exitTranscript`,
+# `tui.fullscreenMouse`, `tui.scrollbar`, `tui.wheelLines` and
+# `tui.showLinkUrl`; `wait.idleTimeout` (string, default ladder),
+# `find.timeoutMs` (20000), `compaction.handoffTimeoutSeconds` (0) and
+# `images.questionRouting` (auto/active) land under tools/context;
+# `gitlab.enabled` (false) gates the new tool; `codexResets.expirySalvage`,
+# `speech.cloud`, `startup.modelScopeNotice`, `tier.devin` and
+# `git.childRepoDiscovery` complete the list. Removed outright:
+# `commands.enableClaudeUser`, `commands.enableOpencodeUser`,
+# `providers.antigravityEndpoint` and `tools.speculativeExecution.enabled` /
+# `.maxInFlight` — no Kabmo module named any of them, and the old rows would be
+# writes omp rejects. Defaults that moved: `async.printWake` false → true,
+# `tools.commandNotices` true → false, `tui.titleSpinner` braille → centered
+# (the value is new), `model.toolCallLoopGuard.exemptTools` gains `vibe_wait`.
+# `providers.fetch` drops `native`/`trafilatura`/`lynx` for `local` (auto,
+# local, parallel, firecrawl, jina), and `snapcompact.shape` renames
+# `silver16-bw` to `cjk16-bw` — both are panel enums, so a stale schema would
+# offer a value omp no longer accepts.
+#
+# The RPC wire goes 77 → 78 commands and 308 → 312 definitions: ADDITIVE only.
+# `clear_context` (no params) answers `{ droppedCount }` and fails with
+# `session_busy` while a response streams or a foreground bash/eval runs; the
+# new definitions are `ClearContextResult`, `LogoutAccountConnection`,
+# `LogoutAccountLink` and `SessionAiu`, and five leaves are added to existing
+# results: `LogoutAccount.connection`, `LogoutResult.signOutError`,
+# `SessionStats.aiu`, `Usage.aiu` and `Usage.aiuMissing`. `notification`,
+# `sessionEvent`, `serverFrame` and `inbound` are byte-identical, and `logout`'s
+# params still take exactly `providerId`/`credentialId` (the SDK's `disconnect`
+# was never on the wire). `BUILTIN_TOOL_NAMES` goes 29 → 30 with `gitlab`,
+# opt-in through `gitlab.enabled: false`; `MODEL_ROLES` is identical. The slash
+# registry is 90 specs with the SAME TUI-only set as 19.2.1 (41 specs, 46 names
+# with aliases), so the guard's rows do not move — but auditing it against that
+# set found `local` (a `handleTui`-only `local://` editor opener) missing from
+# the guard, which is fixed here. Text mode gains `/ultrafast` and `/fast`,
+# `/ultrafast`, `/computer` now toggle with no argument — omp executes all
+# three itself under RPC, so a forward keeps working.
+#
+# Three earlier breaks were checked against Kabmo and need no code:
+#   - `bash` and eval `sh` no longer accept `cwd`. Kabmo's only bash RPC call
+#     sends `{ type: 'bash', command }` (`session-commands.ts`), and a model's
+#     tool args are omp's own schema.
+#   - `logout` revokes at the provider and reports `signOutError`; the
+#     credential is removed regardless. `provider-logout.ts` sends
+#     `{ type: 'logout', providerId, credentialId }` and already reports
+#     `remainingSource`, so the removal it promises is still what happens.
+#   - `bash` output notices are now bracketed and shorter (`[took 1.23s]`,
+#     `[exit code 3]`, `[next call: cwd → …, set -e off]`). Kabmo reads the
+#     result's `details` (`wallTimeMs`, `exitCode`, `async`, …), never that
+#     prose; the wait sentences it DOES parse (`No job finished within …`,
+#     `Nothing new after … of back-to-back waits`) are unchanged.
+#
+# Adopted with code: the regenerated schema; a `gitlab` phrase in
+# `tool-phrases.ts` (the tool draws through the generic panel, disabled by
+# default); and the provider census — `kimi-code-global`, `arkanecloud` and
+# `refuseless` join `VENDOR_PROVIDER_IDS` while the retired
+# `google-antigravity` / `google-gemini-cli` leave it, and Kimi's global
+# deployment joins its glyph and display name.
+#
+# Not adopted, deliberately: `clear_context` (omp's `/clear` stays TUI-only and
+# Kabmo's guard still refuses it; Kabmo has no clear-in-place action), the new
+# `signOutError` field, `auth.encrypt` (opt-in sealing of omp's own `agent.db`
+# credential store; Kabmo reads `get_login_providers`, not that file), the
+# fullscreen/Vim/snapcompact/voice surfaces, `/tan`'s fork semantics, the
+# colored mention palette, print mode's background wake, handoff timeouts, and
+# the removal of other agents' config discovery (Kabmo reads those files
+# itself) — host-side, TUI or model-facing.
+OMP_VERSION="${OMP_VERSION:-19.3.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

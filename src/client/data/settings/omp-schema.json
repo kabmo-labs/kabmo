@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 648 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 659 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -135,13 +135,7 @@
         "group": "Services",
         "label": "Unpaused Providers",
         "description": "Turn providers we paused back on: login, token refresh and stored credentials work again. Each pause names the account risk you accept. Project settings cannot set this",
-        "options": [
-          {
-            "value": "google-antigravity",
-            "label": "Google Antigravity (Gemini, Claude, GPT-OSS)",
-            "description": "Google Antigravity is paused: Google's terms do not allow third-party sign-in and Google has suspended accounts that used it (see #18341). Use GEMINI_API_KEY (AI Studio) or google-vertex instead."
-          }
-        ],
+        "options": [],
         "condition": "unpausedProvidersNotProject"
       }
     },
@@ -189,6 +183,16 @@
         "group": "Git",
         "label": "Enable Git Integration",
         "description": "Show git branch, status, and PR information in the TUI and watch repository metadata."
+      }
+    },
+    "git.childRepoDiscovery": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "interaction",
+        "group": "Git",
+        "label": "Discover Child Repository",
+        "description": "Outside a repository, scan direct child directories and adopt a single child checkout for the status line, git/PR lookup, and prompt context."
       }
     },
     "theme.dark": {
@@ -348,7 +352,7 @@
         "tab": "appearance",
         "group": "Status Line",
         "label": "Status Line Separator",
-        "description": "Style of separators between segments",
+        "description": "Style of separators between segments (built-in box and band layouts, or top-border/top-band attachments)",
         "options": [
           {
             "value": "powerline",
@@ -529,6 +533,82 @@
         ]
       }
     },
+    "tui.screen": {
+      "type": "enum",
+      "default": "inline",
+      "values": [
+        "inline",
+        "fullscreen"
+      ],
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Screen",
+        "description": "Where the session draws in a plain terminal (Tern draws its own): inline keeps the transcript in terminal scrollback; fullscreen uses the alternate screen with the composer pinned to the bottom and the transcript scrolled in omp (PgUp/PgDn, Ctrl+Home/Ctrl+End, mouse wheel), written to the terminal on exit unless Fullscreen Exit Transcript is off. Drag to select text; double-click selects a word, triple-click a line. ⇧+drag (Option+drag in iTerm2) bypasses omp selection",
+        "options": [
+          {
+            "value": "inline",
+            "label": "Inline",
+            "description": "Draw below the shell prompt; settled output goes into terminal scrollback"
+          },
+          {
+            "value": "fullscreen",
+            "label": "Fullscreen",
+            "description": "Alternate screen, composer pinned to the bottom, transcript scrolled in omp"
+          }
+        ]
+      }
+    },
+    "tui.copyOnSelect": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Fullscreen Copy on Select",
+        "description": "Copy a fullscreen text selection on release (default true)."
+      }
+    },
+    "tui.wheelLines": {
+      "type": "number",
+      "default": 0,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Fullscreen Wheel Lines",
+        "description": "Fullscreen wheel rows per report; zero follows gesture velocity."
+      }
+    },
+    "tui.fullscreenMouse": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Fullscreen Mouse",
+        "description": "Use the mouse for transcript selection, scrollbar and wheel. Off leaves selection to the terminal; use keyboard scrolling instead."
+      }
+    },
+    "tui.exitTranscript": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Fullscreen Exit Transcript",
+        "description": "Write the transcript to the normal screen on exit. Off restores the original screen without appending it."
+      }
+    },
+    "tui.scrollbar": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Fullscreen Scrollbar",
+        "description": "Show the fullscreen scrollbar when there is overflow (default true)."
+      }
+    },
     "terminal.showProgress": {
       "type": "boolean",
       "default": false,
@@ -669,9 +749,10 @@
     },
     "tui.titleSpinner": {
       "type": "enum",
-      "default": "braille",
+      "default": "centered",
       "values": [
         "braille",
+        "centered",
         "pulse",
         "dots",
         "line"
@@ -680,12 +761,17 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Terminal Title Spinner",
-        "description": "Glyph set for the working-state spinner in the terminal title — braille sweep, filling moon, single-dot cycle, or ASCII-safe line",
+        "description": "Glyph set for the working-state spinner in the terminal title — centered braille sweep, classic braille sweep, filling moon, single-dot cycle, or ASCII-safe line",
         "options": [
+          {
+            "value": "centered",
+            "label": "Centered",
+            "description": "Three-dot ⠙⠸⢰⣠ snake around the full cell, centered on the title (default)"
+          },
           {
             "value": "braille",
             "label": "Braille",
-            "description": "Classic ⠋⠙⠹ sweep (default)"
+            "description": "Classic ⠋⠙⠹ sweep, sitting high beside the title"
           },
           {
             "value": "pulse",
@@ -767,6 +853,16 @@
         ]
       }
     },
+    "tui.showLinkUrl": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Link URLs",
+        "description": "Show the target URL in parentheses after named markdown links; off only hides it where terminal hyperlinks make the label clickable"
+      }
+    },
     "tui.hyperlinks": {
       "type": "enum",
       "default": "auto",
@@ -789,7 +885,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Mouse Click-to-Focus",
-        "description": "Capture mouse clicks in the main session so live subagent cards and HUD rows focus on click, with a hover highlight on the target, and clicks on extension-owned links reach their extension (the link-hint key picks them without the mouse). Native text selection becomes ⇧+drag while on, and mouse capture stops wheel scrolling — the terminal reports wheel ticks to omp instead — so scroll with the terminal's keyboard scrollback keys, or turn this off"
+        "description": "Capture mouse clicks in the main session so live subagent cards and HUD rows focus on click, with a hover highlight on the target, and clicks on extension-owned links reach their extension (the link-hint key picks them without the mouse). Native text selection becomes ⇧+drag while on, and in inline mode mouse capture stops native wheel scrolling — the terminal reports wheel ticks to omp instead — so scroll with the terminal's keyboard scrollback keys, or turn this off"
       }
     },
     "tui.tight": {
@@ -918,14 +1014,36 @@
         "description": "Reveal assistant text and streamed tool input smoothly while chunks arrive (Tern types assistant text out itself)"
       }
     },
-    "display.hideToolActivity": {
-      "type": "boolean",
-      "default": false,
+    "display.toolActivity": {
+      "type": "enum",
+      "default": "detailed",
+      "values": [
+        "detailed",
+        "concise",
+        "hidden"
+      ],
       "ui": {
         "tab": "appearance",
         "group": "Display",
-        "label": "Hide Tool Activity",
-        "description": "Hide model-initiated tool calls and results from the transcript"
+        "label": "Tool Activity",
+        "description": "How model-initiated tool calls show in the transcript (concise draws one status row per call; the tool-output toggle opens the full card)",
+        "options": [
+          {
+            "value": "detailed",
+            "label": "Detailed",
+            "description": "Full tool cards with arguments and output previews"
+          },
+          {
+            "value": "concise",
+            "label": "Concise",
+            "description": "One row per call: time, status, tool and intent; no arguments or output"
+          },
+          {
+            "value": "hidden",
+            "label": "Hidden",
+            "description": "Hide tool calls and results from the transcript"
+          }
+        ]
       }
     },
     "display.showTokenUsage": {
@@ -1028,7 +1146,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "IME-Safe Prompt Layout",
-        "description": "Move the prompt's bottom border to a separate row so macOS IME preedit cannot displace it"
+        "description": "Move the prompt's bottom border to a separate row so macOS IME preedit cannot displace it. Requires Show Hardware Cursor."
       }
     },
     "steeringMode": {
@@ -1472,6 +1590,16 @@
         "description": "Skip welcome screen and startup status messages"
       }
     },
+    "startup.modelScopeNotice": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "interaction",
+        "group": "Startup & Updates",
+        "label": "Model Scope Notice",
+        "description": "On startup, list the models Ctrl+P cycles through when --models or enabledModels scopes them. Quiet Startup still suppresses it."
+      }
+    },
     "startup.showSplash": {
       "type": "boolean",
       "default": false,
@@ -1671,7 +1799,7 @@
         "tab": "interaction",
         "group": "Notifications",
         "label": "Completion Notification",
-        "description": "Notify when the agent finishes a turn"
+        "description": "Notify when the agent finishes a turn or a plan is ready for approval"
       }
     },
     "error.notify": {
@@ -2097,7 +2225,7 @@
         "tab": "model",
         "group": "Thinking",
         "label": "Tool-Call Loop Guard",
-        "description": "Detect consecutive identical tool calls across turns and inject a corrective steer"
+        "description": "Detect repeated tool-call patterns across turns and inject a corrective steer"
       }
     },
     "model.toolCallLoopGuard.threshold": {
@@ -2107,13 +2235,14 @@
         "tab": "model",
         "group": "Thinking",
         "label": "Tool-Call Loop Threshold",
-        "description": "Consecutive identical tool calls required before the corrective steer is injected"
+        "description": "Consecutive repeated tool-call patterns required before the corrective steer is injected"
       }
     },
     "model.toolCallLoopGuard.exemptTools": {
       "type": "array",
       "default": [
-        "wait"
+        "wait",
+        "vibe_wait"
       ],
       "ui": {
         "tab": "model",
@@ -2610,6 +2739,32 @@
         ]
       }
     },
+    "tier.devin": {
+      "type": "enum",
+      "default": "none",
+      "values": [
+        "none",
+        "priority"
+      ],
+      "ui": {
+        "tab": "model",
+        "group": "Sampling",
+        "label": "Service Tier — Devin",
+        "description": "Processing tier for Devin requests. `priority` sends a model's fast lane (`-fast`, `-priority`, `-lightning` wire ids) where it has one; the same switch as `/fast` on a Devin model.",
+        "options": [
+          {
+            "value": "none",
+            "label": "None",
+            "description": "Standard lanes"
+          },
+          {
+            "value": "priority",
+            "label": "Priority",
+            "description": "Fast lanes (`-fast`/`-priority`/`-lightning`) where a model has one"
+          }
+        ]
+      }
+    },
     "tier.subagent": {
       "type": "enum",
       "default": "inherit",
@@ -2927,7 +3082,7 @@
         "tab": "model",
         "group": "Retry & Fallback",
         "label": "Retry Fallback Chains",
-        "description": "JSON object mapping model roles, model selectors (\"provider/model-id\"), or provider wildcards (\"provider/*\") to ordered fallback selectors, e.g. {\"default\":[\"openai/gpt-4o-mini\"],\"google-antigravity/*\":[\"google/*\",\"google-vertex/*\"]}. Model-oriented keys apply whenever that model/provider is active, regardless of role; a \"provider/*\" entry keeps the failing model's id and swaps the provider. An id-prefixed wildcard (\"openrouter/google/*\") re-prefixes the failing model's bare id (google-antigravity/gemini-x -> openrouter/google/gemini-x) and, used as a key, matches only that provider's ids under the prefix. A fallback entry may carry an explicit thinking suffix (\"provider/model:low\", \":high\", \":max\", \":off\"); a bare entry inherits the failing turn's effort, and \"provider/*\" entries always inherit."
+        "description": "JSON object mapping model roles, model selectors (\"provider/model-id\"), or provider wildcards (\"provider/*\") to ordered fallback selectors, e.g. {\"default\":[\"openai/gpt-4o-mini\"],\"google/*\":[\"google-vertex/*\"]}. Model-oriented keys apply whenever that model/provider is active, regardless of role; a \"provider/*\" entry keeps the failing model's id and swaps the provider. An id-prefixed wildcard (\"openrouter/google/*\") re-prefixes the failing model's bare id (google/gemini-x -> openrouter/google/gemini-x) and, used as a key, matches only that provider's ids under the prefix. A fallback entry may carry an explicit thinking suffix (\"provider/model:low\", \":high\", \":max\", \":off\"); a bare entry inherits the failing turn's effort, and \"provider/*\" entries always inherit."
       }
     },
     "retry.fallbackRevertPolicy": {
@@ -3004,38 +3159,6 @@
           {
             "value": "300",
             "label": "5 minutes"
-          }
-        ]
-      }
-    },
-    "providers.antigravityEndpoint": {
-      "type": "enum",
-      "default": "auto",
-      "values": [
-        "auto",
-        "production",
-        "sandbox"
-      ],
-      "ui": {
-        "tab": "providers",
-        "group": "Services",
-        "label": "Antigravity Endpoint Mode",
-        "description": "Endpoint routing strategy for google-antigravity providers (chat, search, image, discovery)",
-        "options": [
-          {
-            "value": "auto",
-            "label": "Auto",
-            "description": "Try production endpoint, fail over to sandbox on 5xx/429"
-          },
-          {
-            "value": "production",
-            "label": "Production Only",
-            "description": "Force production endpoint only"
-          },
-          {
-            "value": "sandbox",
-            "label": "Sandbox Only",
-            "description": "Force sandbox endpoint only"
           }
         ]
       }
@@ -3723,8 +3846,16 @@
             "label": "Arbor"
           },
           {
+            "value": "aube",
+            "label": "Aube"
+          },
+          {
             "value": "breeze",
             "label": "Breeze"
+          },
+          {
+            "value": "bubbie",
+            "label": "Bubbie"
           },
           {
             "value": "cove",
@@ -3735,24 +3866,84 @@
             "label": "Ember"
           },
           {
+            "value": "haetsal",
+            "label": "Haetsal"
+          },
+          {
+            "value": "hanul",
+            "label": "Hanul"
+          },
+          {
+            "value": "himari",
+            "label": "Himari"
+          },
+          {
             "value": "juniper",
             "label": "Juniper"
+          },
+          {
+            "value": "leher",
+            "label": "Leher"
           },
           {
             "value": "maple",
             "label": "Maple"
           },
           {
+            "value": "marin",
+            "label": "Marin"
+          },
+          {
+            "value": "miko",
+            "label": "Miko"
+          },
+          {
+            "value": "neer",
+            "label": "Neer"
+          },
+          {
+            "value": "porto",
+            "label": "Porto"
+          },
+          {
+            "value": "rindo",
+            "label": "Rindo"
+          },
+          {
+            "value": "rio",
+            "label": "Rio"
+          },
+          {
+            "value": "rivage",
+            "label": "Rivage"
+          },
+          {
+            "value": "selva",
+            "label": "Selva"
+          },
+          {
             "value": "sol",
             "label": "Sol"
+          },
+          {
+            "value": "sonna",
+            "label": "Sonna"
           },
           {
             "value": "spruce",
             "label": "Spruce"
           },
           {
+            "value": "tinta",
+            "label": "Tinta"
+          },
+          {
             "value": "vale",
             "label": "Vale"
+          },
+          {
+            "value": "viola",
+            "label": "Viola"
           }
         ]
       }
@@ -3894,6 +4085,16 @@
         "group": "Services",
         "label": "Speech Vocalization",
         "description": "Speak the assistant's output aloud through the speakers as it streams"
+      }
+    },
+    "speech.cloud": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Cloud Speech Vocalization",
+        "description": "Vocalize through the configured cloud speech models (openai-speech/xai-tts) in modelRoles.speech and its fallbacks, sending each spoken segment to that endpoint. Off keeps vocalization on local Phonon"
       }
     },
     "speech.mode": {
@@ -4050,9 +4251,7 @@
       "default": "auto",
       "values": [
         "auto",
-        "native",
-        "trafilatura",
-        "lynx",
+        "local",
         "parallel",
         "firecrawl",
         "jina"
@@ -4066,22 +4265,12 @@
           {
             "value": "auto",
             "label": "Auto",
-            "description": "Priority: native > trafilatura > lynx > parallel > firecrawl > jina"
+            "description": "Priority: local > parallel > firecrawl > jina"
           },
           {
-            "value": "native",
-            "label": "Native",
-            "description": "In-process HTML→Markdown converter (always available)"
-          },
-          {
-            "value": "trafilatura",
-            "label": "Trafilatura",
-            "description": "Auto-installs via uv/pip"
-          },
-          {
-            "value": "lynx",
-            "label": "Lynx",
-            "description": "Requires lynx system package"
+            "value": "local",
+            "label": "Local",
+            "description": "In-process reader engine (always available)"
           },
           {
             "value": "parallel",
@@ -4203,6 +4392,16 @@
         "group": "Services",
         "label": "Codex Reset Salvage Horizon",
         "description": "With auto-redeem enabled, spend a saved Codex reset within this many hours of expiry when either chat window has meaningful usage. 0 disables early salvage; credits expiring within 5 minutes are still attempted regardless of usage."
+      }
+    },
+    "codexResets.expirySalvage": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Codex Reset Expiry Salvage",
+        "description": "Spend saved Codex resets that are about to expire, even when no chat window is exhausted (a full reset forfeits any remaining weekly headroom and restarts the window). Off: auto-redeem only restores an exhausted, blocked account, and expiring credits are left to lapse, including the 5-minute last chance."
       }
     },
     "claudeResets.autoRedeem5h": {
@@ -4708,7 +4907,7 @@
           {
             "value": "default",
             "label": "Default",
-            "description": "Legacy reserve-based threshold"
+            "description": "Window less its reserve, at most 690K tokens"
           },
           {
             "value": "10",
@@ -4833,6 +5032,35 @@
         "group": "Compaction",
         "label": "Save Handoff Docs",
         "description": "Save generated handoff documents to markdown files for the auto-handoff flow"
+      }
+    },
+    "compaction.handoffTimeoutSeconds": {
+      "type": "number",
+      "default": 0,
+      "ui": {
+        "tab": "context",
+        "group": "Compaction",
+        "label": "Handoff Timeout",
+        "description": "Seconds a handoff document may take to generate before it fails and automatic compaction tries the next method; 0 disables the limit",
+        "options": [
+          {
+            "value": "0",
+            "label": "Off",
+            "description": "No time limit"
+          },
+          {
+            "value": "300",
+            "label": "5 minutes"
+          },
+          {
+            "value": "600",
+            "label": "10 minutes"
+          },
+          {
+            "value": "1800",
+            "label": "30 minutes"
+          }
+        ]
       }
     },
     "compaction.remoteStreamingV2Enabled": {
@@ -5121,7 +5349,7 @@
         "8on16-bw",
         "8on22-bw",
         "11on16-bw",
-        "silver16-bw",
+        "cjk16-bw",
         "doc-8on16-bw",
         "doc-8on16-sent",
         "doc-8on16-sent-dim"
@@ -5129,8 +5357,8 @@
       "ui": {
         "tab": "context",
         "group": "Experimental",
-        "label": "Snapcompact Shape",
-        "description": "Frame shape snapcompact prints text with (compaction archive and inline imaging). Auto picks a shape tuned for the current model.",
+        "label": "Snapcompact Frame Layout",
+        "description": "Grid layout for compaction archives and inline images. Auto picks a layout tuned for the current model. Imaging requires one installed font that covers the text.",
         "options": [
           {
             "value": "auto",
@@ -5140,7 +5368,7 @@
           {
             "value": "8x8r-bw",
             "label": "8x8 repeated, black",
-            "description": "unscii square cell, black ink, every line printed twice with the copy on a pale highlight band."
+            "description": "Square cells in black ink; each line repeats on a pale highlight band."
           },
           {
             "value": "8x8r-sent",
@@ -5150,17 +5378,17 @@
           {
             "value": "8x8u-bw",
             "label": "8x8, black",
-            "description": "Plain unscii square cell, single-printed lines, black ink."
+            "description": "Square cells, single-printed lines, black ink."
           },
           {
             "value": "8x8u-sent",
             "label": "8x8, sentence hues",
-            "description": "Plain unscii square cell with sentence-hue ink."
+            "description": "Square cells with sentence-hue ink."
           },
           {
             "value": "6x6u-bw",
             "label": "6x6 dense, black",
-            "description": "unscii squeezed to 6x6 — densest readable cell, fewest frames — in black ink."
+            "description": "Dense 6x6 cells fit more characters per frame, in black ink."
           },
           {
             "value": "6x6u-sent",
@@ -5170,7 +5398,7 @@
           {
             "value": "5x8-bw",
             "label": "5x8 legacy, black",
-            "description": "Original X.org 5x8 glyphs on the 2576px frame, black ink."
+            "description": "Original 5x8 grid on the 2576px frame, black ink."
           },
           {
             "value": "5x8-sent",
@@ -5180,37 +5408,37 @@
           {
             "value": "6x12-dim",
             "label": "6x12, dimmed stopwords",
-            "description": "X.org 6x12 glyphs, black ink, function words dimmed gray."
+            "description": "6x12 cells, black ink, function words dimmed gray."
           },
           {
             "value": "8x13-bw",
             "label": "8x13, black",
-            "description": "X.org 8x13 glyphs, black ink."
+            "description": "8x13 cells, black ink."
           },
           {
             "value": "8on16-bw",
-            "label": "8x13 on 16px pitch, black",
-            "description": "8x13 glyphs on an 8x16 cell (extra leading), black ink."
+            "label": "8x16, black",
+            "description": "8x16 cells with extra line spacing, black ink."
           },
           {
             "value": "8on22-bw",
-            "label": "8x13 on 22px pitch (leading), black",
-            "description": "8x13 glyphs on an 8x22 cell — extra line spacing so rows don't crowd. Default for OpenAI/Google."
+            "label": "8x22 with extra leading, black",
+            "description": "8x22 cells with extra line spacing so rows don't crowd. Default for OpenAI/Google."
           },
           {
             "value": "11on16-bw",
-            "label": "8x13 on 11px advance (tracking), black",
-            "description": "8x13 glyphs on an 11x16 cell — extra letter spacing so characters don't merge. Default for Anthropic."
+            "label": "11x16 with extra tracking, black",
+            "description": "11x16 cells with extra spacing between characters. Default for Anthropic."
           },
           {
-            "value": "silver16-bw",
-            "label": "Silver 16, CJK",
-            "description": "Embedded Silver TrueType font on a 16px grid for CJK and other non-Latin text."
+            "value": "cjk16-bw",
+            "label": "CJK 16x22, black",
+            "description": "16px-wide cells with extra row spacing. Each wide character uses one cell."
           },
           {
             "value": "doc-8on16-bw",
             "label": "Doc 8on16, black",
-            "description": "Two word-wrapped newspaper columns of 8x13 glyphs on a 16px pitch, black ink."
+            "description": "Two word-wrapped columns of 8x16 cells, black ink."
           },
           {
             "value": "doc-8on16-sent",
@@ -5552,7 +5780,7 @@
         "tab": "memory",
         "group": "Mnemopi",
         "label": "Mnemopi LLM Mode",
-        "description": "Use no LLM, the online tiny model (the TINY role from /models, else @smol), or a remote OpenAI-compatible endpoint",
+        "description": "Use no LLM, an online model (the MEMORY role from /models, else TINY, else @smol), or a remote OpenAI-compatible endpoint",
         "condition": "mnemopiActive",
         "options": [
           {
@@ -5562,8 +5790,8 @@
           },
           {
             "value": "smol",
-            "label": "Online (tiny)",
-            "description": "Use the online tiny model (the TINY role from /models, else @smol)"
+            "label": "Online (memory role)",
+            "description": "Use an online model (the MEMORY role from /models, else TINY, else @smol)"
           },
           {
             "value": "remote",
@@ -6856,6 +7084,38 @@
         ]
       }
     },
+    "find.timeoutMs": {
+      "type": "number",
+      "default": 20000,
+      "ui": {
+        "tab": "tools",
+        "group": "Find",
+        "label": "Find Timeout",
+        "description": "Wall-clock budget for one find tool call, in milliseconds (1000 to 600000). Raise it for a slow or serial judge; on expiry find returns the hits verified so far",
+        "options": [
+          {
+            "value": "20000",
+            "label": "20 seconds"
+          },
+          {
+            "value": "60000",
+            "label": "1 minute"
+          },
+          {
+            "value": "120000",
+            "label": "2 minutes"
+          },
+          {
+            "value": "300000",
+            "label": "5 minutes"
+          },
+          {
+            "value": "600000",
+            "label": "10 minutes"
+          }
+        ]
+      }
+    },
     "debug.enabled": {
       "type": "boolean",
       "default": true,
@@ -7036,6 +7296,32 @@
         ]
       }
     },
+    "images.questionRouting": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "active"
+      ],
+      "ui": {
+        "tab": "tools",
+        "group": "Execution",
+        "label": "Image Question Routing",
+        "description": "Which model answers read's ?q= image questions. Auto tries the vision role, the default role and the active model, then any available vision model, possibly on another provider. Active only uses the active model and fails if it cannot read images.",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto",
+            "description": "Vision role, default role, active model, then any vision model."
+          },
+          {
+            "value": "active",
+            "label": "Active Model Only",
+            "description": "Never send images to another model or provider."
+          }
+        ]
+      }
+    },
     "checkpoint.enabled": {
       "type": "boolean",
       "default": false,
@@ -7074,6 +7360,16 @@
         "group": "Available Tools",
         "label": "GitHub CLI",
         "description": "Enable the github tool (op-based dispatch for repository, issue, pull request, diff, search, checkout, push, and Actions watch workflows)"
+      }
+    },
+    "gitlab.enabled": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "tools",
+        "group": "Available Tools",
+        "label": "GitLab CLI",
+        "description": "Enable the gitlab tool (op-based dispatch for project, file, issue, merge request, discussion, search, checkout, push, and CI pipeline workflows)"
       }
     },
     "github.cache.enabled": {
@@ -7166,44 +7462,6 @@
         "description": "With in-band tool calls, stop the model immediately when it starts hallucinating a tool result mid-turn. Disable to let the model finish generating and discard the fabricated continuation instead."
       }
     },
-    "tools.speculativeExecution.enabled": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "tools",
-        "group": "Execution",
-        "label": "Experimental Speculative Execution",
-        "description": "Enable the discard-safe first slice: validated local reads through direct read calls and nested eval. Network requests, provider completions, and live filesystem writes are not part of this baseline."
-      }
-    },
-    "tools.speculativeExecution.maxInFlight": {
-      "type": "number",
-      "default": 2,
-      "ui": {
-        "tab": "tools",
-        "group": "Execution",
-        "label": "Speculative Execution Concurrency",
-        "description": "Maximum number of validated local reads allowed to run before normal dispatch.",
-        "options": [
-          {
-            "value": "1",
-            "label": "1 operation"
-          },
-          {
-            "value": "2",
-            "label": "2 operations"
-          },
-          {
-            "value": "3",
-            "label": "3 operations"
-          },
-          {
-            "value": "4",
-            "label": "4 operations"
-          }
-        ]
-      }
-    },
     "tools.maxTimeout": {
       "type": "number",
       "default": 0,
@@ -7252,12 +7510,12 @@
     },
     "async.printWake": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "ui": {
         "tab": "tools",
         "group": "Execution",
         "label": "Wake Print Mode on Job Results",
-        "description": "In print mode (-p, --mode json), keep running after the last prompt while this run's background jobs are active, and start another turn in the same session with each job's result; exits once no job or result is pending. Off: print mode exits after its prompts and cancels running jobs"
+        "description": "In print mode (-p, --mode json), keep running after the last prompt while this run's background jobs are active, and start another turn in the same session with each job's result; exits once no job or result is pending. Off: print mode exits after its prompts and cancels running jobs, and slow bash/eval calls are not auto-backgrounded"
       }
     },
     "async.widgets": {
@@ -7268,6 +7526,48 @@
         "group": "Execution",
         "label": "Live Job Widgets",
         "description": "Draw a live widget for each running background job (charts, bars, status grids derived from its output) in the wait card, the jobs pill and the jobs sheet, and caption long shell commands with one line on what they do. The `widget` model role (default: `smol`) writes one spec and at most one caption per job; updates need no further model calls"
+      }
+    },
+    "wait.idleTimeout": {
+      "type": "string",
+      "default": "ladder",
+      "ui": {
+        "tab": "tools",
+        "group": "Execution",
+        "label": "Wait Idle Timeout",
+        "description": "How long `wait` blocks on the agent's own background jobs and services with nothing new before it returns a still-running snapshot. Ladder: 5s, then 4m for back-to-back waits. A duration: that one window every time. None: only a finished job or service, a message, steering, or an interrupt ends it. Waits for a reply keep the ladder",
+        "options": [
+          {
+            "value": "ladder",
+            "label": "Ladder",
+            "description": "Default; 5s, then 4m back-to-back"
+          },
+          {
+            "value": "1m",
+            "label": "1 minute"
+          },
+          {
+            "value": "5m",
+            "label": "5 minutes"
+          },
+          {
+            "value": "15m",
+            "label": "15 minutes"
+          },
+          {
+            "value": "30m",
+            "label": "30 minutes"
+          },
+          {
+            "value": "1h",
+            "label": "1 hour"
+          },
+          {
+            "value": "none",
+            "label": "None",
+            "description": "Block until a job or service finishes, or a message arrives"
+          }
+        ]
       }
     },
     "tools.commands": {
@@ -7324,7 +7624,7 @@
     },
     "tools.commandNotices": {
       "type": "boolean",
-      "default": true,
+      "default": false,
       "ui": {
         "tab": "tools",
         "group": "Discovery & MCP",
@@ -7506,7 +7806,7 @@
         "tab": "shell",
         "group": "Bash",
         "label": "Git Guard",
-        "description": "Refuse git commands that discard or move shared work in a repository's main checkout: stash, reset --hard or to another commit, and checkout/switch/restore outside a merge or rebase conflict. In a linked worktree they run, saving uncommitted changes they discard first"
+        "description": "Refuse git commands that discard or move shared work in a repository's main checkout: stash, reset --hard or to another commit, rebase/merge/pull/cherry-pick/revert (except continuing or aborting an active one), commit --amend, non-dry-run clean, and checkout/switch/restore outside a merge or rebase conflict. In a non-bare linked worktree they run, saving uncommitted changes discarded by reset/checkout/switch/restore first"
       }
     },
     "bash.patterns": {
@@ -7550,7 +7850,7 @@
         "tab": "shell",
         "group": "Bash",
         "label": "direnv Auto-Load",
-        "description": "Auto-load a repo's direnv/devenv `.envrc` into the bash session so devenv tools and env vars are present without manual `direnv exec`. Honors direnv's allow list: an `.envrc` you haven't `direnv allow`ed is never executed"
+        "description": "Load project environment variables with the embedded direnv builtin, honoring direnv's allow and deny rules"
       }
     },
     "bash.direnvLoadTimeoutMs": {
@@ -7560,7 +7860,7 @@
         "tab": "shell",
         "group": "Bash",
         "label": "direnv Load Timeout (ms)",
-        "description": "Max wait for the first `direnv export` (a cold devenv shell can be slow); on timeout the session runs without the direnv env"
+        "description": "Max wait for embedded .envrc evaluation (a cold devenv shell can be slow); on timeout the session runs without its exports"
       }
     },
     "shellMinimizer.enabled": {
@@ -7756,7 +8056,7 @@
         "tab": "tasks",
         "group": "Isolation",
         "label": "Clone Checkout into Worktrees",
-        "description": "New worktrees from `github pr_checkout` and `git worktree add` in bash start as a copy-on-write clone of the current checkout so ignored build artifacts (node_modules, target) carry over; falls back to a plain checkout when the filesystem cannot clone"
+        "description": "New worktrees from `github pr_checkout` and `git worktree add` in bash start as a copy-on-write clone of the current checkout so ignored files carry over: build artifacts (node_modules, target) and also ignored secrets such as .env files and signing keys; falls back to a plain checkout when the filesystem cannot clone"
       }
     },
     "worktree.cleanSource": {
@@ -8171,7 +8471,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Cross-Instance Agent Messaging",
-        "description": "Let other omp instances in this folder read agent outputs and send messages that can wake agents"
+        "description": "Let other omp instances on this machine read agent outputs and send messages that can wake agents"
       }
     },
     "task.maxRecursionDepth": {
@@ -8181,7 +8481,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Max Task Recursion",
-        "description": "How many levels deep subagents can spawn their own subagents",
+        "description": "Subagent generations allowed, counting from this session: 0 disables subagents entirely, 1 lets this session spawn but not its subagents",
         "options": [
           {
             "value": "-1",
@@ -8189,7 +8489,7 @@
           },
           {
             "value": "0",
-            "label": "None"
+            "label": "Disabled"
           },
           {
             "value": "1",
@@ -8563,16 +8863,6 @@
         "description": "Register skills as /skill:name commands"
       }
     },
-    "commands.enableClaudeUser": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "tasks",
-        "group": "Commands & Skills",
-        "label": "Claude User Commands",
-        "description": "Load commands from ~/.claude/commands/"
-      }
-    },
     "commands.enableClaudeProject": {
       "type": "boolean",
       "default": true,
@@ -8581,16 +8871,6 @@
         "group": "Commands & Skills",
         "label": "Claude Project Commands",
         "description": "Load commands from .claude/commands/"
-      }
-    },
-    "commands.enableOpencodeUser": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "tasks",
-        "group": "Commands & Skills",
-        "label": "OpenCode User Commands",
-        "description": "Load commands from ~/.config/opencode/commands/"
       }
     },
     "commands.enableOpencodeProject": {

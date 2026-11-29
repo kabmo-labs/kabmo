@@ -83,6 +83,7 @@ describe('tool phrase tables', () => {
   test('canonical names and legacy aliases resolve to the expected stems', () => {
     expect(TOOL_VERBS.read).toBe('Reading');
     expect(TOOL_VERBS.todo).toBe('Updating plan');
+    expect(TOOL_VERBS.gitlab).toBe('GitLab');
     expect(TOOL_ALIASES.read_file).toBe('read');
     expect(TOOL_ALIASES.terminal).toBe('bash');
     expect(DEVICE_VERBS.lsp).toBe('Running LSP');
@@ -153,6 +154,9 @@ describe('subjectFor', () => {
     expect(subjectFor('debug', { action: 'attach' })).toBe('attach');
     expect(subjectFor('github', { op: 'pr', repo: 'o/r' })).toBe('pr o/r');
     expect(subjectFor('github', {})).toBeUndefined();
+    // omp 19.3.0's `gitlab` tool shares the `{ op, repo|mr|query }` shape.
+    expect(subjectFor('gitlab', { op: 'mr_create', repo: 'g/p' })).toBe('mr_create g/p');
+    expect(subjectFor('gitlab', {})).toBeUndefined();
   });
 
   test('ask reads the first question header, then its question text', () => {

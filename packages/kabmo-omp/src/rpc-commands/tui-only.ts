@@ -73,6 +73,10 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   leave: true,
   copy: true,
   open: true,
+  // `local` opens a `local://` file in `$EDITOR`, a `handleTui`-only entry.
+  // Missing here, a typed `/local` reached the model as literal text — the
+  // exact failure this table exists to prevent.
+  local: true,
   hotkeys: true,
   extensions: true,
   status: true,
