@@ -114,9 +114,14 @@ export class AcpFrameMapper {
         return this.tools.appendContent(update);
       // v2's turn boundary is handled by `AcpTurns.onStateUpdate`, not mapped.
       case 'state_update':
-      case 'terminal_update':
-      case 'terminal_output_chunk':
         return [];
+      // The agent's own terminal for a command. Claude reports a Bash result
+      // ONLY through these (base64 `output.data` + `exitStatus`), so dropping
+      // them left the Bash card blank and every exit code unknown.
+      case 'terminal_update':
+        return this.tools.terminal(update);
+      case 'terminal_output_chunk':
+        return this.tools.terminalChunk(update);
       // Compaction has no card of its own, but it is a LIVE event the operator
       // must see: a chat that silently spends a minute rewriting its context
       // reads as a hang. `session.compaction` is advertised, so an agent may

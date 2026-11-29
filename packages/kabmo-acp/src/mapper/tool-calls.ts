@@ -22,6 +22,7 @@
  */
 
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/contracts/events';
+import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { acpContentDetails,
 acpContentText,
 acpToolDetails,
@@ -30,31 +31,12 @@ acpToolTarget, } from './mapper';
 import { delegationLabel, resolveToolIdentity } from './tool-identity';
 import { blockOf,
 KIND_TOOL_NAME,
+terminalDataText,
 terminalMeta,
 toolArgs,
 type ToolCallBlock, } from './tool-shape';
-import type { AcpToolKind, AcpToolStatus } from '@kabmo-labs/kabmo-acp/protocol/protocol';
-
-interface OpenTool {
-  id: string;
-  name: string;
-  kind?: AcpToolKind;
-  title?: string;
-  status: AcpToolStatus;
-  /** The accumulated `rawInput`; a later patch may replace it wholesale. */
-  args?: Record<string, unknown>;
-  /** The adapter's own kind, when it is not one of the spec's ten. */
-  rawKind?: string;
-  /** Output an adapter reported through `_meta.terminal_output` (pi-acp). */
-  metaOutput?: string;
-  /** Exit status an adapter reported through `_meta.terminal_exit`. */
-  metaExit?: number;
-  rawOutput?: unknown;
-  /** `tool_call(Update).content` — where some agents put the diff/output. */
-  content?: unknown;
-  locations?: unknown;
-  startedAt: number;
-}
+import type { AcpToolStatus } from '@kabmo-labs/kabmo-acp/protocol/protocol';
+import { endFrame, isFinal, type OpenTool } from './tool-model';
 
 export interface ToolCallHost {
   pushBlock(block: ToolCallBlock): void;
@@ -70,12 +52,17 @@ export interface ToolCallHost {
 
 export class AcpToolCalls {
   private readonly calls = new Map<string, OpenTool>();
+  /** v2 terminal id → the tool call that owns it. The agent names a command's
+   *  terminal after its call, but the mapping is learned from the call's
+   *  `{type:"terminal"}` content block so a different id still resolves. */
+  private readonly terminals = new Map<string, string>();
 
   constructor(private readonly host: ToolCallHost) {}
 
   /** Forget per-turn state (an aborted run, a fresh load). */
   reset(): void {
     this.calls.clear();
+    this.terminals.clear();
   }
 
   /** Tool calls still running — the driver closes them if the agent exits. */
@@ -117,6 +104,7 @@ export class AcpToolCalls {
     // one, and its label is the child's task so the card says what it is doing.
     const delegation = delegationLabel(name, args, title);
     const status = typeof update.status === 'string' ? (update.status as AcpToolStatus) : 'pending';
+    this.learnTerminals(toolCallId, update.content);
     // Close the prose row FIRST: once this block is in the accumulator, the
     // close would carry the card into the text row and the timeline would draw
     // it above prose the agent sent before it.
@@ -203,7 +191,10 @@ export class AcpToolCalls {
     }
 
     if (update.rawOutput !== undefined) existing.rawOutput = update.rawOutput;
-    if (update.content !== undefined) existing.content = update.content;
+    if (update.content !== undefined) {
+      existing.content = update.content;
+      this.learnTerminals(toolCallId, update.content);
+    }
     if (update.locations !== undefined) existing.locations = update.locations;
     if (typeof update.title === 'string') existing.title = update.title;
     const meta = terminalMeta(update._meta);
@@ -216,10 +207,6 @@ export class AcpToolCalls {
     existing.status = status;
 
     const result = existing.rawOutput ?? (existing.content === undefined ? undefined : { content: existing.content });
-    const output = acpToolOutput(existing.rawOutput)
-      || acpContentText(existing.content)
-      || existing.metaOutput
-      || '';
     const baseDetails = acpToolDetails(existing.rawOutput) ?? acpContentDetails(existing.content);
     const details = baseDetails || existing.metaExit !== undefined
       ? { ...baseDetails, ...(existing.metaExit !== undefined ? { exitCode: existing.metaExit } : {}) }
@@ -227,28 +214,89 @@ export class AcpToolCalls {
 
     if (isFinal(status)) {
       this.calls.delete(toolCallId);
+      this.forgetTerminals(toolCallId);
       return [...frames, {
         type: 'tool_execution_end',
         toolCallId,
         toolName: existing.name,
         result,
-        isError: status !== 'completed',
+        isError: status !== 'completed' || (existing.metaExit !== undefined && existing.metaExit !== 0),
         details,
         durationMs: Math.max(0, Date.now() - existing.startedAt),
-        output,
+        output: acpToolOutput(existing.rawOutput) || acpContentText(existing.content) || existing.metaOutput || '',
       }];
     }
 
-    return [...frames, {
+    return [...frames, this.updateFrame(existing)];
+  }
+
+  /**
+   * v2 `terminal_update`: the agent's own terminal for one command.
+   *
+   * Claude reports a Bash result ONLY here — `output.data` is base64 of the
+   * display bytes and `exitStatus.exitCode` is the real outcome, while its
+   * final `tool_call_update` carries `status` alone. Applying this before the
+   * final patch is what gives the card its body and a truthful exit code.
+   */
+  terminal(update: Record<string, unknown>): AgentEvent[] {
+    const call = this.terminalCall(update.terminalId);
+    if (!call) return [];
+    let changed = false;
+    const output = isRecord(update.output) ? terminalDataText(update.output.data) : undefined;
+    if (output !== undefined) {
+      // The adapter sends a SNAPSHOT here (and deltas via
+      // `terminal_output_chunk`), so it replaces what the terminal showed.
+      call.metaOutput = output;
+      changed = true;
+    }
+    const exitStatus = isRecord(update.exitStatus) ? update.exitStatus : undefined;
+    if (typeof exitStatus?.exitCode === 'number') {
+      call.metaExit = exitStatus.exitCode;
+      changed = true;
+    }
+    return changed ? [this.updateFrame(call)] : [];
+  }
+
+  /** v2 `terminal_output_chunk`: one base64 delta of a running terminal. */
+  terminalChunk(update: Record<string, unknown>): AgentEvent[] {
+    const call = this.terminalCall(update.terminalId);
+    const delta = terminalDataText(update.data);
+    if (!call || delta === undefined) return [];
+    call.metaOutput = `${call.metaOutput ?? ''}${delta}`;
+    return [this.updateFrame(call)];
+  }
+
+  private terminalCall(terminalId: unknown): OpenTool | undefined {
+    if (typeof terminalId !== 'string' || !terminalId) return undefined;
+    return this.calls.get(this.terminals.get(terminalId) ?? terminalId);
+  }
+
+  /** Learn the terminal ids a call owns from its `{type:"terminal"}` blocks. */
+  private learnTerminals(toolCallId: string, content: unknown): void {
+    if (!Array.isArray(content)) return;
+    for (const block of content) {
+      if (!isRecord(block) || block.type !== 'terminal') continue;
+      const terminalId = typeof block.terminalId === 'string' ? block.terminalId : '';
+      if (terminalId) this.terminals.set(terminalId, toolCallId);
+    }
+  }
+
+  private forgetTerminals(toolCallId: string): void {
+    for (const [terminalId, id] of this.terminals) {
+      if (id === toolCallId) this.terminals.delete(terminalId);
+    }
+  }
+
+  private updateFrame(call: OpenTool): AgentEvent {
+    return {
       type: 'tool_execution_update',
-      toolCallId,
-      toolName: existing.name,
-      partialResult: result,
-      // The ACP output shape may nest text (`{type:"content", content:{…}}`),
-      // which `toolResultText` does not walk. The flattened read travels with
-      // the raw result so the card is not blank while the call is running.
-      output,
-    }];
+      toolCallId: call.id,
+      toolName: call.name,
+      partialResult: call.rawOutput ?? (call.content === undefined ? undefined : { content: call.content }),
+      // The flattened read travels with the raw result so the card is not
+      // blank while the call is running.
+      output: acpToolOutput(call.rawOutput) || acpContentText(call.content) || call.metaOutput || '',
+    };
   }
 
   /** v2 `tool_call_content_chunk`: append one content item to an open call. */
@@ -262,29 +310,4 @@ export class AcpToolCalls {
     existing.content = [...current, item];
     return [];
   }
-}
-
-function isFinal(status: AcpToolStatus): boolean {
-  return status === 'completed' || status === 'failed' || status === 'cancelled';
-}
-
-function endFrame(
-  update: Record<string, unknown>,
-  toolCallId: string,
-  name: string,
-  status: AcpToolStatus,
-  meta: { output?: string; exitCode?: number } = {},
-): AgentEvent {
-  const baseDetails = acpToolDetails(update.rawOutput) ?? acpContentDetails(update.content);
-  return {
-    type: 'tool_execution_end',
-    toolCallId,
-    toolName: name,
-    result: update.rawOutput ?? (update.content === undefined ? undefined : { content: update.content }),
-    isError: status !== 'completed',
-    details: baseDetails || meta.exitCode !== undefined
-      ? { ...baseDetails, ...(meta.exitCode !== undefined ? { exitCode: meta.exitCode } : {}) }
-      : undefined,
-    output: acpToolOutput(update.rawOutput) || acpContentText(update.content) || meta.output || '',
-  };
 }

@@ -119,4 +119,45 @@ describe('ACP subagent registry', () => {
     expect(changed.map((record) => record.sessionId)).toEqual(['child-1']);
     expect(subagents.get('child-1')).toMatchObject({ state: 'idle', stopReason: 'cancelled' });
   });
+
+  test('a parent message is the task prompt and a child message is the answer', () => {
+    const subagents = new AcpSubagents();
+    subagents.apply({ sessionId: 'child-1', description: 'general-purpose' });
+
+    // The outgoing view of the parent's prompt (sender's stream).
+    const prompted = subagents.message({
+      senderSessionId: 'parent',
+      recipientSessionId: 'child-1',
+      content: [{ type: 'text', text: 'Validate both JSON files' }],
+    }, 'parent');
+    expect(prompted?.prompt).toBe('Validate both JSON files');
+
+    // The outgoing view of the child's reply.
+    const replied = subagents.message({
+      senderSessionId: 'child-1',
+      recipientSessionId: 'parent',
+      content: [{ type: 'text', text: '{"agent":"subagent-ok"}' }],
+    }, 'child-1');
+    expect(replied?.activity).toBe('{"agent":"subagent-ok"}');
+  });
+
+  test('the recipient view of the same message patches nothing', () => {
+    const subagents = new AcpSubagents();
+    subagents.apply({ sessionId: 'child-1' });
+    expect(subagents.message({
+      senderSessionId: 'parent',
+      recipientSessionId: 'child-1',
+      content: [{ type: 'text', text: 'task' }],
+    }, 'child-1')).toBeUndefined();
+    expect(subagents.get('child-1')?.prompt).toBeUndefined();
+  });
+
+  test('a message that names no known child is dropped', () => {
+    const subagents = new AcpSubagents();
+    expect(subagents.message({
+      senderSessionId: 'parent',
+      recipientSessionId: 'stranger',
+      content: [{ type: 'text', text: 'task' }],
+    }, 'parent')).toBeUndefined();
+  });
 });

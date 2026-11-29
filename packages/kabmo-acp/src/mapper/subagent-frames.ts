@@ -56,7 +56,7 @@ function cardMessage(record: AcpSubagentRecord, completedAt?: number): Record<st
       name: 'task',
       arguments: {
         description: label,
-        ...(record.description ? { prompt: record.description } : {}),
+        ...(record.prompt ?? record.description ? { prompt: record.prompt ?? record.description } : {}),
         ...(record.title ? { subagent_type: record.title } : {}),
       },
     }],
@@ -79,7 +79,7 @@ export function subagentFrames(record: AcpSubagentRecord, previous: SubagentCard
   const message = cardMessage(record);
   const args = {
     description: label,
-    ...(record.description ? { prompt: record.description } : {}),
+    ...(record.prompt ?? record.description ? { prompt: record.prompt ?? record.description } : {}),
     ...(record.title ? { subagent_type: record.title } : {}),
   };
   const frames: AgentEvent[] = [];

@@ -31,6 +31,9 @@ export interface AcpSubagentRecord {
   sessionId: string;
   title?: string;
   description?: string;
+  /** The text the PARENT sent to start the child. It only arrives as a
+   *  `session_message`, never on the card's own `subagent_update`. */
+  prompt?: string;
   /** The parent allows this client to cancel the child's current work. */
   canCancel: boolean;
   cwd?: string;
@@ -122,6 +125,27 @@ export class AcpSubagents {
     } else if (kind === 'session_info_update' && typeof update.title === 'string' && update.title) {
       record.title = update.title;
     }
+    record.updatedAt = Date.now();
+    return record;
+  }
+
+  /**
+   * One `session_message` view. The RFD publishes each message twice — the
+   * sender's outgoing view and the recipient's incoming one — so only the
+   * outgoing view (`senderSessionId === frameSession`) is applied, and one
+   * message updates the card once. A parent→child message is the task prompt;
+   * a child→parent message is the child's answer.
+   */
+  message(raw: Record<string, unknown>, frameSession: string): AcpSubagentRecord | undefined {
+    const sender = typeof raw.senderSessionId === 'string' ? raw.senderSessionId : '';
+    const recipient = typeof raw.recipientSessionId === 'string' ? raw.recipientSessionId : '';
+    if (!sender || !recipient || sender !== frameSession) return undefined;
+    const record = this.records.get(recipient) ?? this.records.get(sender);
+    if (!record) return undefined;
+    const text = acpContentText(raw.content).trim();
+    if (!text) return undefined;
+    if (sender === record.sessionId) record.activity = text.slice(-ACTIVITY_LIMIT);
+    else record.prompt = text.slice(0, ACTIVITY_LIMIT);
     record.updatedAt = Date.now();
     return record;
   }

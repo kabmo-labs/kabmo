@@ -79,4 +79,19 @@ describe('ACP subagent card frames', () => {
     const frames = subagentFrames(subagents.get('child-1')!, 'running');
     expect(frames.find((frame) => frame.type === 'tool_execution_end')?.isError).toBe(true);
   });
+
+  test('the card carries the real prompt, not the agent type', () => {
+    const subagents = new AcpSubagents();
+    subagents.apply({ sessionId: 'child-1', title: 'Investigator', description: 'general-purpose' });
+    subagents.message({
+      senderSessionId: 'parent',
+      recipientSessionId: 'child-1',
+      content: [{ type: 'text', text: 'Validate both JSON files' }],
+    }, 'parent');
+    const frames = subagentFrames(subagents.get('child-1')!, null);
+    const start = frames.find((frame) => frame.type === 'tool_execution_start');
+    expect(start).toMatchObject({
+      args: { description: 'Investigator', prompt: 'Validate both JSON files' },
+    });
+  });
 });

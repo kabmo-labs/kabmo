@@ -80,6 +80,24 @@ export function terminalMeta(meta: unknown): { output?: string; exitCode?: numbe
   };
 }
 
+/**
+ * Decode the base64 UTF-8 payload of a v2 terminal frame.
+ *
+ * `terminal_update.output.data` and `terminal_output_chunk.data` are base64 of
+ * the display bytes, never text — Claude's Bash output reaches the client ONLY
+ * through these frames (its `tool_call_update` carries `status` alone), so
+ * reading them as a plain string would draw a base64 blob or nothing at all.
+ */
+export function terminalDataText(data: unknown): string | undefined {
+  if (typeof data !== 'string' || data.length === 0) return undefined;
+  try {
+    const binary = atob(data);
+    return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+  } catch {
+    return undefined;
+  }
+}
+
 /** The message block a card draws from the call's accumulated fields. */
 export function blockOf(call: {
   id: string;

@@ -81,6 +81,15 @@ export function handleSessionNotification(
     if (announced) host.subagentFrame(announced);
     return;
   }
+  // A subagent message is published TWICE (sender's outgoing view and
+  // recipient's incoming one), and each view is addressed to its own session.
+  // `AcpSubagents.message` applies the outgoing view only, so the card is
+  // patched once with the task prompt or the child's answer.
+  if (kind === 'session_message') {
+    const messaged = host.subagents.message(record, frameSession);
+    if (messaged) host.subagentFrame(messaged);
+    return;
+  }
 
   // Every other update is ADDRESSED. A frame for another session is a child's
   // (or one this client never announced): fold it into its own card, or drop
