@@ -117,6 +117,9 @@ export function acpToolOutput(rawOutput: unknown): string {
   const streams = joinStreams(rawOutput.stdout, rawOutput.stderr);
   if (streams) return streams;
   if (typeof rawOutput.output_for_prompt === 'string') return rawOutput.output_for_prompt;
+  // A failed call may carry ONLY `error` and no content block. Without this
+  // fallback the card settled as `error` with an empty body.
+  if (typeof rawOutput.error === 'string' && rawOutput.error) return rawOutput.error;
   return '';
 }
 

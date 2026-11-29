@@ -55,6 +55,28 @@ describe('toolCardHeader — device calls', () => {
   });
 });
 
+describe('toolCardHeader — shell', () => {
+  test('an adapter that reports the command as the title does not title-case it', () => {
+    // opencode 2.2.5 sends `title: "pwd && ls -la"`; the generic rule produced
+    // `Pwd && Ls La`. The family names the card and the command is the detail.
+    expect(header({
+      type: 'tool',
+      name: 'shell',
+      title: 'pwd && ls -la',
+      input: { command: 'pwd && ls -la', workdir: '/tmp/x' },
+    })).toEqual({ title: 'Bash', subtitle: 'pwd && ls -la' });
+  });
+
+  test('a multi-line command keeps only its first line in the header', () => {
+    expect(header({
+      type: 'bash',
+      name: 'bash',
+      title: 'python3 - <<PY',
+      input: { command: 'python3 - <<PY\nprint(1)\nPY' },
+    })).toEqual({ title: 'Bash', subtitle: 'python3 - <<PY' });
+  });
+});
+
 describe('toolCardHeader — self-naming tools', () => {
   test('an eval uses omp’s own label for the cell', () => {
     expect(header({ type: 'eval', input: { title: 'open app and locate composer' } }))

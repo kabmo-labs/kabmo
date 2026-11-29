@@ -36,6 +36,10 @@ describe('acp mapper helpers', () => {
     expect(acpToolOutput({ metadata: { output: 'from metadata' } })).toBe('from metadata');
   });
 
+  test('an error-only failure still yields its message', () => {
+    expect(acpToolOutput({ metadata: {}, error: 'blocked by the guard' })).toBe('blocked by the guard');
+  });
+
   test('a generic command result joins stdout and stderr', () => {
     expect(acpToolOutput({ exitCode: 0, stdout: 'out\n', stderr: 'err' })).toBe('out\nerr');
     expect(acpToolOutput({ stderr: 'only err' })).toBe('only err');

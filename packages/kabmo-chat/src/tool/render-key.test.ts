@@ -71,6 +71,17 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
     expect(key({ name: 'apply_patch' })).toBe('edit');
   });
 
+  test('opencode’s `question` is the agent-control panel', () => {
+    expect(key({ name: 'question', kind: 'other' })).toBe('agent_admin');
+  });
+
+  test('a bare MCP server name is the MCP panel, not unclassified JSON', () => {
+    // opencode strips `mcp__` and prefixes the SERVER name: measured on 2.2.5,
+    // the `envsitter` server reports `envsitter_validate`/`envsitter_keys`.
+    expect(key({ name: 'envsitter_validate', kind: 'other' })).toBe('mcp');
+    expect(key({ name: 'envsitter_keys', kind: 'other' })).toBe('mcp');
+  });
+
   test('folds the names claude-code-acp and codex-acp report', () => {
     expect(key({ name: 'PowerShell' })).toBe('bash');
     expect(key({ name: 'exec_command' })).toBe('bash');

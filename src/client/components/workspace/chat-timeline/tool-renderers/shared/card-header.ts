@@ -19,6 +19,7 @@
 
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import { toTitleCase } from '@/shared/lib/chat/title-case';
+import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { parseAskQuestions } from '@/shared/lib/chat/ask-questions';
 import { procOpLabel, procPathOf, procViewOf } from '@kabmo-labs/kabmo-omp/proc/proc';
 import { waitViewOf } from '@/shared/lib/omp/session/wait';
@@ -84,6 +85,19 @@ export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHea
   }
   if (toolKey === 'resolve' || toolKey === 'reject') {
     return { title: toolKey === 'resolve' ? 'Resolve Proposal' : 'Reject Proposal' };
+  }
+
+  // ── shell: the command is the identity, never a title to capitalize ───────
+  // opencode reports the command as the tool title (`pwd && ls -la`), and the
+  // generic rule title-cased it into `Pwd && Ls La`. The body already draws
+  // the command; the header names the family and repeats the first line so a
+  // collapsed card still says what ran.
+  if (toolKey === 'bash') {
+    const input = isRecord(tool.input) ? tool.input : undefined;
+    const command = typeof input?.command === 'string'
+      ? input.command.split('\n')[0]
+      : undefined;
+    if (command) return { title: 'Bash', subtitle: clip(command) };
   }
 
   // ── todo / ask ────────────────────────────────────────────────────────────

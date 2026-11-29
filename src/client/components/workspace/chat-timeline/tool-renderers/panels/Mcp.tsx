@@ -114,7 +114,13 @@ export function Mcp({ tool }: { tool: ToolCallData }) {
       : '';
 
   const parsedArgs = useMemo(() => (content ? tryParseJson(content) : { isValid: false }), [content]);
-  const argsData = parsedArgs.isValid ? parsedArgs.data : undefined;
+  // ACP/omp `mcp__` calls carry their arguments as a structured `rawInput`
+  // object; only the legacy `write xd://…` transport carries a JSON string in
+  // `content`. Reading only `content` left a structured MCP call showing its
+  // header and result but never the arguments it asked with.
+  const argsData = content
+    ? (parsedArgs.isValid ? parsedArgs.data : undefined)
+    : inputObj;
   const argsStructured = isRecord(argsData) || Array.isArray(argsData);
 
   const parsedOutput = useMemo(() => (tool.output ? tryParseJson(tool.output) : { isValid: false }), [tool.output]);
@@ -131,7 +137,7 @@ export function Mcp({ tool }: { tool: ToolCallData }) {
         </span>
       </div>
 
-      {content && argsStructured ? (
+      {argsStructured ? (
         <ValueNode value={argsData} />
       ) : content ? (
         <div className="prose-content max-h-72 overflow-auto rounded-lg border border-ink/8 bg-paper px-3 py-2.5 text-[12px] leading-relaxed text-ink/85 select-text">

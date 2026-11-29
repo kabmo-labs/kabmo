@@ -123,6 +123,13 @@ const KIND_KEYS: Readonly<Record<string, ToolRenderKey>> = {
   fetch: 'web_search',
 };
 
+/** MCP servers whose adapter strips the `mcp__` prefix. opencode exposes a
+ *  server's tools as `<server>_<tool>` — measured on 2.2.5: the `envsitter`
+ *  server reports `envsitter_validate`, `envsitter_keys`, `envsitter_set`, … —
+ *  so the server prefix is the only signal the call is an MCP call. Without
+ *  this the whole battery fell to the unclassified-JSON fallback. */
+const BARE_MCP_PREFIXES: readonly string[] = ['envsitter_'];
+
 export const TOOL_RENDER_KEYS: readonly ToolRenderKey[] = [
   'read', 'edit', 'write', 'bash', 'eval', 'grep', 'search_fs', 'todo', 'task',
   'web_search', 'lsp', 'ast_edit', 'resolve', 'reject', 'proc', 'github',
@@ -250,6 +257,7 @@ function panelKeyFor(tool: ToolCallData, input: ToolRenderInput): ToolRenderKey 
   const declared = input.name || input.type || '';
   const raw = canonicalAgentToolName(declared).toLowerCase();
   if (raw.startsWith('mcp__')) return 'mcp';
+  if (BARE_MCP_PREFIXES.some((prefix) => raw.startsWith(prefix))) return 'mcp';
   const known = PANEL_KINDS[LEGACY_TOOL_ALIASES[raw] ?? raw];
   if (known) return known;
 

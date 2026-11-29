@@ -50,6 +50,8 @@ const TITLES: Readonly<Record<string, string>> = {
   send_message: 'Message',
   schedule: 'Scheduled run',
   ask_question: 'Question',
+  // opencode's spelling of the same control-plane verb.
+  question: 'Question',
 };
 
 const LABELS: Readonly<Record<string, string>> = {
@@ -154,7 +156,7 @@ export function agentAdminView(tool: ToolCallData): AgentAdminView {
   const settled = tool.status === 'success' || tool.status === 'error' || tool.status === 'aborted';
   // A settled ask says nothing about an answer: the next user message IS the
   // answer channel, so the card cannot know whether one arrived.
-  const note = name === 'ask_question'
+  const note = name === 'ask_question' || name === 'question'
     ? settled
       ? undefined
       : 'The agent waits for your next message as the answer.'

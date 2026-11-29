@@ -60,6 +60,10 @@ describe('canonicalAgentToolName', () => {
     expect(canonicalAgentToolName('find_by_name')).toBe('grep');
   });
 
+  test('folds opencode’s question onto the agent-control verb', () => {
+    expect(canonicalAgentToolName('question')).toBe('ask_question');
+  });
+
   test('folds the remaining vendor slots', () => {
     expect(canonicalAgentToolName('FetchURL')).toBe('web_search');
     expect(canonicalAgentToolName('read_url_content')).toBe('web_search');

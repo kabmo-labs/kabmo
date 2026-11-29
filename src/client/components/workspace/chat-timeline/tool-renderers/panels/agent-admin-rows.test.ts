@@ -79,6 +79,24 @@ describe('agentAdminView', () => {
     expect(view.note).toBe('The agent waits for your next message as the answer.');
   });
 
+  test('opencode’s `question` spelling draws the same read-only questions', () => {
+    const view = agentAdminView(tool({
+      name: 'question',
+      status: 'running',
+      input: {
+        questions: [{
+          header: 'Heavy tool tests',
+          question: 'Lanjut tes yang mana?',
+          multiple: true,
+          options: [{ label: 'Image generation', description: 'Generate one test image' }, { label: 'Selesai' }],
+        }],
+      },
+    }));
+    expect(view.title).toBe('Question');
+    expect(view.questions).toEqual([{ question: 'Lanjut tes yang mana?', options: ['Image generation', 'Selesai'] }]);
+    expect(view.note).toBe('The agent waits for your next message as the answer.');
+  });
+
   test('a settled ask makes no claim about the answer', () => {
     // The next user message is the answer channel, so the card cannot know
     // whether one arrived; it must not assert that the question went unanswered.
