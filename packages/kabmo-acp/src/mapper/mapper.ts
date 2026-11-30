@@ -102,6 +102,14 @@ export function acpToolOutput(rawOutput: unknown): string {
   if (rawOutput === undefined || rawOutput === null) return '';
   if (typeof rawOutput === 'string') return rawOutput;
   if (!isRecord(rawOutput)) return JSON.stringify(rawOutput);
+  // A connector result carries BOTH a coarse `content` ("Action completed.")
+  // and the real payload in `structuredContent` — codex-acp's document and
+  // plugin calls would otherwise show the status line instead of the answer.
+  // The typed bag wins when it has text blocks or a named error.
+  const structured = isRecord(rawOutput.structuredContent) ? rawOutput.structuredContent : undefined;
+  const structuredText = structured && Array.isArray(structured.content) ? acpContentText(structured.content) : '';
+  if (structuredText) return structuredText;
+  if (typeof structured?.error === 'string' && structured.error) return structured.error;
   if ('content' in rawOutput) {
     const fromContent = acpContentText(rawOutput.content);
     if (fromContent) return fromContent;
@@ -120,6 +128,14 @@ export function acpToolOutput(rawOutput: unknown): string {
   // A failed call may carry ONLY `error` and no content block. Without this
   // fallback the card settled as `error` with an empty body.
   if (typeof rawOutput.error === 'string' && rawOutput.error) return rawOutput.error;
+  // codex-acp wraps the adapter's result one level down:
+  // `{result:{content,…}, error:null}`. Reading only the top level left every
+  // MCP card blank.
+  const result = isRecord(rawOutput.result) ? rawOutput.result : undefined;
+  if (result) {
+    const nested = acpToolOutput(result);
+    if (nested) return nested;
+  }
   return '';
 }
 
@@ -156,9 +172,12 @@ export function acpToolDetails(rawOutput: unknown): Record<string, unknown> | un
     ? Object.fromEntries(Object.entries(rawOutput.details))
     : undefined;
   const metadata = isRecord(rawOutput.metadata) ? rawOutput.metadata : undefined;
+  // codex-acp nests the adapter result; its command facts are one level down.
+  const nested = isRecord(rawOutput.result) ? acpToolDetails(rawOutput.result) : undefined;
   // The agent's own `details` (omp) wins over anything inferred from the
   // command shapes; the vendor `metadata` fills what that bag does not carry.
   const merged: Record<string, unknown> = {
+    ...(nested ?? {}),
     ...commandDetails(rawOutput),
     ...(metadata ? commandDetails(metadata) : {}),
     ...(metadata ? fileDiffDetails(metadata) ?? {} : {}),
@@ -207,8 +226,17 @@ export function acpContentDetails(content: unknown): Record<string, unknown> | u
   for (const block of content) {
     if (!block || typeof block !== 'object') continue;
     const entry = block as Record<string, unknown>;
-    if (entry.type !== 'diff' || typeof entry.newText !== 'string') continue;
-    const path = typeof entry.path === 'string' ? entry.path : '';
+    if (entry.type !== 'diff') continue;
+    const change = Array.isArray(entry.changes) ? entry.changes.find(isRecord) : undefined;
+    // codex-acp 2.12.1 reports an edit as `{changes:[{path}], patch:{format:
+    // "git_patch", text}}` and no `newText`; reading only the spec's minimal
+    // pair left that card with an empty body.
+    const path = typeof entry.path === 'string'
+      ? entry.path
+      : change && typeof change.path === 'string' ? change.path : '';
+    const patch = isRecord(entry.patch) && typeof entry.patch.text === 'string' ? entry.patch.text : '';
+    if (patch) return { diff: patch, ...(path ? { path } : {}) };
+    if (typeof entry.newText !== 'string') continue;
     // `oldText` is optional in the spec; an absent one is a new file.
     const oldText = typeof entry.oldText === 'string' ? entry.oldText : '';
     return { diff: diffText(oldText, entry.newText, path), ...(path ? { path } : {}) };

@@ -90,7 +90,10 @@ export class AcpToolCalls {
     // this the Bash card had no command line at all. Only a shell call with no
     // command of its own takes the title, so an adapter that sends both keeps
     // the argument it sent.
-    if (kind === 'execute' && title && typeof args?.command !== 'string' && typeof args?.cmd !== 'string') {
+    // An MCP call is not a shell command: its rawInput is `{server, tool,
+    // arguments}`, and copying the title in as `command` made the MCP card
+    // claim a command line it never ran.
+    if (kind === 'execute' && title && identity.name?.startsWith('mcp__') !== true && typeof args?.command !== 'string' && typeof args?.cmd !== 'string') {
       args = { ...(args ?? {}), command: title };
     }
     // An adapter that sends NO tool name (codex-acp's file change is `title:

@@ -104,6 +104,33 @@ describe('resolveToolIdentity', () => {
     expect(normalizeKind('execute')).toEqual({ kind: 'execute' });
     expect(normalizeKind(undefined)).toEqual({});
   });
+
+  test('codex names an MCP call from the flag and its rawInput', () => {
+    // Measured on codex-acp 2.12.1: kind `execute`, no name, and without this
+    // the MCP panel was unreachable because `kind` alone named it `bash`.
+    expect(resolveToolIdentity({
+      kind: 'execute',
+      title: 'mcp.codex_apps.pets.list_pets',
+      _meta: { is_mcp_tool_call: true },
+      rawInput: { server: 'codex_apps', tool: 'pets.list_pets', arguments: { limit: 1 } },
+    })).toEqual({ name: 'mcp__codex_apps_pets.list_pets', kind: 'execute' });
+  });
+
+  test('the mcp.<server>.<tool> title still names it when _meta is gone', () => {
+    expect(resolveToolIdentity({
+      kind: 'execute',
+      title: 'mcp.codex.list_mcp_resources',
+      rawInput: { server: 'codex', tool: 'list_mcp_resources', arguments: {} },
+    })).toEqual({ name: 'mcp__codex_list_mcp_resources', kind: 'execute' });
+  });
+
+  test('codex web search is web_search, not a grep', () => {
+    expect(resolveToolIdentity({
+      kind: 'search',
+      title: 'Web search',
+      rawInput: { type: 'webSearch', id: 'exec-1', query: '', action: null },
+    })).toEqual({ name: 'web_search', kind: 'search' });
+  });
 });
 
 describe('delegationLabel', () => {

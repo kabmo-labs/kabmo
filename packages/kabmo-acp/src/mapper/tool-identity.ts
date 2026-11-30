@@ -77,8 +77,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
  * `kind` is only read from the grok envelope: the other two carry a name only,
  * and inventing a kind from it would duplicate the alias table.
  */
-function metaIdentity(update: Record<string, unknown>): AcpToolIdentity {
-  const meta = record(update._meta);
+function metaIdentity(meta: Record<string, unknown> | undefined): AcpToolIdentity {
   if (!meta) return {};
   const vendor = record(meta['x.ai/tool']);
   const claudeCode = record(meta.claudeCode);
@@ -107,6 +106,30 @@ function titleIdentity(title: unknown): string | undefined {
   return match?.[1];
 }
 
+/**
+ * The `mcp__<server>_<tool>` name of an MCP call codex-acp reports without one.
+ *
+ * Measured on codex-acp 2.12.1: the frame is `kind:"execute"`, the title is
+ * `mcp.<server>.<tool>`, `rawInput` is `{server, tool, arguments}`, and
+ * `_meta.is_mcp_tool_call` flags it — but there is no `name`. The kind alone
+ * made the call `bash` and the MCP panel unreachable. The flag is the
+ * structured fact; the title prefix is the fallback for a peer that drops
+ * `_meta`, and it is specific enough (`mcp.` + two dot-separated parts) not to
+ * claim an ordinary title.
+ */
+function mcpIdentityName(
+  meta: Record<string, unknown> | undefined,
+  rawInput: Record<string, unknown> | undefined,
+  title: unknown,
+): string | undefined {
+  const server = typeof rawInput?.server === 'string' ? rawInput.server : '';
+  const tool = typeof rawInput?.tool === 'string' ? rawInput.tool : '';
+  if (meta?.is_mcp_tool_call === true && server && tool) return `mcp__${server}_${tool}`;
+  if (typeof title !== 'string') return undefined;
+  const match = /^mcp\.([^.]+)\.(.+)$/.exec(title);
+  return match ? `mcp__${match[1]}_${match[2]}` : undefined;
+}
+
 /** A spec `kind`, or `other` with the adapter's own value kept. */
 export function normalizeKind(kind: string | undefined): { kind?: AcpToolKind; rawKind?: string } {
   if (!kind) return {};
@@ -120,16 +143,23 @@ export function normalizeKind(kind: string | undefined): { kind?: AcpToolKind; r
  * adapter hides.
  */
 export function resolveToolIdentity(update: Record<string, unknown>): AcpToolIdentity {
-  const meta = metaIdentity(update);
+  const metaBag = record(update._meta);
+  const meta = metaIdentity(metaBag);
   const rawInput = record(update.rawInput);
   const wrapped = typeof rawInput?._toolName === 'string' ? rawInput._toolName : undefined;
   const declared = typeof update.kind === 'string' ? update.kind : meta.rawKind;
+  // codex's web search carries no name either: `kind:"search"` with
+  // `rawInput.type:"webSearch"`. Read as a grep call it showed an empty pattern
+  // in the wrong panel.
+  const webSearch = rawInput?.type === 'webSearch' ? 'web_search' : undefined;
   // The title is display copy, so its `<tool>:` prefix is the LAST resort and
   // only when nothing else names the call — an adapter that sends a name never
   // has its name overridden by the wording of a title.
   const named = (typeof update.name === 'string' && update.name)
     || meta.name
     || wrapped
+    || mcpIdentityName(metaBag, rawInput, update.title)
+    || webSearch
     || (declared ? undefined : titleIdentity(update.title));
   // An adapter names its tools in its own vocabulary (`shell`, `todowrite`,
   // `webfetch`). Every panel lookup reads the NAME first, so the canonical key
