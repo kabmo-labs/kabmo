@@ -46,6 +46,7 @@ import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { isSinglePathSegment } from '@kabmo-labs/kabmo-paths/path-segment';
 import { getDb } from '@/server/db.server';
 import { isSessionArchived, sessionExists } from '@/server/lib/sessions/resolve.server';
+import { isSessionOwnedElsewhere } from '@/server/lib/omp/session/ownership.server';
 
 /** The stored id for one client, or null when there is none. */
 export async function readLastOpenedSessionId(clientId: string): Promise<string | null> {
@@ -119,11 +120,25 @@ async function sessionCanOpen(sessionId: string): Promise<boolean> {
  *
  * A stale record is DELETED, not merely skipped: every later launch would
  * otherwise repeat the same check for a session that can never come back.
+ *
+ * A session another process is WRITING is skipped but KEPT. Restoring it would
+ * bounce the tab to the owning instance — and when that peer is a
+ * password-protected Kabmo, the shell's launch has already been consumed by a
+ * navigation the user cannot complete, which reads as a reload loop on every
+ * start. The answer is the empty workspace, and the next launch after the owner
+ * lets the session go restores it again: the record is still valid, only
+ * unavailable now.
  */
-export async function lastOpenedSession(clientId: string): Promise<string | null> {
+export async function lastOpenedSession(
+  clientId: string,
+  ownedElsewhere: (sessionId: string) => Promise<boolean> = isSessionOwnedElsewhere,
+): Promise<string | null> {
   const sessionId = await readLastOpenedSessionId(clientId);
   if (!sessionId) return null;
-  if (await sessionCanOpen(sessionId)) return sessionId;
-  await clearLastOpenedSession(clientId);
-  return null;
+  if (!(await sessionCanOpen(sessionId))) {
+    await clearLastOpenedSession(clientId);
+    return null;
+  }
+  if (await ownedElsewhere(sessionId)) return null;
+  return sessionId;
 }
