@@ -57,9 +57,12 @@ function v1Request(capabilities: Record<string, unknown>): Record<string, unknow
 
 /** v2 request plus the v1 field names, for a peer that selects v1 instead. */
 function hybridRequest(capabilities: Record<string, unknown>): Record<string, unknown> {
+  // v2 moved elicitation into `capabilities`; carrying it in both halves lets a
+  // v2 peer (opencode) see the form while a v1 fallback still reads it.
+  const elicitation = capabilities.elicitation;
   return {
     protocolVersion: ACP_PROTOCOL_VERSION,
-    capabilities: {},
+    capabilities: elicitation ? { elicitation } : {},
     info: CLIENT_INFO,
     clientCapabilities: capabilities,
     clientInfo: CLIENT_INFO,

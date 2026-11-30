@@ -25,10 +25,11 @@ describe('client capabilities', () => {
     expect(KABMO_CLIENT_CAPABILITIES.session.notices).toEqual({});
   });
 
-  test('does not advertise surfaces with no bridge', () => {
+  test('advertises the form elicitation the ask card can draw, but not URL mode', () => {
     const advertised = KABMO_CLIENT_CAPABILITIES as Record<string, unknown>;
     expect(advertised.terminal).toBeUndefined();
-    expect(advertised.elicitation).toBeUndefined();
+    expect(advertised.elicitation).toEqual({ form: {} });
+    expect((advertised.elicitation as { url?: unknown }).url).toBeUndefined();
   });
 });
 

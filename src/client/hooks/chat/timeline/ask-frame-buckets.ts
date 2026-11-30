@@ -26,7 +26,7 @@
 
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import type { AskQuestion } from '@/shared/lib/chat/ask-form/types';
-import { groupAskFrames } from '@/shared/lib/chat/ask-questions';
+import { askQuestionForTitle, groupAskFrames } from '@/shared/lib/chat/ask-questions';
 
 export interface BucketedFrames {
   /** One bucket per question, in form order. */
@@ -53,10 +53,20 @@ export function bucketAskFrames(
   const unplaced: ExtensionUiDialogRequest[] = [];
   for (const frame of frames) {
     if (Array.isArray(frame.questions) && frame.questions.length > 0) {
+      const indexes = new Set<number>();
       for (const grouped of frame.questions) {
-        const index = questions.findIndex((question) => question.id === grouped.id);
-        if (index >= 0) placed[index].push(frame);
-        else walking.push(frame);
+        const byId = questions.findIndex((question) => question.id === grouped.id);
+        const index = byId >= 0 ? byId : askQuestionForTitle(questions, grouped.question);
+        if (index >= 0) indexes.add(index);
+      }
+      // A grouped frame covers every question it names. An ACP elicitation's
+      // ids are schema names (`q0`), so the tool call's question text is often
+      // the only shared key; if even that missed, the first bucket draws the
+      // card and `GroupedAsk` renders the frame's whole question set.
+      if (indexes.size === 0) {
+        if (placed[0]) placed[0].push(frame);
+      } else {
+        for (const index of indexes) placed[index].push(frame);
       }
       continue;
     }

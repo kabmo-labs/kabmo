@@ -55,6 +55,33 @@ function toAnswer(value: string, multi: boolean): AskAnswer {
  */
 /** The form result's prose: the submitted JSON is the last `{…}` in the text. */
 const FORM_RESULT = /(?:User answers:|submitted the form's current values:)[\s\S]*?(\{[\s\S]*\})\s*$/;
+/** opencode and claude both print `"question"="answer"` pairs after a marker. */
+const ANSWER_PAIRS = /"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"/g;
+const ANSWER_PAIRS_MARKER = /(?:answered your questions|questions have been answered)/i;
+
+function unescapePair(value: string): string {
+  return value.replace(/\\(["\\])/g, '$1');
+}
+
+/** One picked/custom answer in the `"Q"="A"` prose shape. */
+function fromProseAnswer(question: AskQuestion, raw: string): AskAnswer | null {
+  const answer = unescapePair(raw).trim();
+  if (!answer) return null;
+  const other = OTHER_ANSWER.exec(answer);
+  if (other) return { selectedOptions: [], customInput: other[1].trim() || undefined };
+  const parts = question.multi ? answer.split(', ') : [answer];
+  const selectedOptions: string[] = [];
+  const typed: string[] = [];
+  for (const part of parts) {
+    const label = question.options.find((option) => option.label === part.trim())?.label;
+    if (label) selectedOptions.push(label);
+    else if (part.trim()) typed.push(part.trim());
+  }
+  if (selectedOptions.length > 0 || question.options.length === 0) {
+    return { selectedOptions, ...(typed.length > 0 ? { customInput: typed.join(', ') } : {}) };
+  }
+  return { selectedOptions: [], customInput: typed.join(', ') || answer };
+}
 
 function parseAskOutputAnswers(output: string, questions: AskQuestion[]): (AskAnswer | null)[] {
   const answers = questions.map((): AskAnswer | null => null);
@@ -74,6 +101,24 @@ function parseAskOutputAnswers(output: string, questions: AskQuestion[]): (AskAn
     } catch {
       // Not the form's JSON; the prose shapes below still get a chance.
     }
+  }
+
+  if (ANSWER_PAIRS_MARKER.test(text)) {
+    let cursor = 0;
+    let matched = false;
+    for (const pair of text.matchAll(ANSWER_PAIRS)) {
+      const questionText = unescapePair(pair[1]);
+      let index = questions.findIndex((question) => normalizeAskText(question.question) === normalizeAskText(questionText));
+      if (index === -1) index = questions.findIndex((question) => question.header && normalizeAskText(question.header) === normalizeAskText(questionText));
+      if (index === -1) index = cursor;
+      cursor = index + 1;
+      const answer = fromProseAnswer(questions[index], pair[2]);
+      if (answer) {
+        answers[index] = answer;
+        matched = true;
+      }
+    }
+    if (matched) return answers;
   }
 
   const byId = new Map<string, AskAnswer>();
@@ -161,6 +206,19 @@ export function parseAskResult(tool: ToolCallData, questions: AskQuestion[]): (A
   const formAnswers = Array.isArray(details.answers) ? (details.answers as Record<string, unknown>[]) : null;
   if (formAnswers && formAnswers.length > 0) {
     const timedOut = details.timedOut === true;
+    // opencode's question tool records `metadata.answers` as one string[] per
+    // question, in order. Read positionally before the named-row shape below.
+    if (formAnswers.every((row) => Array.isArray(row))) {
+      for (let index = 0; index < answers.length; index += 1) {
+        const row = formAnswers[index];
+        if (!Array.isArray(row)) continue;
+        answers[index] = {
+          selectedOptions: row.filter((label): label is string => typeof label === 'string' && label.length > 0),
+          timedOut,
+        };
+      }
+      return answers;
+    }
     for (const row of formAnswers) {
       if (!row || typeof row !== 'object') continue;
       const name = typeof row.name === 'string' ? row.name : '';

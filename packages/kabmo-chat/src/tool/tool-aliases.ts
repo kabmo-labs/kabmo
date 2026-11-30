@@ -68,10 +68,10 @@ export const AGENT_TOOL_ALIASES: Readonly<Record<string, string>> = {
   subagent: 'task',
   agent: 'task',
   delegate_task: 'task',
-  // opencode names the agent's own ask `question`; antigravity names the same
-  // control-plane verb `ask_question`. Both carry `input.questions[]`, which
-  // the `agent_admin` card already draws.
-  question: 'ask_question',
+  // The ask spellings (`ask_question`, opencode's `question`, claude's
+  // `AskUserQuestion`, …) are deliberately NOT folded here: their raw name is
+  // what tells the ask card that this harness exposes no dialog frame, and the
+  // panel table maps every spelling to the same card.
   // The codex/Claude patch tool, opencode's `patch` plugin, gemini's
   // `replace`, antigravity's `*_file_content` pair, grok's
   // `search_replace`/`hashline_edit`, and kimi's `StrReplaceFile` are edits.

@@ -181,6 +181,9 @@ export function acpToolDetails(rawOutput: unknown): Record<string, unknown> | un
     ...commandDetails(rawOutput),
     ...(metadata ? commandDetails(metadata) : {}),
     ...(metadata ? fileDiffDetails(metadata) ?? {} : {}),
+    // opencode's question tool records the picked labels positionally here;
+    // without this the card had the result text but no structured answer.
+    ...(metadata && Array.isArray(metadata.answers) ? { answers: metadata.answers } : {}),
     ...base,
   };
   return Object.keys(merged).length > 0 ? merged : undefined;

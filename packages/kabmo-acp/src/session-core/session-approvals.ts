@@ -15,6 +15,7 @@
 
 import { settlePermissionDialog } from '@kabmo-labs/kabmo-acp/session-config/session-config';
 import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
+import type { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 import { ACP_CONFIG_EFFECTS } from './config-effects';
 
 /** The process slice answering a dialog needs. */
@@ -22,11 +23,17 @@ export interface AcpPermissionResponder {
   respond(id: string | number, result: unknown): void;
 }
 
-/** Dialogs a reattaching client has to draw again. */
-export function acpPendingDialogs(permissions: PendingPermissions): Record<string, unknown>[] {
+/** Dialogs a reattaching client has to draw again: approvals and elicitations. */
+export function acpPendingDialogs(
+  permissions: PendingPermissions,
+  elicitations: PendingElicitations,
+): Record<string, unknown>[] {
   // Widened for the shared `HarnessSession` contract, which predates the dialog
   // shape; every field the client reads is present.
-  return permissions.pendingDialogs() as unknown as Record<string, unknown>[];
+  return [
+    ...elicitations.pendingDialogs(),
+    ...permissions.pendingDialogs(),
+  ] as unknown as Record<string, unknown>[];
 }
 
 /** Answer one parked request with the option the operator clicked (or a yes/no

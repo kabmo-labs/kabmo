@@ -20,13 +20,19 @@
  * writes no result until the tool call finishes — so without the hold the card
  * redrew as unanswered (every question back to "Waiting for the previous
  * answer…") for the whole stretch the agent spent acting on the answers.
+ *
+ * An ACP agent's own ask (`ask_question`, `question`, `AskUserQuestion`, …)
+ * is the THIRD shape: a tool call with no dialog at all. The card draws its
+ * questions and names the composer, because the adapter reads the next user
+ * message as the answer — promising a dialog that cannot arrive left the card
+ * waiting forever.
  */
 
 import { useState } from 'preact/hooks';
 import { HelpCircle, XCircle } from 'lucide-preact';
 import type { ToolCallData } from '@/shared/types';
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
-import { isAskSettled, parseAskQuestions } from '@/shared/lib/chat/ask-questions';
+import { isAskSettled, isExternalAskTool, parseAskQuestions } from '@/shared/lib/chat/ask-questions';
 import type { AskQuestion } from '@/shared/lib/chat/ask-form/types';
 import { parseAskResult } from '@/shared/lib/chat/ask-results';
 import { useAskFrames } from '@/client/hooks/chat/timeline/ask-frames-context';
@@ -61,10 +67,21 @@ interface SubmittedAsk {
 export function AskPanel({ tool }: { tool: ToolCallData }) {
   const questions = parseAskQuestions(tool);
   const recorded = parseAskResult(tool, questions);
-  const { framesByTool, looseByTool, formByTool, respond } = useAskFrames();
+  const { framesByTool, looseByTool, formByTool, harness, orphanAsks, respond } = useAskFrames();
   const groups = framesByTool.get(tool.id) ?? NO_GROUPS;
   const loose = looseByTool.get(tool.id) ?? NO_FRAMES;
-  const settled = isAskSettled(tool);
+  // An ACP agent's own ask (`ask_question`, `question`, `AskUserQuestion`, …)
+  // reaches this card as a TOOL CALL with no extension dialog: the protocol
+  // has no ask frame, and the adapter reads the next user message as the
+  // answer. `omp-acp` may spell it exactly `ask`, so the chat's harness is the
+  // second half of the test. It must never enter the form/per-question paths,
+  // which wait for frames that cannot arrive.
+  const externalAsk = isExternalAskTool(tool)
+    || (harness !== undefined && harness !== 'omp-rpc'
+      && (typeof tool.name === 'string' ? tool.name : '').toLowerCase() === 'ask');
+  // A completed ACP call already took the next message as its answer; only
+  // omp's `success` is ambiguous (a reloaded mid-ask call reads back as one).
+  const settled = isAskSettled(tool) || (externalAsk && tool.status === 'success');
   // omp 19.1.0's whole-form dialog answers every control in ONE `{ data }`
   // reply; it is not part of the per-field walk at all.
   const formFrame = formByTool.get(tool.id) ?? null;
@@ -73,8 +90,10 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
   // restored draft the moment its frame arrives, which would answer question 1
   // before the user could reach the form's Submit.
   const groupedForm =
-    !formFrame && !settled && questions.length > 1 && recorded.some((answer) => answer === null);
+    !externalAsk && !formFrame && !settled && questions.length > 1 && recorded.some((answer) => answer === null);
   const [submitted, setSubmitted] = useState<SubmittedAsk | null>(null);
+  const [externalSent, setExternalSent] = useState(false);
+  const [externalDismissed, setExternalDismissed] = useState(false);
   const { drafts, multiSelected, commit, toggleMulti } = useAskDrafts({
     toolId: tool.id,
     questions: groupedForm ? NO_QUESTIONS : questions,
@@ -100,11 +119,17 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
   // question must stay answerable.
   const waiting =
     !settled &&
-    (formFrame !== null || groups.some((frames, index) => frames.length > 0 && !recorded[index]));
+    (externalAsk
+      ? !externalSent && !externalDismissed && recorded.some((answer) => answer === null)
+      : formFrame !== null || groups.some((frames, index) => frames.length > 0 && !recorded[index]));
   // omp asks in order and blocks on each, so the earliest question holding a
   // dialog is the only open one: everything before it is answered, whether or
   // not this client still has the text.
   const askingIndex = groups.findIndex((frames) => frames.length > 0);
+  const recordedAll = recorded.length > 0 && recorded.every((answer) => answer !== null);
+  // An elicitation with no usable toolCallId is drawn as an orphan at the end
+  // of the timeline. Point the tool card there instead of leaving it silent.
+  const questionElsewhere = externalAsk && orphanAsks.some((frame) => frame.toolCallId === tool.id);
 
   // A GROUPED ask (`method:"ask"`) covers every question at once, so it renders
   // its own card instead of one control per question. `splitAskFrames` places
@@ -121,13 +146,25 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
   const heldFrame = submitted && recorded.every((answer) => answer === null) ? submitted.frame : null;
   const card = groupedFrame ?? heldFrame;
 
-  if (card && !settled) {
+  // A pending ACP elicitation outranks the tool status: the frame is what the
+  // agent is actually blocked on, even if the adapter marked the call done.
+  if (card && (!settled || externalAsk)) {
     const answered = submitted && submitted.frame.id === card.id ? submitted.answers : null;
     // The recorded flags and the answer path are shared with the plugin slot:
     // a plugin's response must be the frame the Submit button would have sent,
     // through the same sender, or omp receives something it did not expect.
     const answer = (response: ExtensionDialogResponse) => {
-      if ('answers' in response) setSubmitted({ frame: card, answers: response.answers });
+      if ('answers' in response) {
+        setSubmitted({ frame: card, answers: response.answers });
+        // An ACP elicitation took the answer: its frame leaves the queue as
+        // soon as the JSON-RPC result is on the wire, so the banner must not
+        // keep claiming the agent is blocked.
+        if (externalAsk) setExternalSent(true);
+      } else if ('cancelled' in response && externalAsk) {
+        // The elicitation was declined. Its frame is gone, so the card must not
+        // fall through to the prompt fallback as if it still had a question.
+        setExternalDismissed(true);
+      }
       respond(card, response);
     };
     return (
@@ -138,11 +175,16 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
             <span>Input needed: the agent is blocked until you answer.</span>
           </div>
         )}
+        {externalSent && !settled && (
+          <p className="text-[10.5px] text-ink/45">Answer sent — the agent is continuing…</p>
+        )}
         <GroupedAsk
           frame={card}
           recorded={recorded}
           submitted={answered}
           onRespond={answer}
+          readOnly={externalAsk && (answered !== null || recordedAll)}
+          submitLabel={externalAsk ? 'Send answer' : undefined}
           interactions={
             <PluginPendingInteractions
               frame={card}
@@ -224,8 +266,16 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
       {waiting && (
         <div className="flex items-center gap-1.5 text-[10.5px] text-ink/50">
           <HelpCircle size={11} className="shrink-0" />
-          <span>Input needed: the agent is blocked until you answer.</span>
+          <span>
+            {externalAsk
+              ? 'Input needed: the agent is waiting for your answer.'
+              : 'Input needed: the agent is blocked until you answer.'}
+          </span>
         </div>
+      )}
+
+      {questionElsewhere && (
+        <p className="text-[10.5px] text-ink/45">The agent's question is shown at the end of the timeline.</p>
       )}
 
       {questions.map((question, index) => {
@@ -244,6 +294,7 @@ export function AskPanel({ tool }: { tool: ToolCallData }) {
             draft={drafts[index]}
             passed={askingIndex !== -1 && index < askingIndex}
             settled={settled}
+            answerChannel={externalAsk ? 'message' : 'dialog'}
             multiSelected={multiSelected[index] ?? NO_LABELS}
             onAnswer={(value) => commit(index, value)}
             onToggle={(label) => toggleMulti(index, label)}

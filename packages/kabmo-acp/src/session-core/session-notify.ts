@@ -17,6 +17,7 @@ import { handleAcpCancelRequest } from './session-requests';
 import { handleSessionNotification, type AcpNotificationHost } from '@kabmo-labs/kabmo-acp/control/session-notifications';
 import type { RawNotificationSink } from '@kabmo-labs/kabmo-acp/protocol/raw-listeners';
 import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
+import type { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 
 /** What one routed notification reads. */
 export interface AcpNotifyHost extends AcpNotificationHost {
@@ -27,6 +28,7 @@ export interface AcpNotifyHost extends AcpNotificationHost {
   /** The approval queue, for a withdrawn `$/cancel_request`. */
   respond(id: string | number, result: unknown): void;
   readonly permissions: PendingPermissions;
+  readonly elicitations: PendingElicitations;
 }
 
 export function handleAcpNotification(

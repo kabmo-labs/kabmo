@@ -249,6 +249,8 @@ export interface ExtensionUiDialogRequest {
   method: ExtensionUiDialogMethod;
   /** The dialog's question. Absent on a `form` frame, which carries `html`. */
   title?: string;
+  /** The tool call an ACP elicitation belongs to, when the agent named one. */
+  toolCallId?: string;
   options?: string[];
   /** Ids parallel to `options`, when the producer has them (ACP permission
    *  requests). The dialog answers with the id, never the label. */

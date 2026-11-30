@@ -104,6 +104,37 @@ describe('splitAskFrames with a grouped ask frame', () => {
     expect(split.modalRequest).toBeNull();
   });
 
+  test('an ACP elicitation claims its tool call by toolCallId', () => {
+    // opencode sends `question` as a normal tool call and the form separately;
+    // its schema ids (`q0`) are not the tool's arguments. The explicit
+    // toolCallId is the only exact key, and it must win over text matching.
+    const tool = {
+      id: 'call-question',
+      type: 'custom' as const,
+      title: 'question',
+      name: 'question',
+      status: 'running' as const,
+      input: { questions: [{ question: 'Which color should I use?', options: [{ label: 'Red' }, { label: 'Blue' }] }] },
+    };
+    const frame: ExtensionUiDialogRequest = {
+      type: 'extension_ui_request',
+      id: '9',
+      method: 'ask',
+      title: 'Questions',
+      toolCallId: 'call-question',
+      questions: [
+        { id: 'q0', question: 'Which color should I use?', options: [{ label: 'Red' }, { label: 'Blue' }] },
+        { id: 'q0_custom', question: 'Type your own answer', options: [] },
+      ],
+    };
+    const history = { id: 'm1', role: 'ai', content: '', toolCalls: [tool] } as unknown as ChatMessageData;
+
+    const split = splitAskFrames([history], [frame], true);
+    expect(split.framesByTool.get('call-question')?.flat()).toEqual([frame]);
+    expect(split.orphanAsks).toEqual([]);
+    expect(split.modalRequest).toBeNull();
+  });
+
   test('a grouped frame matches its card by question text when ids differ', () => {
     const retitled: ExtensionUiDialogRequest = {
       ...grouped,

@@ -38,7 +38,7 @@ describe('initializeAcpAgent', () => {
     }));
     expect(sent[0]).toMatchObject({
       protocolVersion: 2,
-      capabilities: {},
+      capabilities: { elicitation: { form: {} } },
       info: { name: 'kabmo', version: '0.1' },
       clientCapabilities: {
         fs: { readTextFile: true, writeTextFile: true },
@@ -46,6 +46,7 @@ describe('initializeAcpAgent', () => {
         // panel, `subagents` is what lets a v1 agent announce a child at all.
         session: { notices: {}, compaction: {}, plan: {} },
         subagents: {},
+        elicitation: { form: {} },
       },
     });
     expect(result.protocolVersion).toBe(2);

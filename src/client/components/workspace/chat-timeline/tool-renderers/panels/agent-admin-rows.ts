@@ -8,10 +8,13 @@
  * manage the agent itself.
  *
  * Measured on `agy acp` 1.5.3: `manage_task`, `manage_subagents`,
- * `define_subagent`, `send_message`, `schedule` and `ask_question` arrive as
- * `kind:"other"` with capitalised argument keys (`Action`, `Prompt`, `Role`, …)
- * and NO result payload. They were left to the JSON fallback, which hid the one
- * fact the call carries — its action and target — behind a raw document.
+ * `define_subagent`, `send_message` and `schedule` arrive as `kind:"other"`
+ * with capitalised argument keys (`Action`, `Prompt`, `Role`, …) and NO result
+ * payload. They were left to the JSON fallback, which hid the one fact the
+ * call carries — its action and target — behind a raw document.
+ *
+ * The agent's ask (`ask_question`, opencode's `question`) is not here: it has
+ * its own card, which draws the questions and names the answer channel.
  *
  * The normalizer is pure so the panel is presentation only. It reads the
  * adapter's spelling, never invents a field: a result the agent did not report
@@ -27,17 +30,11 @@ export interface AgentAdminField {
   block?: boolean;
 }
 
-export interface AgentAdminQuestion {
-  question: string;
-  options: string[];
-}
-
 export interface AgentAdminView {
   /** The card's own noun ("Subagent", "Scheduled run", …). */
   title: string;
   /** The verb the call names (`list`, `kill`, `send_input`). */
   action?: string;
-  questions: AgentAdminQuestion[];
   fields: AgentAdminField[];
   /** A sentence for a fact the adapter did not send (no result, no answer). */
   note?: string;
@@ -49,9 +46,6 @@ const TITLES: Readonly<Record<string, string>> = {
   define_subagent: 'Subagent definition',
   send_message: 'Message',
   schedule: 'Scheduled run',
-  ask_question: 'Question',
-  // opencode's spelling of the same control-plane verb.
-  question: 'Question',
 };
 
 const LABELS: Readonly<Record<string, string>> = {
@@ -95,27 +89,6 @@ function asText(value: unknown): string {
   return JSON.stringify(value, null, 2) ?? '';
 }
 
-function readQuestions(value: unknown): AgentAdminQuestion[] {
-  if (!Array.isArray(value)) return [];
-  const questions: AgentAdminQuestion[] = [];
-  for (const entry of value) {
-    if (!entry || typeof entry !== 'object') continue;
-    const record = entry as Record<string, unknown>;
-    const question = typeof record.question === 'string' ? record.question.trim() : '';
-    if (!question) continue;
-    const options = Array.isArray(record.options)
-      ? record.options.flatMap((option) => {
-        if (typeof option === 'string') return option ? [option] : [];
-        if (!option || typeof option !== 'object') return [];
-        const label = (option as Record<string, unknown>).label;
-        return typeof label === 'string' && label ? [label] : [];
-      })
-      : [];
-    questions.push({ question, options });
-  }
-  return questions;
-}
-
 function humanKey(key: string): string {
   return LABELS[key] ?? key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
 }
@@ -126,11 +99,10 @@ export function agentAdminView(tool: ToolCallData): AgentAdminView {
     : {};
   const name = (tool.name ?? tool.type ?? '').toLowerCase();
   const action = typeof input.Action === 'string' && input.Action ? input.Action : undefined;
-  const questions = readQuestions(input.questions);
   const collected: Array<{ key: string; field: AgentAdminField }> = [];
 
   for (const [key, value] of Object.entries(input)) {
-    if (key === 'Action' || key === 'questions') continue;
+    if (key === 'Action') continue;
     if (value === undefined || value === null || value === '') continue;
     const duration = key === 'DurationSeconds' && typeof value === 'number'
       ? `${value} second${value === 1 ? '' : 's'}`
@@ -154,20 +126,13 @@ export function agentAdminView(tool: ToolCallData): AgentAdminView {
   const fields = collected.map((entry) => entry.field);
 
   const settled = tool.status === 'success' || tool.status === 'error' || tool.status === 'aborted';
-  // A settled ask says nothing about an answer: the next user message IS the
-  // answer channel, so the card cannot know whether one arrived.
-  const note = name === 'ask_question' || name === 'question'
-    ? settled
-      ? undefined
-      : 'The agent waits for your next message as the answer.'
-    : settled && !tool.output
-      ? 'The agent did not report a result for this call.'
-      : undefined;
+  const note = settled && !tool.output
+    ? 'The agent did not report a result for this call.'
+    : undefined;
 
   return {
     title: TITLES[name] ?? 'Agent call',
     ...(action ? { action } : {}),
-    questions,
     fields,
     ...(note ? { note } : {}),
   };

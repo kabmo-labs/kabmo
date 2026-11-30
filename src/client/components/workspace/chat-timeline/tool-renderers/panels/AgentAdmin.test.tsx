@@ -51,17 +51,4 @@ describe('AgentAdmin panel', () => {
     expect(text).toContain('8b46…/task-23');
     expect(text).toContain('did not report a result');
   });
-
-  test('draws a question read-only with its options and answer channel', () => {
-    const text = paint(agentTool({
-      name: 'ask_question',
-      status: 'running',
-      input: { questions: [{ question: 'Probe question?', options: ['A', 'B'] }] },
-    }));
-    expect(text).toContain('Question');
-    expect(text).toContain('Probe question?');
-    expect(text).toContain('A');
-    expect(text).toContain('B');
-    expect(text).toContain('next message as the answer');
-  });
 });

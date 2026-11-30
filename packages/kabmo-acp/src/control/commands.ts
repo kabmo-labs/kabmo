@@ -57,6 +57,8 @@ export interface AcpCommandHost {
   setAccessMode(mode: ApprovalMode): void;
   setConfig(configId: string, value: string | boolean): Promise<unknown>;
   resolvePermission(dialogId: string, confirmed: boolean, optionId?: string): unknown;
+  /** Answer a parked elicitation. False means the id named an approval. */
+  resolveElicitation(dialogId: string, command: Record<string, unknown>): boolean;
   webState(): Record<string, unknown>;
   /** The agent's own slash-command list, when it published one. */
   agentCommands: { name: string; description?: string; inputHint?: string }[];
@@ -194,6 +196,9 @@ const defaultBlocks = async (message: string, images: unknown): Promise<unknown[
         const id = typeof command.id === 'string' ? command.id : '';
         const optionId = typeof command.optionId === 'string' ? command.optionId : undefined;
         const confirmed = command.confirmed === true || command.value === 'allow';
+        // Elicitation answers arrive on the same command channel; its id is a
+        // JSON-RPC id, so a pending form is tried first.
+        if (host.resolveElicitation(id, command)) return null;
         return host.resolvePermission(id, confirmed, optionId);
       }
 

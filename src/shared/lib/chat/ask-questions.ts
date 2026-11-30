@@ -108,10 +108,28 @@ function readOption(raw: unknown): AskOption | null {
   };
 }
 
-/** True for a tool call that is omp's `ask` tool. */
+/** True for a tool call whose question an ask frame may answer. */
 export function isAskToolCall(tool: ToolCallData): boolean {
   const name = typeof tool.name === 'string' && tool.name ? tool.name : tool.type;
-  return name === 'ask' || tool.title === 'ask';
+  return name === 'ask' || tool.title === 'ask' || isExternalAskTool(tool);
+}
+
+/** The names non-omp ACP adapters use for their own ask tool. The panel table
+ *  maps every one to the ask card; the raw name is kept so the card knows the
+ *  harness exposes no dialog and cannot be waited on. */
+const EXTERNAL_ASK_NAMES: Readonly<Record<string, true>> = {
+  ask_question: true,
+  question: true,
+  askuserquestion: true,
+  ask_user: true,
+  ask_user_question: true,
+  request_user_input: true,
+};
+
+/** True when this call is an ACP agent's own ask, not omp's `ask`. */
+export function isExternalAskTool(tool: ToolCallData): boolean {
+  const name = typeof tool.name === 'string' && tool.name ? tool.name : '';
+  return EXTERNAL_ASK_NAMES[name.toLowerCase()] === true;
 }
 
 /**
@@ -225,10 +243,33 @@ export function parseAskQuestions(tool: ToolCallData): AskQuestion[] {
       options: Array.isArray(question.options)
         ? question.options.map(readOption).filter((option): option is AskOption => option !== null)
         : [],
-      multi: question.multi === true,
+      // claude's AskUserQuestion spells the flag `multiSelect`, antigravity
+      // `is_multi_select`; omp spells it `multi`.
+      multi: question.multi === true || question.multiSelect === true || question.is_multi_select === true,
       recommended: typeof question.recommended === 'number' ? question.recommended : undefined,
       kind: 'choice',
     });
+  }
+
+  // A non-omp adapter may spell one question as a single object rather than
+  // an array. That shape never means anything for omp's own `ask` (the legacy
+  // single-question payload is deliberately ignored), so it is read only for
+  // the external names — the difference between a question card and raw JSON.
+  if (questions.length === 0 && record && isExternalAskTool(tool)) {
+    const text = typeof record.question === 'string' ? record.question.trim() : '';
+    const options = Array.isArray(record.options)
+      ? record.options
+      : Array.isArray(record.choices) ? record.choices : [];
+    if (text) {
+      questions.push({
+        id: typeof record.id === 'string' ? record.id : undefined,
+        header: typeof record.header === 'string' && record.header.trim() ? record.header.trim() : undefined,
+        question: text,
+        options: options.map(readOption).filter((option): option is AskOption => option !== null),
+        multi: record.multi === true || record.multiSelect === true || record.is_multi_select === true,
+        kind: 'choice',
+      });
+    }
   }
 
   return questions;

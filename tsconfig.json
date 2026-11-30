@@ -52,6 +52,9 @@
       "@kabmo-labs/kabmo-acp/client/client-requests": [
         "./packages/kabmo-acp/src/client/client-requests.ts"
       ],
+      "@kabmo-labs/kabmo-acp/client/elicitations": [
+        "./packages/kabmo-acp/src/client/elicitations.ts"
+      ],
       "@kabmo-labs/kabmo-acp/client/gateway-env": [
         "./packages/kabmo-acp/src/client/gateway-env.ts"
       ],
@@ -165,6 +168,9 @@
       ],
       "@kabmo-labs/kabmo-acp/session-core/session-approvals": [
         "./packages/kabmo-acp/src/session-core/session-approvals.ts"
+      ],
+      "@kabmo-labs/kabmo-acp/session-core/session-elicitations": [
+        "./packages/kabmo-acp/src/session-core/session-elicitations.ts"
       ],
       "@kabmo-labs/kabmo-acp/session-core/session-handshake": [
         "./packages/kabmo-acp/src/session-core/session-handshake.ts"

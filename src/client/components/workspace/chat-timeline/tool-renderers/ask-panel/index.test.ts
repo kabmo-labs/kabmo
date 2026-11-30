@@ -53,9 +53,20 @@ function mountFromFrame(frame: IncomingExtensionUiRequest): ExtensionUiDialogReq
 }
 
 /** Mount the card with an explicit frame queue and tool, keeping it mounted. */
-function paint(queue: ExtensionUiDialogRequest[], tool: ToolCallData = ASK_TOOL): void {
+function paint(
+  queue: ExtensionUiDialogRequest[],
+  tool: ToolCallData = ASK_TOOL,
+  harness?: string,
+): void {
   const split = splitAskFrames([MESSAGE], queue, true);
-  const handle: AskFramesHandle = { framesByTool: split.framesByTool, looseByTool: split.looseByTool, orphanAsks: [], formByTool: new Map(), respond: () => {} };
+  const handle: AskFramesHandle = {
+    framesByTool: split.framesByTool,
+    looseByTool: split.looseByTool,
+    orphanAsks: [],
+    formByTool: new Map(),
+    ...(harness ? { harness } : {}),
+    respond: () => {},
+  };
   act(() => { render(h(AskFramesContext.Provider, { value: handle }, h(AskPanel, { tool })), container); });
 }
 
@@ -140,3 +151,95 @@ describe('grouped ask frame end to end', () => {
     expect(container.querySelector('[title="the warm one"]')).toBeNull();
   });
 });
+
+describe('external ACP ask tool call', () => {
+  test('renders questions read-only when no elicitation frame has arrived', () => {
+    const external: ToolCallData = {
+      id: 'call-acp-ask',
+      type: 'other',
+      title: 'Run AskUserQuestion',
+      name: 'AskUserQuestion',
+      status: 'running',
+      input: {
+        questions: [{
+          header: 'Approach',
+          question: 'Which strategy?',
+          multiSelect: true,
+          options: [
+            { label: 'Conservative', description: 'small steps' },
+            { label: 'Balanced' },
+          ],
+        }],
+      },
+    };
+
+    paint([], external);
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('Which strategy?');
+    expect(text).toContain('Conservative');
+    expect(text).toContain('small steps');
+    expect(text).toContain('This harness has no inline control for this question.');
+    expect(text).not.toContain('Waiting for the previous answer');
+    expect(text).not.toContain('Submit answers');
+    expect(text).not.toContain('Send answer');
+  });
+
+  test('omp-acp’s exact `ask` name is recognized as an external ask', () => {
+    // omp's own tool is `ask`; over ACP the only signal is the chat's harness.
+    paint([], ASK_TOOL, 'omp-acp');
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('waiting for your answer.');
+    expect(text).toContain('This harness has no inline control for this question.');
+    expect(text).not.toContain('Waiting for the previous answer');
+  });
+
+  test('a completed external ask renders the answers its result carries', () => {
+    // The reported opencode/claude symptom: the answer was delivered and the
+    // tool completed, but the card still drew the question as unanswered.
+    const external: ToolCallData = {
+      id: 'call-acp-answered',
+      type: 'other',
+      title: 'question',
+      name: 'question',
+      status: 'success',
+      input: {
+        questions: [
+          { question: 'Koneksi ini buat ngoding stack apa?', options: [{ label: 'TypeScript / JS' }, { label: 'Go' }] },
+          { question: 'Gaya respons yang kamu mau?', options: [{ label: 'Singkat & langsung' }, { label: 'Detail' }] },
+        ],
+      },
+      output: 'Your questions have been answered: "Koneksi ini buat ngoding stack apa?"="TypeScript / JS", "Gaya respons yang kamu mau?"="Singkat & langsung". You can now continue with the user\'s answers in mind.',
+    };
+
+    paint([], external);
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('TypeScript / JS');
+    expect(text).toContain('Singkat & langsung');
+    expect(text).not.toContain('Input needed');
+    expect(text).not.toContain('Send answer');
+  });
+
+  test('reads a single-question shape from an adapter that does not use questions[]', () => {
+    const external: ToolCallData = {
+      id: 'call-acp-single',
+      type: 'other',
+      title: 'Run ask_question',
+      name: 'ask_question',
+      status: 'success',
+      input: { question: 'Lanjut tes yang mana?', options: ['Image generation', 'Selesai'] },
+    };
+
+    paint([], external);
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('Lanjut tes yang mana?');
+    expect(text).toContain('Image generation');
+    expect(text).toContain('Selesai');
+    expect(text).toContain('This harness has no inline control for this question.');
+    expect(text).not.toContain('Not answered: the ask was cut short.');
+  });
+});
+

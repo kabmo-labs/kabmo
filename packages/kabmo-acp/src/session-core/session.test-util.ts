@@ -26,6 +26,7 @@ import { AcpTurns } from '@kabmo-labs/kabmo-acp/turn/turn';
 import { SessionListeners } from '@kabmo-labs/kabmo-acp/session/session-listeners';
 import { RawNotificationSink } from '@kabmo-labs/kabmo-acp/protocol/raw-listeners';
 import { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
+import { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 import { AcpSubagents } from '@kabmo-labs/kabmo-acp/mapper/subagents';
 import { acpConfigView } from '@kabmo-labs/kabmo-acp/session/session-config-view';
 import { stampMessageModel } from '@kabmo-labs/kabmo-acp/session-config/session-config';
@@ -173,6 +174,7 @@ export function mountSession(options: { busyWaitMs?: number } = {}): MountedSess
     turns,
     mapper,
     permissions: new PendingPermissions(),
+    elicitations: new PendingElicitations(),
     subagents: new AcpSubagents(),
     // The config view is a constructor field; a prototype mount has none, and
     // `set_model` writes through it.

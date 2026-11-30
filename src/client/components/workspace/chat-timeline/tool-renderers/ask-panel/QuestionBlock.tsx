@@ -15,7 +15,7 @@
  * both of omp's shapes.
  */
 
-import { Ban, CheckCircle2, Clock } from 'lucide-preact';
+import { Ban, CheckCircle2, Clock, MessageSquare } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import type { AskAnswer, AskQuestion } from '@/shared/lib/chat/ask-form/types';
@@ -40,6 +40,12 @@ interface QuestionBlockProps {
    * anything.
    */
   settled: boolean;
+  /**
+   * Where an unanswered question is answered. ACP ask tools have no dialog:
+   * their adapter reads the next user message, so the card names the composer
+   * instead of promising a control it cannot draw.
+   */
+  answerChannel?: 'dialog' | 'message';
   /** Labels toggled locally on a multi-select question. */
   multiSelected: string[];
   /**
@@ -69,6 +75,7 @@ export function QuestionBlock({
   draft,
   passed,
   settled,
+  answerChannel = 'dialog',
   multiSelected,
   interactions,
   onAnswer,
@@ -143,8 +150,14 @@ export function QuestionBlock({
           ))}
           {/* "Waiting for the previous answer" is only true while the ask
               is still running: once it settles nothing is being asked, and
-              the question was abandoned unanswered. */}
-          {settled ? (
+              the question was abandoned unanswered. An ACP ask never has a
+              dialog at all, so it names the channel that actually works. */}
+          {answerChannel === 'message' ? (
+            <div className="flex items-center gap-1.5 pt-0.5 text-[10.5px] text-ink/40">
+              <MessageSquare size={10} className="shrink-0" />
+              <span>This harness has no inline control for this question.</span>
+            </div>
+          ) : settled ? (
             <div className="flex items-center gap-1.5 pt-0.5 text-[10.5px] text-ink/40">
               <Ban size={10} className="shrink-0" />
               <span>Not answered: the ask was cut short.</span>

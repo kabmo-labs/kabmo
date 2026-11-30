@@ -15,6 +15,7 @@
  */
 
 import { cancelAllAcpPermissions } from './session-permissions';
+import { cancelAllAcpElicitations } from './session-elicitations';
 import { endAcpTurn } from './session-turns';
 import { LOST_SESSION_NOTICE } from '@kabmo-labs/kabmo-acp/session/session-lost';
 import type { AcpSession } from './session';
@@ -28,7 +29,10 @@ export function cancelAcpTurn(session: AcpSession): void {
   // v1: the agent blocks until the approval is answered, so answer `cancelled`.
   // v2: only the agent knows which request belongs to the cancelled foreground
   // work; requests for background work must stay open.
-  if (session.protocol === 1) cancelAllAcpPermissions(session.permissions, session.process);
+  if (session.protocol === 1) {
+    cancelAllAcpPermissions(session.permissions, session.process);
+    cancelAllAcpElicitations(session.elicitations, session.process);
+  }
 }
 
 /** Turn-end bookkeeping, then dispatch the input held behind it. */

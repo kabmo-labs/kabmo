@@ -56,6 +56,7 @@ function host(): AcpCommandHost & { writes: [string, string | boolean][]; access
       return { configOptions: [] };
     },
     resolvePermission: () => null,
+    resolveElicitation: () => false,
     webState: () => ({}),
   };
 }

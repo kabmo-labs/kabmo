@@ -12,11 +12,13 @@
  */
 
 import { answerPermissionRequest, cancelAcpPermission } from './session-permissions';
+import { answerElicitationRequest, cancelAcpElicitation } from './session-elicitations';
 import { handleAcpFsRequest, isAcpFsMethod } from '@kabmo-labs/kabmo-acp/client/client-fs';
 import { ACP_ERROR } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import { normalizePermissionParams } from '@kabmo-labs/kabmo-acp/protocol/v2';
 import type { AcpId, AcpProtocolVersion } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
+import type { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 import type { AcpSubagents } from '@kabmo-labs/kabmo-acp/mapper/subagents';
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
@@ -27,6 +29,8 @@ export interface AcpClientRequestHost {
   readonly protocol: AcpProtocolVersion;
   accessMode: ApprovalMode;
   permissions: PendingPermissions;
+  /** Form elicitations the agent is parked on. */
+  elicitations: PendingElicitations;
   /** The announced children: a child's request must name the child, and its
    *  `fs/*` calls are confined to the child's own working directory. */
   readonly subagents?: AcpSubagents;
@@ -56,6 +60,9 @@ export function handleAcpClientRequest(
       emit: (event) => host.emit(event),
     }, id, normalized);
   }
+  // ACP's form elicitation is the ONLY way an adapter can ask a question. It
+  // parks the agent exactly like an approval, and the ask card draws it.
+  if (method === 'elicitation/create') return Promise.resolve(answerElicitationRequest(host, id, params));
   // The file surface the client advertised at `initialize`. Routed before the
   // refusal so an agent that took the advertisement at its word gets an answer.
   if (isAcpFsMethod(method)) {
@@ -90,6 +97,7 @@ export function handleAcpClientRequest(
 /** The host a cancellation notification needs; `AcpSession` satisfies it. */
 export interface AcpCancelHost {
   readonly permissions: PendingPermissions;
+  readonly elicitations: PendingElicitations;
   respond(id: AcpId, result: unknown): void;
 }
 
@@ -107,7 +115,9 @@ export function handleAcpCancelRequest(
   if (method !== '$/cancel_request') return false;
   const requestId = params.requestId;
   if (typeof requestId === 'string' || typeof requestId === 'number') {
-    cancelAcpPermission(host.permissions, host, requestId);
+    if (!cancelAcpElicitation(host.elicitations, host, String(requestId))) {
+      cancelAcpPermission(host.permissions, host, requestId);
+    }
   }
   return true;
 }

@@ -34,6 +34,7 @@ import { ACP_CONFIG_EFFECTS } from '@kabmo-labs/kabmo-acp/session-core/config-ef
 import { acpConfigView, type AcpConfigProcess } from '@kabmo-labs/kabmo-acp/session/session-config-view';
 import * as verbs from '@kabmo-labs/kabmo-acp/protocol/verbs';
 import { acpPendingDialogs, answerAcpDialog } from '@kabmo-labs/kabmo-acp/session-core/session-approvals';
+import { answerAcpElicitation, PendingElicitations } from './session-elicitations';
 import { beginAcpTurn } from './session-turns';
 import { capabilitiesFrom } from '@kabmo-labs/kabmo-harness/launch/launch';
 import { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
@@ -124,6 +125,7 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
    *  `session-notify.ts` can feed it before the mapper folds a frame. */
   readonly rawSink = new RawNotificationSink();
   readonly permissions = new PendingPermissions();
+  readonly elicitations = new PendingElicitations(); // form questions answered through the ask card
   /** Child sessions this parent announced (the subagents RFD). */
   readonly subagents = new AcpSubagents();
   /** Admission, addressing and child cards — see `session-inbound.ts`.
@@ -194,7 +196,7 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   get isPromptRunning(): boolean { return this.turns.isPromptRunning; }
   isRunning(): boolean { return this.isAlive() && (this.turns.isPromptRunning || this.turns.isStreaming); }
   /** A child outlives its turn: reclaiming the parent under it kills work. */
-  isBusy(): boolean { return this.isRunning() || this.permissions.size() > 0 || this.subagents.anyRunning(); }
+  isBusy(): boolean { return this.isRunning() || this.permissions.size() > 0 || this.elicitations.size() > 0 || this.subagents.anyRunning(); }
   onEvent(listener: (event: AgentEvent) => void): () => void { return this.events.add(listener); }
   /** Raw `session/update` payloads, before the mapper folds them. */
   onRawNotification(listener: RawNotificationListener): () => void { return this.rawSink.add(listener); }
@@ -215,12 +217,9 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
     return dispatchCommand(this, command);
   }
 
-  getPendingUiDialogs(): Record<string, unknown>[] { return acpPendingDialogs(this.permissions); }
+  getPendingUiDialogs(): Record<string, unknown>[] { return acpPendingDialogs(this.permissions, this.elicitations); }
 
-  resolvePendingUiDialog(id: string): void {
-    // A dialog the client dismissed is a REFUSAL, not a no-answer.
-    this.resolvePermission(id, false);
-  }
+  resolvePendingUiDialog(id: string): void { if (!this.resolveElicitation(id, { cancelled: true })) this.resolvePermission(id, false); }
 
   onDestroy(callback: () => void): void {
     this.destroyHook = callback;
@@ -280,6 +279,8 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
     answerAcpDialog(this.permissions, this.proc, dialogId, confirmed, optionId, this.sessionId);
     return null;
   }
+
+  resolveElicitation(dialogId: string, command: Record<string, unknown>): boolean { return answerAcpElicitation(this.elicitations, this.proc, dialogId, command); } // false = approval
 
   webState(): Record<string, unknown> {
     return { ...acpWebState(this), protocolVersion: this.protocol, subagents: this.subagents.list() };

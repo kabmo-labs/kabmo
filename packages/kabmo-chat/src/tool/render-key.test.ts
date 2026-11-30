@@ -71,8 +71,14 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
     expect(key({ name: 'apply_patch' })).toBe('edit');
   });
 
-  test('opencode’s `question` is the agent-control panel', () => {
-    expect(key({ name: 'question', kind: 'other' })).toBe('agent_admin');
+  test('every measured ask spelling is the ask card', () => {
+    // omp's own `ask`, opencode's `question`, antigravity/qwen's `ask_question`,
+    // claude's `AskUserQuestion`, codex's `request_user_input`, and the two
+    // generic spellings. The card reads the raw name to name the answer
+    // channel, so none of these may fold in the alias table.
+    for (const name of ['ask', 'ask_question', 'question', 'AskUserQuestion', 'ask_user', 'ask_user_question', 'request_user_input']) {
+      expect(key({ name, kind: 'other' })).toBe('ask');
+    }
   });
 
   test('a bare MCP server name is the MCP panel, not unclassified JSON', () => {
@@ -129,7 +135,7 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
     // antigravity titles every one `Run <name>` and manage_task contains
     // "task"; the substring rules used to claim a panel and draw an EMPTY
     // Bash/Task card that hid the call's arguments.
-    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule', 'ask_question']) {
+    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule']) {
       expect(key({ name, title: `Run ${name}`, kind: 'other', input: { Action: 'list' } })).toBe('agent_admin');
     }
     // The one manage_* that is a different panel keeps it.

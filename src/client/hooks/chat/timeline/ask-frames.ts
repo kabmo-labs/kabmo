@@ -105,10 +105,19 @@ export function splitAskFrames(
       continue;
     }
     if (grouped) {
+      // The ACP elicitation names the tool call outright; that is the exact
+      // owner and it survives a schema whose question text differs from the
+      // tool's own arguments.
+      const addressed = typeof request.toolCallId === 'string' ? request.toolCallId : '';
       const ids = new Set(grouped.map((question) => question.id).filter(Boolean));
-      let groupedOwner = [...openAsks].reverse().find((candidate) =>
-        candidate.questions.some((question) => question.id && ids.has(question.id)),
-      );
+      let groupedOwner = addressed
+        ? [...openAsks].reverse().find((candidate) => candidate.toolId === addressed)
+        : undefined;
+      if (!groupedOwner) {
+        groupedOwner = [...openAsks].reverse().find((candidate) =>
+          candidate.questions.some((question) => question.id && ids.has(question.id)),
+        );
+      }
       // The id walk is the exact key, but it is not the only one omp gives us:
       // a call whose questions carry no `id` (measured on 2 of 161 real `ask`
       // calls) yields an empty id set, and the frame then matched nothing and

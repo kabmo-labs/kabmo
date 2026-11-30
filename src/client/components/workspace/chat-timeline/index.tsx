@@ -114,7 +114,7 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
     resolveExtensionDialog(request.id);
   }, [respondToExtensionUi, resolveExtensionDialog]);
   // `formByTool` rides along: an ask card answers omp 19.1.0's whole-form dialog through this responder too.
-  const askFrames = useMemo<AskFramesHandle>(() => ({ framesByTool, looseByTool, orphanAsks, formByTool, respond: respondToFrame }), [framesByTool, looseByTool, orphanAsks, formByTool, respondToFrame]);
+  const askFrames = useMemo<AskFramesHandle>(() => ({ framesByTool, looseByTool, orphanAsks, formByTool, harness: activeHarness.harness, respond: respondToFrame }), [framesByTool, looseByTool, orphanAsks, formByTool, activeHarness.harness, respondToFrame]);
 
   const newChat = useNewChatOpen({ folders, sessionId, selectedFolderId, ...(activeHarness.harness ? { harness: activeHarness.harness } : {}) });
   const { pendingUndo, undoing, error: undoError, requestUndo: handleRequestUndo, closeUndoConfirm, confirmUndo } = useUndoConfirmation(handleUndo);

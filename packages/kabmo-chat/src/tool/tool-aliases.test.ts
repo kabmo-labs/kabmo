@@ -60,8 +60,10 @@ describe('canonicalAgentToolName', () => {
     expect(canonicalAgentToolName('find_by_name')).toBe('grep');
   });
 
-  test('folds opencode’s question onto the agent-control verb', () => {
-    expect(canonicalAgentToolName('question')).toBe('ask_question');
+  test('keeps ask spellings raw so the ask card can name the answer channel', () => {
+    expect(canonicalAgentToolName('question')).toBe('question');
+    expect(canonicalAgentToolName('ask_question')).toBe('ask_question');
+    expect(canonicalAgentToolName('AskUserQuestion')).toBe('AskUserQuestion');
   });
 
   test('folds the remaining vendor slots', () => {

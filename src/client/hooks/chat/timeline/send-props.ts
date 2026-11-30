@@ -103,5 +103,4 @@ export interface ChatTimelineSendResult {
     text: string,
     attachments: Attachment[],
     options?: { model?: QueuedMessageModel | null; harness?: string | null },
-  ) => Promise<PromptDispatchResult>;
-}
+  ) => Promise<PromptDispatchResult>;}

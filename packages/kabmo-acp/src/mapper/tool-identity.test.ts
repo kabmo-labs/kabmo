@@ -239,7 +239,7 @@ describe('the card the frames produce', () => {
   });
 
   test('antigravity: management calls get the agent panel, the delegation gets task', () => {
-    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule', 'ask_question']) {
+    for (const name of ['manage_subagents', 'manage_task', 'define_subagent', 'send_message', 'schedule']) {
       const stream = new AcpFrameMapper();
       stream.reset();
       const frames = stream.mapUpdate({
@@ -254,6 +254,23 @@ describe('the card the frames produce', () => {
       // Its own card: not an empty Bash (title says "Run …") or Task (name
       // contains "task"), and not the raw JSON fallback either.
       expect(panelOf(frames)).toBe('agent_admin');
+    }
+
+    // The agent's ask is the ask card, never the control-plane panel: the card
+    // knows this harness has no dialog and names the composer instead.
+    for (const name of ['ask_question', 'AskUserQuestion', 'question']) {
+      const stream = new AcpFrameMapper();
+      stream.reset();
+      const frames = stream.mapUpdate({
+        sessionUpdate: 'tool_call',
+        toolCallId: `q-${name}`,
+        name,
+        title: `Run ${name}`,
+        kind: 'other',
+        status: 'in_progress',
+        rawInput: { questions: [{ question: 'Which strategy?', options: ['Balanced'] }] },
+      });
+      expect(panelOf(frames)).toBe('ask');
     }
 
     // A separate mapper keeps the delegation's frames free of any close frame.

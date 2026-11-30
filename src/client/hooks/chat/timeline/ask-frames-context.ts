@@ -48,7 +48,9 @@ export interface AskFramesHandle {
   orphanAsks: AskFramesSplit['orphanAsks'];
   /** The ask's whole-form dialog, when it has one (see `formByTool`). */
   formByTool: AskFramesSplit['formByTool'];
-  /** Answer one ask dialog and drop it from the pending queue. */
+  /** The chat's harness. An ACP chat has no ask dialog frames; an `ask`
+   *  tool call there answers from the next user message, not the card. */
+  harness?: string;  /** Answer one ask dialog and drop it from the pending queue. */
   respond: (request: ExtensionUiDialogRequest, response: ExtensionDialogResponse) => void;
 }
 

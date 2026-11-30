@@ -50,6 +50,17 @@ interface GroupedAskProps {
   submitted?: { id: string; selectedOptions: string[]; customInput?: string }[] | null;
   onRespond: (response: ExtensionDialogResponse) => void;
   /**
+   * An ACP ask answers by sending a prompt, not by replying to a frame. These
+   * flags let the same card lock while that send is on the wire, hide the
+   * omp-only Dismiss button, and label the action for what it does.
+   */
+  busy?: boolean;
+  readOnly?: boolean;
+  dismissible?: boolean;
+  submitLabel?: string;
+  /** Every question needs an answer (an ACP adapter reads one message). */
+  requireAll?: boolean;
+  /**
    * The `pendingInteraction` slot's controls, if any.
    *
    * Passed in as an element rather than rendered here, so the plugin surface
@@ -141,7 +152,7 @@ function QuestionRow({
   );
 }
 
-export function GroupedAsk({ frame, recorded, submitted, onRespond, interactions }: GroupedAskProps) {
+export function GroupedAsk({ frame, recorded, submitted, onRespond, interactions, busy, readOnly, dismissible, submitLabel, requireAll }: GroupedAskProps) {
   const questions = useMemo(() => frame.questions ?? [], [frame.questions]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 
@@ -188,9 +199,14 @@ export function GroupedAsk({ frame, recorded, submitted, onRespond, interactions
     };
   });
   const anyAnswer = answers.some((answer) => answer.selectedOptions.length > 0 || answer.customInput);
+  // An ACP adapter reads ONE prompt as the answer, so every question must carry
+  // one; omp's grouped frame keeps its original "any answer" rule.
+  const everyAnswer = answers.every((answer) => answer.selectedOptions.length > 0 || answer.customInput);
+  const ready = requireAll ? everyAnswer : anyAnswer;
   // Every question carries an answer once a submit is in flight, so the card
   // stops drawing controls and shows what was sent.
   const settled = submitted !== null && questions.every((question, index) => answerFor(question, index) !== null);
+  const locked = settled || busy === true || readOnly === true;
 
   return (
     <div className="space-y-2">
@@ -202,31 +218,35 @@ export function GroupedAsk({ frame, recorded, submitted, onRespond, interactions
           total={questions.length}
           draft={draftFor(question)}
           answer={answerFor(question, index)}
-          locked={settled}
+          locked={locked}
           onToggle={(label) => toggle(question, label)}
           onText={(value) => setText(question, value)}
         />
       ))}
       {interactions}
-      <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          disabled={settled}
-          onClick={() => onRespond({ cancelled: true })}
-          className="cursor-pointer rounded-md border border-ink/15 px-3 py-1 text-[11.5px] font-medium text-ink/70 transition-colors hover:border-ink/30 hover:text-ink disabled:cursor-default disabled:opacity-40"
-        >
-          Dismiss
-        </button>
-        <button
-          type="button"
-          disabled={!anyAnswer || settled}
-          onClick={() => onRespond({ answers })}
-          className="flex cursor-pointer items-center gap-1.5 rounded-md bg-ink px-3 py-1 text-[11.5px] font-semibold text-paper transition-opacity hover:opacity-90 disabled:opacity-40"
-        >
-          <CornerDownLeft size={11} />
-          <span>Submit answers</span>
-        </button>
-      </div>
+      {readOnly !== true && (
+        <div className="flex items-center justify-end gap-2">
+          {dismissible !== false && (
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onRespond({ cancelled: true })}
+              className="cursor-pointer rounded-md border border-ink/15 px-3 py-1 text-[11.5px] font-medium text-ink/70 transition-colors hover:border-ink/30 hover:text-ink disabled:cursor-default disabled:opacity-40"
+            >
+              Dismiss
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!ready || locked}
+            onClick={() => onRespond({ answers })}
+            className="flex cursor-pointer items-center gap-1.5 rounded-md bg-ink px-3 py-1 text-[11.5px] font-semibold text-paper transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            <CornerDownLeft size={11} />
+            <span>{submitLabel ?? 'Submit answers'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

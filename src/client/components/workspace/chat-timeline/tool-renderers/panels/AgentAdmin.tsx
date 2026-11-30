@@ -7,15 +7,13 @@
  * The card for the agent's own control plane.
  *
  * `agent_admin` is the renderer family for tools that manipulate the agent
- * (background tasks, subagents, schedules, messages, its own questions), which
- * antigravity sends with no result payload. The card therefore draws the
- * ARGUMENTS as structure — action, target, brief, question options — and says
- * when a result was not reported, instead of rendering a guessed Bash/Task body
- * or an unreadable JSON document.
+ * (background tasks, subagents, schedules, messages), which antigravity sends
+ * with no result payload. The card therefore draws the ARGUMENTS as structure —
+ * action, target, brief — and says when a result was not reported, instead of
+ * rendering a guessed Bash/Task body or an unreadable JSON document.
  *
- * `ask_question` is not answerable here: ACP sends no dialog frame for it and
- * the adapter takes the next user message as the answer (measured on 1.5.3).
- * The options are shown read-only and the note names the real channel.
+ * The agent's ask is NOT one of these verbs: it has its own card (`ask-panel`),
+ * which is the one place the questions and their answer channel are drawn.
  */
 
 import type { ToolCallData } from '@/shared/types';
@@ -37,21 +35,6 @@ export function AgentAdmin({ tool }: { tool: ToolCallData }) {
           </span>
         )}
       </div>
-
-      {view.questions.map((question, index) => (
-        <div key={index} className="rounded-lg border border-ink/8 bg-paper px-2.5 py-2">
-          <div className="text-[11.5px] leading-relaxed text-ink select-text">{question.question}</div>
-          {question.options.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {question.options.map((option) => (
-                <span key={option} className="rounded bg-ink/5 px-1.5 py-0.2 font-mono text-[10px] text-ink/60">
-                  {option}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
 
       {view.fields.map((field) => (
         field.block ? (

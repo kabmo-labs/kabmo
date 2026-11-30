@@ -9,6 +9,7 @@ import type { ToolCallData } from '@/shared/types';
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import {
   groupAskFrames,
+  isExternalAskTool,
   parseAskQuestions,
   normalizeAskText,
 } from '@/shared/lib/chat/ask-questions';
@@ -53,6 +54,34 @@ describe('parseAskQuestions', () => {
   test('drops entries without question text instead of rendering a blank block', () => {
     const questions = parseAskQuestions(askTool({ questions: [{ id: 'a' }, { id: 'b', question: '  Keep me  ' }] }));
     expect(questions).toEqual([expect.objectContaining({ id: 'b', question: 'Keep me' })]);
+  });
+
+  test('reads a non-omp ask, including claude’s multiSelect and a single question', () => {
+    const claude = parseAskQuestions(askTool(
+      { questions: [{ header: 'Approach', question: 'Which strategy?', multiSelect: true, options: [{ label: 'Balanced' }] }] },
+      { name: 'AskUserQuestion' },
+    ));
+    expect(claude).toEqual([expect.objectContaining({ header: 'Approach', question: 'Which strategy?', multi: true })]);
+
+    const single = parseAskQuestions(askTool(
+      { question: 'Lanjut tes yang mana?', options: ['Image generation', 'Selesai'] },
+      { name: 'ask_question' },
+    ));
+    expect(single).toEqual([expect.objectContaining({
+      question: 'Lanjut tes yang mana?',
+      options: [{ label: 'Image generation' }, { label: 'Selesai' }],
+    })]);
+  });
+
+  test('keeps the legacy omp single-question payload out of the ask card', () => {
+    expect(parseAskQuestions(askTool({ question: 'single legacy shape', options: ['A'] }))).toEqual([]);
+  });
+
+  test('classifies only the adapter ask names as external', () => {
+    for (const name of ['ask_question', 'question', 'AskUserQuestion', 'ask_user', 'ask_user_question', 'request_user_input']) {
+      expect(isExternalAskTool({ ...askTool(undefined), name })).toBe(true);
+    }
+    expect(isExternalAskTool(askTool(undefined))).toBe(false);
   });
 });
 

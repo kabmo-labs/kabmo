@@ -30,9 +30,11 @@
  * Anything else is `custom`, which the body renders as JSON.
  *
  * An orchestration verb (`manage_subagents`, `manage_task`, `define_subagent`,
- * `send_message`, `schedule`, `ask_question`) has its OWN panel: antigravity
- * titles every one of them `Run <name>`, and the substring rule turned those
- * into empty Bash/Task cards that hid the call's arguments.
+ * `send_message`, `schedule`) has its OWN panel: antigravity titles every one
+ * of them `Run <name>`, and the substring rule turned those into empty
+ * Bash/Task cards that hid the call's arguments. The agent's ask spells
+ * (`ask_question`, `question`, `AskUserQuestion`, …) share the ask card, which
+ * draws the questions and names the answer channel the harness actually has.
  */
 
 import type { ToolCallData, ToolType } from '@kabmo-labs/kabmo-chat/contracts/chat';
@@ -91,12 +93,17 @@ const PANEL_KINDS: Readonly<Record<string, ToolRenderKey>> = {
   security_scan: 'security_scan', debug: 'debug', manage_skill: 'manage_skill',
   context_notes: 'context_notes', memory_edit: 'memory_edit', goal: 'goal',
   ask: 'ask', think: 'think', wait: 'wait',
+  // Every measured adapter spelling of the agent's own ask. They share ONE
+  // card: the raw name is kept so the card can tell that the harness has no
+  // dialog frame and say where the answer goes, instead of waiting forever.
+  ask_question: 'ask', question: 'ask', askuserquestion: 'ask',
+  ask_user: 'ask', ask_user_question: 'ask', request_user_input: 'ask',
   // The agent's own control plane. These are not file or exec operations and
   // their adapter (antigravity) sends no result, so they get one structured
-  // card of their arguments instead of a guessed Bash/Task panel or raw JSON.
+  // card of its arguments instead of a guessed Bash/Task panel or raw JSON.
   manage_task: 'agent_admin', manage_subagents: 'agent_admin',
   define_subagent: 'agent_admin', send_message: 'agent_admin',
-  schedule: 'agent_admin', ask_question: 'agent_admin',
+  schedule: 'agent_admin',
 };
 
 /** Devices whose panel is not named after the device itself. */
