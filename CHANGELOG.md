@@ -4,6 +4,18 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.56.0](https://github.com/kabmo-labs/kabmo/compare/v0.55.0...v0.56.0) — 2026-11-30
+
+### Added
+
+* **acp:** answer ACP asks from the chat card ([2199b24](https://github.com/kabmo-labs/kabmo/commit/2199b247e6220d39136588fbab1dbc54a9d7230a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **acp:** render codex MCP, web-search and git-patch tool calls ([cbad3a2](https://github.com/kabmo-labs/kabmo/commit/cbad3a252b3ed084d7285bb5068ca3eb3de163ec)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **shell:** skip a last session another instance is writing ([4c0d8b7](https://github.com/kabmo-labs/kabmo/commit/4c0d8b78c57a2fe7d767f2c70f0b2e2d91511e12)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tools:** render the tui status line in the transcript font and pack it ([985eb68](https://github.com/kabmo-labs/kabmo/commit/985eb68f3f8ec62ec13246707052d4b12ac60abb)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.55.0](https://github.com/kabmo-labs/kabmo/compare/v0.54.0...v0.55.0) — 2026-11-30
 
 ### Added
