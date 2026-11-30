@@ -4,6 +4,18 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.55.0](https://github.com/kabmo-labs/kabmo/compare/v0.54.0...v0.55.0) — 2026-11-30
+
+### Added
+
+* **omp:** bump the pin to 19.3.0 and adopt its activity, provider and guard changes ([355cb76](https://github.com/kabmo-labs/kabmo/commit/355cb76b53bae31704c4d1f379fc79b8f15f55db)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** render the agent-control tools with their own panel ([33298ad](https://github.com/kabmo-labs/kabmo/commit/33298ad3e7ba8b62802d3c8f733f97b2bde16e39)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **harness:** render ACP terminal output and subagent messages ([ec01418](https://github.com/kabmo-labs/kabmo/commit/ec01418d0531424292dd00466fc298f03a482865)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tool-render:** render opencode MCP tools, question and shell headers ([df22b20](https://github.com/kabmo-labs/kabmo/commit/df22b200d04e62b8ea59311859dd8ec4e54b898e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.54.0](https://github.com/kabmo-labs/kabmo/compare/v0.53.2...v0.54.0) — 2026-11-28
 
 ### Added
