@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.0.0...kabmo-chat/v1.0.1) — 2026-11-30
+
+### Fixed
+
+* **chat:** render the agent-control tools with their own panel ([33298ad](https://github.com/kabmo-labs/kabmo/commit/33298ad3e7ba8b62802d3c8f733f97b2bde16e39)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tool-render:** render opencode MCP tools, question and shell headers ([df22b20](https://github.com/kabmo-labs/kabmo/commit/df22b200d04e62b8ea59311859dd8ec4e54b898e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.0.0] — 2026-11-26
 
 ### Added
