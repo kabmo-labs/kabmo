@@ -76,7 +76,7 @@ function ModePreview({ mode }: { mode: ToolRenderMode }) {
     // miniature mirrors the real row, so "TUI" cannot be mistaken for a card
     // with a different paint job.
     return (
-      <div aria-hidden className="space-y-1 px-1 py-1 font-mono">
+      <div aria-hidden className="space-y-1 px-1 py-1">
         {[0, 1].map((row) => (
           <div key={row} className="flex items-baseline gap-1">
             <span className="text-[6px] text-success">✔</span>

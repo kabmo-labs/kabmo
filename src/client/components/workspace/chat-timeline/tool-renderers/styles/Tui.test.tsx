@@ -19,6 +19,9 @@
  *   defect — the head then reads as one undifferentiated run of text.
  * - Facts are terminal text (`599ms · exit 0`), not pills, and a diff keeps
  *   `+4` green and `−1` red inside one statement.
+ * - The status line is PACKED: the subject hugs its clip instead of growing,
+ *   and the toggle follows the data, so a pre-clipped `…` never floats far
+ *   from the outcome and facts on its right.
  * - The head is the toggle, with the SHARED wording (`toolToggleLabel`), so
  *   `chat.e2e.ts`'s `[aria-label^="Expand "]` collection and `mobile.e2e.ts`'s
  *   `/^Expand Bash/` click still work, and the section's per-call intent
@@ -99,6 +102,20 @@ const EDIT_TOOL: ToolCallData = {
   details: { diff: 'a\n+b\n+c\n-d\n' },
 } as ToolCallData;
 
+/** A command longer than the header's 80-char clip, so its subtitle already
+ *  ends in `…` before CSS touches it. */
+const LONG_COMMAND_TOOL: ToolCallData = {
+  id: 'tui-long',
+  type: 'bash',
+  name: 'bash',
+  title: 'Bash',
+  status: 'success',
+  command: `bun test ${'--filter '.repeat(14)}`,
+  detail: `bun test ${'--filter '.repeat(14)}`,
+  input: { command: `bun test ${'--filter '.repeat(14)}` },
+  output: '',
+} as ToolCallData;
+
 async function mount(tools: ToolCallData[]): Promise<HTMLElement> {
   await act(async () => {
     render(
@@ -133,7 +150,10 @@ describe('the tui style', () => {
     expect(el.querySelector('[data-tool-section]')?.getAttribute('data-tool-style')).toBe('tui');
 
     const frame = row(el);
-    expect(frame.className).toContain('font-mono');
+    // The row is the transcript's own type, at the same size as every other
+    // style — not a monospace island inside the answer.
+    expect(frame.className).not.toContain('font-mono');
+    expect(head(el).className).toContain('text-[12px]');
     // No card: no border, no fill, no rounded frame on the row.
     expect(frame.className).not.toContain('border');
     expect(frame.className).not.toContain('rounded');
@@ -150,6 +170,21 @@ describe('the tui style', () => {
     expect(text).toContain('[done]');
     // …and the same word for a screen reader, from the shared glyph table.
     expect(head(el).querySelector('.sr-only')?.textContent).toBe('Done');
+  });
+
+  test('the subject hugs its clip, so the ellipsis sits beside the outcome', async () => {
+    const el = await mount([LONG_COMMAND_TOOL]);
+    const children = Array.from(head(el).children) as HTMLElement[];
+    const subject = children.find((node) => node.className.includes('text-meta'));
+    if (!subject) throw new Error('no subject span in the head');
+    // A pre-clipped subject already ends in `…`; a growing box (`flex-1`) would
+    // park that ellipsis far from the outcome and facts on its right.
+    expect(subject.className).not.toContain('flex-1');
+    expect(subject.className).toContain('truncate');
+    expect(subject.textContent?.endsWith('…')).toBe(true);
+    expect(subject.nextElementSibling?.textContent).toContain('[done]');
+    // The toggle follows the data too, instead of being pushed to the far edge.
+    expect(children.at(-1)?.className).not.toContain('ml-auto');
   });
 
   test('title and subject are different colours', async () => {

@@ -130,7 +130,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
   }, [onToggle, tool.id]);
 
   return (
-    <div data-tool-row="tui" className="font-mono">
+    <div data-tool-row="tui">
       {/* The status line itself: glyph, name, subject, outcome, facts. Text
           only — the colours separate the three claims (what ran, on what, how
           it ended), which is what the terminal does with SGR and what a box
@@ -144,7 +144,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
           aria-label={
             canToggle ? toolToggleLabel(view.header.title, view.subtitle, isExpanded) : undefined
           }
-          className={`flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1 gap-y-0 rounded px-1 py-0.5 text-left text-[11.5px] leading-[1.55] transition-colors ${
+          className={`flex min-w-0 flex-1 flex-nowrap items-baseline gap-x-1 rounded px-1 py-0.5 text-left text-[12px] leading-[1.55] transition-colors ${
             canToggle ? 'cursor-pointer hover:bg-ink/[0.03]' : 'cursor-default'
           } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20`}
         >
@@ -156,7 +156,12 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
           {view.subtitle && (
             <>
               <span className="shrink-0 text-ink/25">:</span>
-              <span className="min-w-0 flex-1 truncate text-meta">{view.subtitle}</span>
+              {/* The subject HUGS its text instead of growing (`flex-1`): a
+                  pre-clipped command already ends in `…`, and a growing box
+                  parked that ellipsis far from the outcome and facts on its
+                  right. A long subject still shrinks and CSS-ellipsizes at the
+                  box edge, so the ellipsis always sits beside the data. */}
+              <span className="min-w-0 shrink truncate font-mono text-[10.5px] text-meta">{view.subtitle}</span>
             </>
           )}
           <span className={`shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
@@ -167,7 +172,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             // The whole group carries the tooltip with every fact, so a clipped
             // tail is still recoverable.
             <span
-              className="min-w-0 shrink truncate text-[10.5px]"
+              className="min-w-0 shrink truncate font-mono text-[10px]"
               title={facts.map((fact) => fact.label).join(' · ')}
             >
               <span className="text-ink/25">· </span>
@@ -175,7 +180,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             </span>
           )}
           {canToggle && (
-            <span className="ml-auto shrink-0 pl-1 text-ink/40" aria-hidden="true">
+            <span className="shrink-0 pl-1 text-ink/40" aria-hidden="true">
               {isExpanded ? '▾' : '▸'}
             </span>
           )}
