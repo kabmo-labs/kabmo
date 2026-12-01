@@ -31,10 +31,9 @@ import { AlertTriangle, Check, CornerDownLeft, HelpCircle } from 'lucide-preact'
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import type { AskAnswer, AskQuestion } from '@/shared/lib/chat/ask-form/types';
 import { isOtherOption } from '@/shared/lib/chat/ask-questions';
-import { AnswerList, QuestionCard } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/QuestionCard';
-import { OptionRow } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/OptionRow';
+import { QuestionList } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/QuestionList';
 import { liveFrame } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/drafts';
-import { DONE_ROW, optionForLabel, partsFor, type Pick } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/form-picks';
+import { DONE_ROW, optionForLabel, type Pick } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/form-picks';
 import type { ExtensionDialogResponse } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Lazy';
 
 interface FormAskProps {
@@ -91,6 +90,19 @@ export function FormAsk({ questions, groups, recorded, loose, onRespond, interac
 
   const setText = (index: number, text: string) => {
     setPicks((current) => ({ ...current, [index]: { ...(current[index] ?? { selected: [] }), text } }));
+  };
+
+  const undo = () => {
+    setPicks((current) => {
+      const decided = Object.entries(current)
+        .filter(([, pick]) => pick.selected.length > 0)
+        .map(([index]) => Number(index));
+      if (decided.length === 0) return current;
+      const last = Math.max(...decided);
+      const next = { ...current };
+      delete next[last];
+      return next;
+    });
   };
 
   const answerFor = (index: number): AskAnswer | null => {
@@ -237,65 +249,16 @@ export function FormAsk({ questions, groups, recorded, loose, onRespond, interac
 
   return (
     <div className="space-y-2">
-      {questions.map((question, index) => {
-        const answer = answerFor(index);
-        const pick = pickFor(index);
-        return (
-          <QuestionCard
-            key={question.id ?? index}
-            index={index}
-            total={questions.length}
-            header={question.header}
-            question={question.question}
-            multi={question.multi === true}
-            answered={answer !== null}
-          >
-            {answer !== null ? (
-              <AnswerList parts={partsFor(question, pick, recorded[index] ?? null)} />
-            ) : (
-              <>
-                {question.kind === 'text' ? (
-                  <textarea
-                    rows={3}
-                    value={pick.text}
-                    disabled={sending}
-                    placeholder="Type your answer…"
-                    aria-label={`Your answer for question ${index + 1}`}
-                    onInput={(event) => setText(index, event.currentTarget.value)}
-                    className="mt-2 w-full rounded-md border border-ink/15 bg-canvas/40 px-2 py-1 font-mono text-[11.5px] text-ink outline-none focus:border-ink disabled:opacity-50"
-                  />
-                ) : (
-                  <>
-                    <div className="mt-2 space-y-1" role={question.multi === true ? 'group' : 'radiogroup'}>
-                      {question.options.filter((option) => !isOtherOption(option.label)).map((option, optionIndex) => (
-                        <OptionRow
-                          key={option.label}
-                          label={option.label}
-                          description={option.description}
-                          multi={question.multi === true}
-                          checked={pick.selected.includes(option.label)}
-                          suggested={question.recommended === optionIndex}
-                          disabled={sending}
-                          onClick={() => toggle(index, option.label, question.multi === true)}
-                        />
-                      ))}
-                    </div>
-                    <input
-                      type="text"
-                      value={pick.text}
-                      disabled={sending}
-                      placeholder="Or type your own…"
-                      aria-label={`Your own answer for question ${index + 1}`}
-                      onInput={(event) => setText(index, event.currentTarget.value)}
-                      className="mt-2 w-full rounded-md border border-ink/15 bg-canvas/40 px-2 py-1 text-[11.5px] text-ink outline-none focus:border-ink disabled:opacity-50"
-                    />
-                  </>
-                )}
-              </>
-            )}
-          </QuestionCard>
-        );
-      })}
+      <QuestionList
+        questions={questions}
+        picks={picks}
+        recorded={recorded}
+        sending={sending}
+        answerFor={answerFor}
+        onToggle={toggle}
+        onText={setText}
+        onUndo={undo}
+      />
 
       {interactions}
 

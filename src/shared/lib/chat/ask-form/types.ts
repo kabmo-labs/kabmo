@@ -44,7 +44,15 @@ export interface AskQuestion {
    * things depending on it (`ask-form/index.ts`). Absent on the pre-18.18.3 shape,
    * where every question was a choice.
    */
-  kind?: 'choice' | 'text';
+  /**
+   * Which control the question came from. The HTML form distinguishes a choice
+   * list from a text field, and an answer's rendered text means different
+   * things depending on it (`ask-form/index.ts`). Absent on the pre-18.18.3 shape,
+   * where every question was a choice. `card` is a `<booldeck>` swipe card
+   * (omp 19.4.0): the answer is a verdict, and `options` carries its three
+   * rows — yes, no, skip — in that order.
+   */
+  kind?: 'choice' | 'text' | 'card';
   /**
    * The control carries the `required` attribute. Since omp 19.2.0 a form
    * submission that leaves it empty is still accepted (the dialog flags it and
@@ -52,8 +60,12 @@ export interface AskQuestion {
    * per-field walk, which does enforce it.
    */
   required?: boolean;
+  /**
+   * Card only: the verdict the user already swiped, read back from a recorded
+   * answer so a reloaded card shows it settled. Absent while undecided.
+   */
+  verdict?: 'yes' | 'no' | 'skip';
 }
-
 export interface AskAnswer {
   selectedOptions: string[];
   customInput?: string;

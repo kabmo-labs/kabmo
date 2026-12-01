@@ -105,6 +105,10 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   debug: true,
   exit: true,
   restart: true,
+  // omp 19.4.0 added `schedule` (`send a prompt later`), a `handleTui`-only
+  // entry: without this row a typed `/schedule` reached the model as literal
+  // text — the exact failure this table exists to prevent.
+  schedule: true,
   skills: true,
   live: true,
   record: true,

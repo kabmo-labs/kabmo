@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 659 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 662 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -278,6 +278,16 @@
         "group": "Composer",
         "label": "Generation Rate",
         "description": "Show a live generation tok/s readout: on the working row next to the session title, or in the native composer bar right after the thinking level, where the last reading stays between turns. Estimated from streamed deltas and corrected by the provider's billed output count as each message completes."
+      }
+    },
+    "composer.providerIcon": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "appearance",
+        "group": "Composer",
+        "label": "Provider Icon",
+        "description": "In the native composer bar, lead the model name with the provider's icon: the one set in the /model hub (`providerIcons` in models.yml), else Tern's logo for it."
       }
     },
     "statusLine.preset": {
@@ -657,6 +667,16 @@
         "group": "Display",
         "label": "Render Mermaid Diagrams",
         "description": "Render Mermaid fenced code blocks as ASCII diagrams"
+      }
+    },
+    "tui.codeFrame": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Frame Code Blocks",
+        "description": "Draw code blocks between a dashed hairline carrying the language and a bare one, instead of literal ``` rows (indented blocks included). Selecting the code rows copies the same text; selecting the whole block copies the hairlines, not ``` fences. Plain terminal only; the native view ignores it."
       }
     },
     "tui.renderSvg": {
@@ -7084,6 +7104,38 @@
         ]
       }
     },
+    "act.enabled": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "ui": {
+        "tab": "tools",
+        "group": "Available Tools",
+        "label": "Act (judge-picked clicks)",
+        "description": "Enable tab.act/tab.expect in browser use and win.act/win.expect in computer use: the judge model role picks the element an intent names, or checks the screen. Auto enables them when the first usable judge is native",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto",
+            "description": "Enable when the first usable judge is native"
+          },
+          {
+            "value": "on",
+            "label": "On",
+            "description": "Always enable, whichever model the judge role resolves to"
+          },
+          {
+            "value": "off",
+            "label": "Off",
+            "description": "Disable the act helpers"
+          }
+        ]
+      }
+    },
     "find.timeoutMs": {
       "type": "number",
       "default": 20000,
@@ -7379,7 +7431,7 @@
         "tab": "tools",
         "group": "GitHub",
         "label": "GitHub View Cache",
-        "description": "Cache rendered issue/PR view output in ~/.omp/cache/github-cache.db so repeated reads are free"
+        "description": "Cache forge overviews and diffs in ~/.omp/cache/github-cache.db"
       }
     },
     "github.cache.softTtlSec": {
@@ -7389,7 +7441,7 @@
         "tab": "tools",
         "group": "GitHub",
         "label": "GitHub Cache Soft TTL",
-        "description": "Within this window, cached issue/PR view rows are returned directly (seconds; default 5 minutes)"
+        "description": "Revalidate cached forge overviews after this many seconds; diffs check revisions on every live read"
       }
     },
     "github.cache.hardTtlSec": {
@@ -7399,7 +7451,7 @@
         "tab": "tools",
         "group": "GitHub",
         "label": "GitHub Cache Hard TTL",
-        "description": "Past the soft TTL the cached row is returned and refreshed in the background; past the hard TTL it is dropped (seconds; default 7 days)"
+        "description": "Maximum age of cached forge rows and retained diff snapshots (seconds; default 7 days)"
       }
     },
     "web_search.enabled": {
@@ -7796,7 +7848,7 @@
         "tab": "shell",
         "group": "Bash",
         "label": "Reap Background Processes",
-        "description": "Remind the agent about processes its bash calls left running (`cmd &`, `nohup`) when it stops, and kill the `&` ones at session end unless registered as services; off in RPC mode"
+        "description": "Remind the agent about processes its bash calls left running (`cmd &`, `nohup`) when it stops, and kill the `&` ones at session end unless registered as services; off in non-interactive runs (print, RPC, ACP)"
       }
     },
     "bash.gitGuard": {
@@ -8476,7 +8528,7 @@
     },
     "task.maxRecursionDepth": {
       "type": "number",
-      "default": 2,
+      "default": 1,
       "ui": {
         "tab": "tasks",
         "group": "Subagents",
@@ -9046,7 +9098,7 @@
         "tab": "tools",
         "group": "Grep & Browser",
         "label": "Freeze Browser Tabs On Turn End",
-        "description": "Freeze OMP-owned headless Chromium tabs when a turn settles so animated pages stop burning CPU/GPU while idle (WebKit tabs draw nothing unless asked). Tabs unfreeze automatically on next use; pass persist:true on open to opt a tab out."
+        "description": "Freeze OMP-owned headless Chromium tabs when a turn settles so animated pages stop burning CPU/GPU while idle. WebKit tabs are not frozen: their pages keep animating until closed or reaped by browser.idleCloseSec. Tabs unfreeze automatically on next use; pass persist:true on open to opt a tab out."
       }
     },
     "browser.idleCloseSec": {

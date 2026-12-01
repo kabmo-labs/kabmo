@@ -311,7 +311,9 @@ describe('OMP_SCHEMA release rows', () => {
     // One net row. The reminder and session-end reaping are off under RPC (the
     // description says so), so nothing in Kabmo reads it — but the panel is the
     // only place an omp setting is reachable, and a schema regenerated without
-    // the row removes it entirely.
+    // the row removes it entirely. 19.4.0 reworded the tail to "off in
+    // non-interactive runs (print, RPC, ACP)"; the RPC clause is the reason
+    // Kabmo can ignore the row, so pin that instead of the whole sentence.
     const entry = OMP_SCHEMA.entries['bash.reapBackground'];
     expect(entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default }).toEqual({
       type: 'boolean',
@@ -319,6 +321,6 @@ describe('OMP_SCHEMA release rows', () => {
       group: 'Bash',
       default: true,
     });
-    expect(entry?.ui.description).toContain('off in RPC mode');
+    expect(entry?.ui.description).toContain('off in non-interactive runs');
   });
 });

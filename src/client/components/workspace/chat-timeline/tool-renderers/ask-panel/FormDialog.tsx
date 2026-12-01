@@ -30,6 +30,7 @@ import { buildFormData, type FormPick } from '@/shared/lib/chat/ask-form/data';
 import { isOtherOption } from '@/shared/lib/chat/ask-questions';
 import { AnswerList, QuestionCard } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/QuestionCard';
 import { OptionRow } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/OptionRow';
+import { SwipeDeck } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/SwipeDeck';
 import { partsFor } from '@/client/components/workspace/chat-timeline/tool-renderers/ask-panel/form-picks';
 import type { ExtensionDialogResponse } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Lazy';
 
@@ -40,7 +41,7 @@ interface FormDialogProps {
   /** Answers omp already recorded, per question — those render settled. */
   recorded: (readonly string[] | null)[];
   /** What this client just sent, held until omp echoes it in the tool result. */
-  submitted?: Record<string, string | string[]> | null;
+  submitted?: Record<string, string | string[] | boolean> | null;
   onRespond: (response: ExtensionDialogResponse) => void;
   interactions?: ComponentChildren;
 }
@@ -102,6 +103,19 @@ export function FormDialog({ frame, questions, recorded, submitted, onRespond, i
     });
   };
 
+  const undo = () => {
+    setPicks((current) => {
+      const decided = Object.entries(current)
+        .filter(([, pick]) => pick.selected.length > 0)
+        .map(([index]) => Number(index));
+      if (decided.length === 0) return current;
+      const last = Math.max(...decided);
+      const next = { ...current };
+      delete next[last];
+      return next;
+    });
+  };
+
   const built = useMemo(() => buildFormData(questions, effective), [questions, effective]);
   const ready = 'data' in built;
 
@@ -118,9 +132,34 @@ export function FormDialog({ frame, questions, recorded, submitted, onRespond, i
     onRespond({ data: outcome.data });
   };
 
+  // Consecutive swipe cards are one deck in omp; a change of kind breaks the
+  // run. Built once per render so the deck keeps its card state.
+  const runs: { kind: 'deck' | 'single'; index: number; cards: AskQuestion[] }[] = [];
+  for (let index = 0; index < questions.length; index += 1) {
+    const card = questions[index].kind === 'card';
+    const prev = runs[runs.length - 1];
+    if (card && prev && prev.kind === 'deck') prev.cards.push(questions[index]);
+    else runs.push({ kind: card ? 'deck' : 'single', index, cards: card ? [questions[index]] : [] });
+  }
+
   return (
     <div className="space-y-2">
-      {questions.map((question, index) => {
+      {runs.map((run) => {
+        if (run.kind === 'deck') {
+          return (
+            <SwipeDeck
+              key={run.index}
+              cards={run.cards}
+              picks={effective}
+              offset={run.index}
+              onVerdict={(index, label) => toggle(index, label, false)}
+              disabled={settled}
+              onUndo={undo}
+            />
+          );
+        }
+        const question = questions[run.index];
+        const index = run.index;
         const recordedParts = recorded[index] ?? null;
         const pick = pickFor(effective, index);
         const sentData = submitted?.[question.id ?? ''];

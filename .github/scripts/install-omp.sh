@@ -946,7 +946,7 @@ fi
 # colored mention palette, print mode's background wake, handoff timeouts, and
 # the removal of other agents' config discovery (Kabmo reads those files
 # itself) — host-side, TUI or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.3.0}"
+OMP_VERSION="${OMP_VERSION:-19.4.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

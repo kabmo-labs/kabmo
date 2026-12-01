@@ -314,4 +314,4 @@ export type ExtensionDialogResponse =
    * carries, or a missing required field is refused with the field named — so
    * this must carry exactly the controls' names and the values they offered.
    */
-  | { data: Record<string, string | number | string[]> };
+  | { data: Record<string, string | number | string[] | boolean> };

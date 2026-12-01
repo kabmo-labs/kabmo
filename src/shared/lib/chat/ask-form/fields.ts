@@ -30,7 +30,7 @@ export interface DraftOption {
 
 export interface DraftField {
   name: string;
-  kind: 'choice' | 'text';
+  kind: 'choice' | 'text' | 'card';
   multi: boolean;
   select: boolean;
   label: string;
@@ -44,6 +44,10 @@ export interface DraftField {
   /** The control carries `required`. Since omp 19.2.0 it is a hint: the form
    *  handler flags the empty control but still submits, so it never blocks. */
   required: boolean;
+  /** Card only: the side labels, each already resolved per-card over the
+   *  deck's — what swiping right and left mean. */
+  yes?: string;
+  no?: string;
 }
 
 /** Named fields, in document order, as the questions the card renders. */
@@ -51,6 +55,27 @@ export function toQuestions(fields: DraftField[]): AskQuestion[] {
   const questions: AskQuestion[] = [];
   for (const field of fields) {
     if (!field.name) continue;
+    if (field.kind === 'card') {
+      // omp's card deck: the question is the card's first text block (here its
+      // caption — the walker hands text blocks to `caption` — else its name),
+      // and the three verdict rows ride as options, yes/no/skip in order, so
+      // the existing `OptionRow` picks and the same Submit carry them. The
+      // verdict values are the fixed words omp submits as booleans for, never
+      // the labels, which the user may have relabelled.
+      const question = oneLine(field.label) || field.caption || field.section || field.name;
+      questions.push({
+        id: field.name,
+        question,
+        options: [
+          { label: field.yes ?? 'Yes', value: 'yes' },
+          { label: field.no ?? 'No', value: 'no' },
+          { label: 'Skip', value: 'skip' },
+        ],
+        multi: false,
+        kind: 'card',
+      });
+      continue;
+    }
     const lone = field.kind === 'choice' && field.options.length === 1 ? oneLine(field.options[0].label) : '';
     const question = oneLine(field.label) || field.caption || field.section || lone || field.name;
     const options: AskOption[] = field.options.map((option) => ({

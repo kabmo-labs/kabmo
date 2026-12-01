@@ -44,6 +44,10 @@ describe('isTuiOnlySlashCommand', () => {
     // `/local` was sent to the model as prose.
     expect(isTuiOnlySlashCommand('/local')).toBe(true);
     expect(isTuiOnlySlashCommand('/local main.log')).toBe(true);
+    // `schedule` joined the registry in 19.4.0, also `handleTui`-only; the
+    // same failure would hit it without a row.
+    expect(isTuiOnlySlashCommand('/schedule')).toBe(true);
+    expect(isTuiOnlySlashCommand('/schedule list')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);

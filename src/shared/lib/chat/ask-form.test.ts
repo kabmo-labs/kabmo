@@ -187,6 +187,47 @@ describe('parseAskForm', () => {
     expect(questions[0].options.map((option) => option.label)).toEqual(['A']);
   });
 
+  test('a booldeck parses each card as a card question with yes/no/skip rows', () => {
+    // omp 19.4.0's `<booldeck>`: every `<card name>` is one swipe card whose
+    // question is its first text block and whose verdicts submit as
+    // booleans. Without this the whole form parsed to nothing and the live
+    // dialog could never be drawn.
+    const questions = parseAskForm(`<form>
+      <booldeck>
+        <card name="finding-one">Refactor the auth helper?</card>
+        <card name="finding-two">Lower the cache TTL?</card>
+      </booldeck>
+    </form>`);
+    expect(questions).toHaveLength(2);
+    expect(questions.map((question) => question.id)).toEqual(['finding-one', 'finding-two']);
+    expect(questions[0].kind).toBe('card');
+    expect(questions[0].question).toBe('Refactor the auth helper?');
+    expect(questions[0].options.map((option) => [option.label, option.value])).toEqual([
+      ['Yes', 'yes'],
+      ['No', 'no'],
+      ['Skip', 'skip'],
+    ]);
+  });
+
+  test('a booldeck read only its first text block as the card question', () => {
+    const questions = parseAskForm(`<form><booldeck><card name="c"><p>First block</p><p>Second block</p></card></booldeck></form>`);
+    expect(questions[0].question).toBe('First block');
+  });
+
+  test('a booldeck resolves side labels per card over the deck', () => {
+    const questions = parseAskForm(
+      `<form><booldeck yes="Fix" no="Ignore"><card name="a">Leak?</card><card name="b" yes="Keep">TTL?</card></booldeck></form>`,
+    );
+    expect(questions[0].options.map((option) => option.label)).toEqual(['Fix', 'Ignore', 'Skip']);
+    expect(questions[1].options.map((option) => option.label)).toEqual(['Keep', 'Ignore', 'Skip']);
+  });
+
+  test('a card without a name is not a question, and a card outside a deck is not either', () => {
+    const questions = parseAskForm(`<form><booldeck><card>Nameless?</card><card name="named">Named?</card></booldeck></form>`);
+    expect(questions.map((question) => question.id)).toEqual(['named']);
+    expect(parseAskForm(`<form><card name="stray">Stray?</card></form>`)).toEqual([]);
+  });
+
   test('a lone checkbox with no value asks its name, not the submitted "on"', () => {
     const questions = parseAskForm(`<form><input type="checkbox" name="ok"> I agree</form>`);
     expect(questions[0].question).toBe('ok');

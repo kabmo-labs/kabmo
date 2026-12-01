@@ -169,6 +169,35 @@ describe('buildFormData', () => {
   });
 });
 
+describe('buildFormData for swipe cards', () => {
+  const questions = parseAskForm(
+    '<form><booldeck><card name="a">First?</card><card name="b">Second?</card></booldeck></form>',
+  );
+
+  test('yes submits true, no submits false, skip is omitted', () => {
+    // omp's `parseFormDialogResponse` rejects a card value that is not a
+    // boolean and reads an absent entry as skipped.
+    const built = buildFormData(questions, {
+      0: { selected: ['Yes'], text: '' },
+      1: { selected: ['No'], text: '' },
+    });
+    expect(built).toEqual({ data: { a: true, b: false } });
+  });
+
+  test('a skipped card alone submits nothing', () => {
+    const built = buildFormData(questions, { 0: { selected: ['Skip'], text: '' } });
+    expect(built).toEqual({ missing: 'Answer at least one question.' });
+  });
+
+  test('a relabelled side still submits by its verdict value', () => {
+    const relabelled = parseAskForm(
+      '<form><booldeck yes="Fix" no="Ignore"><card name="x">Leak?</card></booldeck></form>',
+    );
+    const built = buildFormData(relabelled, { 0: { selected: ['Fix'], text: '' } });
+    expect(built).toEqual({ data: { x: true } });
+  });
+});
+
 describe('AskQuestion required flag', () => {
   test('is absent on a form whose controls are all optional', () => {
     const questions: AskQuestion[] = parseAskForm('<form><label>Note <input name="note"></label></form>');

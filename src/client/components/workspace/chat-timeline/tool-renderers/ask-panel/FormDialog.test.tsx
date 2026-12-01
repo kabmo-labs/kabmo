@@ -127,4 +127,44 @@ describe('the whole-form dialog', () => {
     // The card keeps saying what it sent while omp runs the turn.
     expect(container.textContent).toContain('Answers sent');
   });
+
+  test('a booldeck draws as a swipe deck in the timeline, not a modal', () => {
+    const deckHtml = `<form><booldeck><card name="a">Refactor auth?</card><card name="b">Lower TTL?</card></booldeck></form>`;
+    const deckTool: ToolCallData = { id: 'call-deck', type: 'other', title: 'ask', name: 'ask', status: 'running', input: { html: deckHtml } };
+    const deckFrame: ExtensionUiDialogRequest = { type: 'extension_ui_request', id: 'form-deck', method: 'form', html: deckHtml };
+    const sent: { id: string; response: ExtensionDialogResponse }[] = [];
+    function DeckHarness() {
+      const handle = useMemo<AskFramesHandle>(() => ({
+        framesByTool: new Map(),
+        looseByTool: new Map(),
+        orphanAsks: [],
+        formByTool: new Map([[deckTool.id, deckFrame]]),
+        respond: (frame: ExtensionUiDialogRequest, response: ExtensionDialogResponse) => sent.push({ id: frame.id, response }),
+      }), []);
+      return h(AskFramesContext.Provider, { value: handle }, h(AskPanel, { tool: deckTool }));
+    }
+    act(() => {
+      render(h(DeckHarness, {}), container);
+    });
+
+    expect(container.textContent).toContain('Refactor auth?');
+    expect(container.textContent).toContain('Lower TTL?');
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Swipe deck"]')).not.toBeNull();
+    // omp's three verdicts are the buttons: ♥ yes, ✕ no, ↑ skip.
+    // omp's three verdicts are the buttons: ♥ yes, ✕ no, ↑ skip. They are
+    // reached by aria label because the glyph prefixes the visible label.
+    const verdict = (label: string, question: string) => {
+      const found = [...container.querySelectorAll('button')].find(
+        (node) => node.getAttribute('aria-label') === `${label} — ${question}`,
+      );
+      if (!found) throw new Error(`no verdict button "${label}" in ${container.innerHTML}`);
+      return found as HTMLElement;
+    };
+    act(() => verdict('Yes', 'Refactor auth?').click());
+    act(() => verdict('No', 'Lower TTL?').click());
+    act(() => buttonStarting('Submit answers').click());
+    expect(sent).toEqual([{ id: 'form-deck', response: { data: { a: true, b: false } } }]);
+    expect(container.textContent).toContain('That’s every card');
+  });
 });

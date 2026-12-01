@@ -45,8 +45,12 @@ export interface FormPick {
 export interface FormAnswer {
   /** The control name (`AskQuestion.id`). */
   name: string;
-  /** `string` for a single choice or text field, `string[]` for a group. */
-  value: string | string[];
+  /**
+   * `string` for a single choice or text field, `string[]` for a group,
+   * `boolean` for a swipe card (`<booldeck>`, omp 19.4.0): yes is `true`,
+   * no is `false`, skip is absent (`undefined`) so `buildFormData` omits it.
+   */
+  value: string | string[] | boolean | undefined;
 }
 
 /** Whether a question takes an array (checkbox group or multi-select). */
@@ -71,11 +75,21 @@ function optionFor(question: AskQuestion, label: string): { value: string; disab
  * compares against those, never the visible label — and a disabled option is
  * dropped rather than sent (omp refuses the whole frame for it).
  */
-export function answerForQuestion(question: AskQuestion, pick: FormPick | undefined): string | string[] | undefined {
+export function answerForQuestion(question: AskQuestion, pick: FormPick | undefined): string | string[] | boolean | undefined {
   const selected = pick?.selected ?? [];
   const text = pick?.text.trim() ?? '';
 
   if (question.kind === 'text') return text ? text : undefined;
+
+  if (question.kind === 'card') {
+    // A swipe card's verdict rides as the picked option's VALUE (the fixed
+    // words `yes`/`no`/`skip`, never the labels — the user may have
+    // relabelled them). Skip means unanswered: omp omits it.
+    const verdict = selected[0] ? optionFor(question, selected[0])?.value : undefined;
+    if (verdict === 'yes') return true;
+    if (verdict === 'no') return false;
+    return undefined;
+  }
 
   const values: string[] = [];
   for (const label of selected) {
@@ -103,14 +117,18 @@ export function answerForQuestion(question: AskQuestion, pick: FormPick | undefi
  * user leaves partly empty still submits what it holds.
  */
 export function formAnswers(questions: AskQuestion[], picks: Record<number, FormPick>): FormAnswer[] {
+  // A skipped swipe card is unanswered and must be omitted — omp reads an
+  // absent entry as "skipped" — never sent as "" or [].
   return questions.map((question, index) => {
     const value = answerForQuestion(question, picks[index]);
+    if (question.kind === 'card' && value === undefined) return { name: question.id ?? '', value: undefined };
     return {
       name: question.id ?? '',
       value: value ?? (isArrayQuestion(question) ? [] : ''),
     };
   });
 }
+
 
 /** The `data` object to send, or the reason it cannot be sent.
  *
@@ -121,12 +139,13 @@ export function formAnswers(questions: AskQuestion[], picks: Record<number, Form
 export function buildFormData(
   questions: AskQuestion[],
   picks: Record<number, FormPick>,
-): { data: Record<string, string | string[]> } | { missing: string } {
-  const data: Record<string, string | string[]> = {};
+): { data: Record<string, string | string[] | boolean> } | { missing: string } {
+  const data: Record<string, string | string[] | boolean> = {};
   for (const answer of formAnswers(questions, picks)) {
     if (!answer.name) continue;
     const value = answer.value;
-    if (typeof value === 'string' ? value.trim() === '' : value.length === 0) continue;
+    if (value === undefined) continue;
+    if (typeof value === 'string' ? value.trim() === '' : typeof value !== 'boolean' && value.length === 0) continue;
     data[answer.name] = value;
   }
   if (Object.keys(data).length === 0) return { missing: 'Answer at least one question.' };
