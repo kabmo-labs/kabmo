@@ -19,9 +19,9 @@
  *   defect — the head then reads as one undifferentiated run of text.
  * - Facts are terminal text (`599ms · exit 0`), not pills, and a diff keeps
  *   `+4` green and `−1` red inside one statement.
- * - The status line is PACKED: the subject hugs its clip instead of growing,
- *   and the toggle follows the data, so a pre-clipped `…` never floats far
- *   from the outcome and facts on its right.
+ * - The trailing group (`[done]`, facts, toggle) is FLUSH RIGHT: the subject
+ *   fills the gap and the browser ellipsizes it there. The subject is never
+ *   pre-clipped — a literal `…` mid-row left the group short of the edge.
  * - The head is the toggle, with the SHARED wording (`toolToggleLabel`), so
  *   `chat.e2e.ts`'s `[aria-label^="Expand "]` collection and `mobile.e2e.ts`'s
  *   `/^Expand Bash/` click still work, and the section's per-call intent
@@ -102,17 +102,18 @@ const EDIT_TOOL: ToolCallData = {
   details: { diff: 'a\n+b\n+c\n-d\n' },
 } as ToolCallData;
 
-/** A command longer than the header's 80-char clip, so its subtitle already
- *  ends in `…` before CSS touches it. */
+/** A command longer than any row can show, so the browser must ellipsize it
+ *  (its text is never pre-clipped in the header). */
+const LONG_COMMAND = `bun test ${'--filter '.repeat(14)}`;
 const LONG_COMMAND_TOOL: ToolCallData = {
   id: 'tui-long',
   type: 'bash',
   name: 'bash',
   title: 'Bash',
   status: 'success',
-  command: `bun test ${'--filter '.repeat(14)}`,
-  detail: `bun test ${'--filter '.repeat(14)}`,
-  input: { command: `bun test ${'--filter '.repeat(14)}` },
+  command: LONG_COMMAND,
+  detail: LONG_COMMAND,
+  input: { command: LONG_COMMAND },
   output: '',
 } as ToolCallData;
 
@@ -172,19 +173,21 @@ describe('the tui style', () => {
     expect(head(el).querySelector('.sr-only')?.textContent).toBe('Done');
   });
 
-  test('the subject hugs its clip, so the ellipsis sits beside the outcome', async () => {
+  test('the subject fills up to a flush-right outcome, facts and toggle', async () => {
     const el = await mount([LONG_COMMAND_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
     const subject = children.find((node) => node.className.includes('text-meta'));
     if (!subject) throw new Error('no subject span in the head');
-    // A pre-clipped subject already ends in `…`; a growing box (`flex-1`) would
-    // park that ellipsis far from the outcome and facts on its right.
-    expect(subject.className).not.toContain('flex-1');
+    // The subject fills the gap so the browser ellipsizes it at the trailing
+    // group's edge; a shrinking box left that group short of the row's edge.
+    expect(subject.className).toContain('flex-1');
     expect(subject.className).toContain('truncate');
-    expect(subject.textContent?.endsWith('…')).toBe(true);
+    // No literal `…` from the header: the full command reaches the row.
+    expect(subject.textContent).toBe(LONG_COMMAND);
+    expect(subject.textContent?.endsWith('…')).toBe(false);
     expect(subject.nextElementSibling?.textContent).toContain('[done]');
-    // The toggle follows the data too, instead of being pushed to the far edge.
-    expect(children.at(-1)?.className).not.toContain('ml-auto');
+    // The toggle is pinned to the right edge, beside the facts.
+    expect(children.at(-1)?.className).toContain('ml-auto');
   });
 
   test('title and subject are different colours', async () => {

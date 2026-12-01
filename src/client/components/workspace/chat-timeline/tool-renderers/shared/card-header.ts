@@ -35,12 +35,14 @@ import {
 
 export interface ToolCardHeader {
   title: string;
+  /**
+   * The row's subject, in FULL. The row clips it with CSS (`truncate`) at its
+   * own right edge, so the ellipsis lands beside the outcome/facts; a
+   * character cap here put a literal `…` mid-row whenever the command was
+   * longer than the cap, far from the data. The accessible label is bounded
+   * separately in `toolToggleLabel`.
+   */
   subtitle?: string;
-}
-
-/** One line under the title, capped so it never eats the header row. */
-function clip(value: string, max = 80): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
 function subtitleFromTitle(title: string): { title: string; subtitle?: string } | null {
@@ -97,7 +99,7 @@ export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHea
     const command = typeof input?.command === 'string'
       ? input.command.split('\n')[0]
       : undefined;
-    if (command) return { title: 'Bash', subtitle: clip(command) };
+    if (command) return { title: 'Bash', subtitle: command };
   }
 
   // ── todo / ask ────────────────────────────────────────────────────────────
@@ -122,7 +124,7 @@ export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHea
   const mcpName = mcpToolNameOf(tool);
   if (mcpName) {
     const subject = mcpSubjectOf(tool);
-    return { title: toTitleCase(mcpName), subtitle: subject ? clip(subject) : undefined };
+    return { title: toTitleCase(mcpName), subtitle: subject };
   }
 
   // ── wait: the card says WHAT it blocks on, not just "Wait" ────────────────
@@ -138,7 +140,7 @@ export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHea
     const job = view?.jobs[0];
     const subject =
       (job ? jobSubject(job).primary?.split('\n')[0]?.trim() : undefined) || job?.id || view?.waited[0]?.from;
-    return { title: 'Wait', subtitle: subject ? clip(subject) : undefined };
+    return { title: 'Wait', subtitle: subject };
   }
 
   // ── generic: a "name — subject" title splits, otherwise the name stands ──

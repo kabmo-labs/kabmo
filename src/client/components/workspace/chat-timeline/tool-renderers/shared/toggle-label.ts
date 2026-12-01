@@ -14,6 +14,22 @@
  * — calls it.
  */
 
+/**
+ * The accessible name's subject budget.
+ *
+ * The VISIBLE subject is not capped: the row clips it with CSS so the ellipsis
+ * lands at the row's edge. The label is read, not laid out, so a long command
+ * is bounded here — a `bash` call can name a whole inline script, and a screen
+ * reader should not spell all of it.
+ */
+const MAX_LABEL_SUBJECT = 80;
+
+function labelSubject(subtitle: string): string {
+  return subtitle.length > MAX_LABEL_SUBJECT
+    ? `${subtitle.slice(0, MAX_LABEL_SUBJECT - 1)}…`
+    : subtitle;
+}
+
 export function toolToggleLabel(title: string, subtitle: string | undefined, isExpanded: boolean): string {
-  return `${isExpanded ? 'Collapse' : 'Expand'} ${title}${subtitle ? ` — ${subtitle}` : ''}`;
+  return `${isExpanded ? 'Collapse' : 'Expand'} ${title}${subtitle ? ` — ${labelSubject(subtitle)}` : ''}`;
 }
