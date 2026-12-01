@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.1.0...kabmo-chat/v1.2.0) — 2026-12-01
+
+### Added
+
+* **ask:** adopt omp 19.4.0 booldeck swipe cards in the timeline ([f7428f3](https://github.com/kabmo-labs/kabmo/commit/f7428f3407836b91c9a9b6841f411128b07bd72e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.0.1...kabmo-chat/v1.1.0) — 2026-11-30
 
 ### Added
