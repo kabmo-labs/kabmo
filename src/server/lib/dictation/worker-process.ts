@@ -102,10 +102,17 @@ export function startSttWorkerProcess(bin: string, handlers: SttWorkerHandlers):
   return {
     send: (frame) => {
       try {
-        child.stdin.write(encodeSpeechFrame(frame));
         // Buffered writes stay ordered; the flush is what puts the frame on the
         // wire before a decode that can take a second.
-        void child.stdin.flush();
+        //
+        // Both type as `number`, but a failed write/flush is reported as a
+        // REJECTED PROMISE rather than a throw. On Windows the write that races
+        // the child's pipe setup comes back EPIPE that way, and the unhandled
+        // rejection took down the `Gates / Checks (Windows)` job even though the
+        // probe reported the failure correctly. A closed pipe is the exit
+        // handler's news, not an error here.
+        void Promise.resolve(child.stdin.write(encodeSpeechFrame(frame))).catch(() => {});
+        void Promise.resolve(child.stdin.flush()).catch(() => {});
       } catch {
         // Closed pipe: the exit handler is what reports it.
       }

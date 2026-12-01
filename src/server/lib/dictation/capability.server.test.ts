@@ -33,12 +33,14 @@ import {
  * A worker that exits before answering anything — the 19.1.1 failure mode with
  * the 18.x transport. Constant source (the fixture cache is keyed by it); the
  * run counter arrives through the environment.
+ *
+ * APPEND one mark per run, never read-modify-write: a mark is a single write
+ * syscall, while a rewrite would truncate first, and a child killed inside that
+ * window (measured on Windows) left an empty file that read back as 0 spawns.
  */
-const STUB_SOURCE = `const counter = process.env.FAKE_STT_SPAWN_FILE;
-if (counter) {
-  const previous = await Bun.file(counter).text().catch(() => '0');
-  await Bun.write(counter, String(Number(previous || '0') + 1));
-}
+const STUB_SOURCE = `import { appendFileSync } from 'node:fs';
+const counter = process.env.FAKE_STT_SPAWN_FILE;
+if (counter) appendFileSync(counter, 'x');
 process.exit(0);
 `;
 
@@ -47,9 +49,10 @@ const originalCounter = Bun.env.FAKE_STT_SPAWN_FILE;
 let dir = '';
 let counter = '';
 
+/** One mark per spawn the stub has recorded. */
 function spawns(): number {
   try {
-    return Number(fs.readFileSync(counter, 'utf8').trim()) || 0;
+    return fs.readFileSync(counter, 'utf8').length;
   } catch {
     return 0;
   }
