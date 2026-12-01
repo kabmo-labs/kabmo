@@ -4,6 +4,13 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.57.1](https://github.com/kabmo-labs/kabmo/compare/v0.57.0...v0.57.1) — 2026-12-01
+
+### Fixed
+
+* **dictation:** stop a Windows pipe race from failing the gates ([68ad199](https://github.com/kabmo-labs/kabmo/commit/68ad199d132e2b7ccbeb074dc7408f7a018f8d9f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tools:** right-align the tui status line's trailing labels ([2512996](https://github.com/kabmo-labs/kabmo/commit/25129961c89604783c1a6a1fb476a1f89ccdc9ec)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.57.0](https://github.com/kabmo-labs/kabmo/compare/v0.56.0...v0.57.0) — 2026-12-01
 
 ### Added
