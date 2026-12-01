@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.57.0](https://github.com/kabmo-labs/kabmo/compare/v0.56.0...v0.57.0) — 2026-12-01
+
+### Added
+
+* **ask:** adopt omp 19.4.0 booldeck swipe cards in the timeline ([f7428f3](https://github.com/kabmo-labs/kabmo/commit/f7428f3407836b91c9a9b6841f411128b07bd72e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.56.0](https://github.com/kabmo-labs/kabmo/compare/v0.55.0...v0.56.0) — 2026-11-30
 
 ### Added
