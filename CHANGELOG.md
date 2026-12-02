@@ -4,6 +4,28 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.58.0](https://github.com/kabmo-labs/kabmo/compare/v0.57.1...v0.58.0) — 2026-12-02
+
+### Added
+
+* **acp:** connect tool-only todos and markdown plans to panels ([ff6f155](https://github.com/kabmo-labs/kabmo/commit/ff6f155391caa2a8b0aa971effff17151977592e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **acp:** render and retain TODO plans across harnesses ([ae7a349](https://github.com/kabmo-labs/kabmo/commit/ae7a349e37e02dd05f34eec90bd180a034da0625)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **omp:** bump the pin to 19.4.1 and regenerate the settings schema ([ebab94a](https://github.com/kabmo-labs/kabmo/commit/ebab94a0365e26a148355c7f72cbdbbd579c907b)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** show the mobile branch chevron on the trailing rail ([6658446](https://github.com/kabmo-labs/kabmo/commit/6658446349e84cca4af7205d6226566dc47c5a11)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **theme:** let users save their own palettes ([d81c7f2](https://github.com/kabmo-labs/kabmo/commit/d81c7f2693269c9192cc8b80aae66dbeb0b98784)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **theme:** preview a custom palette live while editing ([798bf75](https://github.com/kabmo-labs/kabmo/commit/798bf7543b0f61b37ea642310fddadb69c461da5)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **accounts:** move the accounts panel state into a hook ([837168e](https://github.com/kabmo-labs/kabmo/commit/837168e35abd1a78c3e55018fc6595a0e539c102)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **composer:** hide harness tabs once a chat owns its harness ([1c6e181](https://github.com/kabmo-labs/kabmo/commit/1c6e181bb8b6a02a0fbaf970f30e9379121218b3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **harness:** sign Antigravity accounts into their own HOME ([f7d5609](https://github.com/kabmo-labs/kabmo/commit/f7d5609004adad933cfed8eb06476f01393f2bd1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **theme:** make signal and muted text pass WCAG AA in every palette ([53f5a33](https://github.com/kabmo-labs/kabmo/commit/53f5a33f2b67d780a4419602c77e4e83065e0da3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tools:** keep a subject-less tui row's outcome at the right edge ([05f4379](https://github.com/kabmo-labs/kabmo/commit/05f4379a035099495cf523ec93db679bd46433ef)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.57.1](https://github.com/kabmo-labs/kabmo/compare/v0.57.0...v0.57.1) — 2026-12-01
 
 ### Fixed
