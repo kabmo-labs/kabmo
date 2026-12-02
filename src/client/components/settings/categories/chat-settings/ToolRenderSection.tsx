@@ -79,7 +79,7 @@ function ModePreview({ mode }: { mode: ToolRenderMode }) {
       <div aria-hidden className="space-y-1 px-1 py-1">
         {[0, 1].map((row) => (
           <div key={row} className="flex items-baseline gap-1">
-            <span className="text-[6px] text-success">✔</span>
+            <span className="text-[6px] text-success-text">✔</span>
             <span className="h-1 w-3 rounded-full bg-info/70" />
             <span className="h-1 w-6 rounded-full bg-meta/70" />
             <span className="ml-auto h-1 w-2 rounded-full bg-ink/25" />

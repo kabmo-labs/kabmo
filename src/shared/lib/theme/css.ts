@@ -33,6 +33,7 @@ import {
   SIGNAL_SLOTS,
   inkScale,
   onInkTextColor,
+  onSignalTextColor,
   signalTextColor,
 } from '@/shared/lib/theme/ink-scale';
 
@@ -67,8 +68,14 @@ function paletteBlock(theme: ThemePalette): string {
     `  --theme-paper: ${theme.paper};`,
     `  --theme-canvas: ${theme.canvas};`,
     `  --theme-ink: ${theme.ink};`,
-    // Fifteen distinct values: the ink at N% over this palette's paper.
+    // Fifteen distinct values: the ink at N% over this palette's paper. These
+    // stay the DECORATIVE ramp (icons, separators), so its lightness shape is
+    // preserved exactly.
     ...scale.ladder.map((value, index) => `  --theme-ink-${MUTED_STEPS[index]}: ${value};`),
+    // The same rungs solved for TEXT: a rung under this palette's AA floor is
+    // the palette's `muted` level. `text-ink/NN` reads these; a word cannot
+    // land under 4.5:1 while the decorative ramp keeps its shape.
+    ...scale.textLadder.map((value, index) => `  --theme-text-${MUTED_STEPS[index]}: ${value};`),
     // The inline-code chip's OWN fill, opaque (see `CODE_FILL_PERCENT`).
     `  --theme-code-fill: ${scale.codeFill};`,
     // Muted text on an inverted surface: an alpha reads 2.91:1 on `solarized-light`.
@@ -88,6 +95,9 @@ function paletteBlock(theme: ThemePalette): string {
   for (const slot of SIGNAL_SLOTS) {
     lines.push(`  --theme-${slot}-text: ${signalTextColor(theme, slot)};`);
   }
+  // The word painted ON a solid signal fill (`bg-error text-error-on`). Only
+  // the destructive fill carries text today, so only that pair is emitted.
+  lines.push(`  --theme-error-on: ${onSignalTextColor(theme, 'error')};`);
   for (const [name, source] of HOVER_MIXES) {
     lines.push(`  ${name}: color-mix(in srgb, var(${source}) 85%, var(--theme-ink));`);
   }

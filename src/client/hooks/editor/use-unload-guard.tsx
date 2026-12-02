@@ -78,7 +78,7 @@ export function CloseDirtyTabModal({ fileName, onAnswer }: CloseDirtyTabModalPro
       onClose={() => onAnswer('cancel')}
       header={
         <div className="flex items-center gap-2">
-          <AlertTriangle size={15} className="text-warning" />
+          <AlertTriangle size={15} className="text-warning-text" />
           <span className="text-sm font-semibold text-ink">Unsaved changes</span>
         </div>
       }
@@ -94,7 +94,7 @@ export function CloseDirtyTabModal({ fileName, onAnswer }: CloseDirtyTabModalPro
           <button
             type="button"
             onClick={() => onAnswer('discard')}
-            className="px-3 py-1.5 rounded border border-error/40 text-error hover:bg-error/10 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded border border-error/40 text-error-text hover:bg-error/10 transition-colors cursor-pointer"
           >
             Discard
           </button>

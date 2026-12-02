@@ -263,7 +263,7 @@ export function FormAsk({ questions, groups, recorded, loose, onRespond, interac
       {interactions}
 
       {failure && (
-        <div className="flex items-start gap-1.5 text-[10.5px] text-error">
+        <div className="flex items-start gap-1.5 text-[10.5px] text-error-text">
           <AlertTriangle size={11} className="mt-0.5 shrink-0" />
           <span>{failure}</span>
         </div>

@@ -170,7 +170,7 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
         {dirty > 0 ? (
           <AlertTriangle
             size={13}
-            className="text-warning flex-shrink-0"
+            className="text-warning-text flex-shrink-0"
             aria-label={`${dirty} uncommitted file${dirty === 1 ? '' : 's'} in this checkout`}
           />
         ) : (
@@ -266,7 +266,7 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
                     <span className="flex items-center gap-2 truncate pr-2">
                       <GitBranch size={12} className="text-ink/50 flex-shrink-0" />
                       <span className="truncate font-medium">{worktree.branch || 'detached'}</span>
-                      {worktree.missing && <span className="text-warning shrink-0">missing</span>}
+                      {worktree.missing && <span className="text-warning-text shrink-0">missing</span>}
                       {worktree.dirty > 0 && (
                         <span className="text-ink/40 shrink-0" title={`${worktree.dirty} uncommitted files`}>
                           ●{worktree.dirty}

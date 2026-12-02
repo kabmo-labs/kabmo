@@ -158,14 +158,14 @@ export function SaveAsModal({
             aria-label="File name"
             aria-invalid={!valid}
             className={`w-full bg-paper border rounded px-2 py-1 font-mono text-ink outline-none ${
-              valid ? 'border-ink/20 focus:border-ink/40' : 'border-error text-error'
+              valid ? 'border-ink/20 focus:border-ink/40' : 'border-error text-error-text'
             }`}
           />
         </label>
         {!valid ? (
-          <div className="text-[10px] text-error font-mono">Enter a file name without a path separator</div>
+          <div className="text-[10px] text-error-text font-mono">Enter a file name without a path separator</div>
         ) : null}
-        {refusal ? <div className="text-[10px] text-error font-mono">{refusal}</div> : null}
+        {refusal ? <div className="text-[10px] text-error-text font-mono">{refusal}</div> : null}
         <div className="text-[10px] text-ink/40">
           The original file stays where it is, and its tab stays open.
         </div>

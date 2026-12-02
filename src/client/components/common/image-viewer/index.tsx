@@ -54,8 +54,8 @@ function ImageSurface({ src, name, className = '' }: ImageViewerProps) {
   if (error) {
     return (
       <div className={`flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center bg-paper ${className}`}>
-        <AlertTriangle size={20} className="text-error" />
-        <span className="font-sans text-xs text-error">Could not read {name}</span>
+        <AlertTriangle size={20} className="text-error-text" />
+        <span className="font-sans text-xs text-error-text">Could not read {name}</span>
         <span className="break-all font-mono text-[11px] text-ink/50">{error}</span>
       </div>
     );

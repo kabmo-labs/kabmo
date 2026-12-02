@@ -27,7 +27,7 @@ export function ConfirmActionModal({ modal, onClose, onConfirm }: { modal: { typ
   return (
     <ModalShell onClose={onClose}>
       <div className="flex items-center gap-3 px-4 py-3 border-b border-ink/10">
-        <AlertTriangle size={16} className="text-error flex-shrink-0" />
+        <AlertTriangle size={16} className="text-error-text flex-shrink-0" />
         <h3 className="text-sm font-semibold text-ink">Confirm Action</h3>
       </div>
       <div className="px-4 py-4 text-xs text-ink/80 leading-relaxed">{modal.message}</div>

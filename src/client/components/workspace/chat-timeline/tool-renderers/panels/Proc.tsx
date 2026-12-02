@@ -37,9 +37,9 @@ import { jobSubject, jobProgressLine } from '@/shared/lib/omp/session/job-progre
 /** Tone → class list. A toned chip is text-only; the ink palette has no room
  *  for a filled pill in a dense row. */
 const TONE_CLASSES = {
-  ok: 'text-success',
-  warn: 'text-warning',
-  error: 'text-error',
+  ok: 'text-success-text',
+  warn: 'text-warning-text',
+  error: 'text-error-text',
   muted: 'text-ink/50',
 } as const;
 
@@ -99,11 +99,11 @@ function JobRow({ job }: { job: ProcJob }) {
         {running ? (
           <Loader2 size={11} className="shrink-0 animate-spin text-ink/50" />
         ) : job.status === 'failed' ? (
-          <CircleSlash size={11} className="shrink-0 text-error" />
+          <CircleSlash size={11} className="shrink-0 text-error-text" />
         ) : job.status === 'cancelled' ? (
-          <CircleSlash size={11} className="shrink-0 text-warning" />
+          <CircleSlash size={11} className="shrink-0 text-warning-text" />
         ) : (
-          <CheckCircle2 size={11} className="shrink-0 text-success" />
+          <CheckCircle2 size={11} className="shrink-0 text-success-text" />
         )}
         {job.id && <span className="shrink-0 font-mono text-[10px] font-semibold text-ink/80">{job.id}</span>}
         {job.type && (
@@ -161,7 +161,7 @@ function DaemonRow({ daemon, now }: { daemon: ProcDaemon; now: number }) {
 function AgentRow({ agent }: { agent: ProcAgent }) {
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 text-[11.5px]">
-      <Radio size={11} className={`shrink-0 ${agent.live ? 'animate-pulse text-ink/60' : 'text-warning'}`} />
+      <Radio size={11} className={`shrink-0 ${agent.live ? 'animate-pulse text-ink/60' : 'text-warning-text'}`} />
       <span className="shrink-0 font-mono text-[10px] font-semibold text-ink/80">{agent.id}</span>
       <span className="min-w-0 flex-1 truncate text-ink/85">{agent.activity ?? 'agent'}</span>
       {typeof agent.ageMs === 'number' && (
@@ -267,7 +267,7 @@ export function Proc({ tool }: { tool: ToolCallData }) {
             const subject = jobSubject(job ?? {});
             return (
               <div key={`${outcome.id ?? index}`} className="flex items-center gap-2 px-3 py-1.5 text-[11.5px]">
-                <CircleSlash size={11} className="shrink-0 text-warning" />
+                <CircleSlash size={11} className="shrink-0 text-warning-text" />
                 <span className="shrink-0 font-mono text-[10px] font-semibold text-ink/80">{outcome.id ?? 'job'}</span>
                 <span className="min-w-0 flex-1 truncate text-ink/70" title={subject.primary}>
                   {subject.primary ?? subject.secondary ?? ''}

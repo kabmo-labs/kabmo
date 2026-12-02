@@ -123,7 +123,7 @@ export function buildBrowserClusters(input: BrowserClusterInput): ToolbarCluster
         title={included ? 'Page context added to the draft' : 'Include this page in the chat draft'}
         className={ICON_BUTTON}
       >
-        {included ? <Check size={14} className="text-success" /> : <MessageSquarePlus size={14} />}
+        {included ? <Check size={14} className="text-success-text" /> : <MessageSquarePlus size={14} />}
       </button>
     ),
   });
@@ -185,7 +185,7 @@ export function buildBrowserClusters(input: BrowserClusterInput): ToolbarCluster
         title={copied ? 'Copied URL!' : 'Copy URL'}
         className={ICON_BUTTON}
       >
-        {copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+        {copied ? <Check size={14} className="text-success-text" /> : <Copy size={14} />}
       </button>
     ),
   });

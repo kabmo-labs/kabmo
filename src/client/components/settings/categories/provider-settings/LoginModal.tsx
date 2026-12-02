@@ -190,12 +190,12 @@ export function LoginModal({ isOpen, provider, onClose, onAuthenticated }: Login
         )}
 
         {state.status === 'success' && (
-          <div className="flex items-center gap-2 text-xs text-success font-medium">
+          <div className="flex items-center gap-2 text-xs text-success-text font-medium">
             <CheckCircle2 size={14} /> Signed in. omp stored the credential.
           </div>
         )}
         {state.status === 'failed' && (
-          <div className="flex items-start gap-2 text-xs text-error font-medium">
+          <div className="flex items-start gap-2 text-xs text-error-text font-medium">
             <AlertCircle size={14} className="mt-0.5 shrink-0" />
             <span className="select-text">{state.error ?? 'Login failed'}</span>
           </div>

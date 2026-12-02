@@ -28,7 +28,14 @@ import { describe, expect, test } from 'bun:test';
 
 import { mixHex, parseHexColor, relativeLuminance, rgbaToHex } from '@/shared/lib/theme/color';
 import { THEME_STYLE_ELEMENT_ID, themeStyleSheet } from '@/shared/lib/theme/css';
-import { CODE_FILL_PERCENT, MUTED_STEPS, inkScale, onInkTextColor, signalTextColor } from '@/shared/lib/theme/ink-scale';
+import {
+  CODE_FILL_PERCENT,
+  MUTED_STEPS,
+  inkScale,
+  onInkTextColor,
+  onSignalTextColor,
+  signalTextColor,
+} from '@/shared/lib/theme/ink-scale';
 import { KABMO_PALETTES } from '@/shared/lib/theme/palettes/kabmo';
 import { DARK_PALETTES } from '@/shared/lib/theme/palettes/dark';
 import { DARK_EXTENDED_PALETTES } from '@/shared/lib/theme/palettes/dark-extended';
@@ -137,10 +144,13 @@ describe('generated stylesheet', () => {
       `  --theme-paper: ${paper.paper};`,
       `  --theme-canvas: ${paper.canvas};`,
       `  --theme-ink: ${paper.ink};`,
-      // The fifteen solved muted steps, stated per palette because an alpha over
-      // the ink cannot clear AA on every one (`ink-scale.ts`). One token per
-      // step: bucketing them onto four collapsed the ladder.
+      // The fifteen DECORATIVE rungs, stated per palette: the ink at N% over
+      // this palette's paper (`ink-scale.ts`). Their contrast varies by palette,
+      // so only the separate `--theme-text-*` ladder may carry a word.
       ...MUTED_STEPS.map((step, index) => `  --theme-ink-${step}: ${inkScale(paper).ladder[index]};`),
+      // The same rungs solved for TEXT: below the palette's AA floor they
+      // resolve to `muted`, so a word cannot be dimmer than 4.5:1.
+      ...MUTED_STEPS.map((step, index) => `  --theme-text-${step}: ${inkScale(paper).textLadder[index]};`),
       // The inline-code chip's own opaque fill (never an alpha: see the
       // `--theme-code-fill` rule in `tailwind.css`).
       `  --theme-code-fill: ${inkScale(paper).codeFill};`,
@@ -159,6 +169,7 @@ describe('generated stylesheet', () => {
       `  --theme-info-text: ${signalTextColor(paper, 'info')};`,
       `  --theme-warning-text: ${signalTextColor(paper, 'warning')};`,
       `  --theme-meta-text: ${signalTextColor(paper, 'meta')};`,
+      `  --theme-error-on: ${onSignalTextColor(paper, 'error')};`,
       '  --theme-info-hover: color-mix(in srgb, var(--theme-info) 85%, var(--theme-ink));',
       '  --theme-warning-hover: color-mix(in srgb, var(--theme-warning) 85%, var(--theme-ink));',
       `  color-scheme: ${paper.variant};`,
@@ -169,20 +180,24 @@ describe('generated stylesheet', () => {
 
   test('names every slot --theme-* and nothing else', () => {
     const names = [...css.matchAll(/--theme-[a-z0-9-]+:/g)].map((match) => match[0]);
-    // Eight palette slots, fifteen muted steps, the inline-code chip's fill,
-    // the inverted-surface level, the palette's own AA level (`--theme-muted`),
-    // the five solved signal levels, and the two hover mixes.
-    expect(new Set(names).size).toBe(33);
+    // Eight palette slots, fifteen decorative ink steps, fifteen solved text
+    // steps, the inline-code chip's fill, the inverted-surface level, the
+    // palette's own AA level (`--theme-muted`), the five solved signal levels,
+    // the word on a solid error fill, and the two hover mixes.
+    expect(new Set(names).size).toBe(49);
     expect(names[0]).toBe('--theme-paper:');
     // Slot order is the swatch order the appearance cards render.
     expect(names[2]).toBe('--theme-ink:');
     expect(names[3]).toBe('--theme-ink-20:');
     expect(names[17]).toBe('--theme-ink-90:');
-    expect(names[18]).toBe('--theme-code-fill:');
-    expect(names[19]).toBe('--theme-on-ink-muted:');
-    expect(names[20]).toBe('--theme-muted:');
-    expect(names[25]).toBe('--theme-meta:');
-    expect(names[26]).toBe('--theme-error-text:');
+    expect(names[18]).toBe('--theme-text-20:');
+    expect(names[32]).toBe('--theme-text-90:');
+    expect(names[33]).toBe('--theme-code-fill:');
+    expect(names[34]).toBe('--theme-on-ink-muted:');
+    expect(names[35]).toBe('--theme-muted:');
+    expect(names[40]).toBe('--theme-meta:');
+    expect(names[41]).toBe('--theme-error-text:');
+    expect(names[46]).toBe('--theme-error-on:');
   });
 
   test('states the inline-code chip fill as an opaque colour, per palette', () => {

@@ -32,7 +32,7 @@ interface GridToolbarProps {
 export function GridToolbar({ status, tone = 'muted', actions, canCopy, copyState, onCopy }: GridToolbarProps) {
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink/10 bg-canvas px-2 py-1 font-sans text-[11px]">
-      <span className={`truncate ${tone === 'warning' ? 'text-warning' : 'text-ink/50'}`}>{status}</span>
+      <span className={`truncate ${tone === 'warning' ? 'text-warning-text' : 'text-ink/50'}`}>{status}</span>
       <div className="flex shrink-0 items-center gap-2">
         {actions}
         <button
@@ -42,7 +42,7 @@ export function GridToolbar({ status, tone = 'muted', actions, canCopy, copyStat
           title="Copy the selected cells as tab-separated text"
           className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors ${
             canCopy ? 'text-ink/60 hover:bg-ink/5 hover:text-ink' : 'cursor-default text-ink/25'
-          } ${copyState === 'failed' ? 'text-error' : ''}`}
+          } ${copyState === 'failed' ? 'text-error-text' : ''}`}
         >
           {copyState === 'copied' ? <Check size={12} /> : <Copy size={12} />}
           <span>{copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy'}</span>

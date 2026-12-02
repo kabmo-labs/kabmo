@@ -51,7 +51,7 @@ export function CopyButton({
   className = DEFAULT_CLASSNAME,
   iconSize = 10,
   iconClassName,
-  copiedIconClassName = 'text-success',
+  copiedIconClassName = 'text-success-text',
   label,
   copiedLabel = 'Copied',
   wrapLabel = false,

@@ -258,7 +258,7 @@ export function ComposerToolbar({
             hashed hue.
 
             `-text` is the palette's signal solved to 4.5:1 against paper and
-            canvas; the raw `text-error`/`text-info` measures 2.73:1 and 1.94:1
+            canvas; the raw `text-error-text`/`text-info-text` measures 2.73:1 and 1.94:1
             on the worst palettes, under the 3:1 graphic floor for a 12px glyph.
             Monochrome still paints the pair ink — its pass is (0,5,1) and
             outranks the utility — so the hue survives only in the colour mode,

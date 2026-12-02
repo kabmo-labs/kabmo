@@ -175,7 +175,7 @@ export function GoalModal({ open, goal, goalRecord, pending, defaultBudget = nul
               />
               <Stat label="Time" value={`${Math.round(goalRecord.timeUsedSeconds / 60)}m`} />
             </div>
-            {error && <div className="text-error">{error}</div>}
+            {error && <div className="text-error-text">{error}</div>}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {goalRecord.status === 'paused' ? (
                 <ActionButton onClick={() => void submit({ kind: 'resume' })} disabled={busy}>
@@ -209,7 +209,7 @@ export function GoalModal({ open, goal, goalRecord, pending, defaultBudget = nul
                 type="button"
                 onClick={() => void submit({ kind: 'drop' })}
                 disabled={busy}
-                className="ml-auto rounded border border-error/40 px-3 py-1.5 text-[11px] text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                className="ml-auto rounded border border-error/40 px-3 py-1.5 text-[11px] text-error-text transition-colors hover:bg-error/10 disabled:opacity-50"
               >
                 Drop goal
               </button>
@@ -283,7 +283,7 @@ export function GoalModal({ open, goal, goalRecord, pending, defaultBudget = nul
                 Let the agent interview me first — it asks one question per turn, then writes the objective itself.
               </span>
             </label>
-            {error && <div className="text-[11.5px] text-error">{error}</div>}
+            {error && <div className="text-[11.5px] text-error-text">{error}</div>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"

@@ -50,7 +50,7 @@ export function gitActionClusters({
         <button
           type="button"
           onClick={onDiscard}
-          className={`${ACTION_CLASS} text-ink/50 hover:text-error hover:bg-error/10`}
+          className={`${ACTION_CLASS} text-ink/50 hover:text-error-text hover:bg-error/10`}
           title="Discard changes in this file"
           aria-label="Discard changes in this file"
           disabled={locked}

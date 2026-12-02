@@ -115,9 +115,9 @@ describe('blockChrome', () => {
   test('the tui header is transcript text: card type and size, accent name, meta subject', () => {
     expect(blockChrome('tui').header).not.toContain('font-mono');
     expect(blockChrome('tui').title).toContain('text-[12px]');
-    expect(blockChrome('tui').title).toContain('text-info');
+    expect(blockChrome('tui').title).toContain('text-info-text');
     expect(blockChrome('tui').subtitle).toContain('font-mono');
-    expect(blockChrome('tui').subtitle).toContain('text-meta');
+    expect(blockChrome('tui').subtitle).toContain('text-meta-text');
     expect(blockChrome('tui').body).not.toContain('font-mono');
     expect(blockChrome('tui').header).not.toBe(blockChrome('card').header);
   });

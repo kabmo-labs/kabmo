@@ -105,7 +105,7 @@ export function AiMessageFooterSheet({
             className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-ink transition-colors hover:bg-ink/5 cursor-pointer"
             iconSize={20}
             iconClassName="shrink-0 text-ink/55"
-            copiedIconClassName="shrink-0 text-success"
+            copiedIconClassName="shrink-0 text-success-text"
             label="Copy answer"
             wrapLabel
             ariaLabel="Copy answer"

@@ -123,7 +123,7 @@ export function PlanReviewPanel({ proposal, deciding, error, onDecide, onDismiss
         </div>
 
         {error && (
-          <div className="border-t border-error/30 bg-error/10 px-4 py-2 text-[11.5px] text-error">{error}</div>
+          <div className="border-t border-error/30 bg-error/10 px-4 py-2 text-[11.5px] text-error-text">{error}</div>
         )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-ink/10 px-4 py-3">

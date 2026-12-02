@@ -23,10 +23,10 @@ function itemStatus(s: SkillItem): 'enabled' | 'disabled' | 'installed' | 'remov
 }
 
 const STATUS_STYLES = {
-  enabled: 'bg-success/10 text-success',
+  enabled: 'bg-success/10 text-success-text',
   installed: 'bg-ink/8 text-ink/60',
   disabled: 'bg-ink/5 text-ink/45',
-  removed: 'bg-error/10 text-error',
+  removed: 'bg-error/10 text-error-text',
 } as const;
 
 function parseSkills(output: string): SkillItem[] {
@@ -73,7 +73,7 @@ export function ManageSkill({ tool }: { tool: ToolCallData }) {
           return (
             <div key={index} className="flex items-center gap-2 px-2.5 py-1.5 text-[11.5px]">
               {status === 'removed' ? (
-                <PackageX size={11} className="shrink-0 text-error" />
+                <PackageX size={11} className="shrink-0 text-error-text" />
               ) : (
                 <PackageCheck size={11} className="shrink-0 text-ink/40" />
               )}

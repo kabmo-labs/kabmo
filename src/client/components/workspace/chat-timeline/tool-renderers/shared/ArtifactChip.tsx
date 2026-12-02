@@ -155,7 +155,7 @@ function ArtifactModal({ url, elidedBytes, path, onClose }: ArtifactModalProps) 
         </div>
       )}
       {state.status === 'error' && (
-        <div className="flex items-center gap-2 px-5 py-6 font-mono text-[11.5px] text-error">
+        <div className="flex items-center gap-2 px-5 py-6 font-mono text-[11.5px] text-error-text">
           <X size={12} className="shrink-0" />
           <span>{state.message}</span>
         </div>

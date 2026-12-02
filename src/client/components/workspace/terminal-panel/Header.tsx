@@ -29,10 +29,10 @@ const STATUS_LABEL: Record<TerminalStatus, string> = {
 };
 
 const STATUS_CLASS: Record<TerminalStatus, string> = {
-  connecting: 'bg-warning/10 text-warning border-warning/20',
-  running: 'bg-success/10 text-success border-success/20',
+  connecting: 'bg-warning/10 text-warning-text border-warning/20',
+  running: 'bg-success/10 text-success-text border-success/20',
   exited: 'bg-ink/5 text-ink/60 border-ink/15',
-  error: 'bg-error/10 text-error border-error/20',
+  error: 'bg-error/10 text-error-text border-error/20',
 };
 
 export function TerminalHeader({

@@ -12,8 +12,8 @@ interface SubagentStatusIconProps {
  *  circle (`live === false`). */
 export function SubagentStatusIcon({ status, live, size = 12 }: SubagentStatusIconProps) {
   const iconProps = { size, strokeWidth: 2, 'aria-hidden': true as const };
-  if (status === 'completed') return <CheckCircle2 {...iconProps} className="text-success" />;
-  if (status === 'failed') return <CircleAlert {...iconProps} className="text-error" />;
+  if (status === 'completed') return <CheckCircle2 {...iconProps} className="text-success-text" />;
+  if (status === 'failed') return <CircleAlert {...iconProps} className="text-error-text" />;
   if (status === 'aborted') return <Ban {...iconProps} className="text-ink/40" />;
   if (live === false) return <Circle {...iconProps} className="text-ink/30" />;
   const dot = Math.max(5, Math.round(size / 2));

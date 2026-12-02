@@ -29,7 +29,7 @@ export function ExternalChangeStrip({ fileName, onReload, onKeepMine }: External
       role="status"
       data-external-change-strip=""
     >
-      <RefreshCw size={13} className="text-info flex-shrink-0 mt-0.5" />
+      <RefreshCw size={13} className="text-info-text flex-shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="font-medium">
           <span className="font-mono">{fileName}</span> changed on disk.
@@ -50,7 +50,7 @@ export function ExternalChangeStrip({ fileName, onReload, onKeepMine }: External
         <button
           type="button"
           onClick={onKeepMine}
-          className="px-2 py-1 rounded border border-info/50 text-info hover:bg-info/10 transition-colors cursor-pointer"
+          className="px-2 py-1 rounded border border-info/50 text-info-text hover:bg-info/10 transition-colors cursor-pointer"
           title="Keep my buffer; the next save writes it"
         >
           Keep mine

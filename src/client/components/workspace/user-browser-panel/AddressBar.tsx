@@ -168,7 +168,7 @@ export function UserBrowserAddressBar({
             title={error ?? undefined}
             spellcheck={false}
             autoComplete="off"
-            className={`w-full min-w-0 bg-transparent outline-none font-mono text-[11px] placeholder:text-ink/35 ${error ? 'text-error' : 'text-ink/90'}`}
+            className={`w-full min-w-0 bg-transparent outline-none font-mono text-[11px] placeholder:text-ink/35 ${error ? 'text-error-text' : 'text-ink/90'}`}
           />
         </form>
       </div>

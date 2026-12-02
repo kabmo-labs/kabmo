@@ -35,7 +35,7 @@ interface EditorActionProps {
 
 export function EditorAction({ label, onClick, active = false, danger = false, children }: EditorActionProps) {
   const tone = danger
-    ? 'bg-error text-canvas hover:bg-error/90'
+    ? 'bg-error text-error-on hover:bg-error/90'
     : active
       ? 'bg-ink text-canvas'
       : 'text-ink/70 hover:bg-ink/10 hover:text-ink';

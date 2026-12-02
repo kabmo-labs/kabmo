@@ -134,7 +134,7 @@ export function Empty({ children }: { children: ComponentChildren }) {
 
 /** A message. `error` is the only chroma a panel should use. */
 export function Note({ children, tone = 'default' }: { children: ComponentChildren; tone?: 'default' | 'error' }) {
-  const colour = tone === 'error' ? 'text-error' : 'text-ink/60';
+  const colour = tone === 'error' ? 'text-error-text' : 'text-ink/60';
   return <p class={`text-[11px] ${colour}`}>{children}</p>;
 }
 

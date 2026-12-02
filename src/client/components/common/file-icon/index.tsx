@@ -119,8 +119,8 @@ export function FileIcon({ name, isFolder, isOpen, size = 14, className = '' }: 
       return <BrandIconSvg name="Npm" size={size} className={className} />;
     }
     return isOpen
-      ? <FolderOpen size={size} className={`text-meta ${className}`} />
-      : <Folder size={size} className={`text-meta ${className}`} />;
+      ? <FolderOpen size={size} className={`text-meta-text ${className}`} />
+      : <Folder size={size} className={`text-meta-text ${className}`} />;
   }
 
   if (lowerName === 'package.json') {
@@ -179,7 +179,7 @@ export function FileIcon({ name, isFolder, isOpen, size = 14, className = '' }: 
     return <FileCog size={size} className={`text-ink/60 ${className}`} />;
   }
   if (lowerName.endsWith('.zip') || lowerName.endsWith('.tar.gz')) {
-    return <FileArchive size={size} className={`text-warning ${className}`} />;
+    return <FileArchive size={size} className={`text-warning-text ${className}`} />;
   }
 
   return <File size={size} className={`text-ink/60 ${className}`} />;

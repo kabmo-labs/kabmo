@@ -99,9 +99,9 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
 
         {updates.error && !updates.checking && (
           <div className="flex items-start gap-2">
-            <AlertCircle size={14} className="mt-0.5 shrink-0 text-error" />
+            <AlertCircle size={14} className="mt-0.5 shrink-0 text-error-text" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] leading-4 text-error">{updates.error}</p>
+              <p className="text-[11px] leading-4 text-error-text">{updates.error}</p>
               <button
                 type="button"
                 onClick={() => void updates.check()}
@@ -127,7 +127,7 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
 
         {showResult && updateRows.length === 0 && (
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-[11px] text-success">
+            <p className="flex items-center gap-1.5 text-[11px] text-success-text">
               <Check size={13} />
               <span>You&apos;re up to date</span>
             </p>

@@ -227,7 +227,7 @@ function WorktreeForm({ onClose, root, folderId, folderName, onCreated }: NewWor
         <div className="flex w-full items-center gap-2 border-t border-ink/10 px-5 py-3">
           {/* One line that never grows the dialog; the full message is its title. */}
           <p
-            className="min-w-0 flex-1 truncate text-[11px] text-error"
+            className="min-w-0 flex-1 truncate text-[11px] text-error-text"
             title={failure?.message}
             role={failure ? 'alert' : undefined}
           >

@@ -110,7 +110,7 @@ export function BranchRow({ branch, detached, onCheckout, onMerge, onRename, onD
             onClick={onDelete}
             title={`Delete ${branch.name}`}
             aria-label={`Delete ${branch.name}`}
-            className="w-5 h-5 flex items-center justify-center rounded text-ink/40 hover:text-error hover:bg-error/10 cursor-pointer transition-colors"
+            className="w-5 h-5 flex items-center justify-center rounded text-ink/40 hover:text-error-text hover:bg-error/10 cursor-pointer transition-colors"
           >
             <Trash2 size={11} />
           </button>
@@ -131,7 +131,7 @@ function TrackingBadge({ branch }: { branch: GitBranchDetail }) {
   if (branch.gone) {
     return (
       <span
-        className="text-[10px] font-mono text-warning border border-warning/30 rounded px-1 truncate"
+        className="text-[10px] font-mono text-warning-text border border-warning/30 rounded px-1 truncate"
         title={`${branch.upstream} no longer exists on the remote — fetch --prune to drop it`}
       >
         gone

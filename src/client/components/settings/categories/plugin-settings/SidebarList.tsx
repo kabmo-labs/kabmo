@@ -157,7 +157,7 @@ export function PluginSidebarList({
       )}
 
       {error && (
-        <div className="mx-3 mb-2 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error leading-snug">
+        <div className="mx-3 mb-2 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error-text leading-snug">
           <AlertCircle size={13} className="mt-0.5 flex-shrink-0" />
           <span className="flex-1 break-words">{error}</span>
           <button type="button" onClick={onClearError} aria-label="Dismiss" className="cursor-pointer">
@@ -206,7 +206,7 @@ function MarketplaceRows({ marketplaces }: { marketplaces: PluginMarketplaceItem
           </div>
           <p className="mt-0.5 pl-5 text-[10px] font-mono text-ink/50 truncate">{marketplace.sourceUri}</p>
           <p className="pl-5 text-[10px] text-ink/45">
-            {marketplace.error ? <span className="text-error">{marketplace.error}</span> : `${marketplace.pluginCount ?? 0} plugins`}
+            {marketplace.error ? <span className="text-error-text">{marketplace.error}</span> : `${marketplace.pluginCount ?? 0} plugins`}
           </p>
         </div>
       ))}
@@ -239,7 +239,7 @@ function PluginRow({
             <Package size={13} className="text-ink/50 flex-shrink-0" />
           )}
           <span className="truncate text-xs font-medium">{plugin.name}</span>
-          {plugin.enabled && <Check size={11} className="text-success flex-shrink-0" />}
+          {plugin.enabled && <Check size={11} className="text-success-text flex-shrink-0" />}
         </div>
         <span className="text-[10px] font-mono text-ink/45 flex-shrink-0">{plugin.version || '–'}</span>
       </div>
@@ -247,7 +247,7 @@ function PluginRow({
         <span className="text-[10px] font-mono uppercase text-ink/50">{plugin.scope}</span>
         {plugin.shadowedBy && <span className="text-[10px] text-ink/45">shadowed</span>}
         {plugin.updateAvailable && (
-          <span className="text-[10px] px-1 rounded border border-warning/30 bg-warning/15 text-warning">
+          <span className="text-[10px] px-1 rounded border border-warning/30 bg-warning/15 text-warning-text">
             {plugin.updateAvailable}
           </span>
         )}

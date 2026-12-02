@@ -48,8 +48,8 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
   if (error && !report) {
     return (
       <div className={`flex h-full w-full flex-col items-center justify-center gap-2 p-8 text-center text-xs ${className}`}>
-        <AlertCircle size={16} className="text-error" />
-        <p className="text-error text-xs">{error}</p>
+        <AlertCircle size={16} className="text-error-text" />
+        <p className="text-error-text text-xs">{error}</p>
         <button
           type="button"
           onClick={() => reload()}
@@ -107,7 +107,7 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
       />
 
       <div className="flex-1 min-w-0 min-h-0 w-full overflow-y-auto scrollbar-overlay-container p-3.5 space-y-4">
-        {error && <p className="text-error text-xs">{error}</p>}
+        {error && <p className="text-error-text text-xs">{error}</p>}
         {visible.length > 0 ? (
           visible.map((provider) => (
             <ProviderDetail key={provider.id} summary={provider.summary} />

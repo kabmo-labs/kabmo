@@ -46,7 +46,7 @@ export function ConflictStrip({ diskMtimeMs, fileName, onReload, onKeepMine }: C
       role="alert"
       data-conflict-strip=""
     >
-      <AlertTriangle size={13} className="text-warning flex-shrink-0 mt-0.5" />
+      <AlertTriangle size={13} className="text-warning-text flex-shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="font-medium">
           <span className="font-mono">{fileName}</span> changed on disk
@@ -66,7 +66,7 @@ export function ConflictStrip({ diskMtimeMs, fileName, onReload, onKeepMine }: C
         <button
           type="button"
           onClick={onKeepMine}
-          className="px-2 py-1 rounded border border-warning/50 text-warning hover:bg-warning/10 transition-colors cursor-pointer"
+          className="px-2 py-1 rounded border border-warning/50 text-warning-text hover:bg-warning/10 transition-colors cursor-pointer"
           title="Write my buffer over the file on disk"
         >
           Keep mine

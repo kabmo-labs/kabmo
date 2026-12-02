@@ -98,7 +98,7 @@ export function PresetBar({
 
         {selectedPreset && (
           <span
-            className={`inline-flex items-center gap-1 text-[10px] ${inUse ? 'text-ink/50' : 'text-warning'}`}
+            className={`inline-flex items-center gap-1 text-[10px] ${inUse ? 'text-ink/50' : 'text-warning-text'}`}
             title={inUse ? 'The live roles are this preset' : 'The roles differ from this preset — Update stores them'}
           >
             {inUse ? <><Check size={11} /> in use</> : 'modified'}
@@ -129,7 +129,7 @@ export function PresetBar({
             onClick={() => setConfirmDelete(true)}
             disabled={busy || !selectedPreset}
             title={selectedPreset ? `Delete “${selectedPreset.name}”` : 'Pick a preset first'}
-            className="p-1 rounded-md border border-ink/15 text-ink/50 hover:text-error hover:border-error/40 transition-colors cursor-pointer disabled:opacity-40"
+            className="p-1 rounded-md border border-ink/15 text-ink/50 hover:text-error-text hover:border-error/40 transition-colors cursor-pointer disabled:opacity-40"
           >
             <Trash2 size={12} />
           </button>
@@ -176,7 +176,7 @@ export function PresetBar({
             type="button"
             onClick={() => { setConfirmDelete(false); onDelete(); }}
             disabled={busy}
-            className="px-2 py-1 rounded-md border border-error/40 text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-2 py-1 rounded-md border border-error/40 text-error-text hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-50"
           >
             Delete
           </button>

@@ -46,31 +46,31 @@ const STOP_UI: Record<GoalContinuationStop, { badge: string; title: string; tone
   'max-turns': {
     badge: 'stopped',
     title: 'Automatic continuation stopped at the turn ceiling',
-    tone: 'text-warning',
+    tone: 'text-warning-text',
     action: 'resume',
   },
   budget: {
     badge: 'budget',
     title: "Automatic continuation stopped: the goal's token budget is spent",
-    tone: 'text-warning',
+    tone: 'text-warning-text',
     action: 'budget',
   },
   blocked: {
     badge: 'blocked',
     title: 'The auditor says this goal needs you before more work can help',
-    tone: 'text-warning',
+    tone: 'text-warning-text',
     action: 'resume',
   },
   complete: {
     badge: 'done',
     title: 'The auditor judged the objective complete',
-    tone: 'text-success',
+    tone: 'text-success-text',
     action: 'none',
   },
   'audit-failed': {
     badge: 'unchecked',
     title: 'The progress check could not run, so the loop stood down',
-    tone: 'text-warning',
+    tone: 'text-warning-text',
     action: 'resume',
   },
 };
@@ -122,13 +122,13 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
   // The spinner covers both halves of "not idle": a streaming turn, and the
   // auditor Kabmo runs after it (`goal_evaluating`).
   const busy = running || evaluating;
-  const tone = busy ? 'text-ink/45' : stopped ? STOP_UI[stop].tone : paused ? 'text-warning' : 'text-ink/45';
+  const tone = busy ? 'text-ink/45' : stopped ? STOP_UI[stop].tone : paused ? 'text-warning-text' : 'text-ink/45';
   const badge = paused
-    ? 'bg-warning/10 text-warning'
+    ? 'bg-warning/10 text-warning-text'
     : stop === 'complete'
-      ? 'bg-success/10 text-success'
+      ? 'bg-success/10 text-success-text'
       : stop
-        ? 'bg-warning/10 text-warning'
+        ? 'bg-warning/10 text-warning-text'
         : 'bg-ink/8 text-ink/60';
 
   const tokens =
@@ -198,7 +198,7 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
           disabled={pending}
           aria-label="Raise the goal budget"
           title="Raise the budget: automatic continuation stopped when it ran out"
-          className="flex shrink-0 items-center gap-1 rounded border border-warning/30 px-1.5 py-0.5 text-[10px] text-warning transition-colors hover:bg-warning/10 disabled:opacity-50"
+          className="flex shrink-0 items-center gap-1 rounded border border-warning/30 px-1.5 py-0.5 text-[10px] text-warning-text transition-colors hover:bg-warning/10 disabled:opacity-50"
         >
           <SlidersHorizontal size={10} />
           <span className="hidden @[480px]:inline">Raise budget</span>
@@ -219,7 +219,7 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
                   : 'Pause — stop automatic continuation after the current turn'
           }
           className={`flex shrink-0 items-center gap-1 rounded border border-ink/15 px-1.5 py-0.5 text-[10px] transition-colors hover:bg-ink/5 disabled:opacity-50 ${
-            paused || stopped ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-ink/70'
+            paused || stopped ? 'text-warning-text border-warning/30 hover:bg-warning/10' : 'text-ink/70'
           }`}
         >
           {paused || stopped ? <Play size={10} /> : <Pause size={10} />}

@@ -20,7 +20,7 @@ export function TerminalQuickActions({ onSelectCommand, disabled }: TerminalQuic
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-paper border-b border-ink/10 flex-shrink-0">
       <div className="flex items-center space-x-1 text-[10px] font-mono text-ink/50 uppercase tracking-wider flex-shrink-0 select-none">
-        <Zap size={11} className="text-warning" />
+        <Zap size={11} className="text-warning-text" />
         <span>Quick:</span>
       </div>
       {PRESET_COMMANDS.map(item => (

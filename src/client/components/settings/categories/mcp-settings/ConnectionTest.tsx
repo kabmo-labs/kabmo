@@ -76,7 +76,7 @@ export function ConnectionTest({ server }: ConnectionTestProps) {
           </span>
         ) : (
           <span
-            className="flex items-center gap-1 text-xs text-error font-medium min-w-0"
+            className="flex items-center gap-1 text-xs text-error-text font-medium min-w-0"
             title={result.error ?? 'Connection failed'}
           >
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />

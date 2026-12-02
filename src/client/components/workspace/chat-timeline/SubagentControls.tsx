@@ -83,7 +83,7 @@ export function SubagentControls({ sessionId, subagentId, running, className = '
         onClick={() => void cancelSubagent(sessionId, subagentId)}
         title="Stop this subagent"
         aria-label="Stop this subagent"
-        className="flex items-center justify-center w-7 h-7 rounded-md border border-ink/15 text-ink/70 hover:text-error hover:border-error/40 hover:bg-error/5 transition-colors shrink-0"
+        className="flex items-center justify-center w-7 h-7 rounded-md border border-ink/15 text-ink/70 hover:text-error-text hover:border-error/40 hover:bg-error/5 transition-colors shrink-0"
       >
         <Square size={11} />
       </button>

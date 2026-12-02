@@ -79,7 +79,7 @@ export function GitImportPanel({ controller, onInstalled }: GitImportPanelProps)
       </div>
 
       {controller.error ? (
-        <div className="flex items-start gap-2 rounded-lg border border-error/40 bg-error/5 px-3 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-2 rounded-lg border border-error/40 bg-error/5 px-3 py-2 text-[11px] text-error-text">
           <AlertCircle size={13} className="mt-0.5 flex-shrink-0" />
           <span className="leading-relaxed">{controller.error}</span>
         </div>

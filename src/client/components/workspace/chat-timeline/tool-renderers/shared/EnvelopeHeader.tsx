@@ -6,12 +6,12 @@ import { toTitleCase } from '@/shared/lib/chat/title-case';
  *  error envelope is a failure, anything else is informational. */
 function envelopeTone(tag: string) {
   if (isReminderTag(tag)) {
-    return { icon: <Bell size={12} />, badge: 'bg-warning/10 text-warning' };
+    return { icon: <Bell size={12} />, badge: 'bg-warning/10 text-warning-text' };
   }
   if (tag === 'error' || tag === 'failure') {
-    return { icon: <AlertCircle size={12} />, badge: 'bg-error/10 text-error' };
+    return { icon: <AlertCircle size={12} />, badge: 'bg-error/10 text-error-text' };
   }
-  return { icon: <Boxes size={12} />, badge: 'bg-info/10 text-info' };
+  return { icon: <Boxes size={12} />, badge: 'bg-info/10 text-info-text' };
 }
 
 /** Identity row for one peeled XML envelope: which wrapper carried the output

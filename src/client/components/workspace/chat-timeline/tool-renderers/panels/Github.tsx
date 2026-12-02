@@ -20,9 +20,9 @@ function stateOf(item: GithubItem): 'open' | 'merged' | 'closed' {
 }
 
 const STATE_STYLES = {
-  open: 'bg-success/10 text-success',
+  open: 'bg-success/10 text-success-text',
   merged: 'bg-ink/10 text-ink/60',
-  closed: 'bg-error/10 text-error',
+  closed: 'bg-error/10 text-error-text',
 } as const;
 
 function parseGithubItems(output: string): GithubItem[] {
@@ -64,11 +64,11 @@ export function Github({ tool }: { tool: ToolCallData }) {
           <li key={index} className="px-2.5 py-2 text-[11.5px]">
             <div className="flex items-center gap-1.5">
               {state === 'merged' ? (
-                <GitMerge size={12} className="shrink-0 text-success" />
+                <GitMerge size={12} className="shrink-0 text-success-text" />
               ) : state === 'closed' ? (
-                <GitPullRequest size={12} className="shrink-0 text-error" />
+                <GitPullRequest size={12} className="shrink-0 text-error-text" />
               ) : (
-                <GitBranch size={12} className="shrink-0 text-success" />
+                <GitBranch size={12} className="shrink-0 text-success-text" />
               )}
               <span className="min-w-0 flex-1 truncate font-medium text-ink">{title}</span>
               {number && <span className="shrink-0 font-mono text-[10px] text-ink/45">{number}</span>}
@@ -78,8 +78,8 @@ export function Github({ tool }: { tool: ToolCallData }) {
               {author && <span>{author}</span>}
               {(additions !== undefined || deletions !== undefined) && (
                 <span className="ml-auto font-mono">
-                  {additions !== undefined && <span className="text-success">+{additions}</span>}
-                  {deletions !== undefined && <span className="ml-1 text-error">-{deletions}</span>}
+                  {additions !== undefined && <span className="text-success-text">+{additions}</span>}
+                  {deletions !== undefined && <span className="ml-1 text-error-text">-{deletions}</span>}
                 </span>
               )}
             </div>

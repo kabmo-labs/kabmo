@@ -33,7 +33,7 @@ export interface UpdateLogDialogProps {
 /** The mark for one step's state. */
 function StepMark({ state }: { state: HarnessUpdateJobStep['state'] }) {
   if (state === 'ok') return <CheckCircle2 size={12} className="shrink-0 text-ink/55" />;
-  if (state === 'failed') return <Ban size={12} className="shrink-0 text-error" />;
+  if (state === 'failed') return <Ban size={12} className="shrink-0 text-error-text" />;
   if (state === 'running') return <Loader2 size={12} className="shrink-0 animate-spin text-ink motion-reduce:animate-none" />;
   return <CircleDashed size={12} className="shrink-0 text-ink/25" />;
 }

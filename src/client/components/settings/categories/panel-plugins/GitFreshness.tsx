@@ -54,7 +54,7 @@ export function GitFreshness({ status, origin, busy, pluginId, onUpdate, latestV
 
   if (status.error) {
     return (
-      <p className="text-[10px] text-warning truncate" title={`${origin} — ${status.error}`}>
+      <p className="text-[10px] text-warning-text truncate" title={`${origin} — ${status.error}`}>
         git · could not reach {origin}
       </p>
     );
@@ -78,7 +78,7 @@ export function GitFreshness({ status, origin, busy, pluginId, onUpdate, latestV
       <span className="text-[10px] text-ink/50 font-mono truncate" title={`${origin}\n${status.current} → ${status.latest}`}>
         {shortSha(status.current)} → {shortSha(status.latest)}
       </span>
-      {remote ? <span className="text-[10px] text-warning font-mono flex-shrink-0">v{remote}</span> : null}
+      {remote ? <span className="text-[10px] text-warning-text font-mono flex-shrink-0">v{remote}</span> : null}
       <button
         type="button"
         onClick={() => void onUpdate(pluginId)}

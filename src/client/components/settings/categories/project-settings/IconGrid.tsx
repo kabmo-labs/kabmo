@@ -154,7 +154,7 @@ export function ProjectIconGrid({
             type="button"
             onClick={() => onSetCustomIcon(undefined)}
             disabled={busy}
-            className="text-[11px] text-ink/50 hover:text-error transition-colors cursor-pointer disabled:opacity-50"
+            className="text-[11px] text-ink/50 hover:text-error-text transition-colors cursor-pointer disabled:opacity-50"
           >
             Use a standard icon
           </button>
@@ -229,7 +229,7 @@ export function ProjectIconGrid({
               onClick={() => onSetCustomIcon(undefined)}
               disabled={busy}
               aria-label="Remove the custom icon"
-              className="p-0.5 rounded text-ink/40 hover:text-error transition-colors cursor-pointer disabled:opacity-50"
+              className="p-0.5 rounded text-ink/40 hover:text-error-text transition-colors cursor-pointer disabled:opacity-50"
             >
               <X size={12} />
             </button>
@@ -241,7 +241,7 @@ export function ProjectIconGrid({
         Any image works — it is scaled down to a {MARK_PX}px mark. PNG, JPEG, WebP, GIF or SVG.
       </p>
 
-      {error && <p className="text-[11px] text-error">{error}</p>}
+      {error && <p className="text-[11px] text-error-text">{error}</p>}
     </div>
   );
 }

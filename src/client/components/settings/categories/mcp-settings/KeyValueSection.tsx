@@ -88,7 +88,7 @@ export function McpKeyValueSection({
                 onClick={() => onRemove(row.id)}
                 aria-label={`Remove ${row.key || 'the entry'}`}
                 title="Remove"
-                className="p-1.5 text-ink/40 hover:text-error transition-colors rounded-md cursor-pointer"
+                className="p-1.5 text-ink/40 hover:text-error-text transition-colors rounded-md cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

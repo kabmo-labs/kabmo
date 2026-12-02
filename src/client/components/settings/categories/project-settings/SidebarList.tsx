@@ -62,7 +62,7 @@ export function ProjectSidebarList({
 
       <div className="flex-1 scrollbar-overlay-container p-1.5 space-y-0.5">
         {loadError && (
-          <p className="px-2 py-2 text-[11px] text-error" title={loadError}>
+          <p className="px-2 py-2 text-[11px] text-error-text" title={loadError}>
             Projects could not be read: {loadError}
           </p>
         )}

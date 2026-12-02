@@ -66,7 +66,7 @@ function JobRow({ job, onRetry }: { job: InstallJob; onRetry: () => void }) {
   return (
     <div className="rounded-lg border border-ink/15 bg-ink/[0.02] px-3 py-2">
       <div className="flex items-center gap-2 text-[11px] text-ink/70">
-        {running ? <Loader2 size={12} className="animate-spin" /> : <TriangleAlert size={12} className="text-error" />}
+        {running ? <Loader2 size={12} className="animate-spin" /> : <TriangleAlert size={12} className="text-error-text" />}
         <span className="font-medium text-ink">{job.label}</span>
         <span className="text-ink/60">{statusLine(job)}</span>
         {job.status === 'error' && (
@@ -123,14 +123,14 @@ function InstalledRow({
             This model declares no languages, so the language is passed through unchanged.
           </p>
         )}
-        {job?.status === 'error' && <p className="mt-1 text-[10px] text-error">{job.error}</p>}
+        {job?.status === 'error' && <p className="mt-1 text-[10px] text-error-text">{job.error}</p>}
       </button>
       <button
         type="button"
         disabled={busy}
         onClick={onRemove}
         aria-label={`Remove ${model.label}`}
-        className="rounded-md border border-ink/15 p-1.5 text-ink/60 transition-colors hover:border-error/40 hover:text-error disabled:opacity-40"
+        className="rounded-md border border-ink/15 p-1.5 text-ink/60 transition-colors hover:border-error/40 hover:text-error-text disabled:opacity-40"
       >
         <Trash2 size={12} />
       </button>
@@ -160,7 +160,7 @@ export function SpeechModelsSection({ config, server, onSelect }: SpeechModelsSe
       </div>
 
       {server.error && (
-        <p className="rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] leading-relaxed text-error">
+        <p className="rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] leading-relaxed text-error-text">
           {server.error}
         </p>
       )}

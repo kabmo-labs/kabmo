@@ -44,13 +44,13 @@ export interface ShellPalette {
   variant: 'light' | 'dark';
   /** The page's own ground: what the overlay and the web view paint. */
   canvas: string;
-  /** A raised surface: an outlined button's fill. */
+  /** The secondary surface: an outlined button's fill (`--theme-paper`). */
   paper: string;
   /** Foreground text, and the progress bar's fill. */
   ink: string;
-  /** Secondary text — the overlay's status line (`--ink-secondary`). */
+  /** Secondary text: the overlay's status line, the solved AA level. */
   muted: string;
-  /** The bar's trough and a button's border (`--ink-hairline`). */
+  /** The bar's trough and a button's border (ink at 14% over the canvas). */
   hairline: string;
   /** The failure sentence's colour. */
   error: string;

@@ -41,7 +41,7 @@ export function WorktreeBadge({ worktree }: { worktree: SessionWorktreeInfo }) {
   return (
     <span
       className={`flex min-w-0 items-center gap-1 truncate text-[10px] font-normal ${
-        missing ? 'text-warning' : 'text-ink/45'
+        missing ? 'text-warning-text' : 'text-ink/45'
       }`}
       title={worktreeBadgeTitle(worktree)}
       data-worktree-status={worktree.status}

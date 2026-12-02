@@ -181,11 +181,11 @@ export function ModelDropdownItem({
           type="button"
           onClick={(e) => onToggleFavorite(model, e)}
           title={model.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          className="group p-1 rounded text-ink/30 hover:text-warning hover:bg-warning/10 transition-colors cursor-pointer"
+          className="group p-1 rounded text-ink/30 hover:text-warning-text hover:bg-warning/10 transition-colors cursor-pointer"
         >
           <Star
             size={13}
-            className={model.isFavorite ? 'fill-current text-warning' : 'text-ink/30 group-hover:text-warning'}
+            className={model.isFavorite ? 'fill-current text-warning-text' : 'text-ink/30 group-hover:text-warning-text'}
           />
         </button>
       </div>

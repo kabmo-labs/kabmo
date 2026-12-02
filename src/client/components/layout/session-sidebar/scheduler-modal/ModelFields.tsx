@@ -187,7 +187,7 @@ export function ModelFields({ harness, model, onHarnessChange, onModelChange }: 
         </div>
       </div>
 
-      {list.blocked && <p className="text-[11px] text-error">{list.blocked}</p>}
+      {list.blocked && <p className="text-[11px] text-error-text">{list.blocked}</p>}
       {list.unprobed && (
         <p className="text-[11px] text-ink/40">
           This harness has not been probed yet; its models appear after a status check.

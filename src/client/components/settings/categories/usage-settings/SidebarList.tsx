@@ -81,7 +81,7 @@ export function UsageSidebarList({
                       </div>
                       <span
                         className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-ink/10 font-medium ${
-                          provider.error ? 'text-error' : 'text-ink/70'
+                          provider.error ? 'text-error-text' : 'text-ink/70'
                         }`}
                       >
                         {statusLabel(provider)}

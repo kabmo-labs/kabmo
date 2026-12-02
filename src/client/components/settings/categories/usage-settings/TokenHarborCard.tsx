@@ -34,7 +34,7 @@ function AllowanceBar({ label, percent, spent, enabled = true, children }: Allow
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] font-semibold text-ink">{label}</span>
-        <span className={`text-[10px] ${spent ? 'text-error' : 'text-ink/60'}`}>{state}</span>
+        <span className={`text-[10px] ${spent ? 'text-error-text' : 'text-ink/60'}`}>{state}</span>
       </div>
       <div
         className="h-1.5 w-full bg-ink/10 rounded-full overflow-hidden"

@@ -188,7 +188,7 @@ describe('the tui style', () => {
   test('the subject fills up to a flush-right outcome, facts and toggle', async () => {
     const el = await mount([LONG_COMMAND_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
-    const subject = children.find((node) => node.className.includes('text-meta'));
+    const subject = children.find((node) => node.className.includes('text-meta-text'));
     if (!subject) throw new Error('no subject span in the head');
     // The subject fills the gap so the browser ellipsizes it at the trailing
     // group's edge; a shrinking box left that group short of the row's edge.
@@ -209,7 +209,7 @@ describe('the tui style', () => {
   test('a subject-less call (eval) still pins its outcome to the right edge', async () => {
     const el = await mount([EVAL_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
-    expect(children.some((node) => node.className.includes('text-meta'))).toBe(false);
+    expect(children.some((node) => node.className.includes('text-meta-text'))).toBe(false);
     const outcome = children.find((node) => node.textContent === '[done]');
     if (!outcome) throw new Error('no outcome span in the head');
     expect(outcome.className).toContain('ml-auto');
@@ -221,8 +221,8 @@ describe('the tui style', () => {
     const classes = headClasses(el);
     // The name is the accent, the subject the meta hue — the two halves of the
     // head must never render as one undifferentiated string.
-    const title = classes.find((cls) => cls.includes('text-info'));
-    const subject = classes.find((cls) => cls.includes('text-meta'));
+    const title = classes.find((cls) => cls.includes('text-info-text'));
+    const subject = classes.find((cls) => cls.includes('text-meta-text'));
     expect(title).toBeDefined();
     expect(subject).toBeDefined();
     expect(title).not.toBe(subject);
@@ -231,17 +231,17 @@ describe('the tui style', () => {
   test('the outcome colour follows the call state', async () => {
     const ok = await mount([OK_TOOL]);
     expect(head(ok).textContent).toContain('[done]');
-    expect(headClasses(ok).some((cls) => cls.includes('text-success'))).toBe(true);
+    expect(headClasses(ok).some((cls) => cls.includes('text-success-text'))).toBe(true);
 
     render(null, container);
     const failed = await mount([FAILED_TOOL]);
     expect(head(failed).textContent).toContain('[failed]');
-    expect(headClasses(failed).some((cls) => cls.includes('text-error'))).toBe(true);
+    expect(headClasses(failed).some((cls) => cls.includes('text-error-text'))).toBe(true);
 
     render(null, container);
     const running = await mount([RUNNING_TOOL]);
     expect(head(running).textContent).toContain('[running]');
-    expect(headClasses(running).some((cls) => cls.includes('text-info'))).toBe(true);
+    expect(headClasses(running).some((cls) => cls.includes('text-info-text'))).toBe(true);
   });
 
   test('the collapsed line states the facts as terminal text', async () => {
@@ -279,7 +279,7 @@ describe('the tui style', () => {
     const text = row(el).textContent ?? '';
     expect(text).toContain('+2');
     expect(text).toContain('−1');
-    const marks = Array.from(row(el).querySelectorAll('.text-success, .text-error')) as HTMLElement[];
+    const marks = Array.from(row(el).querySelectorAll('.text-success-text, .text-error-text')) as HTMLElement[];
     expect(marks.some((node) => node.textContent === '+2')).toBe(true);
     expect(marks.some((node) => node.textContent === '−1')).toBe(true);
   });

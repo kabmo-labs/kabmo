@@ -57,7 +57,7 @@ export function WindowControls() {
         onClick={() => call('window_close')}
         title="Close (Alt+F4)"
         aria-label="Close"
-        className="w-11 inline-flex items-center justify-center text-ink/60 hover:bg-error hover:text-paper transition-colors cursor-pointer"
+        className="w-11 inline-flex items-center justify-center text-ink/60 hover:bg-error hover:text-error-on transition-colors cursor-pointer"
       >
         <X size={15} />
       </button>

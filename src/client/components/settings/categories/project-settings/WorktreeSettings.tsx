@@ -60,7 +60,7 @@ export function WorktreeSettings({ root, folderId, onReport }: WorktreeSettingsP
         {error && (
           // A failed read is REPORTED, never rendered as "none": the two look
           // identical on screen and only one of them is actionable.
-          <p className="text-[11px] text-error" title={error}>
+          <p className="text-[11px] text-error-text" title={error}>
             Worktrees could not be read: {error}
           </p>
         )}
@@ -101,7 +101,7 @@ export function WorktreeSettings({ root, folderId, onReport }: WorktreeSettingsP
                   .catch((cause: unknown) => onReport(cause instanceof Error ? cause.message : String(cause), 'error'))
                   .finally(() => setRemoving(null));
               }}
-              className="shrink-0 rounded px-2 py-1 text-[11px] text-ink/60 hover:bg-error/10 hover:text-error disabled:opacity-40"
+              className="shrink-0 rounded px-2 py-1 text-[11px] text-ink/60 hover:bg-error/10 hover:text-error-text disabled:opacity-40"
             >
               Remove
             </button>

@@ -140,9 +140,9 @@ export function SkillSidebarList({
 
       <div className="flex-1 scrollbar-overlay-container p-1.5 space-y-2">
         {loadError ? (
-          <div className="mx-1 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] leading-snug text-error">
+          <div className="mx-1 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] leading-snug text-error-text">
             <div className="font-semibold">Could not read the skills</div>
-            <div className="mt-0.5 break-words text-error/80">{loadError}</div>
+            <div className="mt-0.5 break-words text-error-text">{loadError}</div>
             {onRetry ? (
               <button
                 type="button"

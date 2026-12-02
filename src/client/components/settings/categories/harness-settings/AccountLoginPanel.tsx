@@ -149,7 +149,7 @@ export function AccountLoginPanel({ accountId, onFinished, onClose }: AccountLog
                 href={view.url}
                 target="_blank"
                 rel="noreferrer"
-                className="min-w-0 flex-1 break-all font-mono text-[10px] leading-relaxed text-info underline underline-offset-2"
+                className="min-w-0 flex-1 break-all font-mono text-[10px] leading-relaxed text-info-text underline underline-offset-2"
               >
                 {view.url}
               </a>
@@ -206,7 +206,7 @@ export function AccountLoginPanel({ accountId, onFinished, onClose }: AccountLog
         )}
 
         {view?.phase === 'error' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-error/30 bg-error/5 px-2 py-1.5 text-[10px] text-error">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-error/30 bg-error/5 px-2 py-1.5 text-[10px] text-error-text">
             <span>{view.error ?? 'The sign-in command failed.'}</span>
             <button
               type="button"
@@ -217,7 +217,7 @@ export function AccountLoginPanel({ accountId, onFinished, onClose }: AccountLog
             </button>
           </div>
         )}
-        {problem && <p className="text-[10px] text-error">{problem}</p>}
+        {problem && <p className="text-[10px] text-error-text">{problem}</p>}
       </div>
     </div>
   );

@@ -75,7 +75,7 @@ export function PluginMarketplacePane({
       />
 
       {error && (
-        <div className="flex items-start gap-1.5 px-3 py-2 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error leading-snug">
+        <div className="flex items-start gap-1.5 px-3 py-2 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error-text leading-snug">
           <AlertCircle size={13} className="mt-0.5 flex-shrink-0" />
           <span className="flex-1 break-words">{error}</span>
           <button type="button" onClick={onClearError} aria-label="Dismiss" className="cursor-pointer">
@@ -133,7 +133,7 @@ export function PluginMarketplacePane({
                     <p className="text-[11px] font-mono text-ink/50 truncate">{marketplace.sourceUri}</p>
                     <p className="text-[10px] text-ink/45">
                       {marketplace.error ? (
-                        <span className="text-error">{marketplace.error}</span>
+                        <span className="text-error-text">{marketplace.error}</span>
                       ) : (
                         `${marketplace.pluginCount ?? 0} plugins · updated ${formatDate(marketplace.updatedAt)}`
                       )}
@@ -163,7 +163,7 @@ export function PluginMarketplacePane({
                             });
                             setConfirmingRemove(null);
                           }}
-                          className="px-2 py-1 rounded-lg border border-error text-error text-[11px] font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-40"
+                          className="px-2 py-1 rounded-lg border border-error text-error-text text-[11px] font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-40"
                         >
                           Confirm
                         </button>
@@ -182,7 +182,7 @@ export function PluginMarketplacePane({
                         onClick={() => setConfirmingRemove(marketplace.name)}
                         title="Remove this marketplace (installed plugins stay)"
                         aria-label="Remove this marketplace"
-                        className="flex-shrink-0 rounded-md border border-ink/15 bg-paper p-1.5 text-ink/80 transition-colors hover:bg-ink/5 hover:border-error hover:text-error disabled:opacity-50"
+                        className="flex-shrink-0 rounded-md border border-ink/15 bg-paper p-1.5 text-ink/80 transition-colors hover:bg-ink/5 hover:border-error hover:text-error-text disabled:opacity-50"
                       >
                         <Trash2 size={14} />
                       </button>

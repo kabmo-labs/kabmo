@@ -77,14 +77,14 @@ describe('TreeRowLabel folder marks', () => {
       change('src/b.ts', ' M'),
       change('src/c.ts', ' D'),
     ]);
-    expect(name.classList.contains('text-info')).toBe(true);
+    expect(name.classList.contains('text-info-text')).toBe(true);
     expect(dot.classList.contains('bg-info')).toBe(true);
     expect(dot.classList.contains('bg-error')).toBe(false);
   });
 
   test('a deleted-only folder is red in both marks', () => {
     const { name, dot } = mountFolderRow([change('src/a.ts', ' D')]);
-    expect(name.classList.contains('text-error')).toBe(true);
+    expect(name.classList.contains('text-error-text')).toBe(true);
     expect(dot.classList.contains('bg-error')).toBe(true);
   });
 });

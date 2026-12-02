@@ -50,7 +50,7 @@ function AnswerStatus({ status }: { status: BtwTurnStatus }) {
     return <div className="text-[11px] text-ink/50">Cancelled</div>;
   }
 
-  return <div className="text-[11px] text-error">{status === 'error' ? 'Error' : 'Interrupted'}</div>;
+  return <div className="text-[11px] text-error-text">{status === 'error' ? 'Error' : 'Interrupted'}</div>;
 }
 
 /** The question row for a turn, in the chat's own user-bubble shape. */
@@ -123,7 +123,7 @@ export function BtwMessages({ topic, liveMessages, error, provider, providerName
       className="flex-1 min-h-0 overflow-y-auto scrollbar-overlay-container px-4 py-3"
     >
       {error && (
-        <div className="bg-error/10 border border-error/30 text-error rounded-lg px-3 py-2 text-[12px]">{error}</div>
+        <div className="bg-error/10 border border-error/30 text-error-text rounded-lg px-3 py-2 text-[12px]">{error}</div>
       )}
 
       {topic === null ? (

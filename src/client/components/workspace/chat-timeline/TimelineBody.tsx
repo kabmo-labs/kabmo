@@ -123,7 +123,7 @@ export function TimelineBody({
                     type="button"
                     onClick={loadOlder}
                     className={`block mx-auto px-3 py-1 rounded-full border text-[11px] font-mono transition-colors ${loadOlderError
-                      ? 'border-error/40 text-error hover:border-error'
+                      ? 'border-error/40 text-error-text hover:border-error'
                       : 'border-ink/15 text-ink/50 hover:text-ink hover:border-ink/30'}`}
                   >
                     {loadOlderError ? 'Failed to load — retry' : 'Load earlier messages'}

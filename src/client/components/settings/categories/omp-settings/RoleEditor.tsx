@@ -198,7 +198,7 @@ export function RoleEditor({
       />
 
       {writeError && (
-        <div className="flex items-start gap-1.5 pb-2 text-[10px] text-error">
+        <div className="flex items-start gap-1.5 pb-2 text-[10px] text-error-text">
           <AlertCircle size={11} className="mt-px flex-shrink-0" />
           <span className="flex-1">{writeError}</span>
           {onDismissWriteError && (
@@ -215,7 +215,7 @@ export function RoleEditor({
       )}
 
       {candidatesError && (
-        <div className="flex items-start gap-1.5 pb-2 text-[10px] text-warning">
+        <div className="flex items-start gap-1.5 pb-2 text-[10px] text-warning-text">
           <AlertCircle size={11} className="mt-px flex-shrink-0" />
           <span>
             Model catalog unavailable ({candidatesError}). Stored selectors stay editable; new picks need a working

@@ -32,9 +32,9 @@ export interface ToolStatusGlyph {
 
 /** Tone → text class. `--theme-error` is the only chroma a tool row may use. */
 export const STATUS_TONE_CLASS: Record<ToolStatusTone, string> = {
-  ok: 'text-success',
-  error: 'text-error',
-  warn: 'text-warning',
+  ok: 'text-success-text',
+  error: 'text-error-text',
+  warn: 'text-warning-text',
   muted: 'text-ink/30',
 };
 

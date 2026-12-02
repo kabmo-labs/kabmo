@@ -163,10 +163,9 @@ describe('borders.css', () => {
     expect(rim).not.toContain('box-shadow');
   });
 
-  test('the published hairline tokens are cleared with the rules', async () => {
+  test('the published hairline token is cleared with the rules', async () => {
     const css = await declarations();
     const tokens = ruleBody(css, rootSelector);
     expect(tokens).toContain('--glass-hairline: transparent');
-    expect(tokens).toContain('--ink-hairline: transparent');
   });
 });

@@ -79,7 +79,7 @@ function buildRows(options: { isFolder: boolean; hasGitStatus?: boolean; pasteLa
     entries.push({ kind: 'separator' });
     entries.push({ kind: 'item', id: 'compress', label: `Compress${count} to…`, icon: <Archive size={13} className="text-ink/60" />, disabled: busy });
     entries.push({ kind: 'separator' });
-    entries.push({ kind: 'item', id: 'delete', label: `Delete${count}`, icon: <Trash2 size={13} className="text-error" />, tone: 'text-error' });
+    entries.push({ kind: 'item', id: 'delete', label: `Delete${count}`, icon: <Trash2 size={13} className="text-error-text" />, tone: 'text-error-text' });
     return entries;
   }
 
@@ -102,7 +102,7 @@ function buildRows(options: { isFolder: boolean; hasGitStatus?: boolean; pasteLa
       entries.push({ kind: 'item', id: 'extract', label: 'Extract…', icon: <PackageOpen size={13} className="text-ink/60" />, disabled: busy });
     }
     if (hasGitStatus) {
-      entries.push({ kind: 'item', id: 'diff', label: 'Open in Diff Panel', icon: <GitCompare size={13} className="text-warning" />, tone: 'font-medium' });
+      entries.push({ kind: 'item', id: 'diff', label: 'Open in Diff Panel', icon: <GitCompare size={13} className="text-warning-text" />, tone: 'font-medium' });
     }
     entries.push({ kind: 'separator' });
   }
@@ -125,7 +125,7 @@ function buildRows(options: { isFolder: boolean; hasGitStatus?: boolean; pasteLa
   entries.push({ kind: 'separator' });
 
   entries.push({ kind: 'item', id: 'rename', label: 'Rename', icon: <Edit2 size={13} className="text-ink/60" /> });
-  entries.push({ kind: 'item', id: 'delete', label: 'Delete', icon: <Trash2 size={13} className="text-error" />, tone: 'text-error' });
+  entries.push({ kind: 'item', id: 'delete', label: 'Delete', icon: <Trash2 size={13} className="text-error-text" />, tone: 'text-error-text' });
 
   return entries;
 }

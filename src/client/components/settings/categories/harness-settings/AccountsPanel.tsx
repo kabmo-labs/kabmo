@@ -133,7 +133,7 @@ export function HarnessAccountsPanel({
       </div>
 
       {problem && (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] text-error" role="alert">
+        <div className="flex items-start justify-between gap-2 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] text-error-text" role="alert">
           <span>{problem}</span>
           <button type="button" onClick={() => setProblem(null)} className="cursor-pointer" aria-label="Dismiss">
             <X size={12} />
@@ -142,7 +142,7 @@ export function HarnessAccountsPanel({
       )}
       {notice && !problem && (
         <div className="flex items-start justify-between gap-2 rounded-lg border border-ink/10 bg-ink/[0.02] px-2.5 py-2 text-[11px] text-ink/65" role="status">
-          <span className="inline-flex items-center gap-1.5"><Check size={11} className="text-success" /> {notice}</span>
+          <span className="inline-flex items-center gap-1.5"><Check size={11} className="text-success-text" /> {notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="cursor-pointer" aria-label="Dismiss">
             <X size={12} />
           </button>
@@ -280,7 +280,7 @@ export function HarnessAccountsPanel({
                         type="button"
                         disabled={busy !== null}
                         onClick={() => void run(`remove:${account.id}`, () => onRemove(account.id))}
-                        className={`${BUTTON} border-error/40 text-error`}
+                        className={`${BUTTON} border-error/40 text-error-text`}
                       >
                         Remove home
                       </button>

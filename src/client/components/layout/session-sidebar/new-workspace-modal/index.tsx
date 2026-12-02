@@ -259,7 +259,7 @@ function NewWorkspaceForm({
 
           {tab === 'clone' && <CloneField parent={browse.current} busy={busy} onClone={(url) => void submitClone(url)} />}
 
-          {error && <div className="text-xs text-error">{error}</div>}
+          {error && <div className="text-xs text-error-text">{error}</div>}
         </div>
 
         <div className="px-4 py-3 border-t border-ink/10 flex justify-end space-x-2">

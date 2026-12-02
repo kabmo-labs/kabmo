@@ -33,10 +33,10 @@ export function ActivityToasts({ actions }: ActivityToastsProps) {
           <div
             key={action.id}
             className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[11px] shadow-sm backdrop-blur-sm ${
-              isError ? 'border-error/30 bg-error/10 text-error' : 'border-ink/15 bg-paper/95 text-ink'
+              isError ? 'border-error/30 bg-error/10 text-error-text' : 'border-ink/15 bg-paper/95 text-ink'
             }`}
           >
-            <Icon size={12} className={`flex-shrink-0 ${isError ? 'text-error' : 'text-ink/60'}`} />
+            <Icon size={12} className={`flex-shrink-0 ${isError ? 'text-error-text' : 'text-ink/60'}`} />
             <span className="truncate">{action.label}</span>
           </div>
         );

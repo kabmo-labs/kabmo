@@ -52,7 +52,7 @@ export function WorkspaceOptionsMenu({
     return confirmDelete ? (
       <>
         <div className="px-3 py-2 text-ink/80 font-medium">Delete workspace?</div>
-        <button type="button" onClick={onDelete} className="w-full text-left px-3 py-2 hover:bg-error/10 text-error flex items-center space-x-2">
+        <button type="button" onClick={onDelete} className="w-full text-left px-3 py-2 hover:bg-error/10 text-error-text flex items-center space-x-2">
           <Trash2 size={13} />
           <span>Yes, delete</span>
         </button>
@@ -84,7 +84,7 @@ export function WorkspaceOptionsMenu({
             <span>New worktree…</span>
           </button>
         )}
-        <button type="button" onClick={onRequestDelete} className="w-full text-left px-3 py-2 hover:bg-error/10 text-error flex items-center space-x-2">
+        <button type="button" onClick={onRequestDelete} className="w-full text-left px-3 py-2 hover:bg-error/10 text-error-text flex items-center space-x-2">
           <Trash2 size={13} />
           <span>Delete Workspace</span>
         </button>
@@ -95,7 +95,7 @@ export function WorkspaceOptionsMenu({
   return confirmDelete ? (
     <>
       <div className="px-3 py-1.5 text-xs text-ink/80 font-medium">Delete workspace?</div>
-      <button type="button" onClick={onDelete} className="w-full text-left px-3 py-1.5 hover:bg-ink/5 cursor-pointer flex items-center space-x-2 text-error">
+      <button type="button" onClick={onDelete} className="w-full text-left px-3 py-1.5 hover:bg-ink/5 cursor-pointer flex items-center space-x-2 text-error-text">
         <Trash2 size={12} /><span>Yes, delete</span>
       </button>
       <button type="button" onClick={onCancelDelete} className="w-full text-left px-3 py-1.5 hover:bg-ink/5 cursor-pointer flex items-center space-x-2 text-ink/70">
@@ -123,7 +123,7 @@ export function WorkspaceOptionsMenu({
           <GitBranch size={12} /><span>New worktree…</span>
         </button>
       )}
-      <button type="button" onClick={onRequestDelete} className="w-full text-left px-3 py-1.5 hover:bg-ink/5 cursor-pointer flex items-center space-x-2 text-error">
+      <button type="button" onClick={onRequestDelete} className="w-full text-left px-3 py-1.5 hover:bg-ink/5 cursor-pointer flex items-center space-x-2 text-error-text">
         <Trash2 size={12} /><span>Delete Workspace</span>
       </button>
     </>

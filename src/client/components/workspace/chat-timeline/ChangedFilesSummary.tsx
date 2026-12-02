@@ -29,9 +29,9 @@ const STATUS_LABEL: Record<ChangedFile['status'], string> = {
 };
 
 const STATUS_CLASS: Record<ChangedFile['status'], string> = {
-  added: 'text-success',
-  modified: 'text-warning',
-  deleted: 'text-error',
+  added: 'text-success-text',
+  modified: 'text-warning-text',
+  deleted: 'text-error-text',
 };
 
 interface ChangedFilesSummaryProps {
@@ -82,8 +82,8 @@ export function ChangedFilesSummary({
         <span className="font-medium">{label}</span>
         {hasTotals && (
           <span className="ml-auto flex shrink-0 items-center gap-1.5 font-mono text-[10px]">
-            {totals.added > 0 && <span className="text-success">+{totals.added}</span>}
-            {totals.removed > 0 && <span className="text-error">{'\u2212'}{totals.removed}</span>}
+            {totals.added > 0 && <span className="text-success-text">+{totals.added}</span>}
+            {totals.removed > 0 && <span className="text-error-text">{'\u2212'}{totals.removed}</span>}
           </span>
         )}
       </button>
@@ -108,8 +108,8 @@ export function ChangedFilesSummary({
                   )}
                   {counts && (
                     <span className="flex shrink-0 items-center gap-1 font-mono text-[10px]">
-                      {counts.added > 0 && <span className="text-success">+{counts.added}</span>}
-                      {counts.removed > 0 && <span className="text-error">{'\u2212'}{counts.removed}</span>}
+                      {counts.added > 0 && <span className="text-success-text">+{counts.added}</span>}
+                      {counts.removed > 0 && <span className="text-error-text">{'\u2212'}{counts.removed}</span>}
                     </span>
                   )}
                 </button>

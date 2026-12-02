@@ -62,7 +62,7 @@ export function EditorStatusBar({
         ) : (
           <>
             {conflicts > 0 && (
-              <span className="text-error font-semibold tabular-nums">
+              <span className="text-error-text font-semibold tabular-nums">
                 ⚠ {conflicts}
               </span>
             )}
@@ -88,7 +88,7 @@ export function EditorStatusBar({
         {saveStatus === 'error' && (
           <>
             <span className="w-1.5 h-1.5 rounded-full bg-error"></span>
-            <span className="text-error">Save failed</span>
+            <span className="text-error-text">Save failed</span>
           </>
         )}
         {saveStatus === 'idle' && path && <span className="truncate max-w-[140px]">{path}</span>}

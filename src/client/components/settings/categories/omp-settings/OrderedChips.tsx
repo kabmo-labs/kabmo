@@ -76,7 +76,7 @@ export function OrderedChips({ options, value, saving, onCommit }: OrderedChipsP
             aria-label={`Remove ${labelOf(chip)}`}
             onClick={() => onCommit(current.filter((entry) => entry !== chip))}
             disabled={saving}
-            className="text-ink/40 hover:text-error cursor-pointer disabled:opacity-40"
+            className="text-ink/40 hover:text-error-text cursor-pointer disabled:opacity-40"
           >
             <X size={10} />
           </button>

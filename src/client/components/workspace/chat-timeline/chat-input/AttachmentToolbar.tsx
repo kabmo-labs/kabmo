@@ -126,7 +126,7 @@ export function AttachmentToolbar({ attachments, onFilesSelected, onRemove, mode
             <span className="truncate max-w-[120px] font-mono text-[10px] text-muted">{attachmentName(att)}</span>
             <button
               onClick={() => onRemove(att.id)}
-              className="absolute right-0.5 top-1/2 -translate-y-1/2 p-0.5 text-ink/40 hover:text-error hover:bg-error/10 rounded transition-colors"
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 p-0.5 text-ink/40 hover:text-error-text hover:bg-error/10 rounded transition-colors"
               title="Remove attachment"
             >
               <X size={10} />

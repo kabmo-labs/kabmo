@@ -74,7 +74,7 @@ export function SpeechEngineSection({
                     <span className="text-xs font-semibold text-ink">{engine.label}</span>
                   </div>
                   {selected
-                    ? <Check size={14} className="text-success" />
+                    ? <Check size={14} className="text-success-text" />
                     : engine.needsKey && (
                       <span className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-ink/70">Key</span>
                     )}
@@ -86,8 +86,8 @@ export function SpeechEngineSection({
                 <div className="mt-2 flex items-start gap-1.5 text-[10px] leading-snug">
                   {unavailable ? (
                     <>
-                      <TriangleAlert size={12} className="mt-px flex-shrink-0 text-error" />
-                      <span className="text-error">{local?.reason ?? 'The local engine is unavailable.'}</span>
+                      <TriangleAlert size={12} className="mt-px flex-shrink-0 text-error-text" />
+                      <span className="text-error-text">{local?.reason ?? 'The local engine is unavailable.'}</span>
                     </>
                   ) : (
                     <span className="text-ink/50">
@@ -103,8 +103,8 @@ export function SpeechEngineSection({
                 <div className="mt-2 flex items-start gap-1.5 text-[10px] leading-snug">
                   {localRuntime && !localRuntime.available ? (
                     <>
-                      <TriangleAlert size={12} className="mt-px flex-shrink-0 text-error" />
-                      <span className="text-error">{localRuntime.reason ?? 'The ONNX runtime is unavailable.'}</span>
+                      <TriangleAlert size={12} className="mt-px flex-shrink-0 text-error-text" />
+                      <span className="text-error-text">{localRuntime.reason ?? 'The ONNX runtime is unavailable.'}</span>
                     </>
                   ) : (
                     <span className="text-ink/50">

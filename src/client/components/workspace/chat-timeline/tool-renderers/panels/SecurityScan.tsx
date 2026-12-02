@@ -20,8 +20,8 @@ function severityOf(f: ScanFinding): 'high' | 'medium' | 'low' | 'info' {
 }
 
 const SEVERITY_STYLES = {
-  high: 'bg-error/10 text-error',
-  medium: 'bg-warning/10 text-warning',
+  high: 'bg-error/10 text-error-text',
+  medium: 'bg-warning/10 text-warning-text',
   low: 'bg-ink/8 text-ink/60',
   info: 'bg-ink/5 text-ink/50',
 } as const;
@@ -56,7 +56,7 @@ export function SecurityScan({ tool }: { tool: ToolCallData }) {
   if (findings.length === 0) {
     if (!tool.output) {
       return (
-        <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/[0.04] px-3 py-2.5 text-[11.5px] text-success">
+        <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/[0.04] px-3 py-2.5 text-[11.5px] text-success-text">
           <ShieldCheck size={13} className="shrink-0" />
           <span>No issues found</span>
         </div>
@@ -72,8 +72,8 @@ export function SecurityScan({ tool }: { tool: ToolCallData }) {
       <div className="flex items-center gap-2 border-b border-ink/8 bg-paper px-2.5 py-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/40">Findings</span>
         <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px]">
-          {counts.high > 0 && <span className="rounded-full bg-error/10 px-1.5 py-px text-error">{counts.high} high</span>}
-          {counts.medium > 0 && <span className="rounded-full bg-warning/10 px-1.5 py-px text-warning">{counts.medium} med</span>}
+          {counts.high > 0 && <span className="rounded-full bg-error/10 px-1.5 py-px text-error-text">{counts.high} high</span>}
+          {counts.medium > 0 && <span className="rounded-full bg-warning/10 px-1.5 py-px text-warning-text">{counts.medium} med</span>}
           {counts.low > 0 && <span className="rounded-full bg-ink/8 px-1.5 py-px text-ink/55">{counts.low} low</span>}
         </span>
       </div>
@@ -86,7 +86,7 @@ export function SecurityScan({ tool }: { tool: ToolCallData }) {
           const rule = typeof f.rule === 'string' ? f.rule : undefined;
           return (
             <div key={index} className="flex items-start gap-2 px-2.5 py-1.5 text-[11.5px]">
-              <ShieldAlert size={11} className={`mt-0.5 shrink-0 ${sev === 'high' ? 'text-error' : sev === 'medium' ? 'text-warning' : 'text-ink/40'}`} />
+              <ShieldAlert size={11} className={`mt-0.5 shrink-0 ${sev === 'high' ? 'text-error-text' : sev === 'medium' ? 'text-warning-text' : 'text-ink/40'}`} />
               <span className="min-w-0 flex-1 break-words">
                 <span className={`mr-1.5 rounded-full px-1.5 py-px font-mono text-[10px] ${SEVERITY_STYLES[sev]}`}>{sev}</span>
                 {file && <span className="font-mono text-[10px] text-ink/45">{file}{line !== undefined ? `:${line}` : ''}: </span>}

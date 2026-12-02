@@ -55,9 +55,9 @@ import { ProgressTrack, useStopwatch } from '@/client/components/workspace/chat-
 import { jobSubject, jobProgressLine } from '@/shared/lib/omp/session/job-progress';
 
 const TONE_CLASSES = {
-  ok: 'text-success',
-  warn: 'text-warning',
-  error: 'text-error',
+  ok: 'text-success-text',
+  warn: 'text-warning-text',
+  error: 'text-error-text',
   muted: 'text-ink/50',
 } as const;
 
@@ -85,11 +85,11 @@ function JobRow({ job }: { job: WaitJob }) {
         {running ? (
           <Loader2 size={11} className="shrink-0 animate-spin text-ink/50" />
         ) : job.status === 'failed' ? (
-          <XCircle size={11} className="shrink-0 text-error" />
+          <XCircle size={11} className="shrink-0 text-error-text" />
         ) : job.status === 'cancelled' ? (
-          <CircleSlash size={11} className="shrink-0 text-warning" />
+          <CircleSlash size={11} className="shrink-0 text-warning-text" />
         ) : (
-          <CheckCircle2 size={11} className="shrink-0 text-success" />
+          <CheckCircle2 size={11} className="shrink-0 text-success-text" />
         )}
         {job.id && <span className="shrink-0 font-mono text-[10px] font-semibold text-ink/80">{job.id}</span>}
         {job.type && (
@@ -140,7 +140,7 @@ function JobRow({ job }: { job: WaitJob }) {
 function AgentRow({ agent }: { agent: WaitAgent }) {
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 text-[11.5px]">
-      <Radio size={11} className={`shrink-0 ${agent.live ? 'animate-pulse text-ink/60' : 'text-warning'}`} />
+      <Radio size={11} className={`shrink-0 ${agent.live ? 'animate-pulse text-ink/60' : 'text-warning-text'}`} />
       <span className="shrink-0 font-mono text-[10px] font-semibold text-ink/80">{agent.id}</span>
       <span className="min-w-0 flex-1 truncate text-ink/85">{agent.activity ?? 'agent'}</span>
       {typeof agent.ageMs === 'number' && (

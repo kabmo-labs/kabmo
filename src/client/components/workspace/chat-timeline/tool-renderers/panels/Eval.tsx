@@ -122,21 +122,21 @@ export function Eval({ tool }: { tool: ToolCallData }) {
             <div className="flex items-center gap-1.5">
               {isError ? (
                 <>
-                  <AlertCircle size={11} className="text-error" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-error">
+                  <AlertCircle size={11} className="text-error-text" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-error-text">
                     Execution Error
                   </span>
                 </>
               ) : isAborted ? (
                 <>
-                  <Ban size={11} className="text-warning" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-warning">
+                  <Ban size={11} className="text-warning-text" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-warning-text">
                     Evaluation Aborted
                   </span>
                 </>
               ) : (
                 <>
-                  <Play size={11} className="text-success" />
+                  <Play size={11} className="text-success-text" />
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/50">
                     Evaluation Result
                   </span>
@@ -176,7 +176,7 @@ export function Eval({ tool }: { tool: ToolCallData }) {
           ) : (
             <pre
               className={`max-h-48 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words select-text ${
-                isError ? 'text-error' : isAborted ? 'text-warning' : 'text-ink/80'
+                isError ? 'text-error-text' : isAborted ? 'text-warning-text' : 'text-ink/80'
               }`}
             >
               {output}

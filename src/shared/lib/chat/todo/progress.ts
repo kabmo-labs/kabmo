@@ -31,9 +31,9 @@ export interface TodoStatusVisual {
 const STATUS_VISUALS: Record<TodoStatus, TodoStatusVisual> = {
   pending: { label: 'Pending', tone: 'text-ink/45', active: false, closed: false },
   in_progress: { label: 'In progress', tone: 'text-ink', active: true, closed: false },
-  completed: { label: 'Completed', tone: 'text-success', active: false, closed: true },
-  abandoned: { label: 'Abandoned', tone: 'text-error/70', active: false, closed: true },
-  blocked: { label: 'Blocked', tone: 'text-warning', active: false, closed: false },
+  completed: { label: 'Completed', tone: 'text-success-text', active: false, closed: true },
+  abandoned: { label: 'Abandoned', tone: 'text-error-text', active: false, closed: true },
+  blocked: { label: 'Blocked', tone: 'text-warning-text', active: false, closed: false },
 };
 
 export function todoStatusVisual(status: TodoStatus): TodoStatusVisual {

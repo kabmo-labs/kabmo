@@ -48,15 +48,15 @@ const ICON_BY_KIND: Record<ToolFact['kind'], ReactNode> = {
  *  A toned chip is text-only: no background, because the tint was louder than
  *  the fact and the ink palette has no room for a filled pill in a dense row. */
 const TONE_CLASSES: Record<NonNullable<ToolFact['tone']> & ('ok' | 'warn' | 'error'), string> = {
-  ok: 'text-success',
-  warn: 'text-warning',
-  error: 'text-error',
+  ok: 'text-success-text',
+  warn: 'text-warning-text',
+  error: 'text-error-text',
 };
 
 /** Per-segment colour for a fact's `parts`. */
 const PART_CLASSES: Record<'ok' | 'error', string> = {
-  ok: 'text-success',
-  error: 'text-error',
+  ok: 'text-success-text',
+  error: 'text-error-text',
 };
 
 /** A fact that is a verdict reads as a badge; a fact that is a measurement does

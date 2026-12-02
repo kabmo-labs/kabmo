@@ -115,7 +115,7 @@ export function StatusSlot({
                 <Loader2 size={size - 1} className="animate-spin" />
               </span>
             ) : awaitingInput ? (
-              <CircleQuestionMark size={size - 1} className="animate-pulse text-warning" />
+              <CircleQuestionMark size={size - 1} className="animate-pulse text-warning-text" />
             ) : waiting ? (
               <span role="status" aria-label={`Waiting for ${waitingFor?.title ?? 'another session'}`}>
                 <Hourglass size={size - 1} className="animate-pulse" />

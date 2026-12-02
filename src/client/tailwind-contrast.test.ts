@@ -92,7 +92,7 @@ describe('the muted-text ramp', () => {
 
   test('`text-muted` is the one rung that is legal on every palette', () => {
     // The numbered rungs are a fixed lightness ladder, so their contrast varies
-    // with the palette: measured in the running app, `/65` is 5.31:1 on `paper`
+    // with the palette: measured in the running app, `/65` is 5.65:1 on `paper`
     // but 3.67:1 on `one-dark-pro-soft` and 3.29:1 on `solarized-light`. Text
     // that must read uses this token, which is solved per palette.
     const failing: string[] = [];
@@ -118,10 +118,25 @@ describe('the muted-text ramp', () => {
     }
   });
 
-  test('placeholder text has its own band, dimmer than a label', () => {
+  test('placeholder text reads the solved ramp, so a hint cannot be under AA', () => {
     expect(CSS).toContain('.placeholder-ink\\/30::placeholder');
     expect(CSS).toContain('.placeholder\\:text-ink\\/30::placeholder');
-    expect(CSS).toContain('color: var(--theme-ink-30)');
+    expect(CSS).toContain('color: var(--theme-text-30)');
+  });
+
+  test('every text rung clears AA, and the text utility reads the solved token', () => {
+    // The raw ladder is kept for the icon pass, so this is the half that is
+    // allowed to carry a word: `/40` is 2.58:1 on `paper`, 2.28:1 on
+    // `one-dark-pro-soft`, and 63 of 63 palettes fail it on the raw ramp.
+    for (const theme of THEMES) {
+      const scale = inkScale(theme);
+      for (const [index, step] of STEPS.entries()) {
+        expect(worstTextContrast(scale.textLadder[index], theme), `${theme.id}/${step}`).toBeGreaterThanOrEqual(4.5 - 0.001);
+      }
+    }
+    expect(CSS).toContain(':not(svg):not(svg *).text-ink\\/40');
+    expect(CSS).toContain('color: var(--theme-text-40)');
+    expect(themeStyleSheet().match(/--theme-text-20:/g)?.length).toBe(THEMES.length);
   });
 });
 
@@ -140,11 +155,11 @@ describe('the signal colours as text', () => {
     expect(failing).toEqual([]);
   });
 
-  test('a palette whose signal already reads keeps its own hex', () => {
+  test('a signal is nudged once it stops reading on its own chip', () => {
     const paper = THEMES.find((theme) => theme.id === 'paper')!;
-    expect(signalTextColor(paper, 'error')).toBe(paper.error);
-    // `paper`'s info is 3.86:1 on canvas, so it IS solved — and only by as much
-    // as the floor requires.
+    // `paper`'s error clears the page (5.03:1) but not its own 10% chip
+    // (4.33:1), so it is solved; `info` is 3.86:1 on canvas and is solved too.
+    expect(signalTextColor(paper, 'error')).not.toBe(paper.error);
     expect(signalTextColor(paper, 'info')).not.toBe(paper.info);
     expect(worstTextContrast(signalTextColor(paper, 'info'), paper)).toBeGreaterThanOrEqual(4.5);
   });

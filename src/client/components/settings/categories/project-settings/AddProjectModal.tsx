@@ -149,7 +149,7 @@ function AddProjectForm({ isSaving, onClose, onSubmit }: Omit<AddProjectModalPro
             </p>
           </div>
 
-          {error && <p className="text-[11px] text-error">{error}</p>}
+          {error && <p className="text-[11px] text-error-text">{error}</p>}
         </div>
 
         {pickerOpen && (

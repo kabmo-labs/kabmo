@@ -201,7 +201,7 @@ export function TaskForm({
         </div>
       </div>
 
-      <p className={`text-[11px] ${validation.ok ? 'text-ink/50' : 'text-error'}`}>
+      <p className={`text-[11px] ${validation.ok ? 'text-ink/50' : 'text-error-text'}`}>
         {validation.ok
           ? `Next run ${formatNext(validation.nextRunAt)} · ${new Date(validation.nextRunAt).toLocaleString(undefined, { timeZone: timezone })} · ${timezone}`
           : validation.error}

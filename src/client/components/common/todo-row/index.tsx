@@ -79,7 +79,7 @@ export function TodoRow({ task, current }: { task: TodoItem; current: boolean })
           </ul>
         )}
         {note && (
-          <div className="mt-0.5 text-[10.5px] leading-snug text-warning/90 break-words">{note}</div>
+          <div className="mt-0.5 text-[10.5px] leading-snug text-warning-text break-words">{note}</div>
         )}
       </div>
       {visual.active && (

@@ -49,7 +49,7 @@ export function ProviderCard({
 
       <div className="p-3.5 space-y-4">
         {error && (
-          <p className="flex items-start gap-2 text-error text-xs leading-relaxed">
+          <p className="flex items-start gap-2 text-error-text text-xs leading-relaxed">
             <AlertCircle size={14} className="shrink-0 mt-0.5" />
             <span className="break-words">{error}</span>
           </p>

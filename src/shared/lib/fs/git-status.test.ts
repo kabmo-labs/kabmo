@@ -29,8 +29,8 @@ describe('getGitStatusInfo: unstaged status codes', () => {
     expect(getGitStatusInfo('')).toEqual({
       charStatus: 'M',
       label: 'Modified',
-      colorClass: 'text-info',
-      badgeBgClass: 'bg-info/10 text-info border-info/25',
+      colorClass: 'text-info-text',
+      badgeBgClass: 'bg-info/10 text-info-text border-info/25',
       isStaged: false,
     });
   });
@@ -53,17 +53,17 @@ describe('getGitStatusInfo: unstaged status codes', () => {
     expect(getGitStatusInfo('A')).toMatchObject({
       charStatus: 'A',
       label: 'Added',
-      colorClass: 'text-success',
+      colorClass: 'text-success-text',
     });
     expect(getGitStatusInfo('D')).toMatchObject({
       charStatus: 'D',
       label: 'Deleted',
-      colorClass: 'text-error',
+      colorClass: 'text-error-text',
     });
     expect(getGitStatusInfo('R')).toMatchObject({
       charStatus: 'R',
       label: 'Renamed',
-      colorClass: 'text-meta',
+      colorClass: 'text-meta-text',
     });
   });
 
@@ -76,7 +76,7 @@ describe('getGitStatusInfo: unstaged status codes', () => {
       expect(getGitStatusInfo(code)).toMatchObject({
         charStatus: 'U',
         label: 'Untracked',
-        colorClass: 'text-success',
+        colorClass: 'text-success-text',
       });
     }
   });
@@ -118,19 +118,19 @@ describe('getGitStatusInfo: staged status codes', () => {
     expect(getGitStatusInfo('A', true)).toEqual({
       charStatus: 'A',
       label: 'Added (Staged)',
-      colorClass: 'text-success',
-      badgeBgClass: 'bg-success/10 text-success border-success/25',
+      colorClass: 'text-success-text',
+      badgeBgClass: 'bg-success/10 text-success-text border-success/25',
       isStaged: true,
     });
     expect(getGitStatusInfo('D', true)).toMatchObject({
       charStatus: 'D',
       label: 'Deleted (Staged)',
-      colorClass: 'text-error',
+      colorClass: 'text-error-text',
     });
     expect(getGitStatusInfo('R', true)).toMatchObject({
       charStatus: 'R',
       label: 'Renamed (Staged)',
-      colorClass: 'text-meta',
+      colorClass: 'text-meta-text',
     });
   });
 
@@ -146,8 +146,8 @@ describe('getGitStatusInfo: staged status codes', () => {
     expect(getGitStatusInfo('', true)).toEqual({
       charStatus: 'M',
       label: 'Modified (Staged)',
-      colorClass: 'text-info',
-      badgeBgClass: 'bg-info/10 text-info border-info/25',
+      colorClass: 'text-info-text',
+      badgeBgClass: 'bg-info/10 text-info-text border-info/25',
       isStaged: true,
     });
   });
@@ -196,17 +196,17 @@ describe('buildGitStatusMaps', () => {
 
   test('an untracked-only folder is green', () => {
     const info = buildGitStatusMaps([change('src/a.ts', '??')]).folderMap.get('src');
-    expect(info).toMatchObject({ hasUntracked: true, hasModified: false, colorClass: 'text-success' });
+    expect(info).toMatchObject({ hasUntracked: true, hasModified: false, colorClass: 'text-success-text' });
   });
 
   test('a deleted-only folder is red', () => {
     const info = buildGitStatusMaps([change('src/a.ts', ' D')]).folderMap.get('src');
-    expect(info).toMatchObject({ hasDeleted: true, colorClass: 'text-error' });
+    expect(info).toMatchObject({ hasDeleted: true, colorClass: 'text-error-text' });
   });
 
   test('a staged deletion is blue: staged outranks deleted in the color priority', () => {
     const info = buildGitStatusMaps([change('src/a.ts', 'D ', true)]).folderMap.get('src');
-    expect(info).toMatchObject({ hasStaged: true, hasDeleted: true, colorClass: 'text-info' });
+    expect(info).toMatchObject({ hasStaged: true, hasDeleted: true, colorClass: 'text-info-text' });
   });
 
   test('a modified file outranks an untracked sibling for the folder color', () => {
@@ -214,7 +214,7 @@ describe('buildGitStatusMaps', () => {
       change('src/a.ts', '??'),
       change('src/b.ts', ' M'),
     ]).folderMap.get('src');
-    expect(info).toMatchObject({ hasModified: true, hasUntracked: true, colorClass: 'text-info' });
+    expect(info).toMatchObject({ hasModified: true, hasUntracked: true, colorClass: 'text-info-text' });
   });
 
   test('an untracked file outranks a deleted sibling for the folder color', () => {
@@ -222,7 +222,7 @@ describe('buildGitStatusMaps', () => {
       change('src/a.ts', ' D'),
       change('src/b.ts', '??'),
     ]).folderMap.get('src');
-    expect(info).toMatchObject({ hasUntracked: true, hasDeleted: true, colorClass: 'text-success' });
+    expect(info).toMatchObject({ hasUntracked: true, hasDeleted: true, colorClass: 'text-success-text' });
   });
 
   test('the dot uses the same tone as the folder name for add + modified + delete', () => {
@@ -231,15 +231,15 @@ describe('buildGitStatusMaps', () => {
       change('src/b.ts', ' M'),
       change('src/c.ts', ' D'),
     ]).folderMap.get('src');
-    expect(info).toMatchObject({ colorClass: 'text-info', dotClass: 'bg-info' });
+    expect(info).toMatchObject({ colorClass: 'text-info-text', dotClass: 'bg-info' });
   });
 
   test('the dot tone always tracks the name tone, one branch each', () => {
     const cases: Array<{ rows: GitChange[]; name: string; dot: string }> = [
-      { rows: [change('src/a.ts', 'UU')], name: 'text-warning', dot: 'bg-warning' },
-      { rows: [change('src/a.ts', ' M')], name: 'text-info', dot: 'bg-info' },
-      { rows: [change('src/a.ts', '??')], name: 'text-success', dot: 'bg-success' },
-      { rows: [change('src/a.ts', ' D')], name: 'text-error', dot: 'bg-error' },
+      { rows: [change('src/a.ts', 'UU')], name: 'text-warning-text', dot: 'bg-warning' },
+      { rows: [change('src/a.ts', ' M')], name: 'text-info-text', dot: 'bg-info' },
+      { rows: [change('src/a.ts', '??')], name: 'text-success-text', dot: 'bg-success' },
+      { rows: [change('src/a.ts', ' D')], name: 'text-error-text', dot: 'bg-error' },
     ];
     for (const c of cases) {
       const info = buildGitStatusMaps(c.rows).folderMap.get('src');

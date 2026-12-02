@@ -30,7 +30,8 @@ interface McpSectionProps {
  * popover's paper, and the fill hex is the palette's own signal colour, which
  * is not solved for reading. Measured on `onedarkpro-light`: `--theme-error`
  * `#E06C75` is 2.91:1 on the paper (a pale pink), while `--theme-error-text`
- * `#af545b` is 4.51:1 — the red the failure state is supposed to show.
+ * `#94474d` is 5.86:1 on the page and 4.56:1 on its own 25% chip, the red the
+ * failure state is supposed to show.
  */
 const STATUS_ICON_CLASS: Record<McpServerStatus, string> = {
   active: 'text-success-text',
@@ -72,7 +73,7 @@ export function McpSection({ sessionId }: McpSectionProps) {
       </div>
 
       {loading && <div className="text-[11px] text-ink/50 italic font-sans">Loading…</div>}
-      {error && <div className="text-[11px] text-error font-sans">{error}</div>}
+      {error && <div className="text-[11px] text-error-text font-sans">{error}</div>}
       {!loading && !error && servers.length === 0 && (
         <div className="text-[11px] text-ink/50 italic font-sans">No MCP servers</div>
       )}

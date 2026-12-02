@@ -67,7 +67,7 @@ export function SubagentRow({ subagent, sessionId, style, running }: SubagentRow
           title="Stop this subagent"
           aria-label="Stop this subagent"
           onClick={() => void cancelSubagent(sessionId, subagent.id)}
-          className="touch-visible shrink-0 mr-1 w-5 h-5 flex items-center justify-center rounded text-ink/40 hover:text-error hover:bg-error/5 opacity-0 group-hover/subagent-row:opacity-100 transition-opacity cursor-pointer"
+          className="touch-visible shrink-0 mr-1 w-5 h-5 flex items-center justify-center rounded text-ink/40 hover:text-error-text hover:bg-error/5 opacity-0 group-hover/subagent-row:opacity-100 transition-opacity cursor-pointer"
         >
           <Square size={10} />
         </button>

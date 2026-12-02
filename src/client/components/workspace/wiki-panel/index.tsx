@@ -206,8 +206,8 @@ export function WikiPanel({
 
       {tree.error && !tree.data ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-          <AlertCircle size={16} className="text-error" />
-          <p className="text-error">{tree.error}</p>
+          <AlertCircle size={16} className="text-error-text" />
+          <p className="text-error-text">{tree.error}</p>
           <button type="button" onClick={() => tree.reload()} className="text-[11px] font-semibold text-ink/70 underline underline-offset-2 hover:text-ink">
             Try again
           </button>

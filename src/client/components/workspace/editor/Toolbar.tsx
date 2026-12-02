@@ -164,14 +164,14 @@ export function EditorToolbar({
       aria-label={saveTitle}
     >
       {saveStatus === 'saving' ? (
-        <Save size={14} className="text-warning animate-pulse" />
+        <Save size={14} className="text-warning-text animate-pulse" />
       ) : saveStatus === 'saved' ? (
-        <Check size={14} className="text-success" />
+        <Check size={14} className="text-success-text" />
       ) : saveStatus === 'error' ? (
-        <AlertCircle size={14} className="text-error" />
+        <AlertCircle size={14} className="text-error-text" />
       ) : saveStatus === 'needs-permission' ? (
         // Not an error: the buffer is fine and one click grants access.
-        <Save size={14} className="text-warning" />
+        <Save size={14} className="text-warning-text" />
       ) : (
         <Save size={14} className="hover:text-ink" />
       )}

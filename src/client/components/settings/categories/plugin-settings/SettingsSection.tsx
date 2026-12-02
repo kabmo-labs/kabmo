@@ -88,7 +88,7 @@ function SettingRow({
             <span className="text-xs font-medium text-ink font-mono truncate">{spec.key}</span>
             <span className="text-[10px] font-mono text-ink/40">{spec.type}</span>
             {spec.secret && <KeyRound size={11} className="text-ink/40" />}
-            {isSet && <Check size={11} className="text-success" />}
+            {isSet && <Check size={11} className="text-success-text" />}
           </div>
           {spec.description && (
             <p className="text-[11px] text-ink/60 leading-snug mt-0.5">{spec.description}</p>

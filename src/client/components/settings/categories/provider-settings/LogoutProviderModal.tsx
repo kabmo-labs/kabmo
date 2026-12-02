@@ -90,7 +90,7 @@ export function LogoutProviderModal({ isOpen, provider, onClose, onSignedOut }: 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-5 py-4 border-b border-ink/10">
-          <LogOut size={16} className="text-error shrink-0" />
+          <LogOut size={16} className="text-error-text shrink-0" />
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">Sign out?</h2>
             <p className="text-[11px] text-ink/50 truncate">
@@ -107,7 +107,7 @@ export function LogoutProviderModal({ isOpen, provider, onClose, onSignedOut }: 
 
           {error && (
             <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-error/30 bg-error/5 text-[11px] text-ink/80">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-error" />
+              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-error-text" />
               <span>{error}</span>
             </div>
           )}
@@ -146,7 +146,7 @@ export function LogoutProviderModal({ isOpen, provider, onClose, onSignedOut }: 
                       type="button"
                       onClick={() => void signOut(account.credentialId)}
                       disabled={busyId !== null}
-                      className="shrink-0 px-2.5 py-1 rounded-md bg-error/10 hover:bg-error/20 text-error text-[11px] font-medium border border-error/30 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                      className="shrink-0 px-2.5 py-1 rounded-md bg-error/10 hover:bg-error/20 text-error-text text-[11px] font-medium border border-error/30 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                     >
                       {busyId === account.credentialId ? (
                         <>

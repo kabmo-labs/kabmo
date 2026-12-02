@@ -3,13 +3,25 @@
 import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
 import { mixHex, parseHexColor, relativeLuminance } from '@/shared/lib/theme/color';
 
-/** The fifteen steps, lightest first. The number IS the percentage of ink, so
- *  `text-ink/40` and `--theme-ink-40` cannot mean different things. */
+/** The fifteen steps, lightest first. On the RAW ramp the number IS the
+ *  percentage of ink over the paper (`--theme-ink-40`). The text utility of the
+ *  same name reads the solved ramp (`--theme-text-40`) instead, so a low rung
+ *  used as a word is clamped to the palette's AA floor. */
 export const MUTED_STEPS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90] as const;
 
-/** The lightest step that clears AA on the default palette: `/65` at 5.31:1.
- *  `/60` is 4.46:1, so the boundary sits where it is needed, not safely above it. */
+/** The lightest step that clears AA on the default palette: `/65` at 5.65:1.
+ *  `/60` is 4.74:1, so the boundary sits where it is needed, not safely above it. */
 export const TEXT_CONTRAST_FLOOR = 65;
+
+/**
+ * Alpha levels a signal chip uses as a background (`bg-error/10` and friends).
+ *
+ * The chip moves its ground TOWARD the signal, so contrast solved against the
+ * paper alone does not hold on it: measured, `paper`'s error is 5.03:1 on the
+ * page but 4.33:1 on its own 10% tint, and `one-dark-pro-soft`'s is 4.38 then
+ * 3.87. The solver has to treat every one of these as a surface.
+ */
+export const SIGNAL_TINT_STEPS = [5, 10, 15, 20, 25] as const;
 
 /**
  * Strength of the inline-code chip's fill, as a percentage of ink over paper.
@@ -49,6 +61,12 @@ export interface InkScale {
   ink: string;
   /** The fifteen steps, lightest first. Each is the ink at that percentage. */
   ladder: readonly string[];
+  /**
+   * The same fifteen rungs solved for TEXT: a rung below this palette's AA
+   * floor is replaced by `muted`. Icons and separators keep `ladder`, so the
+   * decorative ramp's shape survives while a word cannot fall under AA.
+   */
+  textLadder: readonly string[];
   /** The lightest step that clears AA on both surfaces; the OS shells read it. */
   muted: string;
   /** The inline-code chip's fill: opaque ink over this palette's paper. */
@@ -75,6 +93,10 @@ export function inkScale(palette: ThemePalette): InkScale {
   const scale: InkScale = {
     ink: palette.ink,
     ladder,
+    // Below the floor every rung resolves to the same legal level. Collapsing
+    // there is not a style choice: once a rung must clear 4.5:1, the palette's
+    // headroom is what limits the number of distinct legal steps.
+    textLadder: ladder.map((color) => (worstTextContrast(color, palette) >= MUTED_CONTRAST_FLOOR ? color : muted)),
     muted,
     // Opaque: the paper base is what makes the chip independent of its backdrop.
     codeFill: mixHex(palette.paper, palette.ink, CODE_FILL_PERCENT / 100),
@@ -103,13 +125,33 @@ export type SignalSlot = 'error' | 'success' | 'info' | 'warning' | 'meta';
 
 export const SIGNAL_SLOTS: readonly SignalSlot[] = ['error', 'success', 'info', 'warning', 'meta'];
 
-/** A signal colour mixed toward the extreme until it reads as TEXT. Measured,
- *  `success` is 1.75:1 on `nord-light` — the hex is chosen for a fill, not a word.
- *  The fill itself (`bg-error`) keeps the palette colour. */
+/**
+ * The worst contrast a signal WORD reaches: the page, the panel, and the
+ * signal's own tinted chip (see `SIGNAL_TINT_STEPS`).
+ *
+ * A chip's ground is the signal itself at 5-25% over the surface, so it is
+ * always closer to the word than the paper is. Solving for the paper alone is
+ * what left `one-dark-pro-soft`'s error at 3.87:1 inside its own 10% badge.
+ */
+export function signalWorstContrast(color: string, palette: ThemePalette, slot: SignalSlot): number {
+  let worst = worstTextContrast(color, palette);
+  for (const surface of [palette.paper, palette.canvas]) {
+    for (const step of SIGNAL_TINT_STEPS) {
+      const chip = mixHex(surface, palette[slot], step / 100);
+      const contrast = contrastBetween(color, chip);
+      if (contrast < worst) worst = contrast;
+    }
+  }
+  return Number.isFinite(worst) ? worst : 0;
+}
+
+/** A signal colour mixed toward the extreme until it reads as TEXT anywhere it
+ *  lands: paper, canvas, or its own tinted chip. The fill itself (`bg-error`)
+ *  keeps the palette colour. */
 export function signalTextColor(palette: ThemePalette, slot: SignalSlot): string {
   const base = palette[slot];
   if (!parseHexColor(base)) return base;
-  if (worstTextContrast(base, palette) >= MUTED_CONTRAST_FLOOR) return base;
+  if (signalWorstContrast(base, palette, slot) >= MUTED_CONTRAST_FLOOR) return base;
 
   // Toward BLACK on a light palette and WHITE on a dark one: the signal keeps
   // its hue and moves away from its surface, which is what "make this readable
@@ -117,7 +159,30 @@ export function signalTextColor(palette: ThemePalette, slot: SignalSlot): string
   const extreme = palette.variant === 'dark' ? '#ffffff' : '#000000';
   for (let ratio = MIX_STEP; ratio <= 1; ratio += MIX_STEP) {
     const mixed = mixHex(base, extreme, ratio);
-    if (worstTextContrast(mixed, palette) >= MUTED_CONTRAST_FLOOR) return mixed;
+    if (signalWorstContrast(mixed, palette, slot) >= MUTED_CONTRAST_FLOOR) return mixed;
   }
   return extreme;
+}
+
+/**
+ * The colour to put ON a solid signal fill (`bg-error text-error-on`).
+ *
+ * `text-canvas` was the pair: it only works while the fill is on the far side of
+ * the canvas from it. Measured, `bg-error text-canvas` failed on 12 of 32 light
+ * palettes (2.85:1 on `mono-light`) and 8 of 31 dark ones (3.40:1 on
+ * `fields-of-the-shire-dark`). This picks the palette surface with the most
+ * contrast, falling back to pure white or black when both surfaces lose.
+ */
+export function onSignalTextColor(palette: ThemePalette, slot: SignalSlot): string {
+  const fill = palette[slot];
+  let best = palette.paper;
+  let bestContrast = 0;
+  for (const candidate of [palette.paper, palette.canvas, '#ffffff', '#000000']) {
+    const contrast = contrastBetween(candidate, fill);
+    if (contrast > bestContrast) {
+      best = candidate;
+      bestContrast = contrast;
+    }
+  }
+  return best;
 }

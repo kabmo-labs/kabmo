@@ -230,7 +230,7 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
                         disabled={isBusy}
                         title="Drop: discard the entry (the stash is not recoverable from the panel)"
                         aria-label="Drop stash"
-                        className="w-5 h-5 flex items-center justify-center rounded hover:text-error hover:bg-error/10 cursor-pointer transition-colors disabled:opacity-40"
+                        className="w-5 h-5 flex items-center justify-center rounded hover:text-error-text hover:bg-error/10 cursor-pointer transition-colors disabled:opacity-40"
                       >
                         <Trash2 size={10} />
                       </button>

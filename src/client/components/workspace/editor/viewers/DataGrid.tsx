@@ -195,7 +195,7 @@ export function DataGrid({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {truncated && (
-        <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1 font-sans text-[11px] text-warning">
+        <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1 font-sans text-[11px] text-warning-text">
           Showing the first {cells.length.toLocaleString()} rows.
         </div>
       )}

@@ -47,7 +47,7 @@ export const BehaviorSettings: FunctionComponent = () => {
       </div>
 
       {active.error && (
-        <div className="mx-6 md:mx-8 mt-3 px-3 py-2 text-xs font-mono text-error bg-error/5 border border-error/30 rounded-lg">
+        <div className="mx-6 md:mx-8 mt-3 px-3 py-2 text-xs font-mono text-error-text bg-error/5 border border-error/30 rounded-lg">
           Failed to load {active.filePath ?? activeTab.label}: {active.error}
         </div>
       )}

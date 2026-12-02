@@ -17,11 +17,11 @@ import { AlertTriangle } from 'lucide-preact';
 
 export function MissingFileBanner() {
   return (
-    <div className="flex items-start gap-2 px-3 py-2 border-b border-error/30 bg-error/10 text-error shrink-0">
+    <div className="flex items-start gap-2 px-3 py-2 border-b border-error/30 bg-error/10 text-error-text shrink-0">
       <AlertTriangle size={14} className="shrink-0 mt-0.5" />
       <div className="min-w-0">
         <div className="text-[11.5px] font-sans">This file was deleted from disk.</div>
-        <div className="text-[11px] font-sans text-error/80">
+        <div className="text-[11px] font-sans text-error-text">
           The buffer is still here. Saving recreates the file — autosave is off until then.
         </div>
       </div>

@@ -205,7 +205,7 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
 
             {/* Footer */}
             <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-ink/10 pt-3 text-[11px] font-normal text-ink/50">
-              <Heart size={12} className="shrink-0 fill-current text-error" aria-hidden="true" />
+              <Heart size={12} className="shrink-0 fill-current text-error-text" aria-hidden="true" />
               Made with love for the community
             </p>
           </div>

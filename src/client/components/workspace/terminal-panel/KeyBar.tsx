@@ -131,7 +131,7 @@ export function TerminalKeyBar({
           aria-label="Copy selection"
           className={`${KEY_CLASS} ${
             feedback === 'empty'
-              ? 'bg-warning/10 text-warning border-warning/30'
+              ? 'bg-warning/10 text-warning-text border-warning/30'
               : IDLE_CLASS
           }`}
         >
@@ -151,7 +151,7 @@ export function TerminalKeyBar({
           aria-label="Paste into the shell"
           className={`${KEY_CLASS} ${
             feedback === 'pasteFailed'
-              ? 'bg-error/10 text-error border-error/30'
+              ? 'bg-error/10 text-error-text border-error/30'
               : IDLE_CLASS
           }`}
         >

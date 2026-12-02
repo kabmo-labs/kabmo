@@ -24,8 +24,8 @@ interface ViewerErrorProps {
 export function ViewerError({ name, message }: ViewerErrorProps) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-      <AlertTriangle size={20} className="text-error" />
-      <span className="font-sans text-xs text-error">Could not show {name}</span>
+      <AlertTriangle size={20} className="text-error-text" />
+      <span className="font-sans text-xs text-error-text">Could not show {name}</span>
       <span className="max-w-[42ch] break-words font-mono text-[11px] text-ink/50">{message}</span>
     </div>
   );

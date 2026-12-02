@@ -142,7 +142,7 @@ export function ShellUpdateModal({ download, phase, message, onConfirm, onClose 
         {(phase === 'done' || phase === 'error') && (
           <p
             role="status"
-            className={`flex items-start gap-2 ${phase === 'error' ? 'text-error' : 'text-ink'}`}
+            className={`flex items-start gap-2 ${phase === 'error' ? 'text-error-text' : 'text-ink'}`}
           >
             {phase === 'error' ? (
               <AlertCircle size={14} className="mt-0.5 shrink-0" />

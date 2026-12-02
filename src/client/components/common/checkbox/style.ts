@@ -30,7 +30,7 @@
  * **The numbers are a contrast budget, not taste.** The unchecked ring needs 3:1
  * against the surface it sits on — WCAG's non-text floor, the same one the brand
  * marks use — and a `text-ink/NN` alpha is the only way to reach it on every
- * palette: measured across all 43, `ink 75%` is the first alpha whose worst case
+ * palette: measured across all 63, `ink 75%` is the first alpha whose worst case
  * clears the floor (3.02:1 on `solarized-light`); 60% is 2.34:1 and 40% — the
  * `border-ink/30` these controls shipped with — is **1.71:1**. The checked fill
  * is the full ink, which makes the tick `paper`, so the pair is the palette's

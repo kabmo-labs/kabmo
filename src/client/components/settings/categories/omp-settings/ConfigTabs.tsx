@@ -255,14 +255,14 @@ function GroupedRows({
                 <span className="font-medium text-ink">{schemaEntry.ui.label}</span>
                 <span className="font-mono text-[10px] text-ink/35" title="config key">{key}</span>
                 {isDirty && !saving && (
-                  <span className="shrink-0 rounded bg-warning/15 px-1 py-px text-[10px] font-semibold text-warning">unsaved</span>
+                  <span className="shrink-0 rounded bg-warning/15 px-1 py-px text-[10px] font-semibold text-warning-text">unsaved</span>
                 )}
                 {saving && (
                   <span className="shrink-0 text-[10px] text-ink/40">saving…</span>
                 )}
                 {errorMessage && !saving && (
                   <span
-                    className="shrink-0 rounded bg-error/10 px-1 py-px text-[10px] font-semibold text-error"
+                    className="shrink-0 rounded bg-error/10 px-1 py-px text-[10px] font-semibold text-error-text"
                     title={errorMessage}
                   >
                     save failed
@@ -276,10 +276,10 @@ function GroupedRows({
                   a bad value ("Invalid value: …"), or the server's message. The
                   badge above only says a failure happened. */}
               {errorMessage && !saving && (
-                <div className="text-[10px] text-error leading-snug">{errorMessage}</div>
+                <div className="text-[10px] text-error-text leading-snug">{errorMessage}</div>
               )}
               {schemaEntry.ui.warning && (
-                <div className="text-[10px] text-error/80 leading-snug">{schemaEntry.ui.warning}</div>
+                <div className="text-[10px] text-error-text leading-snug">{schemaEntry.ui.warning}</div>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5 pt-0.5">

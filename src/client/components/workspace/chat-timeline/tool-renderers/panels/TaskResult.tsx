@@ -42,8 +42,8 @@ function rowStatus(row: TaskRow): 'running' | 'done' | 'failed' | 'aborted' {
 
 const STATUS_STYLES = {
   running: { icon: <Loader2 size={11} className="animate-spin text-ink/50" />, label: 'running' },
-  done: { icon: <CheckCircle2 size={11} className="text-success" />, label: 'done' },
-  failed: { icon: <XCircle size={11} className="text-error" />, label: 'failed' },
+  done: { icon: <CheckCircle2 size={11} className="text-success-text" />, label: 'done' },
+  failed: { icon: <XCircle size={11} className="text-error-text" />, label: 'failed' },
   aborted: { icon: <Ban size={11} className="text-ink/35" />, label: 'aborted' },
 } as const;
 

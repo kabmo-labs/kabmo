@@ -37,7 +37,7 @@ export function ProjectDetailsHeader({
           onClick={onDelete}
           disabled={isDeleting}
           title="Delete this project"
-          className="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1.5 text-[11px] font-medium text-ink/50 hover:text-error hover:bg-error/10 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1.5 text-[11px] font-medium text-ink/50 hover:text-error-text hover:bg-error/10 rounded-md transition-colors cursor-pointer disabled:opacity-50"
         >
           <Trash2 size={13} />
           <span>Delete</span>

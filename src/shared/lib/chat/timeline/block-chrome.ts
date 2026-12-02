@@ -105,8 +105,8 @@ const TUI: BlockChrome = {
   frame: '',
   header: 'flex w-full items-center gap-2 px-1 py-0.5 text-left transition-colors',
   icon: 'flex shrink-0 items-center justify-center',
-  title: 'shrink-0 text-[12px] font-semibold text-info',
-  subtitle: 'min-w-0 truncate font-mono text-[10.5px] text-meta',
+  title: 'shrink-0 text-[12px] font-semibold text-info-text',
+  subtitle: 'min-w-0 truncate font-mono text-[10.5px] text-meta-text',
   body: 'my-1.5 ml-2 overflow-hidden border-l border-ink/10 py-1.5 pl-3',
 };
 

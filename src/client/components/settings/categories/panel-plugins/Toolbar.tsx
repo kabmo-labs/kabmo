@@ -104,7 +104,7 @@ export function PluginToolbar({
             ? 'No updates to apply — press Check for updates to ask the git plugins\u2019 remotes'
             : `Apply ${updateCount} update${updateCount === 1 ? '' : 's'} — a plugin with local edits is refused and reported, never overwritten`
         }
-        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border border-warning/50 text-warning hover:bg-warning/10 disabled:opacity-50"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border border-warning/50 text-warning-text hover:bg-warning/10 disabled:opacity-50"
       >
         {updatingAll ? <Loader2 size={13} className="animate-spin" /> : <ArrowDownToLine size={13} />}
         Update all{updateCount > 0 ? ` (${updateCount})` : ''}

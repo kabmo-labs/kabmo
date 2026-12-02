@@ -46,9 +46,9 @@ const KIND_ICON: Record<OrchestrationBlock['kind'], typeof Workflow> = {
 };
 
 const STATUS_STYLE: Record<ChildOutcomeEntry['status'], { label: string; icon: typeof CheckCircle2; badge: string }> = {
-  completed: { label: 'Completed', icon: CheckCircle2, badge: 'bg-success/10 text-success' },
-  failed: { label: 'Failed', icon: XCircle, badge: 'bg-error/10 text-error' },
-  interrupted: { label: 'Interrupted', icon: AlertCircle, badge: 'bg-warning/10 text-warning' },
+  completed: { label: 'Completed', icon: CheckCircle2, badge: 'bg-success/10 text-success-text' },
+  failed: { label: 'Failed', icon: XCircle, badge: 'bg-error/10 text-error-text' },
+  interrupted: { label: 'Interrupted', icon: AlertCircle, badge: 'bg-warning/10 text-warning-text' },
 };
 
 /** How many workers a contract names — the count is the card's one-line
@@ -131,8 +131,8 @@ export function OrchestrationNotice({ block, isMobile = false }: OrchestrationNo
   const badgeClass =
     block.kind === 'outcome'
       ? failed
-        ? 'bg-error/10 text-error'
-        : 'bg-success/10 text-success'
+        ? 'bg-error/10 text-error-text'
+        : 'bg-success/10 text-success-text'
       : 'bg-ink/8 text-ink/70';
   // The aggregate verdict is on the HEADER, not only inside the body: a
   // collapsed card is the normal state, and "did my worker fail" must be

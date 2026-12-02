@@ -59,7 +59,7 @@ export function UndoConfirmModal({ content, isOmpSession, undoing, error, onClos
               : 'This message and everything after it are removed from the timeline. The text returns to the composer for editing.'}
           </p>
           {error && (
-            <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-[11.5px] leading-relaxed text-error" role="alert">
+            <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-[11.5px] leading-relaxed text-error-text" role="alert">
               {error}
             </p>
           )}

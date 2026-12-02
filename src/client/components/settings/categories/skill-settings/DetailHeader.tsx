@@ -170,14 +170,14 @@ export function SkillDetailHeader({
         </span>
       </label>
 
-      {validationError ? <p className="text-[11px] text-error leading-relaxed">{validationError}</p> : null}
+      {validationError ? <p className="text-[11px] text-error-text leading-relaxed">{validationError}</p> : null}
 
       {writeError ? (
-        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-2.5 py-2 text-[11px] text-error-text">
           <AlertCircle size={12} className="mt-px flex-shrink-0" />
           <span className="flex-1 break-words">{writeError}</span>
           {onDismissWriteError ? (
-            <button type="button" onClick={onDismissWriteError} className="cursor-pointer text-error/60 hover:text-error" aria-label="Dismiss error">
+            <button type="button" onClick={onDismissWriteError} className="cursor-pointer text-error-text hover:text-error-text" aria-label="Dismiss error">
               ×
             </button>
           ) : null}
@@ -191,7 +191,7 @@ export function SkillDetailHeader({
               <button
                 type="button"
                 onClick={onConfirmDelete}
-                className="px-2 py-1.5 rounded-lg bg-error/15 border border-error/40 text-error text-[11px] font-semibold hover:bg-error/25 transition-colors cursor-pointer"
+                className="px-2 py-1.5 rounded-lg bg-error/15 border border-error/40 text-error-text text-[11px] font-semibold hover:bg-error/25 transition-colors cursor-pointer"
               >
                 Delete permanently
               </button>
@@ -207,7 +207,7 @@ export function SkillDetailHeader({
             <button
               type="button"
               onClick={onRequestDelete}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/20 hover:border-error hover:text-error text-ink/70 text-[11px] font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/20 hover:border-error hover:text-error-text text-ink/70 text-[11px] font-medium transition-colors cursor-pointer"
             >
               <Trash2 size={12} />
               <span>Delete</span>
@@ -222,7 +222,7 @@ export function SkillDetailHeader({
                   setConfirmingUninstall(false);
                   onUninstallRegistry(registryPackage);
                 }}
-                className="px-2 py-1.5 rounded-lg bg-error/15 border border-error/40 text-error text-[11px] font-semibold hover:bg-error/25 transition-colors cursor-pointer"
+                className="px-2 py-1.5 rounded-lg bg-error/15 border border-error/40 text-error-text text-[11px] font-semibold hover:bg-error/25 transition-colors cursor-pointer"
               >
                 Uninstall package
               </button>
@@ -239,7 +239,7 @@ export function SkillDetailHeader({
               type="button"
               onClick={() => setConfirmingUninstall(true)}
               disabled={saving}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/20 hover:border-error hover:text-error text-ink/70 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/20 hover:border-error hover:text-error-text text-ink/70 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 size={12} />
               <span>Uninstall</span>

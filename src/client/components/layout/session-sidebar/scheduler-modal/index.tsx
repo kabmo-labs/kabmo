@@ -155,7 +155,7 @@ export function SchedulerModal({
 
         <div className="p-4 overflow-y-auto space-y-4">
           {controller.error && !editing && (
-            <p className="text-[11px] text-error border border-error/30 bg-error/5 rounded px-2.5 py-1.5">
+            <p className="text-[11px] text-error-text border border-error/30 bg-error/5 rounded px-2.5 py-1.5">
               {controller.error}
             </p>
           )}

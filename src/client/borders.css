@@ -61,13 +61,12 @@
  * is what a plugin's `@scope`d stylesheet (0,1,0) has to lose against — a
  * plugin must not bring a hairline back into a borderless shell.
  *
- * The published hairline tokens are cleared too, because a component that reads
- * one of them directly (the chrome rim, a dialog's rim) would otherwise keep the
- * one line the utility rules no longer paint.
+ * The published hairline token is cleared too, because a component that reads
+ * it directly (the chrome rim, a dialog's rim) would otherwise keep the one
+ * line the utility rules no longer paint.
  */
 
 :root[data-borders="borderless"] {
-  --ink-hairline: transparent;
   --glass-hairline: transparent;
 }
 

@@ -16,10 +16,11 @@
  */
 
 /**
- * The weights an author's signal class actually uses (`text-error/60`,
- * `text-success/90`, …). Measured over `src/client/**`: 29 slashed call sites,
- * every one of them in this set. A step not listed here falls back to the hue,
- * which is the old behaviour for a class this build has never seen.
+ * The weights an author's signal class may use (`text-error/60`,
+ * `text-success/90`, …). No shipped call site writes one after the text-token
+ * migration, but a plugin's class still can, and the rule must resolve it. A
+ * step not listed here falls back to the hue, which is the old behaviour for a
+ * class this build has never seen.
  */
 const AUTHOR_COLOUR_STEPS = [60, 70, 80, 90] as const;
 

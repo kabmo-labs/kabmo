@@ -48,7 +48,7 @@ export function VersionLine({ version, latest }: { version: string; latest?: str
     <span className="flex items-center gap-1 text-[10px] font-mono" title={`Installed ${version}, available ${latest}`}>
       <span className="text-ink/45">v{version}</span>
       <span className="text-ink/30">→</span>
-      <span className="px-1 rounded bg-warning/15 text-warning border border-warning/25">v{latest}</span>
+      <span className="px-1 rounded bg-warning/15 text-warning-text border border-warning/25">v{latest}</span>
     </span>
   );
 }

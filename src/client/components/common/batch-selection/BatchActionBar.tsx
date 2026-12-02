@@ -146,7 +146,7 @@ export function BatchActionBar({
           type="button"
           onClick={onDelete}
           disabled={actionDisabled}
-          className="min-w-0 w-full h-7 flex items-center justify-center gap-1 px-2 rounded bg-error text-canvas text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-40"
+          className="min-w-0 w-full h-7 flex items-center justify-center gap-1 px-2 rounded bg-error text-error-on text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-40"
         >
           {busy ? (
             <>

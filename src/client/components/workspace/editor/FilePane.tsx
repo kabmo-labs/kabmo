@@ -174,11 +174,11 @@ export function FilePane({
           a crowded row — the banner states the same fact where the user is
           looking, and names the one thing that is still possible. */}
       {missing && (
-        <div className="flex items-start gap-2 px-3 py-2 border-b border-error/30 bg-error/10 text-error">
+        <div className="flex items-start gap-2 px-3 py-2 border-b border-error/30 bg-error/10 text-error-text">
           <AlertTriangle size={14} className="shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="text-[11.5px] font-sans">This file was deleted from disk.</div>
-            <div className="text-[11px] font-sans text-error/80">
+            <div className="text-[11px] font-sans text-error-text">
               The buffer is still here. Saving recreates the file — autosave is off until then.
             </div>
           </div>
@@ -203,11 +203,11 @@ export function FilePane({
           Save button is disabled, and a user who is not told why would read it
           as a broken file. */}
       {editor.handleMissing && (
-        <div className="flex items-start gap-2 px-3 py-2 border-b border-warning/30 bg-warning/10 text-warning">
+        <div className="flex items-start gap-2 px-3 py-2 border-b border-warning/30 bg-warning/10 text-warning-text">
           <AlertTriangle size={14} className="shrink-0 mt-0.5" />
           <div className="min-w-0">
             <div className="text-[11.5px] font-sans">This file was opened by the system, not from a workspace.</div>
-            <div className="text-[11px] font-sans text-warning/80">
+            <div className="text-[11px] font-sans text-warning-text">
               Its write permission ended with the last page load. Reopen the file from the OS to edit it again.
             </div>
           </div>
@@ -275,8 +275,8 @@ export function FilePane({
         // empty (or substituted) buffer, and the next save wrote it over the
         // real file.
         <div className="flex-1 flex flex-col items-center justify-center gap-2 px-6 text-center">
-          <AlertTriangle size={20} className="text-error" />
-          <span className="text-xs text-error font-sans">Could not read {activeFile.name}</span>
+          <AlertTriangle size={20} className="text-error-text" />
+          <span className="text-xs text-error-text font-sans">Could not read {activeFile.name}</span>
           <span className="text-[11px] text-ink/50 font-mono break-all">{editor.loadError}</span>
         </div>
       ) : pluginFileView && !editor.isImage ? (

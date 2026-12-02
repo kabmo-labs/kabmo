@@ -47,8 +47,8 @@ export function getGitStatusInfo(status: string, isStaged: boolean = false): Git
     return {
       charStatus: '!',
       label: UNMERGED_CODES[status],
-      colorClass: 'text-warning',
-      badgeBgClass: 'bg-warning/10 text-warning border-warning/25',
+      colorClass: 'text-warning-text',
+      badgeBgClass: 'bg-warning/10 text-warning-text border-warning/25',
       isStaged: false,
       isConflicted: true,
     };
@@ -56,8 +56,8 @@ export function getGitStatusInfo(status: string, isStaged: boolean = false): Git
 
   let charStatus = 'M';
   let label = 'Modified';
-  let colorClass = 'text-info';
-  let badgeBgClass = 'bg-info/10 text-info border-info/25';
+  let colorClass = 'text-info-text';
+  let badgeBgClass = 'bg-info/10 text-info-text border-info/25';
 
   const raw = (status || '').trim();
   const normalized = raw.toUpperCase();
@@ -67,62 +67,62 @@ export function getGitStatusInfo(status: string, isStaged: boolean = false): Git
     if (s === 'A') {
       charStatus = 'A';
       label = 'Added (Staged)';
-      colorClass = 'text-success';
-      badgeBgClass = 'bg-success/10 text-success border-success/25';
+      colorClass = 'text-success-text';
+      badgeBgClass = 'bg-success/10 text-success-text border-success/25';
     } else if (s === 'D') {
       charStatus = 'D';
       label = 'Deleted (Staged)';
-      colorClass = 'text-error';
-      badgeBgClass = 'bg-error/10 text-error border-error/25';
+      colorClass = 'text-error-text';
+      badgeBgClass = 'bg-error/10 text-error-text border-error/25';
     } else if (s === 'R') {
       charStatus = 'R';
       label = 'Renamed (Staged)';
-      colorClass = 'text-meta';
-      badgeBgClass = 'bg-meta/10 text-meta border-meta/25';
+      colorClass = 'text-meta-text';
+      badgeBgClass = 'bg-meta/10 text-meta-text border-meta/25';
     } else if (s === 'U' || s === '?') {
       charStatus = 'U';
       label = 'Untracked';
-      colorClass = 'text-success';
-      badgeBgClass = 'bg-success/10 text-success border-success/25';
+      colorClass = 'text-success-text';
+      badgeBgClass = 'bg-success/10 text-success-text border-success/25';
     } else {
       charStatus = 'M';
       label = 'Modified (Staged)';
-      colorClass = 'text-info';
-      badgeBgClass = 'bg-info/10 text-info border-info/25';
+      colorClass = 'text-info-text';
+      badgeBgClass = 'bg-info/10 text-info-text border-info/25';
     }
   } else {
     if (normalized === '??' || normalized === '?' || normalized === 'U' || normalized === 'UNTRACKED') {
       charStatus = 'U';
       label = 'Untracked';
-      colorClass = 'text-success';
-      badgeBgClass = 'bg-success/10 text-success border-success/25';
+      colorClass = 'text-success-text';
+      badgeBgClass = 'bg-success/10 text-success-text border-success/25';
     } else {
       const s = normalized[1] || normalized[0] || 'M';
       if (s === 'A') {
         charStatus = 'A';
         label = 'Added';
-        colorClass = 'text-success';
-        badgeBgClass = 'bg-success/10 text-success border-success/25';
+        colorClass = 'text-success-text';
+        badgeBgClass = 'bg-success/10 text-success-text border-success/25';
       } else if (s === 'D') {
         charStatus = 'D';
         label = 'Deleted';
-        colorClass = 'text-error';
-        badgeBgClass = 'bg-error/10 text-error border-error/25';
+        colorClass = 'text-error-text';
+        badgeBgClass = 'bg-error/10 text-error-text border-error/25';
       } else if (s === 'R') {
         charStatus = 'R';
         label = 'Renamed';
-        colorClass = 'text-meta';
-        badgeBgClass = 'bg-meta/10 text-meta border-meta/25';
+        colorClass = 'text-meta-text';
+        badgeBgClass = 'bg-meta/10 text-meta-text border-meta/25';
       } else if (s === 'U' || s === '?') {
         charStatus = 'U';
         label = 'Untracked';
-        colorClass = 'text-success';
-        badgeBgClass = 'bg-success/10 text-success border-success/25';
+        colorClass = 'text-success-text';
+        badgeBgClass = 'bg-success/10 text-success-text border-success/25';
       } else {
         charStatus = 'M';
         label = 'Modified';
-        colorClass = 'text-info';
-        badgeBgClass = 'bg-info/10 text-info border-info/25';
+        colorClass = 'text-info-text';
+        badgeBgClass = 'bg-info/10 text-info-text border-info/25';
       }
     }
   }
@@ -162,7 +162,7 @@ export function buildGitStatusMaps(changes: GitChange[]): {
         hasUntracked: false,
         hasStaged: false,
         hasDeleted: false,
-        colorClass: 'text-info',
+        colorClass: 'text-info-text',
         dotClass: 'bg-info',
       };
 
@@ -190,16 +190,16 @@ export function buildGitStatusMaps(changes: GitChange[]): {
       // is the one state that needs the reader's hand), then Staged / Modified
       // (info/blue), then Untracked (success/green), then Deleted (error/red).
       if (existing.hasConflicted) {
-        existing.colorClass = 'text-warning';
+        existing.colorClass = 'text-warning-text';
         existing.dotClass = 'bg-warning';
       } else if (existing.hasModified || existing.hasStaged) {
-        existing.colorClass = 'text-info';
+        existing.colorClass = 'text-info-text';
         existing.dotClass = 'bg-info';
       } else if (existing.hasUntracked) {
-        existing.colorClass = 'text-success';
+        existing.colorClass = 'text-success-text';
         existing.dotClass = 'bg-success';
       } else if (existing.hasDeleted) {
-        existing.colorClass = 'text-error';
+        existing.colorClass = 'text-error-text';
         existing.dotClass = 'bg-error';
       }
 

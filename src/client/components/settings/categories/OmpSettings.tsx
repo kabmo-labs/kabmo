@@ -184,7 +184,7 @@ export function OmpSettings(_props: OmpSettingsProps) {
       />
 
       {loadError && (
-        <div className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error-text">
           <AlertCircle size={13} className="mt-px flex-shrink-0" />
           <span className="flex-1">
             omp’s config could not be read: {loadError}. The rows below cannot show what config.yml holds until this
@@ -201,14 +201,14 @@ export function OmpSettings(_props: OmpSettingsProps) {
       )}
 
       {problem && (
-        <div className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-2 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error-text">
           <AlertCircle size={13} className="mt-px flex-shrink-0" />
           <span className="flex-1 break-words">{problem.message}</span>
           <button
             type="button"
             onClick={() => setProblem(null)}
             aria-label="Dismiss error"
-            className="text-error/60 hover:text-error cursor-pointer"
+            className="text-error-text hover:text-error-text cursor-pointer"
           >
             <X size={12} />
           </button>

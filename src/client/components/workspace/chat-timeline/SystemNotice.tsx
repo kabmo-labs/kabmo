@@ -168,14 +168,14 @@ export function SystemNotice({ notice, source, isMobile = false }: SystemNoticeP
       if (isError) {
         return {
           icon: <AlertCircle size={13} />,
-          badgeClass: 'bg-error/10 text-error',
+          badgeClass: 'bg-error/10 text-error-text',
           label: 'Task Result',
           isError: true,
         };
       }
       return {
         icon: <CheckCircle2 size={13} />,
-        badgeClass: 'bg-success/10 text-success',
+        badgeClass: 'bg-success/10 text-success-text',
         label: 'Task Result',
         isError: false,
       };
@@ -191,14 +191,14 @@ export function SystemNotice({ notice, source, isMobile = false }: SystemNoticeP
     if (reminderInfo) {
       return {
         icon: <Bell size={13} />,
-        badgeClass: 'bg-warning/10 text-warning',
+        badgeClass: 'bg-warning/10 text-warning-text',
         label: (reminderInfo.tag && NOTICE_LABEL[reminderInfo.tag]) || 'System Reminder',
         isError: false,
       };
     }
     return {
       icon: <Info size={13} />,
-      badgeClass: 'bg-info/10 text-info',
+      badgeClass: 'bg-info/10 text-info-text',
       label: 'System Notice',
       isError: false,
     };
@@ -251,7 +251,7 @@ export function SystemNotice({ notice, source, isMobile = false }: SystemNoticeP
             {taskNotice?.status && (
               <span
                 className={`flex items-center gap-1 rounded px-1.5 py-0.2 font-mono text-[10px] font-semibold uppercase ${
-                  noticeStyle.isError ? 'bg-error/10 text-error' : 'bg-success/10 text-success'
+                  noticeStyle.isError ? 'bg-error/10 text-error-text' : 'bg-success/10 text-success-text'
                 }`}
               >
                 {noticeStyle.isError ? <AlertCircle size={10} /> : <CheckCircle2 size={10} />}

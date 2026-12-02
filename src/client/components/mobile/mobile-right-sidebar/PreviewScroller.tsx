@@ -87,8 +87,8 @@ export function PreviewScroller({
         </div>
       ) : loadError ? (
         <div className="flex flex-col items-center justify-center h-full gap-2 px-6 text-center">
-          <AlertTriangle size={20} className="text-error" />
-          <span className="text-xs text-error font-sans">Could not read {fileName}</span>
+          <AlertTriangle size={20} className="text-error-text" />
+          <span className="text-xs text-error-text font-sans">Could not read {fileName}</span>
           <span className="text-[11px] text-ink/50 font-mono break-all">{loadError}</span>
         </div>
       ) : (

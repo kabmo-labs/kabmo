@@ -31,15 +31,15 @@ function severityOf(d: Diagnostic): 'error' | 'warning' | 'info' {
 const SEVERITY_STYLES = {
   error: {
     Icon: AlertCircle,
-    color: 'text-error',
-    text: 'text-error',
-    badge: 'bg-error/10 text-error',
+    color: 'text-error-text',
+    text: 'text-error-text',
+    badge: 'bg-error/10 text-error-text',
   },
   warning: {
     Icon: AlertTriangle,
-    color: 'text-warning',
-    text: 'text-warning',
-    badge: 'bg-warning/10 text-warning',
+    color: 'text-warning-text',
+    text: 'text-warning-text',
+    badge: 'bg-warning/10 text-warning-text',
   },
   info: {
     Icon: Info,
@@ -199,7 +199,7 @@ export function Lsp({ tool }: { tool: ToolCallData }) {
                   <div className="flex items-center gap-2">
                     <Cpu size={12} className="text-ink/50" />
                     <span className="font-mono font-medium text-ink">{srv.name}</span>
-                    <span className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] text-success">
+                    <span className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] text-success-text">
                       <CheckCircle2 size={10} />
                       Connected
                     </span>
@@ -245,8 +245,8 @@ export function Lsp({ tool }: { tool: ToolCallData }) {
           Diagnostics
         </span>
         <span className="ml-auto flex items-center gap-2 font-mono text-[10px]">
-          {errorN > 0 && <span className="flex items-center gap-1 text-error"><AlertCircle size={9} />{errorN}</span>}
-          {warningN > 0 && <span className="flex items-center gap-1 text-warning"><AlertTriangle size={9} />{warningN}</span>}
+          {errorN > 0 && <span className="flex items-center gap-1 text-error-text"><AlertCircle size={9} />{errorN}</span>}
+          {warningN > 0 && <span className="flex items-center gap-1 text-warning-text"><AlertTriangle size={9} />{warningN}</span>}
           {infoN > 0 && <span className="flex items-center gap-1 text-ink/50"><Info size={9} />{infoN}</span>}
         </span>
       </div>

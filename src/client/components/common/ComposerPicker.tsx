@@ -107,7 +107,7 @@ export function ComposerPicker({
 
       <div className="flex-1 overflow-y-auto">
         {error ? (
-          <div className="px-3 py-2 text-error">{error}</div>
+          <div className="px-3 py-2 text-error-text">{error}</div>
         ) : loading && items.length === 0 ? (
           <div className="px-3 py-2 text-ink/50">Loading…</div>
         ) : items.length === 0 ? (

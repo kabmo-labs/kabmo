@@ -102,7 +102,7 @@ export function BrowserEngineNotice({
           sudah terbuka tetap tidak terlihat.
         </p>
         {error && (
-          <p role="alert" className="text-[11px] text-error max-w-sm">
+          <p role="alert" className="text-[11px] text-error-text max-w-sm">
             {error}
           </p>
         )}

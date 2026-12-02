@@ -86,8 +86,8 @@ export function GitBranchToolbar({
           className="flex items-center space-x-1.5 hover:bg-ink/5 px-2 py-1 -ml-2 rounded transition-colors text-[11px] text-ink/80 font-medium"
           title={detached ? `Detached HEAD at ${branch}` : `On branch ${branch}`}
         >
-          <GitBranch size={12} className={detached ? 'text-warning' : 'text-ink/60'} />
-          <span className={`truncate max-w-[140px] ${detached ? 'font-mono text-warning' : ''}`}>{branch}</span>
+          <GitBranch size={12} className={detached ? 'text-warning-text' : 'text-ink/60'} />
+          <span className={`truncate max-w-[140px] ${detached ? 'font-mono text-warning-text' : ''}`}>{branch}</span>
           <ChevronDown size={12} className="text-ink/40" />
         </button>
         

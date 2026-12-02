@@ -92,7 +92,7 @@ export const McpImportModal: FunctionComponent<McpImportModalProps> = ({
         />
 
         {error && (
-          <div className="flex items-center gap-2 text-xs text-error p-2.5 rounded-lg bg-error/10 border border-error/20">
+          <div className="flex items-center gap-2 text-xs text-error-text p-2.5 rounded-lg bg-error/10 border border-error/20">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span className="font-medium">{error}</span>
           </div>

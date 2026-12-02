@@ -95,7 +95,7 @@ describe('EditorTabs missing-file decoration', () => {
 
     const gone = nameNode('gone.ts');
     expect(gone).not.toBeNull();
-    expect(gone!.className).toContain('text-error');
+    expect(gone!.className).toContain('text-error-text');
     expect(gone!.className).toContain('line-through');
   });
 
@@ -104,7 +104,7 @@ describe('EditorTabs missing-file decoration', () => {
 
     const keep = nameNode('keep.ts');
     expect(keep).not.toBeNull();
-    expect(keep!.className).not.toContain('text-error');
+    expect(keep!.className).not.toContain('text-error-text');
     expect(keep!.className).not.toContain('line-through');
   });
 
@@ -121,7 +121,7 @@ describe('EditorTabs missing-file decoration', () => {
 
     for (const name of ['keep.ts', 'gone.ts']) {
       const node = nameNode(name);
-      expect(node!.className).not.toContain('text-error');
+      expect(node!.className).not.toContain('text-error-text');
       expect(node!.className).not.toContain('line-through');
     }
   });

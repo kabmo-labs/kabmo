@@ -66,7 +66,7 @@ export function PluginReadmeModal({ pluginId, name, readmeUrl, onClose }: Plugin
     >
       <div className="px-5 py-4">
         {error ? (
-          <div className="flex items-start gap-2 text-error">
+          <div className="flex items-start gap-2 text-error-text">
             <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
             <p className="text-xs">{error}</p>
           </div>

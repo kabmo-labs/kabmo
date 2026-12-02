@@ -57,10 +57,10 @@ type TuiRunState = 'run' | 'ok' | 'error' | 'warn' | 'muted';
  * a terminal prints, and a run is the accent.
  */
 const STATE_COLOR: Record<TuiRunState, string> = {
-  run: 'text-info',
-  ok: 'text-success',
-  error: 'text-error',
-  warn: 'text-warning',
+  run: 'text-info-text',
+  ok: 'text-success-text',
+  error: 'text-error-text',
+  warn: 'text-warning-text',
   muted: 'text-ink/35',
 };
 
@@ -78,7 +78,7 @@ function FactText({ fact }: { fact: ToolFact }) {
     return (
       <>
         {fact.parts.map((part, index) => (
-          <span key={`${part.label}-${index}`} className={part.tone === 'ok' ? 'text-success' : 'text-error'}>
+          <span key={`${part.label}-${index}`} className={part.tone === 'ok' ? 'text-success-text' : 'text-error-text'}>
             {part.label}
           </span>
         ))}
@@ -87,11 +87,11 @@ function FactText({ fact }: { fact: ToolFact }) {
   }
   const toneClass =
     fact.tone === 'ok'
-      ? 'text-success'
+      ? 'text-success-text'
       : fact.tone === 'error'
-        ? 'text-error'
+        ? 'text-error-text'
         : fact.tone === 'warn'
-          ? 'text-warning'
+          ? 'text-warning-text'
           : 'text-ink/45';
   return <span className={toneClass}>{fact.label}</span>;
 }
@@ -152,7 +152,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             {status.glyph}
           </span>
           <span className="sr-only">{status.word}</span>
-          <span className="shrink-0 font-semibold text-info">{view.header.title}</span>
+          <span className="shrink-0 font-semibold text-info-text">{view.header.title}</span>
           {view.subtitle && (
             <>
               <span className="shrink-0 text-ink/25">:</span>
@@ -160,7 +160,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
                   flush right; the browser ellipsizes it at that group's edge.
                   The row must not pre-clip the text (a literal `…` sat far
                   from `[done]` and left the group short of the row's edge). */}
-              <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta">{view.subtitle}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta-text">{view.subtitle}</span>
             </>
           )}
           {/* `ml-auto` on the OUTCOME, not on the toggle: a subject-less call

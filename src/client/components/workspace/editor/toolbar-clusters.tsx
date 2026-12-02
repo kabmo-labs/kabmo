@@ -227,7 +227,7 @@ export function buildEditorClusters(state: ToolbarState): ToolbarCluster[] {
           title={state.copyLabel}
           aria-label={state.copyLabel}
         >
-          {state.copied ? <Copy size={14} className="text-success" /> : <Copy size={14} />}
+          {state.copied ? <Copy size={14} className="text-success-text" /> : <Copy size={14} />}
         </button>
         <button
           type="button"

@@ -145,7 +145,7 @@ export const LoginScreen: FunctionComponent = () => {
         </button>
 
         {error && (
-          <p role="alert" className="text-xs text-error text-center">
+          <p role="alert" className="text-xs text-error-text text-center">
             {error}
           </p>
         )}

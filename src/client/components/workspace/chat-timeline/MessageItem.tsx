@@ -151,10 +151,10 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         {/* Provider / API Error Alert */}
         {msg.error && (
           <div className={`flex items-start space-x-2.5 bg-error/10 border border-error/30 rounded-lg ${boxInset || transcriptGutter(isMobile)} px-3.5 py-2.5 text-[12px] text-ink select-text`}>
-            <AlertCircle size={15} className="text-error flex-shrink-0 mt-0.5" />
+            <AlertCircle size={15} className="text-error-text flex-shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center space-x-2 flex-wrap">
-                <span className="font-semibold text-error text-[12px] tracking-tight">
+                <span className="font-semibold text-error-text text-[12px] tracking-tight">
                   {msg.error.status ? `Error ${msg.error.status}` : 'Request Failed'}
                 </span>
                 {msg.error.stopReason && (
@@ -168,7 +168,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                   {msg.error.message.split('\n').map((l: string) => l.trim()).filter(Boolean)[0]}
                   {msg.error.message.split('\n').map((l: string) => l.trim()).filter(Boolean).length > 1 && (
                     <span className="relative inline-flex items-center ml-1.5 align-middle group">
-                      <Info size={13} className="text-error/70 hover:text-error cursor-pointer transition-colors" />
+                      <Info size={13} className="text-error-text hover:text-error-text cursor-pointer transition-colors" />
                       <span className="pointer-events-none absolute z-50 left-1/2 bottom-full mb-1.5 w-72 -translate-x-1/2 rounded-md bg-ink text-canvas p-2.5 text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words opacity-0 group-hover:opacity-100 transition-opacity duration-150 shadow-lg">
                         {msg.error.message}
                       </span>

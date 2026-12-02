@@ -74,13 +74,13 @@ describe('todoStatusVisual', () => {
     });
     expect(todoStatusVisual('completed')).toEqual({
       label: 'Completed',
-      tone: 'text-success',
+      tone: 'text-success-text',
       active: false,
       closed: true,
     });
     expect(todoStatusVisual('abandoned')).toEqual({
       label: 'Abandoned',
-      tone: 'text-error/70',
+      tone: 'text-error-text',
       active: false,
       closed: true,
     });
@@ -89,7 +89,7 @@ describe('todoStatusVisual', () => {
   test('a blocked task is warned about but not closed and not active', () => {
     expect(todoStatusVisual('blocked')).toEqual({
       label: 'Blocked',
-      tone: 'text-warning',
+      tone: 'text-warning-text',
       active: false,
       closed: false,
     });

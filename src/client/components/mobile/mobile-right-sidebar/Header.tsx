@@ -136,8 +136,8 @@ export function EditorHeader({
         </EditorAction>
 
         <div className="flex min-w-0 items-center gap-1.5">
-          <FileIcon name={fileName} size={15} className={`flex-shrink-0${missing ? ' text-error' : ''}`} />
-          <span className={`truncate font-semibold text-xs${missing ? ' text-error line-through' : ' text-ink'}`}>
+          <FileIcon name={fileName} size={15} className={`flex-shrink-0${missing ? ' text-error-text' : ''}`} />
+          <span className={`truncate font-semibold text-xs${missing ? ' text-error-text line-through' : ' text-ink'}`}>
             {fileName}
           </span>
         </div>
@@ -187,7 +187,7 @@ export function EditorHeader({
         {roomy && (
           <>
             <EditorAction label="Copy content" onClick={onCopy}>
-              {copied ? <Check size={EDITOR_ACTION_GLYPH_PX} className="text-success" /> : <Copy size={EDITOR_ACTION_GLYPH_PX} />}
+              {copied ? <Check size={EDITOR_ACTION_GLYPH_PX} className="text-success-text" /> : <Copy size={EDITOR_ACTION_GLYPH_PX} />}
             </EditorAction>
             <EditorAction label="Download file" onClick={onDownload}>
               <Download size={EDITOR_ACTION_GLYPH_PX} />

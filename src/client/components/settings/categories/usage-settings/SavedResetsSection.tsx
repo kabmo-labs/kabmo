@@ -127,7 +127,7 @@ export function SavedResetsSection() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-1.5 text-[10px] text-error leading-snug">
+        <div className="flex items-start gap-1.5 text-[10px] text-error-text leading-snug">
           <AlertCircle size={12} className="flex-shrink-0 mt-px" />
           <span>{error}</span>
         </div>
@@ -149,7 +149,7 @@ export function SavedResetsSection() {
       )}
 
       {outcome && (
-        <div className={`text-[10px] leading-snug ${outcome.ok ? 'text-ink/70' : 'text-error'}`}>
+        <div className={`text-[10px] leading-snug ${outcome.ok ? 'text-ink/70' : 'text-error-text'}`}>
           {outcome.message}
         </div>
       )}

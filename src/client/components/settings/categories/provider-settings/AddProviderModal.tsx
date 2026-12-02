@@ -262,7 +262,7 @@ export function AddProviderModal({
           </p>
         )}
         {slugError && (
-          <p className="text-[11px] text-error mt-1">
+          <p className="text-[11px] text-error-text mt-1">
             {slugError}
           </p>
         )}
@@ -316,7 +316,7 @@ export function AddProviderModal({
             />
           </div>
           {keyError && (
-            <p className="text-[11px] text-error mt-1">{keyError}</p>
+            <p className="text-[11px] text-error-text mt-1">{keyError}</p>
           )}
           <p className="text-[10px] text-ink/40 mt-1">
             {requiresApiKey

@@ -119,8 +119,8 @@ export function DiffToolbar({
       actions: [],
       children: (
         <div className="flex items-center space-x-1.5 text-[11px] font-mono pr-1.5 mr-0.5 @[440px]:mr-1 border-r border-ink/10">
-          {additions > 0 && <span className="text-success font-semibold">+{additions}</span>}
-          {deletions > 0 && <span className="text-error font-semibold">-{deletions}</span>}
+          {additions > 0 && <span className="text-success-text font-semibold">+{additions}</span>}
+          {deletions > 0 && <span className="text-error-text font-semibold">-{deletions}</span>}
         </div>
       ),
     });
@@ -249,7 +249,7 @@ export function DiffToolbar({
         title={copyLabel}
         aria-label={copyLabel}
       >
-        {isCopied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
+        {isCopied ? <Check size={13} className="text-success-text" /> : <Copy size={13} />}
       </button>
     ),
   });

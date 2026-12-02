@@ -123,9 +123,9 @@ export function SwipeDeck({ cards, picks, offset, onVerdict, disabled, onUndo }:
           const verdict = verdicts[index];
           const tone =
             verdict === 'yes'
-              ? 'text-success'
+              ? 'text-success-text'
               : verdict === 'no'
-                ? 'text-error'
+                ? 'text-error-text'
                 : verdict === 'skip'
                   ? 'text-ink/40'
                   : index === top
@@ -155,12 +155,12 @@ export function SwipeDeck({ cards, picks, offset, onVerdict, disabled, onUndo }:
               const tone =
                 candidate === 'yes'
                   ? active
-                    ? 'border-success/40 bg-success/10 text-success'
-                    : 'border-ink/15 text-ink/70 hover:border-success/40 hover:text-success'
+                    ? 'border-success/40 bg-success/10 text-success-text'
+                    : 'border-ink/15 text-ink/70 hover:border-success/40 hover:text-success-text'
                   : candidate === 'no'
                     ? active
-                      ? 'border-error/40 bg-error/10 text-error'
-                      : 'border-ink/15 text-ink/70 hover:border-error/40 hover:text-error'
+                      ? 'border-error/40 bg-error/10 text-error-text'
+                      : 'border-ink/15 text-ink/70 hover:border-error/40 hover:text-error-text'
                     : active
                       ? 'border-ink/30 bg-ink/5 text-ink'
                       : 'border-ink/15 text-ink/70 hover:border-ink/40 hover:text-ink';
@@ -182,7 +182,7 @@ export function SwipeDeck({ cards, picks, offset, onVerdict, disabled, onUndo }:
             })}
             {verdict && (
               <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-ink/60">
-                <CheckCircle2 size={11} className="text-success" />
+                <CheckCircle2 size={11} className="text-success-text" />
                 {verdictLabel(card, verdict)}
               </span>
             )}

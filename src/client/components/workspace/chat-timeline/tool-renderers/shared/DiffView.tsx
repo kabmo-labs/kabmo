@@ -125,8 +125,8 @@ export function DiffView({ text, path = '', maxHeightClass = 'max-h-72' }: DiffV
           <span className="truncate font-mono text-[10.5px] text-ink/60">{fileLabel}</span>
         )}
         <span className="flex items-center gap-1.5 font-mono text-[10px]">
-          <span className="text-success">+{sides.additions}</span>
-          <span className="text-error">{'\u2212'}{sides.deletions}</span>
+          <span className="text-success-text">+{sides.additions}</span>
+          <span className="text-error-text">{'\u2212'}{sides.deletions}</span>
         </span>
         <span className="ml-auto flex items-center gap-1">
           <ToggleButton

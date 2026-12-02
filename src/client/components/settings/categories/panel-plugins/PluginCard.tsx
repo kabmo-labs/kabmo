@@ -110,7 +110,7 @@ export function PluginCard({
               {plugin.name}
             </span>
             {!plugin.built ? (
-              <span className="text-[10px] px-1 rounded bg-warning/15 text-warning border border-warning/25 flex-shrink-0">
+              <span className="text-[10px] px-1 rounded bg-warning/15 text-warning-text border border-warning/25 flex-shrink-0">
                 not built
               </span>
             ) : null}
@@ -179,7 +179,7 @@ export function PluginCard({
           {badges.fromDeclaration ? ' The slots below are what its manifest declares.' : ''}
         </p>
       ) : failure ? (
-        <p className="text-[11px] text-error leading-snug">Bundle failed to load — {failure}</p>
+        <p className="text-[11px] text-error-text leading-snug">Bundle failed to load — {failure}</p>
       ) : !entry ? (
         <p className="text-[11px] text-ink/45">Loading bundle…</p>
       ) : badges.items.length === 0 ? (
@@ -211,7 +211,7 @@ export function PluginCard({
       ) : null}
 
       {!plugin.built ? (
-        <p className="text-[11px] text-warning">
+        <p className="text-[11px] text-warning-text">
           Not built{plugin.reason ? ` — ${plugin.reason}` : ''}. The bundle will 404 until it is built.
         </p>
       ) : null}
@@ -238,7 +238,7 @@ export function PluginCard({
             onClick={() => void onBuild(plugin.pluginId)}
             disabled={busy !== null}
             title={plugin.reason ? `Rebuild — ${plugin.reason}` : 'Rebuild this plugin'}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border border-warning/40 text-warning hover:bg-warning/10 disabled:opacity-40"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border border-warning/40 text-warning-text hover:bg-warning/10 disabled:opacity-40"
           >
             {busy === `build:${plugin.pluginId}` ? (
               <Loader2 size={11} className="animate-spin" />
@@ -261,7 +261,7 @@ export function PluginCard({
                 ? `Apply the store's copy of v${pending.version} — your edited files are left untouched, and the update is refused if they conflict`
                 : "Apply the store's copy — your edited files are left untouched, and the update is refused if they conflict"
             }
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border border-warning/50 text-warning hover:bg-warning/10 disabled:opacity-40"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border border-warning/50 text-warning-text hover:bg-warning/10 disabled:opacity-40"
           >
             {busy === `update:${plugin.pluginId}` ? (
               <Loader2 size={11} className="animate-spin" />

@@ -62,7 +62,7 @@ export function GitFileItem({ change, isStaged, repo, rootPath, onAction }: GitF
                   onAction('revert', change.file);
                 }} 
                 title="Discard Changes" 
-                className="w-5 h-5 flex items-center justify-center rounded hover:text-error hover:bg-error/10 cursor-pointer transition-colors"
+                className="w-5 h-5 flex items-center justify-center rounded hover:text-error-text hover:bg-error/10 cursor-pointer transition-colors"
               >
                 <Undo2 size={11} />
               </button>

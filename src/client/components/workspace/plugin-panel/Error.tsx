@@ -19,7 +19,7 @@ export function PluginError({ pluginId, reason }: PluginErrorProps) {
   return (
     <div className="h-full w-full flex items-center justify-center px-6 text-center">
       <div className="max-w-sm space-y-2">
-        <div className={`flex items-center justify-center gap-2 ${pending ? 'text-ink/50' : 'text-error'}`}>
+        <div className={`flex items-center justify-center gap-2 ${pending ? 'text-ink/50' : 'text-error-text'}`}>
           {pending ? (
             <Loader2 size={14} className="animate-spin flex-shrink-0" />
           ) : (

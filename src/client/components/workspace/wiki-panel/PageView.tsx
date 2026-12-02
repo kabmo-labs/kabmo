@@ -104,8 +104,8 @@ export function WikiPageView({
       >
         {error ? (
           <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-            <AlertCircle size={16} className="text-error" />
-            <p className="text-xs text-error">{error}</p>
+            <AlertCircle size={16} className="text-error-text" />
+            <p className="text-xs text-error-text">{error}</p>
           </div>
         ) : !page ? (
           <div className="px-6 py-8 text-center text-xs text-ink/40">

@@ -82,10 +82,10 @@ export function FileMatches({ path, lines, matchCount, isGlobList }: FileMatches
               >
                 <span
                   className={`sticky left-0 z-10 flex w-9 shrink-0 select-none items-center justify-end bg-inherit font-mono text-[10px] ${
-                    line.isMatch ? 'font-semibold text-warning-dark dark:text-warning' : 'text-ink/30'
+                    line.isMatch ? 'font-semibold text-warning-text' : 'text-ink/30'
                   }`}
                 >
-                  {line.isMatch && <ChevronRight size={10} className="mr-0.5 text-warning" />}
+                  {line.isMatch && <ChevronRight size={10} className="mr-0.5 text-warning-text" />}
                   {line.lineNum}
                 </span>
                 <pre

@@ -189,7 +189,7 @@ export function SkillDetailPane({
 
           <div>
             <label htmlFor="skill-description" className="block text-[11px] font-semibold text-ink/80 mb-1">
-              Description <span className="text-error">*</span>
+              Description <span className="text-error-text">*</span>
             </label>
             <textarea
               id="skill-description"

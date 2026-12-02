@@ -62,7 +62,7 @@ export function ReviewSummary({ counts, outdated, error, sent, onSend, onRemoveO
               <button
                 type="button"
                 onClick={() => onRemoveOutdated(annotation.id)}
-                className="cursor-pointer text-ink/40 hover:text-error"
+                className="cursor-pointer text-ink/40 hover:text-error-text"
                 aria-label={`Remove outdated annotation at ${rangeOf(annotation)}`}
               >
                 <X size={11} />
@@ -73,7 +73,7 @@ export function ReviewSummary({ counts, outdated, error, sent, onSend, onRemoveO
       )}
 
       {error && (
-        <div role="alert" className="mb-1.5 text-[11px] text-error">
+        <div role="alert" className="mb-1.5 text-[11px] text-error-text">
           {error}
         </div>
       )}
@@ -81,7 +81,7 @@ export function ReviewSummary({ counts, outdated, error, sent, onSend, onRemoveO
       <div className="flex items-center gap-2 font-sans text-[11px]">
         <span className="text-ink/70">
           <span className="text-ink">{counts.good}</span> good ·{' '}
-          <span className="text-error">{counts.needsWork}</span> needs work
+          <span className="text-error-text">{counts.needsWork}</span> needs work
         </span>
         {sent && <span className="text-ink/50">Added to the chat box</span>}
         <button

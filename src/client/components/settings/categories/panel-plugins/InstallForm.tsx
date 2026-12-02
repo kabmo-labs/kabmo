@@ -84,7 +84,7 @@ export function InstallForm({ busy, onInstall, onClearError }: InstallFormProps)
           {busy ? 'Cloning…' : 'Install'}
         </button>
       </div>
-      {shown ? <p className="text-[11px] text-error">{shown}</p> : null}
+      {shown ? <p className="text-[11px] text-error-text">{shown}</p> : null}
     </form>
   );
 }
@@ -112,7 +112,7 @@ export function RemovePluginButton({ pluginId, disabled, onRemove }: RemoveButto
         disabled={disabled}
         title={`Remove ${pluginId} from disk`}
         aria-label={`Remove ${pluginId}`}
-        className="p-1 rounded text-ink/40 hover:text-error hover:bg-error/10 disabled:opacity-40 flex-shrink-0"
+        className="p-1 rounded text-ink/40 hover:text-error-text hover:bg-error/10 disabled:opacity-40 flex-shrink-0"
       >
         <Trash2 size={13} />
       </button>
@@ -127,7 +127,7 @@ export function RemovePluginButton({ pluginId, disabled, onRemove }: RemoveButto
           setConfirming(false);
           void onRemove(pluginId);
         }}
-        className="px-1.5 py-0.5 text-[10px] rounded bg-error/15 text-error border border-error/30 hover:bg-error/25"
+        className="px-1.5 py-0.5 text-[10px] rounded bg-error/15 text-error-text border border-error/30 hover:bg-error/25"
       >
         Delete files
       </button>

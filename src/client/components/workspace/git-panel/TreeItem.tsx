@@ -55,7 +55,7 @@ export function GitTreeItem({
                       onAction('revert', node.path);
                     }}
                     title={`Discard changes in ${node.name}`}
-                    className="w-5 h-5 flex items-center justify-center rounded hover:text-error hover:bg-error/10 cursor-pointer transition-colors"
+                    className="w-5 h-5 flex items-center justify-center rounded hover:text-error-text hover:bg-error/10 cursor-pointer transition-colors"
                   >
                     <Undo2 size={11} />
                   </button>
@@ -156,7 +156,7 @@ export function GitTreeItem({
                   onAction('revert', filePath);
                 }}
                 title="Discard Changes"
-                className="w-5 h-5 flex items-center justify-center rounded hover:text-error hover:bg-error/10 cursor-pointer transition-colors"
+                className="w-5 h-5 flex items-center justify-center rounded hover:text-error-text hover:bg-error/10 cursor-pointer transition-colors"
               >
                 <Undo2 size={11} />
               </button>

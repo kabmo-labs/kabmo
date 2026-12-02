@@ -70,7 +70,7 @@ export function InstalledList({
           {enabledCount}/{plugins.length} enabled
         </span>
         {updates > 0 ? (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning border border-warning/25">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning-text border border-warning/25">
             {updates} update{updates === 1 ? '' : 's'} available
           </span>
         ) : null}

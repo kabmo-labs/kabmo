@@ -288,7 +288,7 @@ export function SearchPanelBody({
         // empty workspace.
         <div className="flex-1 px-3 py-3" role="alert">
           <div className="rounded border border-error/30 bg-error/5 px-2.5 py-2">
-            <div className="text-[11px] font-semibold text-error">Search failed</div>
+            <div className="text-[11px] font-semibold text-error-text">Search failed</div>
             <div className="mt-1 whitespace-pre-wrap break-words font-mono text-[10.5px] text-ink/70">{error}</div>
             {useRegex && (
               <div className="mt-1 text-[10.5px] text-ink/50">
@@ -306,7 +306,7 @@ export function SearchPanelBody({
       ) : (
         <>
           {error && (
-            <div className="px-3 pt-2 text-[10.5px] text-error" role="alert">
+            <div className="px-3 pt-2 text-[10.5px] text-error-text" role="alert">
               Search failed: <span className="font-mono">{error}</span>
             </div>
           )}

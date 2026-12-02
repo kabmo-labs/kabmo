@@ -43,7 +43,7 @@ export function ApprovalBody({ title, options }: ApprovalBodyProps) {
     <div className="space-y-2">
       {prompt.reason && (
         <div className="flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/8 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink/80">
-          <AlertTriangle size={13} className="mt-0.5 shrink-0 text-warning" />
+          <AlertTriangle size={13} className="mt-0.5 shrink-0 text-warning-text" />
           <span className="min-w-0 break-words">{prompt.reason}</span>
         </div>
       )}

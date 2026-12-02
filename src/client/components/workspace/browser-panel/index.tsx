@@ -98,7 +98,7 @@ export function BrowserPanel({ className = '', active = true }: BrowserPanelProp
       {closeError && (
         <div
           role="alert"
-          className="px-2.5 py-1 border-b border-error/30 bg-error/5 text-[11px] text-error flex items-center justify-between gap-2 flex-shrink-0"
+          className="px-2.5 py-1 border-b border-error/30 bg-error/5 text-[11px] text-error-text flex items-center justify-between gap-2 flex-shrink-0"
         >
           <span className="truncate" title={closeError}>
             {closeError}
@@ -106,7 +106,7 @@ export function BrowserPanel({ className = '', active = true }: BrowserPanelProp
           <button
             type="button"
             onClick={() => setCloseError(null)}
-            className="text-[10px] uppercase tracking-wide text-error/80 hover:text-error cursor-pointer flex-shrink-0"
+            className="text-[10px] uppercase tracking-wide text-error-text hover:text-error-text cursor-pointer flex-shrink-0"
           >
             Tutup
           </button>

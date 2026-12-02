@@ -105,7 +105,7 @@ export function DirectoryList({
         </form>
       )}
       {creating && createError && (
-        <p className="px-2.5 py-1.5 text-[11px] text-error border-b border-ink/10">{createError}</p>
+        <p className="px-2.5 py-1.5 text-[11px] text-error-text border-b border-ink/10">{createError}</p>
       )}
 
       <div className="max-h-52 overflow-y-auto scrollbar-overlay-container">
@@ -114,7 +114,7 @@ export function DirectoryList({
             <Loader2 size={16} className="animate-spin" />
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-6 px-3 text-xs text-error space-y-2">
+          <div className="flex flex-col items-center justify-center py-6 px-3 text-xs text-error-text space-y-2">
             <span className="text-center">{error}</span>
             <button
               type="button"

@@ -107,7 +107,7 @@ export function SourceRail({
                     disabled={busy}
                     title={`Remove ${source.name} from the source list`}
                     aria-label={`Remove ${source.name}`}
-                    className="p-1 rounded-md text-ink/40 hover:text-error hover:bg-error/10 disabled:opacity-40 transition-colors cursor-pointer"
+                    className="p-1 rounded-md text-ink/40 hover:text-error-text hover:bg-error/10 disabled:opacity-40 transition-colors cursor-pointer"
                   >
                     <Trash2 size={13} />
                   </button>

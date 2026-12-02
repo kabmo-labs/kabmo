@@ -24,10 +24,10 @@ function itemState(item: DebugItem): 'attached' | 'running' | 'stopped' | 'detac
 }
 
 const STATE_STYLES = {
-  attached: 'bg-success/10 text-success',
+  attached: 'bg-success/10 text-success-text',
   running: 'bg-ink/8 text-ink/60',
   stopped: 'bg-ink/5 text-ink/45',
-  detached: 'bg-error/10 text-error',
+  detached: 'bg-error/10 text-error-text',
 } as const;
 
 function countByState(items: DebugItem[]): Record<string, number> {
@@ -60,9 +60,9 @@ export function Debug({ tool }: { tool: ToolCallData }) {
       <div className="flex items-center gap-2 border-b border-ink/8 bg-paper px-2.5 py-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/40">Debug Session</span>
         <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px]">
-          {counts.attached > 0 && <span className="rounded-full bg-success/10 px-1.5 py-px text-success">{counts.attached} attached</span>}
+          {counts.attached > 0 && <span className="rounded-full bg-success/10 px-1.5 py-px text-success-text">{counts.attached} attached</span>}
           {counts.running > 0 && <span className="rounded-full bg-ink/8 px-1.5 py-px text-ink/60">{counts.running} run</span>}
-          {counts.detached > 0 && <span className="rounded-full bg-error/10 px-1.5 py-px text-error">{counts.detached} detach</span>}
+          {counts.detached > 0 && <span className="rounded-full bg-error/10 px-1.5 py-px text-error-text">{counts.detached} detach</span>}
         </span>
       </div>
       <div className="divide-y divide-ink/6 bg-canvas/40 py-1">
@@ -72,7 +72,7 @@ export function Debug({ tool }: { tool: ToolCallData }) {
           return (
             <div key={`${label}-${index}`} className="flex items-center gap-2 px-2.5 py-1.5 text-[11.5px]">
               {state === 'attached' ? (
-                <CheckCircle2 size={11} className="shrink-0 text-success" />
+                <CheckCircle2 size={11} className="shrink-0 text-success-text" />
               ) : state === 'running' ? (
                 <Bug size={11} className="shrink-0 animate-pulse text-ink/50" />
               ) : (

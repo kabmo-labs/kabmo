@@ -39,7 +39,7 @@ export function SyncBlockedNotice({ blocked, busy, onForceSync }: SyncBlockedNot
         const rest = record.changed.length - shown.length;
         return (
           <div key={pluginId} className="border border-warning/40 rounded p-3 space-y-1.5">
-            <div className="flex items-center gap-2 text-warning">
+            <div className="flex items-center gap-2 text-warning-text">
               <AlertTriangle size={14} className="flex-shrink-0" />
               <span className="text-xs">
                 <span className="font-medium">{pluginId}</span> has local changes — its bundled update is paused
@@ -63,7 +63,7 @@ export function SyncBlockedNotice({ blocked, busy, onForceSync }: SyncBlockedNot
                 disabled={busy !== null}
                 onClick={() => void onForceSync(pluginId)}
                 title={`Replace ${record.changed.length} changed file(s) with the copy Kabmo ships — your edits are lost`}
-                className="flex items-center gap-1.5 px-2 py-1 text-[11px] rounded border border-warning/50 text-warning hover:bg-warning/10 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-2 py-1 text-[11px] rounded border border-warning/50 text-warning-text hover:bg-warning/10 disabled:opacity-50"
               >
                 {busy === `force_sync:${pluginId}` ? (
                   <Loader2 size={12} className="animate-spin" />

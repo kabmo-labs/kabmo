@@ -73,7 +73,7 @@ export function QueueList({ queue, onReorder, onRemove, onEdit, onSendNow }: Que
           {onRemove && (
             <button
               onClick={() => onRemove(item.id)}
-              className="touch-visible text-ink/40 hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
+              className="touch-visible text-ink/40 hover:text-error-text opacity-0 group-hover:opacity-100 transition-opacity"
               title="Remove"
             >
               <X size={14} />

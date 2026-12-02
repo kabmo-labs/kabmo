@@ -273,10 +273,10 @@ export const CommandDetailPane: FunctionComponent<CommandDetailPaneProps> = ({
       </div>
 
       {feedback.error && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error-text">
           <AlertCircle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
           <span className="flex-1 break-words">{feedback.error}</span>
-          <button type="button" onClick={feedback.dismissError} className="cursor-pointer text-error/60 hover:text-error" aria-label="Dismiss error">
+          <button type="button" onClick={feedback.dismissError} className="cursor-pointer text-error-text hover:text-error-text" aria-label="Dismiss error">
             ×
           </button>
         </div>
@@ -293,7 +293,7 @@ export const CommandDetailPane: FunctionComponent<CommandDetailPaneProps> = ({
                   type="button"
                   onClick={handleDelete}
                   disabled={feedback.saving}
-                  className="px-2.5 py-1 rounded-lg border border-error/40 text-error text-xs font-medium hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg border border-error/40 text-error-text text-xs font-medium hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Delete
                 </button>
@@ -309,7 +309,7 @@ export const CommandDetailPane: FunctionComponent<CommandDetailPaneProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-ink/20 hover:border-error hover:text-error text-ink/70 text-xs font-medium transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-ink/20 hover:border-error hover:text-error-text text-ink/70 text-xs font-medium transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Delete Command

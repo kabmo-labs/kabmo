@@ -39,7 +39,7 @@ export function ImageFullscreen({ src, name, onClose }: ImageFullscreenProps) {
       overlay={
         state === 'error' ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
-            <AlertTriangle size={20} className="text-error" />
+            <AlertTriangle size={20} className="text-error-text" />
             <span className="font-sans text-xs text-on-ink-muted">Could not decode {name}</span>
           </div>
         ) : state === 'loading' ? (

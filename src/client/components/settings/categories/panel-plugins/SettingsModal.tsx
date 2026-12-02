@@ -141,12 +141,12 @@ export function PluginSettingsModal({ pluginId, name, onClose }: PluginSettingsM
       footer={
         <div className="flex items-center gap-2">
           {error ? (
-            <span className="flex items-start gap-1.5 text-error min-w-0">
+            <span className="flex items-start gap-1.5 text-error-text min-w-0">
               <AlertTriangle size={13} className="flex-shrink-0 mt-0.5" />
               <span className="text-[11px] leading-snug">{error}</span>
             </span>
           ) : saved ? (
-            <span className="text-[11px] text-success">Saved</span>
+            <span className="text-[11px] text-success-text">Saved</span>
           ) : null}
           <button
             type="submit"

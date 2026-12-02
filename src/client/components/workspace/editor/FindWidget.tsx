@@ -140,7 +140,7 @@ export function FindWidget({ find }: FindWidgetProps) {
           placeholder="Find"
           aria-label="Find"
           className={`flex-1 min-w-0 bg-canvas border rounded px-2 py-1 font-mono text-xs focus:outline-none ${
-            find.invalid ? 'border-error text-error' : 'border-ink/20 focus:border-ink text-ink'
+            find.invalid ? 'border-error text-error-text' : 'border-ink/20 focus:border-ink text-ink'
           }`}
         />
 
@@ -158,7 +158,7 @@ export function FindWidget({ find }: FindWidgetProps) {
         </ToggleButton>
 
         <span
-          className={`font-mono text-[10px] whitespace-nowrap min-w-[52px] text-right ${find.invalid ? 'text-error' : 'text-ink/50'}`}
+          className={`font-mono text-[10px] whitespace-nowrap min-w-[52px] text-right ${find.invalid ? 'text-error-text' : 'text-ink/50'}`}
           aria-live="polite"
         >
           {status}

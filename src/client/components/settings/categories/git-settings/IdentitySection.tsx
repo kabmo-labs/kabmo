@@ -160,7 +160,7 @@ export function IdentitySection({ settings, onUpdate }: IdentitySectionProps) {
                   type="button"
                   onClick={() => void remove(identity.id)}
                   aria-label={`Remove ${identity.name}`}
-                  className="p-1.5 rounded text-ink/40 hover:text-error hover:bg-ink/5 transition-colors cursor-pointer"
+                  className="p-1.5 rounded text-ink/40 hover:text-error-text hover:bg-ink/5 transition-colors cursor-pointer"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -170,7 +170,7 @@ export function IdentitySection({ settings, onUpdate }: IdentitySectionProps) {
         </details>
       )}
 
-      {error && <p className="text-[10px] text-error">{error}</p>}
+      {error && <p className="text-[10px] text-error-text">{error}</p>}
 
       <div className="rounded-lg border border-ink/15 bg-paper p-3.5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

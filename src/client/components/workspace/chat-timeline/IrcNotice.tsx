@@ -36,7 +36,7 @@ export function IrcNotice({ irc, isMobile = false }: IrcNoticeProps) {
       {mode === 'trace' && <span aria-hidden="true" className={chrome.node} />}
       <div className={chrome.frame || undefined}>
         <div className={chrome.header}>
-          <span className={`${chrome.icon} bg-info/10 text-info`}>
+          <span className={`${chrome.icon} bg-info/10 text-info-text`}>
             <MessageSquare size={13} />
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -47,7 +47,7 @@ export function IrcNotice({ irc, isMobile = false }: IrcNoticeProps) {
               </span>
             )}
             {irc.progress && (
-              <span className="rounded bg-info/10 px-1.5 py-0.2 font-mono text-[10px] text-info">
+              <span className="rounded bg-info/10 px-1.5 py-0.2 font-mono text-[10px] text-info-text">
                 progress
               </span>
             )}

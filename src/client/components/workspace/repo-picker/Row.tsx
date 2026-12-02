@@ -99,7 +99,7 @@ export function RepoRow({ row, active, name, loading, onSelect, onCopyPath, onRe
         {row.isRepo ? (
           <>
             <span
-              className={`text-[10px] font-mono truncate ${row.detached ? 'text-warning' : 'text-ink/50'}`}
+              className={`text-[10px] font-mono truncate ${row.detached ? 'text-warning-text' : 'text-ink/50'}`}
               title={row.detached ? `Detached HEAD at ${row.branch}` : `On branch ${row.branch}`}
             >
               {row.branch}
@@ -140,7 +140,7 @@ function StateBadges({ row }: { row: GitRepoDetail }) {
     badges.push(
       <span
         key="operation"
-        className="flex flex-shrink-0 items-center gap-0.5 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning"
+        className="flex flex-shrink-0 items-center gap-0.5 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning-text"
         title={
           row.operation === 'stash-pop'
             ? `A stash pop stopped on ${row.conflicts} conflict(s)`
@@ -155,7 +155,7 @@ function StateBadges({ row }: { row: GitRepoDetail }) {
     badges.push(
       <span
         key="conflicts"
-        className="flex flex-shrink-0 items-center gap-0.5 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning"
+        className="flex flex-shrink-0 items-center gap-0.5 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning-text"
         title={`${row.conflicts} conflicted path(s)`}
       >
         <AlertTriangle size={9} />
@@ -168,7 +168,7 @@ function StateBadges({ row }: { row: GitRepoDetail }) {
     badges.push(
       <span
         key="dirty"
-        className="flex-shrink-0 rounded border border-info/30 px-1 text-[10px] font-mono tabular-nums text-info"
+        className="flex-shrink-0 rounded border border-info/30 px-1 text-[10px] font-mono tabular-nums text-info-text"
         title={`${row.changed} changed, ${row.untracked} untracked`}
       >
         {row.changed > 0 ? `${row.changed}±` : ''}
@@ -182,7 +182,7 @@ function StateBadges({ row }: { row: GitRepoDetail }) {
     badges.push(
       <span
         key="gone"
-        className="flex-shrink-0 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning"
+        className="flex-shrink-0 rounded border border-warning/30 px-1 text-[10px] font-mono text-warning-text"
         title={`${row.upstream} no longer exists on the remote — fetch --prune to drop it`}
       >
         gone

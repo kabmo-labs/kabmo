@@ -55,6 +55,9 @@
      and every slot failed AA on 14-22 of the 63 palettes. */
   --color-error: var(--theme-error);
   --color-error-text: var(--theme-error-text);
+  /* The word ON a solid error fill (`bg-error text-error-on`). `text-canvas`
+     failed on 12 of 32 light palettes and 8 of 31 dark ones. */
+  --color-error-on: var(--theme-error-on);
   --color-success: var(--theme-success);
   --color-success-text: var(--theme-success-text);
   --color-meta: var(--theme-meta);
@@ -108,9 +111,27 @@
     --theme-ink-80: #42413d;
     --theme-ink-85: #373532;
     --theme-ink-90: #2b2a27;
+    /* The same fifteen rungs solved for TEXT (`inkScale().textLadder`): a rung
+       under the palette's AA floor resolves to its `muted` level. `text-ink/NN`
+       reads these for text elements; icons keep the raw ramp above. */
+    --theme-text-20: #65635f;
+    --theme-text-25: #65635f;
+    --theme-text-30: #65635f;
+    --theme-text-35: #65635f;
+    --theme-text-40: #65635f;
+    --theme-text-45: #65635f;
+    --theme-text-50: #65635f;
+    --theme-text-55: #65635f;
+    --theme-text-60: #65635f;
+    --theme-text-65: #65635f;
+    --theme-text-70: #595854;
+    --theme-text-75: #4e4c49;
+    --theme-text-80: #42413d;
+    --theme-text-85: #373532;
+    --theme-text-90: #2b2a27;
     --theme-on-ink-muted: #f4f1ea;
     /* The one level guaranteed to clear AA on this palette (`inkScale().muted`).
-       `text-muted` uses it; the numbered rungs do not promise AA. */
+       `text-muted` uses it; the numbered text rungs clamp to it. */
     --theme-muted: #65635f;
     --theme-error: #c8321e;
     /* Solved by `signalTextColor()` for this palette; the SSR sheet restates all
@@ -120,6 +141,9 @@
     --theme-info-text: #0274af;
     --theme-warning-text: #c2410c;
     --theme-meta-text: #4f46e5;
+    /* Solved by `onSignalTextColor()`: the palette surface with the most
+       contrast against the solid error fill. */
+    --theme-error-on: #faf8f3;
     --theme-success: #047857;
     --theme-meta: #4f46e5;
     --theme-info: #0284c7;
@@ -129,15 +153,7 @@
     color-scheme: light;
 
     --paper-bg: var(--theme-canvas);
-    --paper-raised: var(--theme-paper);
-    --paper-card: var(--theme-paper);
     --ink-primary: var(--theme-ink);
-    /* Two derived inks. Text goes through `--theme-ink-muted` (see
-       `ink-scale.ts`); `--ink-hairline` is borders only. */
-    --ink-secondary: var(--theme-ink-50);
-    --ink-muted: var(--theme-ink-40);
-    --ink-hairline: color-mix(in srgb, var(--theme-ink) 14%, transparent);
-    --signal-red: var(--theme-error);
   }
 
   body {
@@ -222,7 +238,7 @@
  *
  * Three numbers here, each a budget:
  *
- * - **The ring is `ink 75%`.** WCAG's non-text floor is 3:1, and across all 43
+ * - **The ring is `ink 75%`.** WCAG's non-text floor is 3:1, and across all 63
  *   palettes `ink 75%` is the first alpha whose worst case clears it (3.02:1 on
  *   `solarized-light`). 60% is 2.34:1; the `border-ink/30` these shipped with is
  *   1.71:1 — the bug.
@@ -391,9 +407,9 @@
  * `bg-ink/70`, `bg-ink/20`, `bg-ink/15`) and none of them is the thing that
  * means "on".
  *
- * The alphas are the checkbox's, and for the same reason: measured over all 43
- * palettes, `success 55%` clears 3.60:1 and `error 75%` 3.46:1 against the panel
- * a switch sits on, while the canvas knob clears 3.72:1 / 3.87:1 against those
+ * The alphas are the checkbox's, and for the same reason: measured over all 63
+ * palettes, `success 55%` clears 3.59:1 and `error 75%` 3.47:1 against the panel
+ * a switch sits on, while the canvas knob clears 3.71:1 / 3.88:1 against those
  * tracks. The raw signal colours do not: `success` reaches 1.75:1 worst case.
  *
  * `[aria-checked="false"]` rather than `:not([aria-checked="true"])`: a switch
@@ -1437,6 +1453,61 @@ html[data-theme-variant='dark'] .brand-wordmark-glow {
     color: var(--theme-ink-90);
   }
 
+  /* TEXT reads the solved ramp, not the decorative one.
+   *
+   * The raw rungs are a lightness ladder, and a ladder that must clear 4.5:1
+   * cannot stay evenly spaced on every palette: measured, `/40` is 2.58:1 on
+   * `paper` and 2.28:1 on `one-dark-pro-soft`, and `/60` is 4.74:1 then 3.34:1.
+   * `--theme-text-NN` is the same rung clamped to the palette's AA floor, so a
+   * word is legal everywhere. `:not(svg)` keeps every glyph on the raw ramp:
+   * the icon mode owns icon colour, and a solved text colour must not repaint
+   * it (the same reason the signal override lists elements instead of `*`). */
+  html :not(svg):not(svg *).text-ink\/20 {
+    color: var(--theme-text-20);
+  }
+  html :not(svg):not(svg *).text-ink\/25 {
+    color: var(--theme-text-25);
+  }
+  html :not(svg):not(svg *).text-ink\/30 {
+    color: var(--theme-text-30);
+  }
+  html :not(svg):not(svg *).text-ink\/35 {
+    color: var(--theme-text-35);
+  }
+  html :not(svg):not(svg *).text-ink\/40 {
+    color: var(--theme-text-40);
+  }
+  html :not(svg):not(svg *).text-ink\/45 {
+    color: var(--theme-text-45);
+  }
+  html :not(svg):not(svg *).text-ink\/50 {
+    color: var(--theme-text-50);
+  }
+  html :not(svg):not(svg *).text-ink\/55 {
+    color: var(--theme-text-55);
+  }
+  html :not(svg):not(svg *).text-ink\/60 {
+    color: var(--theme-text-60);
+  }
+  html :not(svg):not(svg *).text-ink\/65 {
+    color: var(--theme-text-65);
+  }
+  html :not(svg):not(svg *).text-ink\/70 {
+    color: var(--theme-text-70);
+  }
+  html :not(svg):not(svg *).text-ink\/75 {
+    color: var(--theme-text-75);
+  }
+  html :not(svg):not(svg *).text-ink\/80 {
+    color: var(--theme-text-80);
+  }
+  html :not(svg):not(svg *).text-ink\/85 {
+    color: var(--theme-text-85);
+  }
+  html :not(svg):not(svg *).text-ink\/90 {
+    color: var(--theme-text-90);
+  }
+
   /* Hover and press states step one rung louder than the resting weight, so a
      muted row still responds rather than looking dead. */
   html .hover\:text-ink\/50:hover {
@@ -1468,7 +1539,32 @@ html[data-theme-variant='dark'] .brand-wordmark-glow {
     color: var(--theme-ink-50);
   }
 
-  /* The one rung legal on every palette. Measured, `/65` is 5.31:1 on `paper`
+  /* The hover targets read the solved ramp too, or a row would step from a legal
+     resting colour to an illegal hover one. */
+  html :not(svg):not(svg *).hover\:text-ink\/50:hover {
+    color: var(--theme-text-60);
+  }
+  html :not(svg):not(svg *).hover\:text-ink\/60:hover {
+    color: var(--theme-text-70);
+  }
+  html :not(svg):not(svg *).hover\:text-ink\/70:hover {
+    color: var(--theme-text-85);
+  }
+  html :not(svg):not(svg *).hover\:text-ink\/80:hover {
+    color: var(--theme-ink);
+  }
+  html .group:hover :not(svg):not(svg *).group-hover\:text-ink\/50 {
+    color: var(--theme-text-60);
+  }
+  html .group:hover :not(svg):not(svg *).group-hover\:text-ink\/80 {
+    color: var(--theme-ink);
+  }
+  html :not(svg):not(svg *).disabled\:hover\:text-ink\/45:disabled:hover,
+  html :not(svg):not(svg *).disabled\:hover\:text-ink\/45:hover:disabled {
+    color: var(--theme-text-50);
+  }
+
+  /* The one rung legal on every palette. Measured, `/65` is 5.65:1 on `paper`
      but 3.67:1 on `one-dark-pro-soft`; this resolves to the palette's own solved
      level instead. `html` plus the class keeps the icon mode (0,4,1) winning. */
   html .text-muted {
@@ -1478,18 +1574,19 @@ html[data-theme-variant='dark'] .brand-wordmark-glow {
     color: var(--theme-muted);
   }
 
-  /* Placeholders: their own steps, still the solved colours. */
+  /* Placeholders are text too: they read the solved ramp, so a hint cannot be
+     dimmer than AA on a palette with little headroom. */
   html .placeholder-ink\/30::placeholder,
   html .placeholder\:text-ink\/30::placeholder {
-    color: var(--theme-ink-30);
+    color: var(--theme-text-30);
   }
   html .placeholder-ink\/35::placeholder,
   html .placeholder\:text-ink\/35::placeholder {
-    color: var(--theme-ink-35);
+    color: var(--theme-text-35);
   }
   html .placeholder-ink\/40::placeholder,
   html .placeholder\:text-ink\/40::placeholder {
-    color: var(--theme-ink-40);
+    color: var(--theme-text-40);
   }
 }
 

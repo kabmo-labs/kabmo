@@ -159,7 +159,7 @@ export function PluginDetailPane({
               type="button"
               disabled={isBusy}
               onClick={() => onUninstall(plugin)}
-              className="px-3.5 py-2 rounded-lg border border-error text-error text-xs font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 rounded-lg border border-error text-error-text text-xs font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-50"
             >
               Confirm remove
             </button>
@@ -175,7 +175,7 @@ export function PluginDetailPane({
           <button
             type="button"
             onClick={() => setConfirmingRemove(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-ink/20 hover:border-error hover:text-error text-ink/70 text-xs font-medium transition-colors cursor-pointer flex-shrink-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-ink/20 hover:border-error hover:text-error-text text-ink/70 text-xs font-medium transition-colors cursor-pointer flex-shrink-0"
           >
             <Trash2 size={14} />
             <span>Uninstall</span>

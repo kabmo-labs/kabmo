@@ -139,14 +139,14 @@ export function EditorTabs({
               title={isMissing ? `${file.path} — file no longer exists` : file.path}
             >
               {isDiff ? (
-                <GitCompare size={14} className={isActive ? 'text-info flex-shrink-0' : 'text-info/70 flex-shrink-0'} />
+                <GitCompare size={14} className={isActive ? 'text-info-text flex-shrink-0' : 'text-info-text flex-shrink-0'} />
               ) : (
-                <FileIcon name={file.name} size={14} className={`flex-shrink-0${isActive || isMissing ? '' : ' opacity-60'}${isMissing ? ' text-error' : ''}`} />
+                <FileIcon name={file.name} size={14} className={`flex-shrink-0${isActive || isMissing ? '' : ' opacity-60'}${isMissing ? ' text-error-text' : ''}`} />
               )}
               {/* A deleted file keeps its tab (the buffer is still on screen),
                   but the tab must SAY so: the name goes red and struck through,
                   the one convention that reads as "this is gone" at a glance. */}
-              <span className={`text-xs font-mono truncate flex-1${isMissing ? ' text-error line-through' : ''}`}>{file.name}</span>
+              <span className={`text-xs font-mono truncate flex-1${isMissing ? ' text-error-text line-through' : ''}`}>{file.name}</span>
               {statusInfo && (
                 <span className={`px-1 text-[10px] font-mono font-bold rounded ${statusInfo.badgeBgClass}`}>
                   {statusInfo.charStatus}
@@ -274,11 +274,11 @@ export function EditorTabs({
                     className="flex items-center space-x-2 px-3 py-1.5 hover:bg-ink/5 cursor-pointer group"
                   >
                     {file.isDiff ? (
-                      <GitCompare size={14} className="text-info/80" />
+                      <GitCompare size={14} className="text-info-text" />
                     ) : (
-                      <FileIcon name={file.name} size={14} className={isMissing ? 'text-error' : 'opacity-60'} />
+                      <FileIcon name={file.name} size={14} className={isMissing ? 'text-error-text' : 'opacity-60'} />
                     )}
-                    <span className={`text-xs font-mono truncate flex-1 ${isMissing ? 'text-error line-through' : 'text-ink/80'}`}>{file.name}</span>
+                    <span className={`text-xs font-mono truncate flex-1 ${isMissing ? 'text-error-text line-through' : 'text-ink/80'}`}>{file.name}</span>
                     <TabCloseButton
                       dirty={dirtyIds.has(file.id)}
                       active={false}

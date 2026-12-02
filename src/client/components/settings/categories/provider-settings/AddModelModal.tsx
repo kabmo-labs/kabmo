@@ -216,7 +216,7 @@ export function AddModelModal({
             className="w-full bg-paper border border-ink/20 rounded-md pl-8 pr-3 py-1.5 text-xs text-ink outline-none focus:border-ink/60 font-mono"
           />
         </div>
-        {idError && <p className="text-[11px] text-error mt-1">{idError}</p>}
+        {idError && <p className="text-[11px] text-error-text mt-1">{idError}</p>}
         <p className="text-[10px] text-ink/40 mt-1">
           Sent to the provider verbatim — this is the id omp puts on the wire.
         </p>
@@ -286,7 +286,7 @@ export function AddModelModal({
           />
         </div>
       </div>
-      {limitsError && <p className="text-[11px] text-error -mt-2">{limitsError}</p>}
+      {limitsError && <p className="text-[11px] text-error-text -mt-2">{limitsError}</p>}
 
       {/* Capabilities */}
       <div>
@@ -329,7 +329,7 @@ export function AddModelModal({
           onClear={() => setEfforts([])}
         />
       )}
-      {ladderError && <p className="text-[11px] text-error -mt-2">{ladderError}</p>}
+      {ladderError && <p className="text-[11px] text-error-text -mt-2">{ladderError}</p>}
 
       <PriceFields
         costInput={costInput}

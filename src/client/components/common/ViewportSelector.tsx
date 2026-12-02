@@ -150,7 +150,7 @@ export function BrowserViewportSelector({
                 <Icon size={13} className="text-ink/60" />
                 <span>{opt.label}</span>
               </div>
-              {isSelected && <Check size={12} className="text-success" />}
+              {isSelected && <Check size={12} className="text-success-text" />}
             </button>
           );
         })}
@@ -180,7 +180,7 @@ export function BrowserViewportSelector({
                 <Icon size={13} className="text-ink/60" />
                 <span>{opt.label}</span>
               </div>
-              {isSelected && <Check size={12} className="text-success" />}
+              {isSelected && <Check size={12} className="text-success-text" />}
             </button>
           );
         })}

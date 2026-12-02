@@ -183,7 +183,7 @@ export function RepoModal({
       {notice && (
         <div
           className={`px-5 py-1.5 border-b border-ink/10 text-[10px] font-mono truncate ${
-            notice.kind === 'error' ? 'text-error' : 'text-ink/60'
+            notice.kind === 'error' ? 'text-error-text' : 'text-ink/60'
           }`}
           title={notice.text}
           role="status"
@@ -195,11 +195,11 @@ export function RepoModal({
       <div className="min-h-[40vh] max-h-[60vh] overflow-y-auto scrollbar-overlay-container">
         {loading && details.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-12 text-xs text-ink/50 font-mono">
-            <Loader2 size={14} className="animate-spin text-info" />
+            <Loader2 size={14} className="animate-spin text-info-text" />
             Reading repositories…
           </div>
         ) : error ? (
-          <div className="py-12 px-6 text-center text-xs text-error font-mono">{error}</div>
+          <div className="py-12 px-6 text-center text-xs text-error-text font-mono">{error}</div>
         ) : filtered.length === 0 ? (
           <div className="py-12 text-center text-xs text-ink/40 font-mono">
             {query.trim() ? 'No matching repositories.' : 'No repositories in this workspace.'}

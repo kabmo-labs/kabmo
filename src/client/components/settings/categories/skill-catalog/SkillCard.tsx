@@ -62,7 +62,7 @@ export function SkillCard({ skill, installed, busy, onInstallToggle }: SkillCard
           disabled={busy}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-default disabled:opacity-60 ${
             installed
-              ? 'border border-ink/20 text-ink/80 hover:border-error hover:text-error hover:bg-error/5'
+              ? 'border border-ink/20 text-ink/80 hover:border-error hover:text-error-text hover:bg-error/5'
               : 'bg-ink text-paper hover:bg-ink/90 shadow-xs'
           }`}
         >

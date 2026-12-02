@@ -112,7 +112,7 @@ export function EditorStatusBar({
           // painted by the surface (`conflict-markers.ts`), but a reader who has
           // scrolled past them needs to know how many blocks are left.
           <span
-            className="text-error font-semibold tabular-nums"
+            className="text-error-text font-semibold tabular-nums"
             title={`${conflicts} unresolved conflict${conflicts === 1 ? '' : 's'} — markers are highlighted in the file`}
           >
             ⚠ {conflicts} conflict{conflicts === 1 ? '' : 's'}

@@ -265,7 +265,7 @@ export function CommitMessageSection({ settings, onUpdate }: CommitMessageSectio
         />
 
         {!promptValidation.ok && (
-          <p className="text-[10px] text-error">{promptValidation.error}</p>
+          <p className="text-[10px] text-error-text">{promptValidation.error}</p>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">

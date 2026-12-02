@@ -106,7 +106,7 @@ export function SpeechEndpointSection({
               onBlur={() => onPatch({ baseUrl })}
               className={INPUT_CLASS}
             />
-            {baseUrlError && <span className="block text-[10px] text-error">{baseUrlError}</span>}
+            {baseUrlError && <span className="block text-[10px] text-error-text">{baseUrlError}</span>}
           </label>
         </div>
       )}
@@ -127,7 +127,7 @@ export function SpeechEndpointSection({
                 type="button"
                 disabled={busy}
                 onClick={() => onClearKey(config.engine)}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] text-ink/60 transition-colors hover:bg-ink/5 hover:text-error disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] text-ink/60 transition-colors hover:bg-ink/5 hover:text-error-text disabled:opacity-50"
               >
                 <Trash2 size={11} /> Clear
               </button>

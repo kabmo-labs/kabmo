@@ -86,7 +86,7 @@ export function AstEdit({ tool }: { tool: ToolCallData }) {
 
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                isStaged ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'
+                isStaged ? 'bg-warning/10 text-warning-text' : 'bg-success/10 text-success-text'
               }`}
             >
               {isStaged ? <Clock size={10} /> : <CheckCircle2 size={10} />}
@@ -106,9 +106,9 @@ export function AstEdit({ tool }: { tool: ToolCallData }) {
                     key={idx}
                     className="flex items-center gap-2 rounded border border-ink/6 bg-paper px-2 py-1 font-mono text-[10.5px]"
                   >
-                    <span className="text-error/90 line-through truncate">{op.pat}</span>
+                    <span className="text-error-text line-through truncate">{op.pat}</span>
                     <ArrowRight size={10} className="shrink-0 text-ink/35" />
-                    <span className="text-success/90 font-medium truncate">
+                    <span className="text-success-text font-medium truncate">
                       {op.out || '/* removed */'}
                     </span>
                   </div>
@@ -129,9 +129,9 @@ export function AstEdit({ tool }: { tool: ToolCallData }) {
                     key={i}
                     className={`rounded px-1.5 py-0.5 ${
                       isDel
-                        ? 'bg-error/10 text-error font-medium'
+                        ? 'bg-error/10 text-error-text font-medium'
                         : isAdd
-                          ? 'bg-success/10 text-success font-medium'
+                          ? 'bg-success/10 text-success-text font-medium'
                           : 'text-ink/70'
                     }`}
                   >

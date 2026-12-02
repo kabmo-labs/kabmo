@@ -51,7 +51,7 @@ export function QuestionCard({ index, total, header, question, multi, answered, 
               <span className="rounded-full bg-ink/5 px-1.5 py-px font-mono text-[8.5px] text-ink/45">multi</span>
             )}
             {answered && (
-              <span className="rounded-full bg-success/10 px-1.5 py-px font-mono text-[8.5px] text-success">
+              <span className="rounded-full bg-success/10 px-1.5 py-px font-mono text-[8.5px] text-success-text">
                 answered
               </span>
             )}
@@ -90,7 +90,7 @@ export function AnswerList({ parts, note }: { parts: string[]; note?: string }) 
           data-answer-row
           className="flex items-start gap-1.5 rounded-md border border-ink/12 bg-canvas/40 px-2 py-1 text-[11.5px] font-medium text-ink select-text"
         >
-          <CheckCircle2 size={11} className="mt-0.5 shrink-0 text-success" />
+          <CheckCircle2 size={11} className="mt-0.5 shrink-0 text-success-text" />
           <span className="min-w-0 flex-1 break-words">{part}</span>
         </div>
       ))}

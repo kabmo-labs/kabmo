@@ -231,7 +231,7 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
       <TerminalQuickActions onSelectCommand={handleQuickAction} disabled={status !== 'running'} />
 
       {error && (
-        <div className="px-3 py-1.5 border-b border-error/20 bg-error/5 text-[11px] font-mono text-error flex-shrink-0">
+        <div className="px-3 py-1.5 border-b border-error/20 bg-error/5 text-[11px] font-mono text-error-text flex-shrink-0">
           {error}
         </div>
       )}

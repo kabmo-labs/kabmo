@@ -65,7 +65,7 @@ export function TaskResultContent({ task }: TaskResultContentProps) {
           title="Copy payload"
           resetMs={1800}
           wrapLabel
-          copiedLabelClassName="text-success"
+          copiedLabelClassName="text-success-text"
           label="Copy"
         />
       </div>

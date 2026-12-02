@@ -108,11 +108,11 @@ export function Bash({ tool }: { tool: ToolCallData }) {
           <span
             className={`inline-flex items-center gap-1.5 font-semibold ${
               serviceTone === 'ok'
-                ? 'text-success'
+                ? 'text-success-text'
                 : serviceTone === 'error'
-                  ? 'text-error'
+                  ? 'text-error-text'
                   : serviceTone === 'warn'
-                    ? 'text-warning'
+                    ? 'text-warning-text'
                     : 'text-ink/50'
             }`}
           >
@@ -141,7 +141,7 @@ export function Bash({ tool }: { tool: ToolCallData }) {
             </span>
           )}
           {service.exitCode !== undefined && (
-            <span className={service.exitCode === 0 ? 'text-success' : 'text-error'}>exit {service.exitCode}</span>
+            <span className={service.exitCode === 0 ? 'text-success-text' : 'text-error-text'}>exit {service.exitCode}</span>
           )}
           <span className="text-ink/35">
             read <span className="font-semibold">proc://{service.name}</span>
@@ -187,7 +187,7 @@ export function Bash({ tool }: { tool: ToolCallData }) {
               {exitCode !== undefined && (
                 <span
                   className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-semibold ${
-                    exitCode === 0 ? 'bg-success/10 text-success' : 'bg-error/10 text-error'
+                    exitCode === 0 ? 'bg-success/10 text-success-text' : 'bg-error/10 text-error-text'
                   }`}
                 >
                   exit {exitCode}
@@ -222,7 +222,7 @@ export function Bash({ tool }: { tool: ToolCallData }) {
       {isSilent ? (
         <div className="flex items-center justify-between rounded-lg border border-dashed border-ink/15 bg-canvas/30 px-3 py-2 font-mono text-[11px] text-ink/50">
           <div className="flex items-center gap-2">
-            <Check size={12} className="text-success" />
+            <Check size={12} className="text-success-text" />
             <span>Command executed successfully with no output</span>
           </div>
           {duration && <span className="text-[10px] text-ink/40">Wall time: {duration}</span>}
@@ -288,11 +288,11 @@ export function Bash({ tool }: { tool: ToolCallData }) {
                       key={idx}
                       className={`whitespace-pre-wrap break-words ${
                         isSuccessLine
-                          ? 'text-success font-medium'
+                          ? 'text-success-text font-medium'
                           : isErrorLine
-                            ? 'text-error font-medium'
+                            ? 'text-error-text font-medium'
                             : isWarningLine
-                              ? 'text-warning font-medium'
+                              ? 'text-warning-text font-medium'
                               : 'text-ink/80'
                       }`}
                     >

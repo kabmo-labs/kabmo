@@ -263,14 +263,14 @@ export function RowEditor({
             aria-label={`Discard the change to ${entry.ui.label}`}
             title="Discard (Escape)"
             onClick={revert}
-            className="rounded p-1 text-error/70 hover:text-error hover:bg-error/5 cursor-pointer"
+            className="rounded p-1 text-error-text hover:text-error-text hover:bg-error/5 cursor-pointer"
           >
             <X size={11} />
           </button>
         )}
       </div>
       {draftError && (
-        <span className="max-w-56 text-right text-[10px] leading-snug text-error">{draftError}</span>
+        <span className="max-w-56 text-right text-[10px] leading-snug text-error-text">{draftError}</span>
       )}
     </div>
   );

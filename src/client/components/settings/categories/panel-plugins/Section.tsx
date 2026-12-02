@@ -39,7 +39,7 @@ function RejectionRow({
   const source = error.source;
   return (
     <div className="border border-error/30 rounded p-3">
-      <div className="flex items-center gap-2 text-error">
+      <div className="flex items-center gap-2 text-error-text">
         <AlertTriangle size={14} className="flex-shrink-0" />
         <span className="text-xs">Rejected</span>
       </div>
@@ -51,7 +51,7 @@ function RejectionRow({
             type="button"
             disabled={busy}
             onClick={() => void onForget(source)}
-            className="flex items-center gap-1.5 px-2 py-1 text-[11px] rounded border border-error/40 text-error hover:bg-error/10 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2 py-1 text-[11px] rounded border border-error/40 text-error-text hover:bg-error/10 disabled:opacity-50"
             title={`Drop the catalog entry "${source}" — the directory it names is already gone`}
           >
             <Trash2 size={12} />
@@ -126,7 +126,7 @@ export function PanelPluginsSection() {
       />
 
       {actions.error ? (
-        <div className="flex items-start gap-1.5 px-3 py-2 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error leading-snug">
+        <div className="flex items-start gap-1.5 px-3 py-2 rounded-lg border border-error/30 bg-error/5 text-[11px] text-error-text leading-snug">
           <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
           <span className="flex-1 break-words">{actions.error}</span>
           <button type="button" onClick={actions.clearError} aria-label="Dismiss" className="cursor-pointer">

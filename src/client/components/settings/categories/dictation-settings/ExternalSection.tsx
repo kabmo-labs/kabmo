@@ -124,7 +124,7 @@ export function ExternalSection({
               className={INPUT_CLASS}
             />
           </label>
-          {baseUrlError && <p className="text-[11px] text-error">{baseUrlError}</p>}
+          {baseUrlError && <p className="text-[11px] text-error-text">{baseUrlError}</p>}
         </div>
       )}
 

@@ -25,9 +25,9 @@ import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 
 const STATUS_STYLE: Record<GoalStatus, { label: string; className: string }> = {
   active: { label: 'active', className: 'bg-ink/8 text-ink/70' },
-  paused: { label: 'paused', className: 'bg-warning/10 text-warning' },
-  'budget-limited': { label: 'budget-limited', className: 'bg-warning/10 text-warning' },
-  complete: { label: 'complete', className: 'bg-success/10 text-success' },
+  paused: { label: 'paused', className: 'bg-warning/10 text-warning-text' },
+  'budget-limited': { label: 'budget-limited', className: 'bg-warning/10 text-warning-text' },
+  complete: { label: 'complete', className: 'bg-success/10 text-success-text' },
   dropped: { label: 'dropped', className: 'bg-ink/5 text-ink/45' },
 };
 
@@ -97,14 +97,14 @@ export function GoalRecordPanel({ tool }: { tool: ToolCallData }) {
         </div>
 
         {completionReport && (
-          <div className="flex items-start gap-2 rounded-md bg-success/10 p-2.5 text-[11.5px] text-success">
+          <div className="flex items-start gap-2 rounded-md bg-success/10 p-2.5 text-[11.5px] text-success-text">
             <CheckCircle2 size={13} className="mt-0.5 shrink-0" />
             <span>{completionReport}</span>
           </div>
         )}
 
         {!completionReport && status === 'paused' && (
-          <div className="flex items-start gap-2 rounded-md bg-warning/10 p-2.5 text-[11.5px] text-warning">
+          <div className="flex items-start gap-2 rounded-md bg-warning/10 p-2.5 text-[11.5px] text-warning-text">
             <Pause size={13} className="mt-0.5 shrink-0" />
             <span>Paused: the agent is not taking further steps until this is resumed.</span>
           </div>

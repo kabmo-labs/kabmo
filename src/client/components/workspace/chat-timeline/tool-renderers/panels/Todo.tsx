@@ -69,7 +69,7 @@ export function Todo({ tool }: { tool: ToolCallData }) {
             <ListTodo size={13} className="text-ink/60" />
             <span className="text-[11px] font-semibold text-ink">Todo</span>
             {opBadge && (
-              <span className="rounded bg-success/10 px-2 py-0.5 font-mono text-[10px] font-medium text-success">
+              <span className="rounded bg-success/10 px-2 py-0.5 font-mono text-[10px] font-medium text-success-text">
                 {opBadge}
               </span>
             )}

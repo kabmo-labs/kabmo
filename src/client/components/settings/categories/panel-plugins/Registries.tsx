@@ -95,7 +95,7 @@ export function PluginRegistries({ registries, busy, onRegister, onRemove, onRef
         </button>
       </form>
 
-      {localError ? <p className="text-[11px] text-error">{localError}</p> : null}
+      {localError ? <p className="text-[11px] text-error-text">{localError}</p> : null}
 
       {registries.length > 0 ? (
         <div className="rounded-lg border border-ink/10 divide-y divide-ink/5">
@@ -110,7 +110,7 @@ export function PluginRegistries({ registries, busy, onRegister, onRemove, onRef
                   </div>
                   <p className="text-[10px] text-ink/45">
                     {entry.error ? (
-                      <span className="inline-flex items-center gap-1 text-error">
+                      <span className="inline-flex items-center gap-1 text-error-text">
                         <AlertCircle size={11} className="flex-shrink-0" />
                         {entry.error}
                       </span>
@@ -139,7 +139,7 @@ export function PluginRegistries({ registries, busy, onRegister, onRemove, onRef
                           void onRemove(entry.repo);
                           setConfirming(null);
                         }}
-                        className="px-2 py-1 rounded-lg border border-error text-error text-[11px] font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-40"
+                        className="px-2 py-1 rounded-lg border border-error text-error-text text-[11px] font-medium hover:bg-error/5 transition-colors cursor-pointer disabled:opacity-40"
                       >
                         Confirm
                       </button>
@@ -158,7 +158,7 @@ export function PluginRegistries({ registries, busy, onRegister, onRemove, onRef
                       onClick={() => setConfirming(entry.repo)}
                       title="Remove this repository from marketplace.json (installed plugins stay)"
                       aria-label={`Remove ${entry.repo}`}
-                      className="flex-shrink-0 rounded-md border border-ink/15 bg-paper p-1.5 text-ink/80 transition-colors hover:bg-ink/5 hover:border-error hover:text-error disabled:opacity-50"
+                      className="flex-shrink-0 rounded-md border border-ink/15 bg-paper p-1.5 text-ink/80 transition-colors hover:bg-ink/5 hover:border-error hover:text-error-text disabled:opacity-50"
                     >
                       <Trash2 size={14} />
                     </button>

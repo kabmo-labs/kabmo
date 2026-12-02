@@ -115,7 +115,7 @@ export function GoToLineModal({ lineCount, onGo, onClose }: GoToLineModalProps) 
           <div className="text-[10px] text-ink/50 font-mono">line {resolved} (the last line)</div>
         ) : null}
         {value && resolved === null ? (
-          <div className="text-[10px] text-error font-mono">Enter a line number</div>
+          <div className="text-[10px] text-error-text font-mono">Enter a line number</div>
         ) : null}
       </div>
     </Modal>

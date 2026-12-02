@@ -74,12 +74,12 @@ export function GitConflictItem({ change, repo, rootPath, onResolve }: GitConfli
         onClick={openDiff}
       >
         <div className="flex items-center space-x-1.5 flex-1 min-w-0 pr-2">
-          <FileWarning size={11} className="text-warning flex-shrink-0" />
+          <FileWarning size={11} className="text-warning-text flex-shrink-0" />
           <FileIcon name={fileName} size={12} className="flex-shrink-0" />
-          <span className="truncate text-warning" title={change.file}>{fileName}</span>
+          <span className="truncate text-warning-text" title={change.file}>{fileName}</span>
           {dirPath && <span className="text-[10px] text-ink/40 truncate ml-1">{dirPath}</span>}
           {isUnmergedCode(change.status) && (
-            <span className="text-[10px] text-warning/70 font-mono flex-shrink-0">{change.status}</span>
+            <span className="text-[10px] text-warning-text font-mono flex-shrink-0">{change.status}</span>
           )}
         </div>
         <button

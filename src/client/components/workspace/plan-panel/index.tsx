@@ -142,8 +142,8 @@ export function PlanPanel({ className = '', active = true, tabsMode = false }: P
 
       {plan.stale && !plan.data ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-          <AlertCircle size={16} className="text-error" />
-          <p className="text-error">The plan could not be read.</p>
+          <AlertCircle size={16} className="text-error-text" />
+          <p className="text-error-text">The plan could not be read.</p>
           <button type="button" onClick={plan.refresh} className="text-[11px] font-semibold text-ink/70 underline underline-offset-2 hover:text-ink">
             Try again
           </button>

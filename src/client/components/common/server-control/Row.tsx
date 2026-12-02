@@ -64,7 +64,7 @@ export function Row({
       >
         <span className="flex items-center gap-1.5">
           <span className="text-xs font-medium text-ink truncate">{server.label}</span>
-          {active && <Check size={12} className="text-success flex-shrink-0" aria-label="Active" />}
+          {active && <Check size={12} className="text-success-text flex-shrink-0" aria-label="Active" />}
         </span>
         <span className="block text-[10px] text-ink/50 truncate font-mono">{server.url}</span>
         <span className="block text-[10px] text-ink/40 truncate">{statusLine(server)}</span>
@@ -76,7 +76,7 @@ export function Row({
           disabled={busy}
           title="Stop this local server"
           aria-label={`Stop ${server.label}`}
-          className="p-1 rounded text-ink/40 hover:text-error hover:bg-error/10 cursor-pointer disabled:opacity-40"
+          className="p-1 rounded text-ink/40 hover:text-error-text hover:bg-error/10 cursor-pointer disabled:opacity-40"
         >
           <Square size={12} />
         </button>
@@ -88,7 +88,7 @@ export function Row({
           disabled={busy}
           title="Remove from the list"
           aria-label={`Remove ${server.label}`}
-          className="p-1 rounded text-ink/40 hover:text-error hover:bg-error/10 cursor-pointer disabled:opacity-40"
+          className="p-1 rounded text-ink/40 hover:text-error-text hover:bg-error/10 cursor-pointer disabled:opacity-40"
         >
           <Trash2 size={12} />
         </button>

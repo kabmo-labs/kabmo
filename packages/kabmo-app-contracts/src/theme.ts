@@ -25,7 +25,14 @@ export interface ThemePalette {
   variant: ThemeVariant;
   /** App ground behind panels — `--theme-canvas`. */
   canvas: string;
-  /** Raised surfaces: cards, sidebars, panels — `--theme-paper`. */
+  /**
+   * The secondary surface: cards, sidebars, panels (`--theme-paper`).
+   *
+   * It is NOT defined as "the lighter one": the ported palettes carry both
+   * directions (27 of the 32 light palettes paint panels darker than the page,
+   * 3 of the 31 dark ones do). Elevation is carried by the rim and the shadow,
+   * never by an assumed luminance direction.
+   */
   paper: string;
   /** Foreground text and borders — `--theme-ink`. */
   ink: string;

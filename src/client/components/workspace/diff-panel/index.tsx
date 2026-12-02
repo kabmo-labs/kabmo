@@ -212,7 +212,7 @@ export function DiffPanel({
       )}
 
       {actionError && !conflicted && (
-        <div className="flex items-center gap-2 border-b border-error/25 bg-error/10 px-3 py-1.5 text-[11px] text-error flex-shrink-0">
+        <div className="flex items-center gap-2 border-b border-error/25 bg-error/10 px-3 py-1.5 text-[11px] text-error-text flex-shrink-0">
           <AlertCircle size={13} className="flex-shrink-0" />
           <span className="min-w-0 flex-1 truncate" title={actionError}>{actionError}</span>
           <button
@@ -239,8 +239,8 @@ export function DiffPanel({
           </div>
         ) : errorMessage ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
-            <AlertCircle size={20} className="text-error" />
-            <p className="text-xs text-error font-medium">{errorMessage}</p>
+            <AlertCircle size={20} className="text-error-text" />
+            <p className="text-xs text-error-text font-medium">{errorMessage}</p>
             <button
               onClick={() => void fetchDiff()}
               className="px-3 py-1 text-xs bg-ink/10 hover:bg-ink/15 text-ink rounded font-sans transition-colors cursor-pointer"

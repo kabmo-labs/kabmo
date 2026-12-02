@@ -8,11 +8,14 @@ import { describe, expect, test } from 'bun:test';
 import {
   MUTED_CONTRAST_FLOOR,
   MUTED_STEPS,
+  SIGNAL_TINT_STEPS,
   TEXT_CONTRAST_FLOOR,
   contrastBetween,
   inkScale,
   onInkTextColor,
+  onSignalTextColor,
   signalTextColor,
+  signalWorstContrast,
   worstTextContrast,
 } from '@/shared/lib/theme/ink-scale';
 import { SIGNAL_SLOTS } from '@/shared/lib/theme/ink-scale';
@@ -145,7 +148,85 @@ describe('signal colours as text', () => {
     expect(failing).toEqual([]);
   });
 
-  test('a palette whose signal already reads keeps its own hex', () => {
-    expect(signalTextColor(paper, 'error')).toBe(paper.error);
+  test('every slot also clears AA on its OWN tinted chip', () => {
+    // The tint moves the ground toward the word: `paper`'s error is 5.03:1 on
+    // the page and 4.33:1 on its 10% badge; on `one-dark-pro-soft` 4.38 -> 3.87.
+    const failing: string[] = [];
+    for (const theme of THEMES) {
+      for (const slot of SIGNAL_SLOTS) {
+        const color = signalTextColor(theme, slot);
+        for (const surface of [theme.paper, theme.canvas]) {
+          for (const step of SIGNAL_TINT_STEPS) {
+            const chip = mixHex(surface, theme[slot], step / 100);
+            if (contrastBetween(color, chip) < 4.5 - 0.001) {
+              failing.push(`${theme.id}/${slot}/${step}`);
+            }
+          }
+        }
+      }
+    }
+    expect(failing).toEqual([]);
+  });
+
+  test('a signal that already clears every surface is returned unchanged', () => {
+    // No shipped signal clears a 25% tint of itself, which is the worst surface
+    // the solver considers. A synthetic black meta is the no-op branch.
+    const synthetic = { ...paper, id: 'synthetic', meta: '#000000' };
+    expect(signalWorstContrast('#000000', synthetic, 'meta')).toBeGreaterThanOrEqual(4.5);
+    expect(signalTextColor(synthetic, 'meta')).toBe('#000000');
+    // `error` reads on the page but not on its own chip, so it is nudged.
+    expect(signalTextColor(paper, 'error')).not.toBe(paper.error);
+  });
+});
+
+describe('a word on a solid signal fill', () => {
+  test('every slot clears AA against its own fill on every palette', () => {
+    // Measured before: `bg-error text-canvas` failed on 12 of 32 light palettes
+    // (2.85:1 on `mono-light`) and 8 of 31 dark ones (3.40:1 on
+    // `fields-of-the-shire-dark`).
+    const failing: string[] = [];
+    for (const theme of THEMES) {
+      for (const slot of SIGNAL_SLOTS) {
+        if (contrastBetween(onSignalTextColor(theme, slot), theme[slot]) < 4.5 - 0.001) {
+          failing.push(`${theme.id}/${slot}`);
+        }
+      }
+    }
+    expect(failing).toEqual([]);
+  });
+
+  test('the chosen word is a palette surface or a pure extreme, and it reads', () => {
+    const chosen = onSignalTextColor(paper, 'error');
+    expect([paper.paper, paper.canvas, '#ffffff', '#000000']).toContain(chosen);
+    expect(contrastBetween(chosen, paper.error)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('the solved text ladder', () => {
+  test('every rung clears AA on every palette', () => {
+    const failing: string[] = [];
+    for (const theme of THEMES) {
+      inkScale(theme).textLadder.forEach((color, index) => {
+        if (worstTextContrast(color, theme) < 4.5 - 0.001) {
+          failing.push(`${theme.id}/${MUTED_STEPS[index]}`);
+        }
+      });
+    }
+    expect(failing).toEqual([]);
+  });
+
+  test('the raw ramp is untouched, so the decorative ladder keeps its shape', () => {
+    for (const theme of THEMES) {
+      const scale = inkScale(theme);
+      expect(scale.textLadder.length).toBe(scale.ladder.length);
+      // Below the floor the text rung is the palette's own muted level.
+      scale.ladder.forEach((color, index) => {
+        if (worstTextContrast(color, theme) < MUTED_CONTRAST_FLOOR) {
+          expect(scale.textLadder[index], `${theme.id}/${MUTED_STEPS[index]}`).toBe(scale.muted);
+        } else {
+          expect(scale.textLadder[index], `${theme.id}/${MUTED_STEPS[index]}`).toBe(color);
+        }
+      });
+    }
   });
 });

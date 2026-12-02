@@ -18,7 +18,7 @@ import { useDeferredHighlightLines } from '@/client/hooks/code/deferred-highligh
 /** A hashline `CUT` removes lines the model already saw, so it reads as the
  *  destructive half of the patch; `PUT` carries the replacement body. */
 function opTone(verb: HashlineVerb): string {
-  return verb === 'CUT' ? 'bg-error/10 text-error' : 'bg-success/10 text-success';
+  return verb === 'CUT' ? 'bg-error/10 text-error-text' : 'bg-success/10 text-success-text';
 }
 
 /**
@@ -42,7 +42,7 @@ function OpBody({ body, lang }: { body: string[]; lang: string }) {
         ) : (
           <div
             key={rowIndex}
-            className="whitespace-pre bg-success/[0.05] px-2.5 font-mono text-[11px] leading-relaxed text-success/90"
+            className="whitespace-pre bg-success/[0.05] px-2.5 font-mono text-[11px] leading-relaxed text-success-text"
           >
             {row}
           </div>
@@ -72,7 +72,7 @@ export function HashlinePatch({ sections }: { sections: HashlineSection[] }) {
                 <span className="shrink-0 font-mono text-[10px] text-ink/50">→ {section.moveTo}</span>
               )}
               {section.removed && (
-                <span className="shrink-0 rounded bg-error/10 px-1.5 font-mono text-[10px] uppercase tracking-wider text-error">
+                <span className="shrink-0 rounded bg-error/10 px-1.5 font-mono text-[10px] uppercase tracking-wider text-error-text">
                   Removes file
                 </span>
               )}

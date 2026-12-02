@@ -60,12 +60,12 @@ export function ProviderAuthSection({
               </>
             ) : isConnected ? (
               <>
-                <Check size={15} className="text-success flex-shrink-0" strokeWidth={2.4} />
+                <Check size={15} className="text-success-text flex-shrink-0" strokeWidth={2.4} />
                 <span className="text-xs font-medium text-ink">Connected</span>
               </>
             ) : (
               <>
-                <AlertCircle size={15} className="text-warning flex-shrink-0" strokeWidth={2.4} />
+                <AlertCircle size={15} className="text-warning-text flex-shrink-0" strokeWidth={2.4} />
                 <span className="text-xs font-medium text-ink/80">Not signed in</span>
               </>
             )}
@@ -173,7 +173,7 @@ export function ProviderAuthSection({
                   ? 'Remove this provider’s models.yml entry'
                   : 'Remove this provider’s Kabmo settings row')
                 : 'Nothing to delete: omp discovered this provider from its endpoint. Use disable to hide it.'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-error/10 hover:bg-error/20 text-error text-xs font-medium transition-colors cursor-pointer border border-error/30 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-error/10 hover:bg-error/20 text-error-text text-xs font-medium transition-colors cursor-pointer border border-error/30 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Trash2 size={12} />
               <span>delete</span>

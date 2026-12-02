@@ -45,8 +45,8 @@ function itemStatus(item: GoalItem): 'active' | 'done' | 'paused' {
 
 const STATUS_STYLES = {
   active: 'bg-ink/8 text-ink/60',
-  done: 'bg-success/10 text-success',
-  paused: 'bg-warning/10 text-warning',
+  done: 'bg-success/10 text-success-text',
+  paused: 'bg-warning/10 text-warning-text',
 } as const;
 
 function extractYieldPayload(tool: ToolCallData): YieldPayload | null {
@@ -106,7 +106,7 @@ export function Goal({ tool }: { tool: ToolCallData }) {
         <div className="overflow-hidden rounded-lg border border-ink/10 bg-paper text-[12px] text-ink select-text">
           <div className="flex items-center justify-between border-b border-ink/8 bg-canvas/40 px-3 py-2">
             <div className="flex items-center gap-2">
-              <span className={`flex h-5 w-5 items-center justify-center rounded-md ${isError || payload.error ? 'bg-error/10 text-error' : 'bg-success/10 text-success'}`}>
+              <span className={`flex h-5 w-5 items-center justify-center rounded-md ${isError || payload.error ? 'bg-error/10 text-error-text' : 'bg-success/10 text-success-text'}`}>
                 {isError || payload.error ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}
               </span>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/70">
@@ -114,7 +114,7 @@ export function Goal({ tool }: { tool: ToolCallData }) {
               </span>
             </div>
             {(payload.status || (isError ? 'error' : 'success')) && (
-              <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${isError || payload.error ? 'bg-error/10 text-error' : 'bg-success/10 text-success'}`}>
+              <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${isError || payload.error ? 'bg-error/10 text-error-text' : 'bg-success/10 text-success-text'}`}>
                 {payload.status || (isError ? 'failed' : 'success')}
               </span>
             )}
@@ -122,7 +122,7 @@ export function Goal({ tool }: { tool: ToolCallData }) {
 
           <div className="space-y-2.5 p-3">
             {(payload.error || (isError && tool.output)) && (
-              <div className="flex items-start gap-2 rounded-md bg-error/10 p-2.5 text-error text-[11.5px]">
+              <div className="flex items-start gap-2 rounded-md bg-error/10 p-2.5 text-error-text text-[11.5px]">
                 <AlertTriangle size={13} className="shrink-0 mt-0.5" />
                 <span className="font-mono leading-relaxed">{payload.error || tool.output}</span>
               </div>

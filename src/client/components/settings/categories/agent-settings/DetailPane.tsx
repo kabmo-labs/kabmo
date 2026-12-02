@@ -256,10 +256,10 @@ export const AgentDetailPane: FunctionComponent<AgentDetailPaneProps> = ({
       </div>
 
       {feedback.error && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error">
+        <div className="flex items-start gap-1.5 rounded-lg border border-error/30 bg-error/5 px-3 py-2 text-[11px] text-error-text">
           <AlertCircle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
           <span className="flex-1 break-words">{feedback.error}</span>
-          <button type="button" onClick={feedback.dismissError} className="cursor-pointer text-error/60 hover:text-error" aria-label="Dismiss error">
+          <button type="button" onClick={feedback.dismissError} className="cursor-pointer text-error-text hover:text-error-text" aria-label="Dismiss error">
             ×
           </button>
         </div>
@@ -275,7 +275,7 @@ export const AgentDetailPane: FunctionComponent<AgentDetailPaneProps> = ({
                   type="button"
                   onClick={handleDelete}
                   disabled={feedback.saving}
-                  className="rounded-lg border border-error/40 px-2.5 py-1 text-xs font-medium text-error transition-colors hover:bg-error/10 cursor-pointer disabled:opacity-50"
+                  className="rounded-lg border border-error/40 px-2.5 py-1 text-xs font-medium text-error-text transition-colors hover:bg-error/10 cursor-pointer disabled:opacity-50"
                 >
                   Delete
                 </button>
@@ -291,7 +291,7 @@ export const AgentDetailPane: FunctionComponent<AgentDetailPaneProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 rounded-lg border border-ink/20 px-3.5 py-2 text-xs font-medium text-ink/70 transition-colors hover:border-error hover:text-error cursor-pointer"
+                className="flex items-center gap-1.5 rounded-lg border border-ink/20 px-3.5 py-2 text-xs font-medium text-ink/70 transition-colors hover:border-error hover:text-error-text cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete agent
@@ -307,7 +307,7 @@ export const AgentDetailPane: FunctionComponent<AgentDetailPaneProps> = ({
             </span>
           )}
           {validationError && !feedback.saved && (
-            <span className="max-w-[16rem] text-right text-[11px] leading-snug text-error">{validationError}</span>
+            <span className="max-w-[16rem] text-right text-[11px] leading-snug text-error-text">{validationError}</span>
           )}
           {!readOnly && (
             <button

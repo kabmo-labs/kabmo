@@ -42,7 +42,7 @@ export function DeleteBranchDialog({
       maxWidthClass="max-w-[min(94vw,440px)]"
       header={
         <div className="flex items-center gap-2">
-          <AlertTriangle size={15} className="text-error flex-shrink-0" />
+          <AlertTriangle size={15} className="text-error-text flex-shrink-0" />
           <h2 className="text-sm font-semibold text-ink">Delete branch</h2>
         </div>
       }
@@ -77,7 +77,7 @@ export function DeleteBranchDialog({
             className={`${CHECKBOX_CLASS} accent-error cursor-pointer mt-0.5`}
           />
           <span className="flex flex-col gap-0.5">
-            <span className="text-error font-medium">Delete even if its commits are not merged</span>
+            <span className="text-error-text font-medium">Delete even if its commits are not merged</span>
             <span className="text-[10px] font-mono text-ink/50">
               git branch {force ? '-D' : '-d'} {branch.name}
             </span>

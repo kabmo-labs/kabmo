@@ -46,9 +46,9 @@ export function Resolve({ tool }: { tool: ToolCallData }) {
         <div className="flex items-center justify-between gap-2 border-b border-ink/6 pb-2">
           <div className="flex items-center gap-2">
             {isReject ? (
-              <XCircle size={14} className="text-warning shrink-0" />
+              <XCircle size={14} className="text-warning-text shrink-0" />
             ) : (
-              <CheckCircle2 size={14} className="text-success shrink-0" />
+              <CheckCircle2 size={14} className="text-success-text shrink-0" />
             )}
             <span className="font-mono text-[11px] font-semibold text-ink">
               {isReject ? 'Proposal Discarded' : 'Proposal Applied'}
@@ -60,7 +60,7 @@ export function Resolve({ tool }: { tool: ToolCallData }) {
 
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-              isReject ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'
+              isReject ? 'bg-warning/10 text-warning-text' : 'bg-success/10 text-success-text'
             }`}
           >
             {isReject ? 'REJECTED' : 'RESOLVED'}

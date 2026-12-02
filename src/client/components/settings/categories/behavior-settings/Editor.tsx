@@ -170,7 +170,7 @@ export const BehaviorEditor: FunctionComponent<BehaviorEditorProps> = ({
 
       {/* Persist Feedback */}
       {(error || note) && (
-        <div className={`pt-3 text-xs font-mono break-words ${error ? 'text-error' : 'text-ink/60'}`}>
+        <div className={`pt-3 text-xs font-mono break-words ${error ? 'text-error-text' : 'text-ink/60'}`}>
           {error ?? note}
         </div>
       )}

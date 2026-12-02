@@ -26,10 +26,10 @@ export function MenuItem({ icon: Icon, label, onClick, danger = false }: MenuIte
       role="menuitem"
       onClick={onClick}
       className={`w-full text-left px-3 py-1.5 flex items-center gap-2 transition-colors cursor-pointer ${
-        danger ? 'hover:bg-error/10 text-error' : 'hover:bg-ink/5'
+        danger ? 'hover:bg-error/10 text-error-text' : 'hover:bg-ink/5'
       }`}
     >
-      <Icon size={12} className={danger ? 'text-error' : 'text-ink/60'} />
+      <Icon size={12} className={danger ? 'text-error-text' : 'text-ink/60'} />
       <span>{label}</span>
     </button>
   );

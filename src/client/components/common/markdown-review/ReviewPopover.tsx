@@ -104,7 +104,7 @@ export function ReviewPopover({ block, verdict, note, anchor, onSave, onRemove, 
           title="This block needs work"
           onClick={() => submit('needs-work')}
           className={`${ACTION_CLASS} border px-2 text-[11px] ${
-            verdict === 'needs-work' ? 'border-error bg-error/10 text-error' : 'border-ink/15 text-ink/70 hover:border-ink/40'
+            verdict === 'needs-work' ? 'border-error bg-error/10 text-error-text' : 'border-ink/15 text-ink/70 hover:border-ink/40'
           }`}
         >
           <X size={11} /> Needs work
@@ -113,7 +113,7 @@ export function ReviewPopover({ block, verdict, note, anchor, onSave, onRemove, 
           <button
             type="button"
             onClick={onRemove}
-            className={`${ACTION_CLASS} ml-auto border border-ink/15 px-2 text-[11px] text-ink/60 hover:text-error`}
+            className={`${ACTION_CLASS} ml-auto border border-ink/15 px-2 text-[11px] text-ink/60 hover:text-error-text`}
           >
             Remove
           </button>

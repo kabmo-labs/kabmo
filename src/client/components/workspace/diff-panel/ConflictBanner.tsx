@@ -32,8 +32,8 @@ export function ConflictBanner({ markers, isBusy, error, onResolve, onDismissErr
   return (
     <div className="flex-shrink-0 border-b border-warning/30 bg-warning/5">
       <div className="flex items-center gap-2 px-3 py-1.5 flex-wrap">
-        <AlertTriangle size={13} className="text-warning flex-shrink-0" />
-        <span className="text-[11px] font-medium text-warning">Conflicted file</span>
+        <AlertTriangle size={13} className="text-warning-text flex-shrink-0" />
+        <span className="text-[11px] font-medium text-warning-text">Conflicted file</span>
 
         <div className="flex items-center gap-1.5 ml-auto flex-wrap">
           <button
@@ -67,7 +67,7 @@ export function ConflictBanner({ markers, isBusy, error, onResolve, onDismissErr
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 px-3 py-1 border-t border-error/25 bg-error/10 text-[10px] text-error">
+        <div className="flex items-center gap-2 px-3 py-1 border-t border-error/25 bg-error/10 text-[10px] text-error-text">
           <span className="min-w-0 flex-1 truncate" title={error}>{error}</span>
           <button
             type="button"

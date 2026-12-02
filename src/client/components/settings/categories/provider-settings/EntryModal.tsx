@@ -217,7 +217,7 @@ export function ProviderEntryModal({ isOpen, provider, onClose, onSaved }: Provi
               className={`${fieldClass} pl-8 font-mono`}
             />
           </div>
-          {keyError && <p className="text-[11px] text-error mt-1">{keyError}</p>}
+          {keyError && <p className="text-[11px] text-error-text mt-1">{keyError}</p>}
           <p className="text-[10px] text-ink/40 mt-1 leading-relaxed">
             A literal key, or <span className="font-mono">!command</span> to have omp run a command for it —
             both are stored in <span className="font-mono">models.yml</span>.
@@ -268,7 +268,7 @@ export function ProviderEntryModal({ isOpen, provider, onClose, onSaved }: Provi
       />
 
       {error && (
-        <div className="flex items-start gap-2 text-[11px] text-error">
+        <div className="flex items-start gap-2 text-[11px] text-error-text">
           <AlertCircle size={13} className="mt-0.5 shrink-0" />
           <span className="select-text">{error}</span>
         </div>

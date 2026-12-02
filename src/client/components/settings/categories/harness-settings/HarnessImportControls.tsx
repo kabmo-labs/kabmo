@@ -136,7 +136,7 @@ export function HarnessImportControls({
         </button>
       )}
       {note && (
-        <span className={`text-[11px] ${note.problem ? 'text-error' : 'text-ink/55'}`}>{note.text}</span>
+        <span className={`text-[11px] ${note.problem ? 'text-error-text' : 'text-ink/55'}`}>{note.text}</span>
       )}
     </div>
   );

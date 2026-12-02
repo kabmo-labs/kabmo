@@ -166,7 +166,7 @@ export function EntryAdvanced({
                   onClick={() => onHeadersChange(headers.filter((_, at) => at !== index))}
                   title="Remove this header"
                   aria-label={`Remove header ${index + 1}`}
-                  className="shrink-0 p-1.5 rounded text-ink/40 hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
+                  className="shrink-0 p-1.5 rounded text-ink/40 hover:text-error-text hover:bg-error/10 transition-colors cursor-pointer"
                 >
                   <X size={12} />
                 </button>

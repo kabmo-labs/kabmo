@@ -49,7 +49,7 @@ function ArchiveDialogShell({ title, subject, error, busy, submitLabel, busyLabe
         <h3 className="font-semibold text-ink mb-1 text-sm">{title}</h3>
         <p className="text-[11px] text-ink/50 mb-3 break-words">{subject}</p>
         {children}
-        {error && <p className="text-[11px] text-error mb-2">{error}</p>}
+        {error && <p className="text-[11px] text-error-text mb-2">{error}</p>}
         <div className="flex justify-end space-x-2 mt-3">
           <button
             type="button"

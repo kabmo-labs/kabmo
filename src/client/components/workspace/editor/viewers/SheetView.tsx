@@ -167,7 +167,7 @@ export function SheetView({ source, name, path, revision = 0, onSaveBytes, onDir
         ))}
       </div>
       {dirty && (
-        <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1 font-sans text-[11px] text-warning">
+        <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1 font-sans text-[11px] text-warning-text">
           {saveState === 'failed'
             ? (saveError ?? 'Could not save the workbook.')
             : 'Saving rewrites the workbook: values and formulas are kept, styling and charts are not.'}
@@ -198,7 +198,7 @@ export function SheetView({ source, name, path, revision = 0, onSaveBytes, onDir
               title="Write the edited workbook back to disk"
               className={`rounded px-1.5 py-0.5 transition-colors ${
                 dirty ? 'text-ink/70 hover:bg-ink/5 hover:text-ink' : 'cursor-default text-ink/25'
-              } ${saveState === 'failed' ? 'text-error' : ''}`}
+              } ${saveState === 'failed' ? 'text-error-text' : ''}`}
             >
               {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'failed' ? 'Save failed' : 'Save'}
             </button>

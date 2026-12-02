@@ -66,7 +66,7 @@ export class PluginRenderBoundary extends Component<PluginRenderBoundaryProps, P
         data-plugin-error={this.props.pluginId}
         className="flex items-start gap-2 rounded-md border border-error/20 bg-error/[0.03] px-2.5 py-1.5 text-[10.5px] text-ink/70"
       >
-        <AlertTriangle size={11} className="mt-0.5 shrink-0 text-error" />
+        <AlertTriangle size={11} className="mt-0.5 shrink-0 text-error-text" />
         <span className="select-text">
           Plugin <span className="font-mono">{this.props.pluginId}</span> failed to render {this.props.surface}:{' '}
           <span className="font-mono">{reason}</span>

@@ -55,7 +55,7 @@ export function FileCreateModal({ folderPath, kind, value, error, isLoading, onC
         <p className="text-[10px] text-ink/40 mb-2">
           Nested paths create the folders they need — <span className="font-mono">lib/parse.ts</span>.
         </p>
-        {error && <p className="text-[11px] text-error mb-2">{error}</p>}
+        {error && <p className="text-[11px] text-error-text mb-2">{error}</p>}
         <div className="flex justify-end space-x-2 mt-2">
           <button
             type="button"
@@ -186,7 +186,7 @@ export function FileRenameModal({ isFolder, renameValue, originalPath, displayNa
             <span className="font-mono">Unfold Folders</span> to rename a folder inside the chain.
           </p>
         )}
-        {error && <p className="text-[11px] text-error mb-2">{error}</p>}
+        {error && <p className="text-[11px] text-error-text mb-2">{error}</p>}
         <div className="flex justify-end space-x-2">
           <button 
             type="button"
@@ -271,7 +271,7 @@ export function FileHistoryModal({ filePath, fetcherState, fetcherData, onClose 
                 <div className="p-8 text-center text-ink/40 font-mono text-xs">No commit history found for this file.</div>
               )
             ) : fetcherData?.error ? (
-              <div className="p-8 text-center text-error font-mono text-xs">{fetcherData.error}</div>
+              <div className="p-8 text-center text-error-text font-mono text-xs">{fetcherData.error}</div>
             ) : (
               <div className="p-8 text-center text-ink/40 font-mono text-xs">Loading history...</div>
             )

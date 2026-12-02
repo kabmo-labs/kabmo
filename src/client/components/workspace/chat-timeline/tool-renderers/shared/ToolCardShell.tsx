@@ -62,7 +62,7 @@ const BADGE_BASE = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text
 function statusBadge(tool: ToolCallData) {
   if (tool.status === 'aborted') {
     return (
-      <span className={`${BADGE_BASE} bg-warning/10 text-warning`}>
+      <span className={`${BADGE_BASE} bg-warning/10 text-warning-text`}>
         <OctagonX size={10} /> Aborted
       </span>
     );
@@ -78,7 +78,7 @@ function statusBadge(tool: ToolCallData) {
   const status = tool.status || (tool.error ? 'error' : 'success');
   if (status === 'error') {
     return (
-      <span className={`${BADGE_BASE} bg-error/10 text-error`}>
+      <span className={`${BADGE_BASE} bg-error/10 text-error-text`}>
         <AlertCircle size={10} /> Failed
       </span>
     );
@@ -91,7 +91,7 @@ function statusBadge(tool: ToolCallData) {
     );
   }
   return (
-    <span className={`${BADGE_BASE} bg-success/10 text-success`}>
+    <span className={`${BADGE_BASE} bg-success/10 text-success-text`}>
       <Check size={10} /> Done
     </span>
   );
@@ -153,7 +153,7 @@ export function ToolCardShell({
         <span
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
             status === 'error' && !isSkipped
-              ? 'bg-error/10 text-error'
+              ? 'bg-error/10 text-error-text'
               : isRunning
                 ? 'bg-ink/8 text-ink'
                 : 'bg-ink/5 text-ink/70 group-hover:bg-ink/8'

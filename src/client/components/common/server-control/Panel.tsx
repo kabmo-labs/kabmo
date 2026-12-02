@@ -184,7 +184,7 @@ export function ServerPanel({ open, onClose, variant, store, triggerRef }: Serve
 
       {store.error && (
         <div className="flex items-start gap-1.5 px-3 py-1.5 border-t border-ink/10">
-          <p className="flex-1 text-[10px] text-error">{store.error}</p>
+          <p className="flex-1 text-[10px] text-error-text">{store.error}</p>
           <button
             type="button"
             onClick={store.dismissError}

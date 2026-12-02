@@ -99,7 +99,7 @@ export function TaskList({
                 {!task.enabled ? (
                   <Pause size={14} className="text-ink/40" />
                 ) : task.lastStatus === 'error' ? (
-                  <AlertCircle size={14} className="text-error" />
+                  <AlertCircle size={14} className="text-error-text" />
                 ) : task.lastStatus === 'success' ? (
                   <CheckCircle2 size={14} className="text-ink/60" />
                 ) : (
@@ -135,7 +135,7 @@ export function TaskList({
                   </p>
                 )}
                 {task.lastStatus === 'error' && task.lastError && (
-                  <p className="text-[10.5px] text-error mt-0.5 break-words">{task.lastError}</p>
+                  <p className="text-[10.5px] text-error-text mt-0.5 break-words">{task.lastError}</p>
                 )}
                 {task.runCount > 0 && (
                   <p className="text-[10.5px] text-ink/40 mt-0.5">Fired {task.runCount}×</p>
@@ -183,7 +183,7 @@ export function TaskList({
                   aria-label="Delete"
                   disabled={busy}
                   onClick={() => onDelete(task.id)}
-                  className="p-1.5 rounded hover:bg-ink/5 text-ink/60 hover:text-error transition-colors disabled:opacity-40"
+                  className="p-1.5 rounded hover:bg-ink/5 text-ink/60 hover:text-error-text transition-colors disabled:opacity-40"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -211,7 +211,7 @@ export function TaskList({
                       <span className="w-16 shrink-0 text-ink/50">{new Date(run.startedAt).toLocaleTimeString()}</span>
                       <span
                         className={`w-14 shrink-0 font-medium ${
-                          run.status === 'error' ? 'text-error' : run.status === 'running' ? 'text-ink/60' : 'text-ink/70'
+                          run.status === 'error' ? 'text-error-text' : run.status === 'running' ? 'text-ink/60' : 'text-ink/70'
                         }`}
                       >
                         {run.status}

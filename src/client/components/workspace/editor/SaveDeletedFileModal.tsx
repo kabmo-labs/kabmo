@@ -44,12 +44,12 @@ export function SaveDeletedFileModal({ fileName, filePath, onClose, onConfirm }:
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-ink/10">
-          <FileWarning size={16} className="text-error shrink-0" />
+          <FileWarning size={16} className="text-error-text shrink-0" />
           <h2 className="text-[13px] font-semibold text-ink">This file was deleted</h2>
         </div>
         <div className="px-4 py-4 space-y-3">
           <div className="rounded-lg border border-ink/10 bg-canvas/50 px-3 py-2">
-            <div className="text-[12px] font-mono text-error line-through truncate">{fileName}</div>
+            <div className="text-[12px] font-mono text-error-text line-through truncate">{fileName}</div>
             <div className="text-[11px] font-mono text-ink/50 break-all mt-0.5">{filePath}</div>
           </div>
           <p className="text-[11.5px] leading-relaxed text-ink/60">

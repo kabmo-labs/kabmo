@@ -200,7 +200,7 @@ export function SettingsSidebar({
                           <span className="truncate">{item.label}</span>
                         </div>
                         {item.badge && (
-                          <span className="px-1.5 py-0.2 text-[10px] font-mono font-medium rounded border border-warning/30 bg-warning/15 text-warning">
+                          <span className="px-1.5 py-0.2 text-[10px] font-mono font-medium rounded border border-warning/30 bg-warning/15 text-warning-text">
                             {item.badge}
                           </span>
                         )}
@@ -224,7 +224,7 @@ export function SettingsSidebar({
           aria-label="Reload OMP"
           className="shrink-0 flex items-center space-x-1 px-1 py-1.5 text-[11px] text-ink/75 hover:text-ink hover:bg-ink/5 rounded-lg transition-colors font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <RefreshCw size={12} className={`shrink-0 ${isReloading ? 'animate-spin text-warning' : 'text-ink/60'}`} />
+          <RefreshCw size={12} className={`shrink-0 ${isReloading ? 'animate-spin text-warning-text' : 'text-ink/60'}`} />
           <span className="whitespace-nowrap">{isReloading ? 'Reloading…' : 'Reload OMP'}</span>
         </button>
         <button
@@ -235,7 +235,7 @@ export function SettingsSidebar({
           aria-label="Restart Kabmo"
           className="flex-1 min-w-0 flex items-center space-x-1 px-1 py-1.5 text-[11px] text-ink/75 hover:text-ink hover:bg-ink/5 rounded-lg transition-colors font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <Power size={12} className={`shrink-0 ${isRestarting ? 'animate-pulse text-warning' : 'text-ink/60'}`} />
+          <Power size={12} className={`shrink-0 ${isRestarting ? 'animate-pulse text-warning-text' : 'text-ink/60'}`} />
           <span className="truncate">{isRestarting ? 'Restarting…' : 'Restart Kabmo'}</span>
         </button>
       </div>

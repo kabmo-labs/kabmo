@@ -140,7 +140,7 @@ export function FilterChips({
             aria-pressed={showArchived}
             title={showArchived ? 'Hide archived sessions' : 'Show archived sessions'}
             className={`${CHIP_BASE} ${
-              showArchived ? 'border-warning/40 bg-warning/10 text-warning hover:bg-warning/15' : CHIP_OFF
+              showArchived ? 'border-warning/40 bg-warning/10 text-warning-text hover:bg-warning/15' : CHIP_OFF
             }`}
           >
             <Archive size={10} />

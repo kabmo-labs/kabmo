@@ -96,7 +96,7 @@ export function PriceFields({
           hint="Prompt tokens written into the provider's cache"
         />
       </div>
-      {error && <p className="text-[11px] text-error mt-1">{error}</p>}
+      {error && <p className="text-[11px] text-error-text mt-1">{error}</p>}
       <p className="text-[10px] text-ink/40 mt-1">
         Used for omp's cost accounting. Input and output decide whether a price is
         written at all; the cache rates fall back to 0, which bills cached turns at

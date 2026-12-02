@@ -49,7 +49,7 @@ function ManualCommand({ command, reason }: { command: string; reason: string })
           title="Copy command"
           aria-label="Copy update command"
         >
-          {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+          {copied ? <Check size={12} className="text-success-text" /> : <Copy size={12} />}
         </button>
       </div>
       <p className="mt-1 text-[10px] leading-4 text-ink/45">
