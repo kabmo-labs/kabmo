@@ -42,6 +42,9 @@ interface NewChatModalProps {
   accessMode: ApprovalMode;
   onAccessModeChange: (mode: ApprovalMode) => void;
   composerModelRef: { current: { provider: string; modelId: string; thinkingLevel: string } | null };
+  /** The harness the new chat will spawn on, so the composer's Access Control
+   *  follows the same capability gate as every other composer. */
+  harness?: string;
 }
 
 export function NewChatModal({
@@ -53,6 +56,7 @@ export function NewChatModal({
   accessMode,
   onAccessModeChange,
   composerModelRef,
+  harness,
 }: NewChatModalProps) {
   // The seed is a quotation, and the user's own instruction goes under it — the
   // divider is what keeps the two apart (see `new-chat-seed.ts`).
@@ -115,6 +119,7 @@ export function NewChatModal({
             accessMode={accessMode}
             onAccessModeChange={onAccessModeChange}
             composerModelRef={composerModelRef}
+            {...(harness ? { harness } : {})}
             autoGrow={{ minHeightPx: MODAL_COMPOSER_MIN_HEIGHT_PX, maxHeightPx: maximized ? MODAL_COMPOSER_MAX_EXPANDED_PX : MODAL_COMPOSER_MAX_HEIGHT_PX }}
           />
         </div>

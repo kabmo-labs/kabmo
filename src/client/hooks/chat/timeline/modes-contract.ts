@@ -59,8 +59,17 @@ export interface ChatTimelineModes {
    */
   goalAvailable: boolean;
   /** The agent's own mode selector (ACP). Null for omp and for an agent that
-   *  publishes none; the composer then keeps the Plan toggle. */
+   *  publishes none; the composer then keeps the Plan toggle. ALSO null when
+   *  `accessLadder` is set: that ladder is the access control, not a second
+   *  session-mode control. */
   sessionMode?: SessionModeState | null;
+  /**
+   * The agent's own ladder when its values ARE access policies (`claude`,
+   * `codex`, `zcode`, `antigravity`, …). The composer draws these inside the
+   * Access Control dropdown instead of beside Kabmo's tiers — two access
+   * controls in one composer contradicted each other.
+   */
+  accessLadder?: SessionModeState | null;
   /** Move the agent's mode selector. */
   onSelectSessionMode?: (value: string) => void;
   /**

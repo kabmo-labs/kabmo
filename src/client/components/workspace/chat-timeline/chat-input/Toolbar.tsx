@@ -7,6 +7,7 @@ import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-in
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
+import { harnessRaisesApprovals } from '@kabmo-labs/kabmo-harness/catalog';
 
 export interface ComposerToolbarProps {
   isMobile: boolean;
@@ -143,6 +144,10 @@ export function ComposerToolbar({
   // comment above measured.
   const actionSize = isMobile ? 'w-8 h-8' : 'w-7 h-7';
   const iconSize = isMobile ? 14 : 12;
+  // An agent that never sends `session/request_permission` (measured: jcode,
+  // pi-acp behind `pi`/`omo`) has nothing for the three tiers to answer, so the
+  // chip is not drawn at all — see `harnessRaisesApprovals`.
+  const accessAvailable = showAccess && harnessRaisesApprovals(harness);
 
   return (
     <div
@@ -181,10 +186,17 @@ export function ComposerToolbar({
           />
         )}
 
-        {(showModel || showThinking) && showAccess && <div className="w-[1px] h-3 bg-ink/10" />}
+        {(showModel || showThinking) && accessAvailable && <div className="w-[1px] h-3 bg-ink/10" />}
 
-        {showAccess && onSelectAccess && (
-          <AccessDropdown value={accessMode} onSelect={onSelectAccess} harness={harness} iconOnly={isMobile} />
+        {accessAvailable && onSelectAccess && (
+          <AccessDropdown
+            value={accessMode}
+            onSelect={onSelectAccess}
+            harness={harness}
+            iconOnly={isMobile}
+            ladder={modes?.accessLadder ?? null}
+            {...(modes?.onSelectSessionMode ? { onSelectLadder: modes.onSelectSessionMode } : {})}
+          />
         )}
 
         {/* On a narrow composer the mode toggles live in the row above (the

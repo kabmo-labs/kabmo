@@ -39,6 +39,7 @@ import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-t
 import { isModeMarker } from '@kabmo-labs/kabmo-omp/mode/constants';
 import type { ArmedGoal, GoalAction } from '@kabmo-labs/kabmo-omp/mode/actions';
 import { modeAvailability, type ModeCapabilities } from '@/client/hooks/chat/timeline/mode-availability';
+import { accessLadder } from '@/client/hooks/chat/timeline/access-ladder';
 import { usePendingSessionMode } from '@/client/hooks/chat/timeline/pending-session-mode';
 import { useSessionModesHydration } from '@/client/hooks/chat/timeline/modes-hydrate';
 
@@ -293,6 +294,12 @@ export function useChatTimelineModes(
   // value in its own mode selector (measured: claude does, opencode does not).
   // A button whose only outcome is a refusal is the shape this rule refuses.
   const available = modeAvailability(capabilities);
+  // One access fact, one control: a ladder whose values are permission levels
+  // is rendered by the Access Control chip, not beside it. `sessionMode` goes
+  // null so the session-mode chip (and the Plan button it would replace) cannot
+  // offer the same choice twice.
+  const agentMode = sessionMode ?? pendingSession.mode;
+  const ladder = accessLadder(agentMode);
 
   return {
     plan,
@@ -302,9 +309,10 @@ export function useChatTimelineModes(
     goalContinuation,
     goalEvaluating,
     pending,
-    planAvailable: available.plan && !goal,
+    planAvailable: available.plan && !goal && !ladder,
     goalAvailable: available.goal,
-    sessionMode: sessionMode ?? pendingSession.mode,
+    sessionMode: ladder ? null : agentMode,
+    accessLadder: ladder,
     onSelectSessionMode,
     pendingAgentModeRef: pendingSession.spawnRef,
     error,

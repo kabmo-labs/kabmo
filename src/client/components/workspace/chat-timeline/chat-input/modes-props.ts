@@ -51,6 +51,11 @@ export interface ComposerModes {
   goalAvailable: boolean;
   /** The agent's own mode selector (ACP), or null when it publishes none. */
   sessionMode?: SessionModeState | null;
+  /**
+   * The same selector when its values ARE access policies: the toolbar draws
+   * it inside Access Control and gives up the separate Session Mode chip.
+   */
+  accessLadder?: SessionModeState | null;
   /** Move the agent's mode selector. */
   onSelectSessionMode?: (value: string) => void;
   /**

@@ -16,6 +16,7 @@ import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
+import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
 let container: HTMLElement | undefined;
@@ -33,16 +34,22 @@ afterEach(() => {
 
 afterAll(() => restoreDomGlobals());
 
-async function open(harness?: string, iconOnly?: boolean): Promise<HTMLElement> {
+async function open(
+  harness?: string,
+  iconOnly?: boolean,
+  extra: { ladder?: SessionModeState; onSelect?: () => void; onSelectLadder?: (value: string) => void } = {},
+): Promise<HTMLElement> {
   container = document.createElement('div');
   document.body.appendChild(container);
   await act(async () => {
     render(
       h(AccessDropdown, {
         value: 'always-ask',
-        onSelect: () => {},
+        onSelect: extra.onSelect ?? (() => {}),
         ...(harness ? { harness } : {}),
         ...(iconOnly ? { iconOnly } : {}),
+        ...(extra.ladder ? { ladder: extra.ladder } : {}),
+        ...(extra.onSelectLadder ? { onSelectLadder: extra.onSelectLadder } : {}),
       }),
       container!,
     );
@@ -90,11 +97,60 @@ describe('AccessDropdown copy', () => {
     expect(document.body.textContent).not.toContain('decides which calls it asks about');
   });
 
-  test('another agent gets the answer-policy wording and the disclaimer', async () => {
-    await open('claude');
+  test('an ACP agent without an access ladder gets the answer-policy wording', async () => {
+    await open('opencode');
     expect(document.body.textContent).toContain('decides which calls it asks about');
     // The omp-only rule must not be promised on a transport that has no such gate.
     expect(document.body.querySelector('[title*="restricted folder"]')).toBeNull();
     expect(document.body.querySelector('[title*="Every approval the agent asks for"]')).not.toBeNull();
+  });
+});
+
+const CLAUDE_LADDER: SessionModeState = {
+  currentValue: 'default',
+  values: [
+    { value: 'default', name: 'Manual' },
+    { value: 'acceptEdits', name: 'Accept edits' },
+    { value: 'plan', name: 'Plan' },
+    { value: 'auto', name: 'Auto' },
+    { value: 'bypassPermissions', name: 'Bypass permissions' },
+  ],
+};
+
+describe('AccessDropdown with the agent’s own access ladder', () => {
+  test('names the agent’s current mode and never shows Kabmo’s tiers', async () => {
+    await open('claude', false, { ladder: CLAUDE_LADDER, onSelectLadder: () => {} });
+    const trigger = container!.querySelector('button') as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-label')).toBe('Access control: Manual');
+    expect(trigger.textContent).toContain('Manual');
+
+    const rows = [...document.body.querySelectorAll('[role="option"]')];
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Manual',
+      'Accept edits',
+      'Plan',
+      'Auto',
+      'Bypass permissions',
+    ]);
+    // The two controls that contradicted each other are never on screen together.
+    expect(document.body.textContent).not.toContain('Always ask');
+    expect(document.body.textContent).not.toContain('Full bypass');
+    expect(document.body.textContent).toContain('This agent’s own access modes');
+  });
+
+  test('a pick moves the agent mode, not Kabmo’s tier', async () => {
+    const picks: string[] = [];
+    let tiers = 0;
+    await open('claude', false, {
+      ladder: CLAUDE_LADDER,
+      onSelect: () => { tiers += 1; },
+      onSelectLadder: (value) => picks.push(value),
+    });
+    const bypass = [...document.body.querySelectorAll('[role="option"]')]
+      .find((row) => row.textContent === 'Bypass permissions') as HTMLButtonElement;
+    await act(async () => { bypass.click(); });
+    expect(picks).toEqual(['bypassPermissions']);
+    expect(tiers).toBe(0);
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 });

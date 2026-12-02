@@ -204,12 +204,11 @@ export function useChatTimeline({
   );
   const { modes, planReview } = useComposerModes(sessionId, chatHarness);
 
-  // Access control, remembered PER HARNESS: omp's transports carry omp's own
-  // approval gate, while another agent only receives Kabmo's tier as the answer
-  // policy for the approvals it raises — so a pick made for one agent must not
-  // follow the operator onto another.
+  // Access control, remembered PER HARNESS (a pick made for one agent must not
+  // follow the operator onto another). The tier is INERT when the agent brings
+  // its own access ladder or never asks at all (see `useChatTimelineAccessMode`).
   const { accessMode, accessModeRef, setAccessMode: handleAccessModeChange } =
-    useChatTimelineAccessMode(appSettings, chatHarness);
+    useChatTimelineAccessMode(appSettings, chatHarness, Boolean(modes.accessLadder));
 
   const { steerOmpAgent, executeSend } = useChatTimelineSend({
     folders,

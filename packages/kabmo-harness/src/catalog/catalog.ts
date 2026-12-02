@@ -121,6 +121,24 @@ export interface HarnessDescriptor {
    * strip names the list on screen — the default included.
    */
   builtIn?: true;
+  /**
+   * Whether the agent asks the CLIENT before running a tool
+   * (`session/request_permission`). Absent means yes — the ACP baseline and
+   * every adapter measured here except three.
+   *
+   * `false` is a MEASURED absence, and the composer then offers no Access
+   * Control at all: its three tiers exist only to answer those requests, so a
+   * chip over an agent that never raises one would be a control whose every
+   * position changes nothing (and whose copy promises a gate the transport
+   * cannot raise). Measured on this machine, 2026-12-03:
+   *
+   *  - `jcode` 0.99.1 — `src/cli/acp.rs` (1990 lines) contains no
+   *    `permission` token; the adapter reports tool calls only after they ran.
+   *  - `pi` / `omo` — `pi-acp` 0.0.34 calls `requestPermission` ONLY for pi's
+   *    own extension dialogs (`handleExtensionSelect`/`handleExtensionConfirm`);
+   *    its README states tool execution is never gated through ACP.
+   */
+  approvals?: false;
 }
 
 /**
@@ -168,15 +186,19 @@ export const HARNESS_CATALOG: Readonly<Record<BuiltinHarnessId, HarnessDescripto
   dsh: { id: 'dsh', label: 'deepseek-harness', initial: 'D', transport: 'acp', glyph: 'deepseek' },
   antigravity: { id: 'antigravity', label: 'antigravity', initial: 'A', transport: 'acp', glyph: 'antigravity' },
   minimax: { id: 'minimax', label: 'minimax', initial: 'M', transport: 'acp', glyph: 'minimax' },
-  pi: { id: 'pi', label: 'pi', initial: 'p', transport: 'acp', glyph: 'pi' },
+  // pi-acp raises `session/request_permission` only for pi's own extension
+  // dialogs; tool execution is never gated through ACP (see `approvals`).
+  pi: { id: 'pi', label: 'pi', initial: 'p', transport: 'acp', glyph: 'pi', approvals: false },
   qwen: { id: 'qwen', label: 'qwen', initial: 'Q', transport: 'acp', glyph: 'qwen' },
   kimi: { id: 'kimi', label: 'kimi', initial: 'K', transport: 'acp', glyph: 'kimi' },
   cursor: { id: 'cursor', label: 'cursor', initial: '⌖', transport: 'acp', glyph: 'cursor' },
   zcode: { id: 'zcode', label: 'zcode', initial: 'Z', transport: 'acp', glyph: 'zcode' },
-  jcode: { id: 'jcode', label: 'jcode', initial: 'J', transport: 'acp', glyph: 'jcode' },
+  // `jcode acp` never sends `session/request_permission` (see `approvals`).
+  jcode: { id: 'jcode', label: 'jcode', initial: 'J', transport: 'acp', glyph: 'jcode', approvals: false },
   grok: { id: 'grok', label: 'grok', initial: 'G', transport: 'acp', glyph: 'grok' },
   hermes: { id: 'hermes', label: 'hermes', initial: 'H', transport: 'acp', glyph: 'hermes' },
-  omo: { id: 'omo', label: 'omo', initial: 'O', transport: 'acp', glyph: 'omo' },
+  // `pi-acp` backs omo too, with the same missing tool gate.
+  omo: { id: 'omo', label: 'omo', initial: 'O', transport: 'acp', glyph: 'omo', approvals: false },
 };
 
 /**
@@ -223,6 +245,24 @@ export function harnessIds(): string[] {
 export function harnessDescriptor(id: string | null | undefined): HarnessDescriptor | undefined {
   if (!id) return undefined;
   return (HARNESS_CATALOG as Record<string, HarnessDescriptor | undefined>)[id] ?? customDescriptors.get(id);
+}
+
+/**
+ * Whether this harness can ASK the client before running a tool.
+ *
+ * The composer's Access Control is the answer policy for
+ * `session/request_permission`, so an agent that never sends one gets no
+ * control — see `HarnessDescriptor.approvals`. omp's own two transports gate
+ * their tools themselves (`--approval-mode`, `tools.approvalMode`), so they
+ * always answer `true` even though the descriptor says nothing.
+ *
+ * An unknown id answers `true`: a custom adapter that does gate its tools must
+ * not lose the control because this build has not measured it.
+ */
+export function harnessRaisesApprovals(id: string | null | undefined): boolean {
+  if (!id) return true;
+  if (id === 'omp-rpc' || id === 'omp-acp') return true;
+  return harnessDescriptor(id)?.approvals !== false;
 }
 
 /**

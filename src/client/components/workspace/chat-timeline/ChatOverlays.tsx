@@ -92,6 +92,7 @@ export function ChatOverlays({
           accessMode={accessMode}
           onAccessModeChange={onAccessModeChange}
           composerModelRef={composerModelRef}
+          {...(newChatHarness ? { harness: newChatHarness } : {})}
         />
       )}
 

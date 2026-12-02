@@ -257,3 +257,65 @@ describe('composer toolbar Plan/Goal host', () => {
     expect(el.querySelectorAll(plan).length).toBe(0);
   });
 });
+
+/**
+ * Access Control exists only where the agent can ASK.
+ *
+ * The three tiers answer `session/request_permission`; an agent that never
+ * sends one (measured: `jcode`, and `pi-acp` behind `pi`/`omo`) leaves every
+ * position of the chip inert, so the chip is not drawn — and with it the
+ * Plan/Goal cluster that shares the same `showAccess` gate.
+ */
+describe('composer toolbar Access Control capability gate', () => {
+  const access = '[aria-label^="Access control:"]';
+  const plan = '[aria-label="Enter plan mode"]';
+
+  async function mountFor(harness: string): Promise<HTMLElement> {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      render(
+        h(ComposerToolbar, {
+          isMobile: false,
+          selectedModel: null,
+          onSelectModel: () => {},
+          thinkingLevels: [],
+          currentThinking: 'auto',
+          onSelectThinking: () => {},
+          isGenerating: false,
+          onSend: () => {},
+          sendDisabled: false,
+          showModel: false,
+          showThinking: false,
+          showAccess: true,
+          accessMode: 'always-ask',
+          onSelectAccess: () => {},
+          modes: MODES,
+          onOpenGoal: () => {},
+          harness,
+        }),
+        container,
+      );
+    });
+    return container;
+  }
+
+  test('draws the chip for a harness that raises approvals', async () => {
+    const el = await mountFor('claude');
+    expect(el.querySelectorAll(access).length).toBe(1);
+    expect(el.querySelectorAll(plan).length).toBe(1);
+  });
+
+  test('omits it for a harness that never asks', async () => {
+    const el = await mountFor('jcode');
+    expect(el.querySelectorAll(access).length).toBe(0);
+    expect(el.textContent).not.toContain('Always ask');
+    // Goal is Kabmo-owned and still runs on this agent, so the mode cluster
+    // stays: the approval capability gates the chip alone.
+    expect(el.querySelectorAll(plan).length).toBe(1);
+  });
+
+  test('omp keeps it: its own transports gate tools themselves', async () => {
+    expect((await mountFor('omp-rpc')).querySelectorAll(access).length).toBe(1);
+  });
+});

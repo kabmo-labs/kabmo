@@ -113,7 +113,9 @@ export function composerRows({
         onFilesSelected={input.onFilesSelected}
         onRemove={input.onRemoveAttachment}
         // The phone hosts the mode toggles here; the desktop keeps them in the
-        // bottom toolbar, which has room. `showAccess` gates both hosts.
+        // bottom toolbar, which has room. `showAccess` gates both hosts — the
+        // APPROVAL capability does not, because Goal is Kabmo-owned and runs on
+        // an agent that never asks for permission.
         modes={input.isMobile && input.showAccess ? input.modes : undefined}
         onOpenGoal={input.onOpenGoal}
         // Only the chat's own composer stretches; a caller that owns its size

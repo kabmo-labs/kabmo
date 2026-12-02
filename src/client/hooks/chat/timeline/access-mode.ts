@@ -21,11 +21,13 @@
 
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { ACCESS_MODE_SETTING_KEY,
+DEFAULT_APPROVAL_MODE,
 HARNESS_ACCESS_MODES_SETTING_KEY,
 accessModeForHarness,
 isOmpHarness,
 readAccessModePicks, } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
+import { harnessRaisesApprovals } from '@kabmo-labs/kabmo-harness/catalog';
 import { writeSetting } from '@/shared/lib/settings/client';
 
 export interface ChatTimelineAccessMode {
@@ -38,6 +40,9 @@ export interface ChatTimelineAccessMode {
 export function useChatTimelineAccessMode(
   appSettings: Record<string, any>,
   harness?: string | null,
+  /** True when the harness publishes its own access ladder (`accessLadder`),
+   *  so that ladder — not this tier — decides. */
+  ladderOwnsAccess = false,
 ): ChatTimelineAccessMode {
   const [picks, setPicks] = useState<Record<string, ApprovalMode>>({});
   const picksRef = useRef(picks);
@@ -50,7 +55,12 @@ export function useChatTimelineAccessMode(
   const stored = readAccessModePicks(appSettings);
   // Derived, never stored: the harness can change under a pending chat (the
   // tab strip), and this hook is the one place that turns that into a tier.
-  const accessMode = accessModeForHarness(harness, { ...stored, ...picks }, appSettings);
+  const tier = accessModeForHarness(harness, { ...stored, ...picks }, appSettings);
+  // INERT when Kabmo's tier has nothing to decide: the agent brings its own
+  // access ladder, or it never sends `session/request_permission` at all (see
+  // `harnessRaisesApprovals`). A stored `yolo` would otherwise answer silently
+  // — beside a chip reading "Manual", or over the only gate the agent has.
+  const accessMode = ladderOwnsAccess || !harnessRaisesApprovals(harness) ? DEFAULT_APPROVAL_MODE : tier;
   const accessModeRef = useRef<ApprovalMode>(accessMode);
   accessModeRef.current = accessMode;
 

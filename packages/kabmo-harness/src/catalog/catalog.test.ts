@@ -23,7 +23,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { HARNESS_CATALOG, HARNESS_IDS, harnessDescriptor } from './catalog';
+import { HARNESS_CATALOG, HARNESS_IDS, harnessDescriptor, harnessRaisesApprovals } from './catalog';
 import { HARNESS_LAUNCH } from '@kabmo-labs/kabmo-harness/launch/launch-table';
 
 describe('harness catalog after the Gemini retirement', () => {
@@ -133,5 +133,41 @@ describe('harness catalog after the Gemini retirement', () => {
     for (const id of Object.keys(HARNESS_LAUNCH)) {
       expect(HARNESS_IDS as readonly string[]).toContain(id);
     }
+  });
+});
+
+/**
+ * Which harnesses can ASK before running a tool.
+ *
+ * The composer's Access Control answers `session/request_permission`, so the
+ * three tiers mean nothing on an agent that never sends one. Measured
+ * 2026-12-03 on this machine: `jcode` 0.99.1's `src/cli/acp.rs` has no
+ * `permission` token at all, and `pi-acp` 0.0.34 requests permission only for
+ * pi's own extension dialogs — its tool execution is never gated through ACP,
+ * which covers both `pi` and `omo`. Every other ACP harness here raises the
+ * request (claude, codex, opencode, antigravity, zcode, cursor, grok, kimi,
+ * qwen, command-code, hermes, minimax, dsh), and omp's own two transports gate
+ * tools themselves.
+ */
+describe('harness approval capability', () => {
+  test('the three measured silences lose the control', () => {
+    for (const id of ['jcode', 'pi', 'omo']) {
+      expect(harnessRaisesApprovals(id), id).toBe(false);
+    }
+  });
+
+  test('every other catalog harness can raise an approval', () => {
+    for (const id of HARNESS_IDS) {
+      if (id === 'jcode' || id === 'pi' || id === 'omo') continue;
+      expect(harnessRaisesApprovals(id), id).toBe(true);
+    }
+  });
+
+  test('an unmeasured id and no harness keep the control', () => {
+    // A user-added adapter has not been measured here; assuming it gates is the
+    // safe direction — an absent control cannot be recovered by the operator.
+    expect(harnessRaisesApprovals('my-custom-agent')).toBe(true);
+    expect(harnessRaisesApprovals(null)).toBe(true);
+    expect(harnessRaisesApprovals(undefined)).toBe(true);
   });
 });
