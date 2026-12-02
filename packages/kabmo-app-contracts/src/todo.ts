@@ -66,6 +66,48 @@ export interface TodoItem {
   notes?: string[];
 }
 
+/** The keys an adapter may use for one task's label, in measured order. */
+const FLAT_LABEL_KEYS = ['content', 'title', 'description', 'step'] as const;
+
+/** The argument slots that carry a flat list, in the order they are checked. */
+const FLAT_LIST_KEYS = ['todos', 'plan', 'steps'] as const;
+
+/**
+ * The flat task list an ACP tool's arguments carry, or undefined when no slot
+ * matches.
+ *
+ * The FIRST slot present wins, even when it is empty: an agent that clears its
+ * list sends `todos: []`, and falling through to a stale sibling key would
+ * resurrect the list it just cleared. The card (`flat-list.ts`) and the Todos
+ * panel (`AcpPlanTracker.applyToolCall`) both read this one table, so a tool
+ * call cannot draw progress in one surface and nothing in the other.
+ */
+export function todoItemsFromFlatInput(input: unknown): TodoItem[] | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const record = input as Record<string, unknown>;
+  for (const key of FLAT_LIST_KEYS) {
+    const value = record[key];
+    if (!Array.isArray(value)) continue;
+    const tasks: TodoItem[] = [];
+    for (const entry of value) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      let content = '';
+      for (const labelKey of FLAT_LABEL_KEYS) {
+        const label = item[labelKey];
+        if (typeof label === 'string' && label.trim()) {
+          content = label.trim();
+          break;
+        }
+      }
+      if (!content) continue;
+      tasks.push({ content, status: normalizeTodoStatus(item.status) });
+    }
+    return tasks;
+  }
+  return undefined;
+}
+
 /** A named group of tasks. */
 export interface TodoPhase {
   name: string;

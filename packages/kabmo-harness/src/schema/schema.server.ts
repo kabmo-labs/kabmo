@@ -229,6 +229,11 @@ const ACP_PLAN_STATE_SQL = `
     entries TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS acp_plan_documents (
+    session_id TEXT PRIMARY KEY,
+    documents TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
 `;
 
 /** Idempotent: created on every database open, like every other feature table. */

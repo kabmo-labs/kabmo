@@ -88,7 +88,9 @@ export function handleAcpClientRequest(
   // (measured from cursor-acp's proxy). Folding it into the tracker is what
   // lights the Todos panel on a direct `cursor-agent acp` chat.
   if (method === '_cursor/update_todos') {
-    if (host.plans?.applyCursorUpdate(params)) noteAcpPlanChange(host.sessionId, host.plans.entries);
+    if (host.plans?.applyCursorUpdate(params)) {
+      noteAcpPlanChange(host.sessionId, host.plans.entries, host.plans.documents);
+    }
     return Promise.resolve({ answered: true, result: {} });
   }
   // Cursor asks the CLIENT to run a nested task (`cursor/task`, measured on

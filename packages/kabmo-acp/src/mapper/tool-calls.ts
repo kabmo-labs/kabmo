@@ -29,34 +29,15 @@ acpToolDetails,
 acpToolOutput,
 acpToolTarget, } from './mapper';
 import { delegationLabel, resolveToolIdentity } from './tool-identity';
-import { canonicalAgentToolName } from '@kabmo-labs/kabmo-chat/tool/tool-aliases';
 import { blockOf,
 KIND_TOOL_NAME,
 terminalDataText,
 terminalMeta,
 toolArgs,
+toolContentArgs,
 type ToolCallBlock, } from './tool-shape';
 import type { AcpToolStatus } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import { endFrame, isFinal, type OpenTool } from './tool-model';
-
-/**
- * Kimi sends a tool call's arguments as ONE `content` text block and no
- * `rawInput` (measured on kimi-cli's `SetTodoList`). Reading only `rawInput`
- * left the Todo card with no rows, so the arguments are recovered for the
- * todo tool alone: an OUTPUT document from another tool must never become its
- * input. A partial JSON fragment simply yields no arguments.
- */
-function argsFromContent(content: unknown, name: string | undefined): Record<string, unknown> | undefined {
-  if (canonicalAgentToolName(name) !== 'todo') return undefined;
-  const text = acpContentText(content);
-  if (!text) return undefined;
-  try {
-    const value: unknown = JSON.parse(text);
-    return isRecord(value) ? Object.fromEntries(Object.entries(value)) : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export interface ToolCallHost {
   pushBlock(block: ToolCallBlock): void;
@@ -102,7 +83,7 @@ export class AcpToolCalls {
     // file read).
     const identity = resolveToolIdentity(update);
     const rawInput = update.rawInput;
-    let args = toolArgs(rawInput) ?? argsFromContent(update.content, identity.name);
+    let args = toolArgs(rawInput) ?? toolContentArgs(update.content, identity.name);
     const title = typeof update.title === 'string' ? update.title : undefined;
     const kind = identity.kind;
     // pi-acp sends NO arguments for a shell call: its `tool_call.title` IS the

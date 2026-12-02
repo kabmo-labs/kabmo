@@ -21,6 +21,8 @@
  */
 
 import { isRecord } from '@kabmo-labs/kabmo-guards';
+import { canonicalAgentToolName } from '@kabmo-labs/kabmo-chat/tool/tool-aliases';
+import { acpContentText } from './mapper';
 import type { AcpToolKind } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 
 /** The message block a tool card renders from. */
@@ -54,6 +56,28 @@ export const KIND_TOOL_NAME: Partial<Record<AcpToolKind, string>> = {
 /** The object form of `rawInput`, or undefined for an absent/non-object one. */
 export function toolArgs(rawInput: unknown): Record<string, unknown> | undefined {
   return isRecord(rawInput) ? Object.fromEntries(Object.entries(rawInput)) : undefined;
+}
+
+/**
+ * Kimi sends a tool call's arguments as ONE `content` text block and no
+ * `rawInput` (measured on kimi-cli's `SetTodoList`). Reading only `rawInput`
+ * left the Todo card and the Todos panel with no list, so the arguments are
+ * recovered for the todo tool alone: an OUTPUT document from another tool must
+ * never become its input. A partial JSON fragment yields no arguments.
+ */
+export function toolContentArgs(
+  content: unknown,
+  name: string | undefined,
+): Record<string, unknown> | undefined {
+  if (canonicalAgentToolName(name) !== 'todo') return undefined;
+  const text = acpContentText(content);
+  if (!text) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    return isRecord(value) ? Object.fromEntries(Object.entries(value)) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

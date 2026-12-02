@@ -15,6 +15,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { AcpSubagents, type AcpSubagentRecord } from '@kabmo-labs/kabmo-acp/mapper/subagents';
+import { AcpPlanTracker } from './acp-plan';
 import { handleSessionNotification, type AcpNotificationHost } from './session-notifications';
 
 function hostFor(subagents: AcpSubagents, frames: AcpSubagentRecord[]): AcpNotificationHost {
@@ -22,6 +23,20 @@ function hostFor(subagents: AcpSubagents, frames: AcpSubagentRecord[]): AcpNotif
     sessionId: 'parent',
     subagents,
     subagentFrame: (record: AcpSubagentRecord) => { frames.push(record); },
+  } as unknown as AcpNotificationHost;
+}
+
+/** A host that accepts turn frames; `sessionId: ''` keeps the snapshot write out. */
+function planHost(plans: AcpPlanTracker): AcpNotificationHost {
+  return {
+    sessionId: '',
+    plans,
+    capabilities: {},
+    acceptingFrames: () => true,
+    mapUpdate: () => [],
+    emit: () => {},
+    subagents: new AcpSubagents(),
+    subagentFrame: () => {},
   } as unknown as AcpNotificationHost;
 }
 
@@ -73,5 +88,48 @@ describe('ACP subagent session messages', () => {
     const frames: AcpSubagentRecord[] = [];
     handleSessionNotification(hostFor(subagents, frames), 'session/other', outbound);
     expect(frames).toEqual([]);
+  });
+
+  test('a tool-only todo call reaches the Todos tracker', () => {
+    const plans = new AcpPlanTracker();
+    const host = planHost(plans);
+    handleSessionNotification(host, 'session/update', {
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'steps-1',
+        name: 'update_steps',
+        status: 'in_progress',
+        rawInput: {
+          steps: [
+            { title: 'Verify account', status: 'done' },
+            { title: 'Implement bot', status: 'pending' },
+          ],
+        },
+      },
+    });
+    expect(plans.entries).toEqual([
+      { content: 'Verify account', status: 'completed' },
+      { content: 'Implement bot', status: 'pending' },
+    ]);
+
+    handleSessionNotification(host, 'session/update', {
+      update: { sessionUpdate: 'tool_call_update', toolCallId: 'steps-1', status: 'completed' },
+    });
+    expect(plans.entries).toHaveLength(2);
+  });
+
+  test('a markdown plan reaches the Plan panel tracker', () => {
+    const plans = new AcpPlanTracker();
+    handleSessionNotification(planHost(plans), 'session/update', {
+      update: {
+        sessionUpdate: 'plan_update',
+        plan: { type: 'markdown', planId: 'plan-mode', content: '# Plan the work' },
+      },
+    });
+    expect(plans.documents[0]).toMatchObject({
+      planId: 'plan-mode',
+      content: '# Plan the work',
+    });
+    expect(plans.entries).toEqual([]);
   });
 });

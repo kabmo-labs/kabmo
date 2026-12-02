@@ -29,7 +29,8 @@ import { getLiveSession, harnessOfSession } from '@/server/lib/omp/rpc/session-r
 import { loadAcpSessions } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import { acpTelemetryFor } from '@kabmo-labs/kabmo-acp/session-core/acp-telemetry.server';
 import { buildAcpTodos } from '@kabmo-labs/kabmo-acp/control/acp-todos.server';
-import { loadAcpPlanEntries } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
+import { buildAcpPlanState } from '@kabmo-labs/kabmo-acp/control/acp-plan';
+import { loadAcpPlanDocuments, loadAcpPlanEntries } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import type { SessionTodosPayload } from '@kabmo-labs/kabmo-app-contracts/todo';
 import type { SessionPlanPayload } from '@kabmo-labs/kabmo-app-contracts/plan';
@@ -100,6 +101,36 @@ function planDescriptor(sessionId: string): TopicDescriptor {
   return {
     resolve: async (): Promise<SessionPlanPayload> => {
       const isMock = isMockMode();
+      const live = isMock ? undefined : getLiveSession(sessionId);
+      // ACP's markdown plan is a document, not an artifact directory. omp-acp
+      // keeps its omp plan files, so only the other harnesses take this branch.
+      if (live) {
+        const harness = harnessOfSession(live);
+        if (harness !== 'omp-rpc' && harness !== 'omp-acp') {
+          const plans = 'plans' in live ? live.plans : undefined;
+          const documents = plans && typeof plans === 'object' && 'documents' in plans && Array.isArray(plans.documents)
+            ? plans.documents
+            : [];
+          return {
+            sessionId,
+            ...buildAcpPlanState(documents),
+            generatedAt: new Date().toISOString(),
+            isMock,
+          };
+        }
+      }
+      if (!isMock && !live) {
+        const acp = (await loadAcpSessions().catch(() => []))
+          .find((entry) => entry.sessionId === sessionId);
+        if (acp && acp.harness !== 'omp-acp') {
+          return {
+            sessionId,
+            ...buildAcpPlanState((await loadAcpPlanDocuments(sessionId)) ?? []),
+            generatedAt: new Date().toISOString(),
+            isMock,
+          };
+        }
+      }
       return {
         sessionId,
         ...(isMock ? mockSessionPlans() : await readSessionPlans(sessionId)),

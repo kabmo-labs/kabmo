@@ -118,7 +118,9 @@ export function handleSessionNotification(
   // capability flags entirely.
   if (kind === 'available_commands_update') host.agentCommands = parseAgentCommands(record);
   if (kind === 'plan' || kind === 'plan_update' || kind === 'plan_removed') {
-    if (host.plans.apply(record)) noteAcpPlanChange(host.sessionId, host.plans.entries);
+    if (host.plans.apply(record)) {
+      noteAcpPlanChange(host.sessionId, host.plans.entries, host.plans.documents);
+    }
   }
   if (kind === 'usage_update') host.absorbUsage(record);
   // v2's foreground lifecycle. `idle` closes the turn; it must reach the turn
@@ -174,6 +176,14 @@ export function handleSessionNotification(
   // reopened the assistant message after Stop and streamed abandoned text into
   // a transcript the client had already finalized.
   if (!host.acceptingFrames()) return;
+  // A tool-only adapter (antigravity, opencode, dsh, minimax) never sends an
+  // ACP `plan`; its todo list is the call's arguments. Applying it AFTER the
+  // turn gate keeps abandoned output from seeding the panel.
+  if (kind === 'tool_call' || kind === 'tool_call_update') {
+    if (host.plans.applyToolCall(record)) {
+      noteAcpPlanChange(host.sessionId, host.plans.entries, host.plans.documents);
+    }
+  }
   for (const event of host.mapUpdate(record)) {
     host.emit(stampMessageModel(event, host.runModel));
     if (event.type === 'message_end') {

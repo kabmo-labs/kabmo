@@ -5,7 +5,12 @@
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
-import { loadAcpPlanEntries, saveAcpPlanEntries } from './acp-plan-state.server';
+import {
+  loadAcpPlanDocuments,
+  loadAcpPlanEntries,
+  saveAcpPlanDocuments,
+  saveAcpPlanEntries,
+} from './acp-plan-state.server';
 
 beforeEach(async () => {
   await isolateDb();
@@ -38,5 +43,20 @@ describe('ACP plan snapshot', () => {
   test('a cleared list is stored as an empty array, not a missing row', async () => {
     await saveAcpPlanEntries('acp-plan-3', []);
     expect(await loadAcpPlanEntries('acp-plan-3')).toEqual([]);
+  });
+
+  test('markdown plan documents are read back for the Plan panel', async () => {
+    const documents = [{ planId: 'plan-mode', content: '# Ship it', updatedAt: 42 }];
+    await saveAcpPlanDocuments('acp-plan-docs', documents);
+    expect(await loadAcpPlanDocuments('acp-plan-docs')).toEqual(documents);
+  });
+
+  test('an unknown session has no documents, not an empty list', async () => {
+    expect(await loadAcpPlanDocuments('acp-plan-docs-missing')).toBeNull();
+  });
+
+  test('a cleared document set is stored as an empty array', async () => {
+    await saveAcpPlanDocuments('acp-plan-docs-empty', []);
+    expect(await loadAcpPlanDocuments('acp-plan-docs-empty')).toEqual([]);
   });
 });

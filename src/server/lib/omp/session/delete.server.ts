@@ -76,8 +76,10 @@ const SESSION_ROW_DELETES: readonly (readonly [string, string])[] = [
   ['acp_transcripts', 'session_id'],
   // The raw `session/update` log the context panel's Raw Messages view reads.
   ['acp_frames', 'session_id'],
-  // The last plan list the Todos panel would draw for a closed ACP chat.
+  // The last plan list the Todos panel would draw for a closed ACP chat, and
+  // the markdown documents its Plan panel reads.
   ['acp_plan_state', 'session_id'],
+  ['acp_plan_documents', 'session_id'],
   ['files', 'session_id'],
   // An ACP chat has no transcript for the scan to lose: `harness_sessions` IS
   // its row, so leaving it behind both refused the delete as "not found" (nothing
