@@ -20,7 +20,7 @@ import {
   themedManifest,
 } from '@/server/lib/assets/theme-shell.server';
 import { readSettingsBlob } from '@/shared/lib/settings/keys';
-import { resolveTheme } from '@/shared/lib/theme/catalog';
+import { registerCustomThemes, resolveTheme } from '@/shared/lib/theme/catalog';
 import { FIRST_FRAME_STYLE_ELEMENT_ID } from '@/shared/lib/theme/first-frame';
 import { applyShellDocumentFacts } from '@/server/lib/assets/shell-attributes.server';
 import { splitShellSettings } from '@/server/lib/assets/shell-settings.server';
@@ -28,8 +28,9 @@ import { SURFACE_STYLE_SETTING_KEY } from '@/shared/lib/theme/surface-style';
 import { BORDER_STYLE_SETTING_KEY } from '@/shared/lib/theme/border-style';
 import { ICON_STYLE_SETTING_KEY } from '@/shared/lib/theme/icon-style';
 import { windowChromeColor } from '@/shared/lib/theme/chrome';
-import { THEME_CSS_ROUTE, serveThemeCss } from '@/server/lib/assets/theme-css.server';
+import { THEME_CSS_ROUTE, customThemeStyleElement, serveThemeCss } from '@/server/lib/assets/theme-css.server';
 import { THEME_CSS_LINK_ATTRIBUTE } from '@/shared/lib/theme/css';
+import { customThemesFromSettings } from '@/shared/lib/theme/custom';
 import { isAndroidDevice, shellVersion } from '@/shared/lib/updates/shell-ua';
 import { lastOpenedSession } from '@/server/lib/sessions/last-opened.server';
 import { resolveClientIdentity } from '@/server/lib/sessions/last-opened-client.server';
@@ -177,6 +178,9 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
     // for an unauthenticated visitor too — the login screen is what that
     // visitor sees, and the install's splash must not disagree with it.
     const manifestSettings = await readSettings();
+    // A custom palette is settings data, so the manifest's colours resolve
+    // through the same table the shell registers below.
+    registerCustomThemes(customThemesFromSettings(manifestSettings));
     return new Response(themedManifest(source, resolveTheme(storedThemeId(manifestSettings))), {
       headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' },
     });
@@ -209,6 +213,11 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
   // Resolved through the catalog: an id this build no longer ships (a
   // downgrade, the retired `noir` alias) renders the default palette instead of
   // an unstyled page.
+  // Register before resolving: a saved custom palette must paint the first
+  // frame, not fall back to the shipped default. The same list travels to the
+  // client even when the rest of the settings are gated.
+  const customThemes = customThemesFromSettings(settings);
+  registerCustomThemes(customThemes);
   const theme = resolveTheme(storedThemeId(settings));
   const userAgent = request.headers.get('user-agent') ?? '';
   const initialIsMobile = MOBILE_UA.test(userAgent);
@@ -251,7 +260,7 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
   // questions: "this browser has a session" versus "there is a session to have".
   // A Kabmo running open answers `authenticated: true` for every visitor, so
   // the navbar cannot use it to decide whether a sign-out control applies.
-  const bootstrap = JSON.stringify({ initialIsMobile, shellVersion: androidVersion, iosShellVersion: iosVersion, isAndroid, authenticated, authEnabled: isAuthEnabled(), production: !DEV_ASSETS_ENABLED, lastOpenedSessionId, appSettings: publishedSettings }).replace(/</g, '\\u003c');
+  const bootstrap = JSON.stringify({ initialIsMobile, shellVersion: androidVersion, iosShellVersion: iosVersion, isAndroid, authenticated, authEnabled: isAuthEnabled(), production: !DEV_ASSETS_ENABLED, lastOpenedSessionId, appSettings: publishedSettings, customThemes }).replace(/</g, '\\u003c');
   // The template's own `<meta name="theme-color">` is REWRITTEN, not joined by
   // a second tag: with both present Chrome reads the first one, so an appended
   // tag would leave a dark theme painting light browser chrome.
@@ -261,6 +270,9 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
   // inline `<style>` in every `no-store` document. `data-theme-css` is what the
   // client's repair path looks for before injecting its own copy.
   const themeLink = `<link rel="stylesheet" href="${THEME_CSS_ROUTE}" ${THEME_CSS_LINK_ATTRIBUTE}>`;
+  // The immutable sheet carries built-ins only. A custom palette's block rides
+  // beside it, after it, so the first frame is already the user's colours.
+  const customTheme = customThemeStyleElement(theme);
   // The frame the browser paints BEFORE the bundle's stylesheet lands: the UA's
   // own canvas is white, and on a dark install that is a measured white flash
   // for the length of the CSS request. The palette's ground is the only correct
@@ -298,7 +310,7 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
       iconStyle: readSettingsBlob(settings)[ICON_STYLE_SETTING_KEY],
       chromeColor: chrome,
     })
-      .replace('<!--app-head-->', firstFrame + themeLink + fontLink)
+      .replace('<!--app-head-->', firstFrame + themeLink + customTheme + fontLink)
       .replace(SHELL_MARKER, `<script>window.__OMP_BOOTSTRAP__=${bootstrap}</script>`),
     { headers: HTML_HEADERS },
   );

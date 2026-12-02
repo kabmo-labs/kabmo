@@ -38,6 +38,7 @@ import { action as behaviorAction, loader as behaviorLoader } from '@/server/rou
 import { action as projectsAction, loader as projectsLoader } from '@/server/routes/settings/projects';
 import { action as rootAction, loader as rootLoader } from '@/server/routes/settings/root';
 import { removeDir } from '@/test-support/remove-dir';
+import { SETTINGS_BLOB_KEY } from '@/shared/lib/settings/keys';
 
 // `tmpdir()` rather than a literal `/tmp`: on Windows there is no `/tmp`, so a
 // POSIX-literal root makes every write land at a path the OS resolves against
@@ -111,6 +112,42 @@ describe('settings root', () => {
     const res = await call(rootAction, send(API, 'PUT', { a: 1 }));
     expect(res.status).toBe(405);
     expect(await res.json()).toEqual({ error: 'Method not allowed' });
+  });
+
+  test('a custom palette is validated before it is stored', async () => {
+    const palette = {
+      id: 'custom-route-test',
+      name: 'Route test',
+      family: 'custom',
+      variant: 'dark',
+      canvas: '#101418',
+      paper: '#14181e',
+      ink: '#e6e8eb',
+      error: '#ff6b6b',
+      success: '#4ade80',
+      info: '#60a5fa',
+      warning: '#fbbf24',
+      meta: '#a78bfa',
+    };
+    const ok = await call(
+      rootAction,
+      send(API, 'POST', { [SETTINGS_BLOB_KEY]: { customThemes: [palette], theme: palette.id } }),
+    );
+    expect(ok.status).toBe(200);
+    const stored = await (await call(rootLoader, new Request(API))).json();
+    expect(stored.settings[SETTINGS_BLOB_KEY].customThemes).toEqual([palette]);
+    expect(stored.settings[SETTINGS_BLOB_KEY].theme).toBe(palette.id);
+
+    // A built-in id cannot be stored as a user palette: it would replace a
+    // shipped palette in the custom table.
+    const bad = await call(
+      rootAction,
+      send(API, 'POST', { [SETTINGS_BLOB_KEY]: { customThemes: [{ ...palette, id: 'paper' }] } }),
+    );
+    expect(bad.status).toBe(400);
+    expect(typeof (await bad.json()).error).toBe('string');
+    const after = await (await call(rootLoader, new Request(API))).json();
+    expect(after.settings[SETTINGS_BLOB_KEY].customThemes).toEqual([palette]);
   });
 });
 

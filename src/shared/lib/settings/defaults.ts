@@ -37,6 +37,7 @@ import { DEFAULT_TTS_CONFIG } from '@/shared/lib/tts/settings';
 
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME_ID,
+  customThemes: [],
   editorFont: EDITOR_DEFAULT_FONT_FAMILY,
   editorTheme: EDITOR_DEFAULT_THEME_ID,
   autoSessionTitle: true,

@@ -19,7 +19,7 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { THEME_CSS_ROUTE, serveThemeCss } from '@/server/lib/assets/theme-css.server';
+import { THEME_CSS_ROUTE, customThemeStyleElement, serveThemeCss } from '@/server/lib/assets/theme-css.server';
 import { isPublicPath } from '@/server/lib/auth/guard';
 import { iconPaintStyleSheet } from '@/shared/lib/icons/icon-paint-css';
 import { themeStyleSheet } from '@/shared/lib/theme/css';
@@ -54,5 +54,35 @@ describe('serveThemeCss', () => {
     );
     expect(response.headers.get('content-encoding')).toBeTruthy();
     expect(response.headers.get('vary')).toContain('accept-encoding');
+  });
+});
+
+
+describe('customThemeStyleElement', () => {
+  const custom = {
+    id: 'custom-asset-test',
+    name: 'Asset test',
+    family: 'custom',
+    variant: 'dark' as const,
+    canvas: '#101418',
+    paper: '#14181e',
+    ink: '#e6e8eb',
+    error: '#ff6b6b',
+    success: '#4ade80',
+    info: '#60a5fa',
+    warning: '#fbbf24',
+    meta: '#a78bfa',
+  };
+
+  test('emits the block for a user palette, after the immutable sheet', () => {
+    const element = customThemeStyleElement(custom);
+    expect(element).toContain('id="omp-custom-theme"');
+    expect(element).toContain(`html[data-theme="${custom.id}"]`);
+    expect(element).toContain('--theme-canvas: #101418');
+    expect(element).toContain('--theme-text-40:');
+  });
+
+  test('emits nothing for a built-in palette, which the hashed sheet carries', () => {
+    expect(customThemeStyleElement({ ...custom, id: 'paper' })).toBe('');
   });
 });

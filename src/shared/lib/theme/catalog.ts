@@ -24,17 +24,26 @@ import { LIGHT_EXTENDED_PALETTES } from '@/shared/lib/theme/palettes/light-exten
 /** The shipped default, and the fallback for any id the catalog does not know. */
 export const DEFAULT_THEME_ID = 'paper';
 
-/**
- * Every id in the catalog, as a literal union. `SettingsState.theme` is typed
- * with it, so a typo — or a theme dropped from the catalog — is a compile error
- * at the writer instead of an unstyled page at runtime.
- */
-export type ThemeId =
+/** The prefix every user-defined palette id carries. */
+export const CUSTOM_THEME_PREFIX = 'custom-';
+
+/** A user-defined palette id. Validated before it reaches CSS (see `custom.ts`). */
+export type CustomThemeId = `${typeof CUSTOM_THEME_PREFIX}${string}`;
+
+/** Every BUILT-IN id, as a literal union. */
+export type BuiltinThemeId =
   | (typeof KABMO_PALETTES)[number]['id']
   | (typeof LIGHT_PALETTES)[number]['id']
   | (typeof LIGHT_EXTENDED_PALETTES)[number]['id']
   | (typeof DARK_PALETTES)[number]['id']
   | (typeof DARK_EXTENDED_PALETTES)[number]['id'];
+
+/**
+ * Every id the app can paint, including a saved custom palette.
+ * `SettingsState.theme` is typed with it, so a built-in typo is still a compile
+ * error while a custom id remains a runtime value narrowed by `resolveTheme`.
+ */
+export type ThemeId = BuiltinThemeId | CustomThemeId;
 
 const ALL_PALETTES = [
   ...KABMO_PALETTES,
@@ -74,15 +83,61 @@ export const THEMES: readonly ThemePalette[] = (() => {
 })();
 
 /**
+ * The user-defined palettes, registered from the stored settings.
+ *
+ * A module-level table rather than a parameter on every resolver: `resolveTheme`
+ * already had 33 callers across the client, the SSR shell, the OS shells and
+ * the mermaid hydrator, and threading a second argument through all of them
+ * would be a second source of truth that one caller forgets. The table is
+ * replaced as a whole, so a concurrent read sees the previous list or the new
+ * one, never a partial merge.
+ */
+let CUSTOM_BY_ID = new Map<string, ThemePalette>();
+
+/**
+ * Replace the custom palette table. Callers sanitize first
+ * (`customThemesFromSettings`), so an id or colour that reaches CSS has already
+ * passed the validator.
+ */
+export function registerCustomThemes(themes: readonly ThemePalette[]): void {
+  CUSTOM_BY_ID = new Map(
+    themes.filter((theme) => theme.id.startsWith(CUSTOM_THEME_PREFIX)).map((theme) => [theme.id, theme]),
+  );
+}
+
+/** True for an id a user-defined palette may carry. */
+export function isCustomThemeId(id: string | null | undefined): id is CustomThemeId {
+  return typeof id === 'string' && id.startsWith(CUSTOM_THEME_PREFIX);
+}
+
+interface ResolvedPalette {
+  palette: ThemePalette;
+  custom: boolean;
+}
+
+/**
+ * The palette AND whether it came from the user table. `resolveTheme` needs the
+ * second fact only for the fallback decision, but the CSS writer needs it to
+ * know whether to emit a dynamic block.
+ */
+export function resolveThemeEntry(id: string | undefined | null): ResolvedPalette {
+  const builtin = id ? BY_ID[id] : undefined;
+  if (builtin) return { palette: builtin, custom: false };
+  const custom = id ? CUSTOM_BY_ID.get(id) : undefined;
+  if (custom) return { palette: custom, custom: true };
+  return { palette: DEFAULT_PALETTE, custom: false };
+}
+
+/**
  * Resolve a stored theme id to a palette the catalog can actually paint.
  *
- * A settings row can name a theme this build no longer ships — a downgrade, or
- * the `noir` alias that was byte-identical to `one-dark-pro-soft` and is gone.
- * Every reader goes through here, so an unknown id renders the default instead
- * of an unstyled page.
+ * A settings row can name a theme this build no longer ships — a downgrade, the
+ * `noir` alias that was byte-identical to `one-dark-pro-soft`, or a custom
+ * palette the user deleted on another device. Every reader goes through here,
+ * so an unknown id renders the default instead of an unstyled page.
  */
 export function resolveTheme(id: string | undefined | null): ThemePalette {
-  return (id ? BY_ID[id] : undefined) ?? DEFAULT_PALETTE;
+  return resolveThemeEntry(id).palette;
 }
 
 export function isDarkTheme(id: string | undefined | null): boolean {

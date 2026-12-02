@@ -25,7 +25,9 @@
  */
 
 import { iconPaintStyleSheet } from '@/shared/lib/icons/icon-paint-css';
-import { themeStyleSheet } from '@/shared/lib/theme/css';
+import { CUSTOM_THEME_STYLE_ELEMENT_ID, customThemeStyle, themeStyleSheet } from '@/shared/lib/theme/css';
+import { isCustomThemeId } from '@/shared/lib/theme/catalog';
+import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
 import { maybeCompress } from '@/server/plugins/compress';
 
 /** The bytes, built once. Both generators are already memoized. */
@@ -42,6 +44,18 @@ const HEADERS = {
   // Content-addressed: the URL changes with the bytes, so it can never be stale.
   'cache-control': 'public, max-age=31536000, immutable',
 } as const;
+
+/**
+ * The `<style>` element for a user palette, or an empty string for a built-in.
+ *
+ * The content-hashed sheet is immutable, so a settings-defined palette cannot
+ * live in it. The shell writes this block after the link; the client rewrites
+ * the same element on every later switch.
+ */
+export function customThemeStyleElement(palette: ThemePalette): string {
+  if (!isCustomThemeId(palette.id)) return '';
+  return `<style id="${CUSTOM_THEME_STYLE_ELEMENT_ID}">${customThemeStyle(palette)}</style>`;
+}
 
 /** The sheet, compressed for the client that asked. */
 export function serveThemeCss(request: Request): Promise<Response> {

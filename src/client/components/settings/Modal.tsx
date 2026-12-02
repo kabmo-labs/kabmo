@@ -3,6 +3,7 @@ import type { SettingsCategoryId, SettingsState } from '@/shared/types';
 import { mergeKabmoSettings } from '@/shared/lib/settings/client';
 import { diffSettings } from '@/shared/lib/settings/diff';
 import { DEFAULT_SETTINGS } from '@/shared/lib/settings/defaults';
+import { normalizeStoredThemeId, sanitizeCustomThemes } from '@/shared/lib/theme/custom';
 import { useKabmoSettingsWriter } from '@/client/hooks/settings/use-kabmo-setting';
 import { useReloadOmpEngine } from '@/client/hooks/settings/reload-engine';
 import { useRestartKabmo } from '@/client/hooks/settings/restart-kabmo';
@@ -57,9 +58,13 @@ export function SettingsModal({
     .filter((entry) => !entry.builtIn && !entry.enabled)
     .map((entry) => entry.id);
 
-  const [settings, setSettings] = useState<SettingsState>(() =>
-    mergeKabmoSettings(DEFAULT_SETTINGS, appSettings),
-  );
+  const [settings, setSettings] = useState<SettingsState>(() => {
+    const merged = mergeKabmoSettings(DEFAULT_SETTINGS, appSettings);
+    // A stored palette written by another build (or a raw API call) is the
+    // boundary value: normalise it before the editor can re-save it.
+    const customThemes = sanitizeCustomThemes(merged.customThemes);
+    return { ...merged, customThemes, theme: normalizeStoredThemeId(merged.theme, customThemes) };
+  });
 
   // The sheet is a dialog: it carries the role, traps Tab, closes on Escape and
   // returns focus to the Settings button. Measured before this, focus stayed on

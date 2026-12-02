@@ -29,6 +29,8 @@
 
 import type { SettingsState } from '@/shared/types';
 import { applyDocumentTheme } from '@/client/hooks/ui/theme';
+import { registerCustomThemes } from '@/shared/lib/theme/catalog';
+import { sanitizeCustomThemes } from '@/shared/lib/theme/custom';
 import { applyChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
 import { applyToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
 import { applyShowChangedFiles } from '@/client/hooks/chat/timeline/changed-files-setting';
@@ -53,6 +55,12 @@ import { applyDictationConfig } from '@/client/hooks/chat/composer/dictation-set
  * unrelated toggle free.
  */
 export function applySettingsSideEffects(previous: SettingsState, next: SettingsState): void {
+  // The table the resolver reads moves before the theme is applied: saving a
+  // custom palette and selecting it in one update must resolve the new colours,
+  // not the previous version (or the default).
+  if (next.customThemes !== previous.customThemes) {
+    registerCustomThemes(sanitizeCustomThemes(next.customThemes));
+  }
   if (typeof document !== 'undefined' && next.theme) {
     applyDocumentTheme(next.theme);
   }

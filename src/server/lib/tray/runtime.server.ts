@@ -32,6 +32,8 @@ import { packageDir } from '@/server/lib/fs/package-root';
 import { getDb } from '@/server/db.server';
 import { readAllSettingsJson } from '@kabmo-labs/kabmo-settings/store';
 import { readSettingsBlob } from '@/shared/lib/settings/keys';
+import { registerCustomThemes } from '@/shared/lib/theme/catalog';
+import { customThemesFromSettings } from '@/shared/lib/theme/custom';
 import { resolveTheme } from '@/shared/lib/theme/catalog';
 import {
   resolveTrayIconStyle,
@@ -78,6 +80,9 @@ export async function readTrayAppearance(pkgRoot: string): Promise<TrayAppearanc
     // Fall through to the defaults below.
   }
   const blob = readSettingsBlob(settings);
+  // The tray can be the first reader after a cold start, and the active theme
+  // may be a user palette: register the table before resolving the variant.
+  registerCustomThemes(customThemesFromSettings(settings));
   const theme = typeof blob.theme === 'string' ? blob.theme : undefined;
   const variant = resolveTheme(theme).variant;
   return {

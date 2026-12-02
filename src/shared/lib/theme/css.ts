@@ -105,6 +105,20 @@ function paletteBlock(theme: ThemePalette): string {
   return `html[data-theme="${theme.id}"] {\n${lines.join('\n')}\n}`;
 }
 
+/**
+ * The `<style>` element carrying a user-defined palette.
+ *
+ * Built-in palettes are in the content-hashed sheet, which is fixed for the life
+ * of a build. A custom palette is settings data, so its block is emitted on its
+ * own and rewritten by the theme writer on every switch or edit.
+ */
+export const CUSTOM_THEME_STYLE_ELEMENT_ID = 'omp-custom-theme';
+
+/** The full `html[data-theme=…]` block for one palette (custom-only callers). */
+export function customThemeStyle(palette: ThemePalette): string {
+  return paletteBlock(palette);
+}
+
 /** Cached: the palette set is fixed for the life of the process. */
 let cached: string | null = null;
 

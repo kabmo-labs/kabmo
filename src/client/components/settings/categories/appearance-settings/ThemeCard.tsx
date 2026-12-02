@@ -47,7 +47,7 @@ export function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
           {theme.name}
         </span>
         <span className="shrink-0 rounded-full border border-ink/15 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-ink/50">
-          {theme.variant}
+          {theme.family === 'custom' ? 'custom' : theme.variant}
         </span>
         {selected && <Check size={14} className="ml-auto shrink-0 text-ink" />}
       </div>

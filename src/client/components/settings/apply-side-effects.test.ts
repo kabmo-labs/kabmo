@@ -27,6 +27,9 @@ import { CHANGED_FILES_CHANGED_EVENT } from '@/client/hooks/chat/timeline/change
 import { EDITOR_FONT_CHANGED_EVENT } from '@/client/hooks/editor/font';
 import { RIGHT_SIDE_HIDDEN_SCOPE_CHANGED_EVENT } from '@/client/hooks/workspace/right-side';
 import type { SettingsState } from '@/shared/types';
+import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
+import { registerCustomThemes } from '@/shared/lib/theme/catalog';
+import { CUSTOM_THEME_STYLE_ELEMENT_ID } from '@/shared/lib/theme/css';
 
 const originalWindow = globalThis.window;
 const originalDocument = globalThis.document;
@@ -173,5 +176,48 @@ describe('applySettingsSideEffects', () => {
     applySettingsSideEffects(state(), state({ editorFont: 'JetBrains Mono' }));
 
     expect(seen).toEqual(['JetBrains Mono']);
+  });
+});
+
+
+describe('custom palette side effects', () => {
+  const custom: ThemePalette = {
+    id: 'custom-side-effect-test',
+    name: 'Side effect test',
+    family: 'custom',
+    variant: 'dark',
+    canvas: '#101418',
+    paper: '#14181e',
+    ink: '#e6e8eb',
+    error: '#ff6b6b',
+    success: '#4ade80',
+    info: '#60a5fa',
+    warning: '#fbbf24',
+    meta: '#a78bfa',
+  };
+
+  test('registers a saved palette before the theme is written, and injects its block', () => {
+    installDom();
+    applySettingsSideEffects(
+      state({ theme: 'paper', customThemes: [] }),
+      state({ theme: custom.id as SettingsState['theme'], customThemes: [custom] }),
+    );
+    expect(globalThis.document.documentElement.dataset.theme).toBe(custom.id);
+    const style = globalThis.document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID);
+    expect(style?.textContent).toContain('--theme-canvas: #101418');
+    expect(style?.textContent).toContain(`html[data-theme="${custom.id}"]`);
+    // Reset the module table so a later test does not resolve this palette.
+    registerCustomThemes([]);
+  });
+
+  test('switching to a built-in removes the custom block', () => {
+    installDom();
+    applySettingsSideEffects(
+      state({ theme: custom.id as SettingsState['theme'], customThemes: [custom] }),
+      state({ theme: 'paper', customThemes: [custom] }),
+    );
+    expect(globalThis.document.documentElement.dataset.theme).toBe('paper');
+    expect(globalThis.document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID)).toBeNull();
+    registerCustomThemes([]);
   });
 });

@@ -21,8 +21,14 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useKabmoSettingsWriter } from '@/client/hooks/settings/use-kabmo-setting';
 import { applyWindowChrome } from '@/client/hooks/ui/window-chrome';
 import { applyIconPaper } from '@/client/hooks/ui/icon-style';
-import { DEFAULT_THEME_ID, resolveTheme } from '@/shared/lib/theme/catalog';
-import { THEME_CSS_LINK_ATTRIBUTE, THEME_STYLE_ELEMENT_ID, themeStyleSheet } from '@/shared/lib/theme/css';
+import { DEFAULT_THEME_ID, isCustomThemeId, resolveTheme } from '@/shared/lib/theme/catalog';
+import {
+  CUSTOM_THEME_STYLE_ELEMENT_ID,
+  THEME_CSS_LINK_ATTRIBUTE,
+  THEME_STYLE_ELEMENT_ID,
+  customThemeStyle,
+  themeStyleSheet,
+} from '@/shared/lib/theme/css';
 import { FIRST_FRAME_STYLE_ELEMENT_ID, firstFrameStyle } from '@/shared/lib/theme/first-frame';
 
 /** Broadcast on every theme write. Detail is the new theme id. */
@@ -84,6 +90,21 @@ export function applyDocumentTheme(theme: string): void {
   const root = document.documentElement;
   root.dataset.theme = palette.id;
   root.dataset.themeVariant = palette.variant;
+  // A user-defined palette is settings data, so it is not in the immutable
+  // sheet. Rewrite its block on every switch and every edit; drop the element
+  // when a built-in is selected so a stale custom selector cannot linger.
+  const customStyle = document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID);
+  if (isCustomThemeId(palette.id)) {
+    if (customStyle) customStyle.textContent = customThemeStyle(palette);
+    else {
+      const style = document.createElement('style');
+      style.id = CUSTOM_THEME_STYLE_ELEMENT_ID;
+      style.textContent = customThemeStyle(palette);
+      document.head.appendChild(style);
+    }
+  } else {
+    customStyle?.remove();
+  }
   // The icon tone table is keyed by how bright the paper is, so a palette change
   // has to move this attribute too — otherwise a switch from a deep paper to a
   // bright one keeps the darker table, which is the "light mode kusam" the split

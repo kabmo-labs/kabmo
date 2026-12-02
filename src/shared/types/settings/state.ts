@@ -1,3 +1,4 @@
+import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
 import type { ThemeId } from '@/shared/lib/theme/catalog';
 import type { ChatWidthMode } from '@/shared/lib/chat/timeline/width-mode';
 import type { ToolRenderMode } from '@/shared/lib/chat/timeline/tool-render-mode';
@@ -66,10 +67,17 @@ export interface SettingsCategoryItem {
 }
 
 export interface SettingsState {
-  /** Palette id from the theme catalog (`shared/lib/theme/catalog.ts`). Typed
-   *  as the catalog's own id union, so a theme dropped from it breaks the build
-   *  here rather than rendering unstyled at runtime. */
+  /** Palette id from the theme catalog (`shared/lib/theme/catalog.ts`). A
+   *  built-in is the catalog's own union; a user-defined palette carries the
+   *  `custom-` prefix and is resolved through the registered table. */
   theme: ThemeId;
+  /**
+   * Palettes the user defined in Appearance → Palette. They live in the same
+   * settings blob as `theme`, so the SSR shell can paint the first frame without
+   * a second request, and they are validated before they reach CSS
+   * (`shared/lib/theme/custom.ts`).
+   */
+  customThemes: ThemePalette[];
   /**
    * Font family the code editors are set in (`EDITOR_FONT_FAMILIES` in
    * `shared/lib/code/editor/typography.ts`). The value is a CSS family name the

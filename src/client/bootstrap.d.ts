@@ -1,6 +1,17 @@
+import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
+
 export interface KabmoBootstrap {
   initialIsMobile: boolean;
   appSettings: Record<string, unknown>;
+  /**
+   * The user palettes, present even for an unauthenticated visitor.
+   *
+   * They are presentation, like the palette id itself: without them the login
+   * screen is served in a custom theme and the client then resolves that id to
+   * the shipped default, repainting the page one frame later. They carry eight
+   * colours and a name, never a stored preference.
+   */
+  customThemes?: ThemePalette[];
   /**
    * Whether the serving Kabmo runs in production (`NODE_ENV=production`).
    * Gates development-only chrome (the desktop ⇄ mobile layout switch).

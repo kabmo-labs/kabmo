@@ -2,8 +2,10 @@ import { hydrate } from 'preact';
 import { App } from '@/client/App';
 import { bootSyntax } from '@/shared/lib/code/highlighter';
 import { warmSyntaxTokenizers } from '@/shared/lib/code/highlighter-warmup';
-import { primeKabmoSettings } from '@/shared/lib/settings/client';
+import { primeKabmoSettings, readKabmoSetting } from '@/shared/lib/settings/client';
 import { initDocumentTheme } from '@/client/hooks/ui/theme';
+import { registerCustomThemes } from '@/shared/lib/theme/catalog';
+import { sanitizeCustomThemes } from '@/shared/lib/theme/custom';
 import { initChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
 import { initSurfaceStyle } from '@/client/hooks/ui/surface-style';
 import { initBorderStyle } from '@/client/hooks/ui/border-style';
@@ -43,6 +45,10 @@ primeAuthState(bootstrap?.authenticated, bootstrap?.authEnabled === true);
 installAuthFetchBridge();
 
 primeKabmoSettings(bootstrap?.appSettings);
+// User palettes join the catalog BEFORE anything resolves a theme id: the SSR
+// shell already painted one in the first frame, and `initDocumentTheme` below
+// rewrites that same block from this table.
+registerCustomThemes(sanitizeCustomThemes(bootstrap?.customThemes ?? readKabmoSetting('customThemes')));
 
 // The chat column's width, before the first render: the boot payload is what
 // `readKabmoSetting` answers from, so a user on `compact` would otherwise see

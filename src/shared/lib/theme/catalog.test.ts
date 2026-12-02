@@ -13,12 +13,16 @@
 
 import { describe, expect, test } from 'bun:test';
 
+import type { ThemeId } from '@/shared/lib/theme/catalog';
 import {
   DEFAULT_THEME_ID,
   THEMES,
   THEME_SWATCHES,
+  isCustomThemeId,
   isDarkTheme,
+  registerCustomThemes,
   resolveTheme,
+  resolveThemeEntry,
   resolveThemeId,
 } from '@/shared/lib/theme/catalog';
 import { themeStyleSheet } from '@/shared/lib/theme/css';
@@ -169,5 +173,43 @@ describe('terminal palette', () => {
     expect(dracula.green).toBe('#50FA7B');
     expect(dracula.yellow).toBe('#FFB86C');
     expect(dracula.cursor).toBe('#BD93F9');
+  });
+});
+
+
+describe('user-defined palettes', () => {
+  const custom = {
+    id: 'custom-catalog-test',
+    name: 'Catalog test',
+    family: 'custom',
+    variant: 'dark' as const,
+    canvas: '#101418',
+    paper: '#14181e',
+    ink: '#e6e8eb',
+    error: '#ff6b6b',
+    success: '#4ade80',
+    info: '#60a5fa',
+    warning: '#fbbf24',
+    meta: '#a78bfa',
+  };
+
+  test('a registered palette resolves by id and reports its variant', () => {
+    registerCustomThemes([custom]);
+    expect(isCustomThemeId(custom.id)).toBe(true);
+    expect(resolveTheme(custom.id)).toEqual(custom);
+    expect(resolveThemeEntry(custom.id).custom).toBe(true);
+    expect(isDarkTheme(custom.id)).toBe(true);
+    expect(resolveThemeId(custom.id)).toBe(custom.id as ThemeId);
+  });
+
+  test('an unregistered custom id falls back to the shipped default', () => {
+    registerCustomThemes([]);
+    expect(resolveTheme(custom.id).id).toBe(DEFAULT_THEME_ID);
+  });
+
+  test('a built-in id wins before the custom table', () => {
+    registerCustomThemes([{ ...custom, id: 'paper' }]);
+    expect(resolveThemeEntry('paper').custom).toBe(false);
+    registerCustomThemes([]);
   });
 });

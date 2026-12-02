@@ -6,16 +6,17 @@
 /**
  * Settings → Appearance → Palette.
  *
- * The app palette, and nothing else: the grid is 42 cards with its own light /
- * dark filter, so this file is the section heading around it. It exists as a
+ * The app palette: the built-in grid plus the user's saved palettes, with the
+ * custom editor below it. It exists as a
  * section rather than inline markup because every other group's sections are
  * components with a heading, and a first group that was the odd one out would
  * be the file that has to change when the next section is added.
  */
 
 import type { SettingsState } from '@/shared/types';
-import { resolveThemeId } from '@/shared/lib/theme/catalog';
+import { THEMES, resolveThemeId } from '@/shared/lib/theme/catalog';
 import { ThemeGrid } from '@/client/components/settings/categories/appearance-settings/ThemeGrid';
+import { CustomThemeSection } from '@/client/components/settings/categories/appearance-settings/CustomThemeSection';
 
 interface ThemeSectionProps {
   settings: SettingsState;
@@ -34,9 +35,12 @@ export function ThemeSection({ settings, onUpdate }: ThemeSectionProps) {
       </div>
 
       <ThemeGrid
+        themes={[...settings.customThemes, ...THEMES]}
         selectedId={settings.theme}
         onSelect={(theme) => onUpdate({ theme: resolveThemeId(theme) })}
       />
+
+      <CustomThemeSection settings={settings} onUpdate={onUpdate} />
     </section>
   );
 }

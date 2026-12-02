@@ -15,10 +15,11 @@
 import { useMemo, useState } from 'preact/hooks';
 import { Moon, Sun } from 'lucide-preact';
 import type { ThemePalette, ThemeVariant } from '@kabmo-labs/kabmo-app-contracts/theme';
-import { THEMES } from '@/shared/lib/theme/catalog';
 import { ThemeCard } from '@/client/components/settings/categories/appearance-settings/ThemeCard';
 
 interface ThemeGridProps {
+  /** Built-ins plus the user's saved palettes, already in display order. */
+  themes: readonly ThemePalette[];
   selectedId: string;
   onSelect: (id: string) => void;
 }
@@ -35,13 +36,13 @@ const FILTERS: ReadonlyArray<{ id: VariantFilter; label: string }> = [
  * Catalog order is already family-grouped (see `catalog.ts`), so filtering is a
  * plain pass — a second grouping step here would only risk disagreeing with it.
  */
-function filterThemes(filter: VariantFilter): readonly ThemePalette[] {
-  return filter === 'all' ? THEMES : THEMES.filter((theme) => theme.variant === filter);
+function filterThemes(themes: readonly ThemePalette[], filter: VariantFilter): readonly ThemePalette[] {
+  return filter === 'all' ? themes : themes.filter((theme) => theme.variant === filter);
 }
 
-export function ThemeGrid({ selectedId, onSelect }: ThemeGridProps) {
+export function ThemeGrid({ themes: allThemes, selectedId, onSelect }: ThemeGridProps) {
   const [filter, setFilter] = useState<VariantFilter>('all');
-  const themes = useMemo(() => filterThemes(filter), [filter]);
+  const themes = useMemo(() => filterThemes(allThemes, filter), [allThemes, filter]);
 
   return (
     // `@container` on the section: the grid's density is a fact about THIS
