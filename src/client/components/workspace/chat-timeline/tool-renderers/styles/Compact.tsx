@@ -73,14 +73,19 @@ export const CompactRow = memo(function CompactRow({ tool, isOpen, onToggle, def
               </span>
             )}
           </span>
-          {view.hasBody && !view.alwaysExpanded && (
-            <ChevronDown
-              size={13}
-              className={`shrink-0 text-ink/30 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-            />
-          )}
         </button>
         <ToolRowActions tool={tool} isReminder={view.isReminder} />
+        {/* Pointer-only repeat of the head's toggle, kept outside the button so
+            the chip can sit to its left (a button cannot nest in a button). The
+            head still owns `aria-expanded`, so this span is hidden from AT. */}
+        {view.hasBody && !view.alwaysExpanded && (
+          <span onClick={handleToggle} aria-hidden="true" className="shrink-0 cursor-pointer text-ink/30">
+            <ChevronDown
+              size={13}
+              className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+            />
+          </span>
+        )}
       </div>
 
       {isExpanded && view.hasBody && (

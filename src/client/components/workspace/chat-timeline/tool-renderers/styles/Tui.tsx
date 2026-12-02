@@ -170,11 +170,11 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
               margins would SPLIT that space, parking the outcome mid-row. */}
           <span className={`ml-auto shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
           {facts.length > 0 && (
-            // Facts are the LAST thing on the line and they clip as a unit, so a
-            // long `exit 1 · 412 B` can never widen the row past the panel —
-            // measured at 390 the unbounded group ran the section to 459/362.
-            // The whole group carries the tooltip with every fact, so a clipped
-            // tail is still recoverable.
+            // Facts end the HEAD (the chip and the toggle glyph follow it) and
+            // they clip as a unit, so a long `exit 1 · 412 B` can never widen
+            // the row past the panel — measured at 390 the unbounded group ran
+            // the section to 459/362. The whole group carries the tooltip with
+            // every fact, so a clipped tail is still recoverable.
             <span
               className="min-w-0 shrink truncate font-mono text-[10px]"
               title={facts.map((fact) => fact.label).join(' · ')}
@@ -183,13 +183,20 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
               <Facts facts={facts} max={HEAD_FACT_LIMIT} />
             </span>
           )}
-          {canToggle && (
-            <span className="shrink-0 pl-1 text-ink/40" aria-hidden="true">
-              {isExpanded ? '▾' : '▸'}
-            </span>
-          )}
         </button>
         <ToolRowActions tool={tool} isReminder={view.isReminder} />
+        {/* Pointer-only repeat of the head's toggle: the chip must sit LEFT of
+            the glyph, and a button cannot nest inside the row's own button. The
+            head still owns `aria-expanded`, so this span is hidden from AT. */}
+        {canToggle && (
+          <span
+            onClick={handleToggle}
+            aria-hidden="true"
+            className="shrink-0 cursor-pointer text-ink/40"
+          >
+            {isExpanded ? '▾' : '▸'}
+          </span>
+        )}
       </div>
 
       {isExpanded && view.hasBody && (

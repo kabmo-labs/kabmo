@@ -127,6 +127,33 @@ describe.each(['card', 'compact', 'trace', 'minimal', 'tui'])('style parity: %s'
   });
 });
 
+describe('the full-output chip', () => {
+  test('sits left of the row toggle glyph in every style that draws one', async () => {
+    for (const [style, glyphOf] of [
+      ['card', (el: HTMLElement) => el.querySelector('.lucide-chevron-down')],
+      ['compact', (el: HTMLElement) => el.querySelector('.lucide-chevron-down')],
+      [
+        'tui',
+        (el: HTMLElement) =>
+          Array.from(el.querySelectorAll('span')).find((node) => node.textContent === '▸'),
+      ],
+    ] as const) {
+      // Unmount first: preact reuses a same-type instance, so the mode hook
+      // would keep the style it read on the previous loop's first render.
+      render(null, container);
+      const el = await mount([ARTIFACT_TOOL], style);
+      expect(el.querySelector('[data-tool-section]')?.getAttribute('data-tool-style')).toBe(style);
+      const chip = el.querySelector('[aria-label="Read the full output"]') as HTMLElement;
+      const glyph = glyphOf(el) as HTMLElement | null | undefined;
+      expect(chip).not.toBeNull();
+      expect(glyph).toBeTruthy();
+      // Document order is the visual order on one flex line.
+      const nodes = Array.from(el.querySelectorAll('*'));
+      expect(nodes.indexOf(chip)).toBeLessThan(nodes.indexOf(glyph as Element));
+    }
+  });
+});
+
 describe('the trace node tone', () => {
   test('an aborted call takes the warning tone, not the muted one', async () => {
     const el = await mount([ABORTED_TOOL], 'trace');

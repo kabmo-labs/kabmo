@@ -202,8 +202,10 @@ describe('the tui style', () => {
     const outcome = children.find((node) => node.textContent === '[done]');
     if (!outcome) throw new Error('no outcome span in the head');
     expect(outcome.className).toContain('ml-auto');
-    // A second auto margin would split the free space and park it mid-row.
-    expect(children.at(-1)?.className).not.toContain('ml-auto');
+    // A second auto margin would split the free space and park the outcome
+    // mid-row. The toggle glyph moved OUT of the head (the chip sits left of
+    // it), so uniqueness of the auto margin is the invariant, not its position.
+    expect(children.filter((node) => node.className.includes('ml-auto'))).toHaveLength(1);
   });
 
   test('a subject-less call (eval) still pins its outcome to the right edge', async () => {
@@ -213,7 +215,7 @@ describe('the tui style', () => {
     const outcome = children.find((node) => node.textContent === '[done]');
     if (!outcome) throw new Error('no outcome span in the head');
     expect(outcome.className).toContain('ml-auto');
-    expect(children.at(-1)?.className).not.toContain('ml-auto');
+    expect(children.filter((node) => node.className.includes('ml-auto'))).toHaveLength(1);
   });
 
   test('title and subject are different colours', async () => {
