@@ -118,6 +118,48 @@ describe('modern session row', () => {
     expect(el.querySelector('button[aria-expanded]')).not.toBeNull();
   });
 
+  /**
+   * The phone's branch disclosure sits in the RIGHT rail, beside the folder
+   * header's own chevron, because touch cannot hover a leading slot back into
+   * view. This is the surface that used to lose the control: a running session
+   * kept the spinner in the leading slot and the chevron stayed `opacity-0`.
+   */
+  test('a touch row draws the branch chevron last, after the age and actions', async () => {
+    const el = await mount({ density: 'touch', expandable: true, onRename: () => {}, timeAgo: '5m', onToggleExpand: () => {} });
+    const row = el.querySelector('[data-testid="session-item"]');
+    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]');
+    expect(toggle).not.toBeNull();
+    // ONE disclosure: the leading slot no longer draws a duplicate.
+    expect(el.querySelectorAll('[aria-label*="sessions and subagents"]')).toHaveLength(1);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    // Last child of the row: one chevron column down the drawer, under the
+    // folder header's own disclosure.
+    expect(row?.lastElementChild).toBe(toggle);
+    // No hover reveal: a phone cannot perform one.
+    expect(toggle?.className ?? '').not.toContain('opacity-0');
+  });
+
+  test('a touch row keeps the branch reachable while a run holds the leading slot', async () => {
+    const el = await mount({ density: 'touch', status: 'stream', expandable: true, onToggleExpand: () => {} });
+    // The spinner still reports the run, and the chevron is still on screen.
+    expect(el.querySelector('[role="status"]')?.getAttribute('aria-label')).toBe('Running');
+    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.className ?? '').not.toContain('opacity-0');
+  });
+
+  test('a touch row toggles the branch without selecting the session', async () => {
+    const onToggleExpand = vi.fn();
+    const onClick = vi.fn();
+    const el = await mount({ density: 'touch', expandable: true, isExpanded: true, onToggleExpand, onClick });
+    const toggle = el.querySelector('[aria-label="Collapse sessions and subagents"]') as HTMLElement;
+    await act(async () => {
+      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onToggleExpand).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   test('the actions trigger is drawn and named, and is not hidden from the keyboard', async () => {
     const el = await mount({ onRename: () => {} });
     const trigger = el.querySelector('[aria-label="Session actions"]');
@@ -152,11 +194,12 @@ describe('modern session row', () => {
   });
 
   test('batch mode swaps the status slot for the checkbox', async () => {
-    const el = await mount({ selectable: true, selected: true, status: 'stream' });
+    const el = await mount({ selectable: true, selected: true, status: 'stream', density: 'touch', expandable: true, onToggleExpand: () => {} });
     expect(el.querySelector('input[type="checkbox"]')).not.toBeNull();
-    // The run cue and the checkbox are never both drawn: in this mode the row
-    // is a choice, not a status report.
+    // The run cue, the branch chevron and the checkbox are never drawn
+    // together: in this mode the row is a choice.
     expect(el.querySelector('[role="status"]')).toBeNull();
+    expect(el.querySelector('[aria-label*="sessions and subagents"]')).toBeNull();
     expect(el.querySelector('[data-testid="session-item"]')?.getAttribute('data-selected')).toBe('true');
   });
 

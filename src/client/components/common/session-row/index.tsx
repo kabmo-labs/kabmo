@@ -49,9 +49,21 @@
  * 2px of vertical padding lands on 32px. `py-0.5`, not a fixed `h-8`: a row that
  * carries a second line (a held prompt, a worktree badge) has to grow, and a
  * fixed height would clip it.
+ *
+ * ## Touch discloses the branch on the RIGHT
+ *
+ * The desktop row keeps its chevron in the leading slot, hover-revealed while a
+ * run cue holds that slot. Touch has no hover, and the phone's folder header
+ * already draws its disclosure at the trailing edge — so the touch row puts the
+ * branch chevron last, after the age and `⋯`, in the same right rail as the
+ * folder name (`mobile-session-sidebar/SessionRow` states the same rule). The
+ * leading slot then reports state only, which is what keeps a running session's
+ * subagents reachable: the chevron is never opacity-0 on a surface that cannot
+ * hover it back.
  */
 
 import type { TargetedMouseEvent } from 'preact';
+import { ChevronDown, ChevronRight } from 'lucide-preact';
 import { useInlineRename } from '@/client/hooks/ui/inline-rename';
 import { useSessionRenaming } from '@/client/hooks/workspace/renaming-sessions';
 import { SessionActionsMenu, useRowMenu } from '@/client/components/common/session-actions-menu';
@@ -163,6 +175,12 @@ export function SessionRow({
   const menuOpen = menu.anchor !== null;
   const waiting = Boolean(waitingFor);
   const displayTitle = title.charAt(0).toUpperCase() + title.slice(1);
+  // Touch has no hover, so the branch chevron cannot live in the leading slot
+  // where a run cue would hide it; it is drawn in the trailing column instead.
+  const leadingBranchControl = !touch && expandable && Boolean(onToggleExpand);
+  // In batch mode the row is a choice, so the disclosure is withdrawn the same
+  // way the leading slot's is (`StatusSlot` swaps it for the checkbox).
+  const trailingBranchControl = touch && !selectable && expandable && Boolean(onToggleExpand);
 
   if (isEditing) {
     return (
@@ -214,9 +232,9 @@ export function SessionRow({
           awaitingInput={awaitingInput}
           renaming={renaming}
           waitingFor={waitingFor}
-          expandable={expandable}
+          expandable={leadingBranchControl}
           isExpanded={isExpanded}
-          onToggleExpand={onToggleExpand}
+          onToggleExpand={leadingBranchControl ? onToggleExpand : undefined}
           child={isChild}
           selectable={selectable}
           selected={selected}
@@ -254,6 +272,26 @@ export function SessionRow({
           menuOpen={menuOpen}
           onOpenMenu={hasActions && !selectable ? menu.openBelow : undefined}
         />
+
+        {/* The touch row's branch disclosure, LAST so it sits in the right rail
+            the folder header's own chevron occupies. It stays visible through
+            a live run — the leading slot owns the status cue — which is the
+            phone's replacement for desktop's hover-reveal. */}
+        {trailingBranchControl && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleExpand?.(event);
+            }}
+            title={isExpanded ? 'Collapse sessions and subagents' : 'Expand sessions and subagents'}
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? 'Collapse sessions and subagents' : 'Expand sessions and subagents'}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink/55 transition-colors hover:bg-ink/10 hover:text-ink cursor-pointer"
+          >
+            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+        )}
       </div>
 
       {menu.anchor && (
