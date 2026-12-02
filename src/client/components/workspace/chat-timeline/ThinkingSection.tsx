@@ -135,10 +135,18 @@ export function ThinkingSection({
                 {duration}
               </span>
             )}
-            <ChevronDown
-              size={14}
-              className={`shrink-0 text-ink/35 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-            />
+            {/* `tui` draws the terminal's own navigator glyph, the same
+                `▸`/`▾` the tool rows use, instead of the card's chevron. */}
+            {mode === 'tui' ? (
+              <span className="shrink-0 pl-1 text-[12px] text-ink/40" aria-hidden="true">
+                {isOpen ? '▾' : '▸'}
+              </span>
+            ) : (
+              <ChevronDown
+                size={14}
+                className={`shrink-0 text-ink/35 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+              />
+            )}
           </button>
 
           {isOpen && (

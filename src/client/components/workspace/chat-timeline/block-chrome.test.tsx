@@ -147,6 +147,22 @@ describe('thinking follows the render style', () => {
     expect(compactMarks.some((el) => el.className.includes('rounded-full'))).toBe(false);
   });
 
+  test('tui toggles thinking with the terminal `▸`/`▾`, not the card chevron', async () => {
+    const tui = await paint('tui', h(ThinkingSection, { thinking: THOUGHT }));
+    const toggle = tui.querySelector('button[aria-expanded]') as HTMLButtonElement;
+    expect(toggle.textContent).toContain('▸');
+    expect(toggle.querySelector('.lucide-chevron-down')).toBeNull();
+    await act(async () => {
+      toggle.click();
+    });
+    expect(toggle.textContent).toContain('▾');
+
+    const card = await paint('card', h(ThinkingSection, { thinking: THOUGHT }));
+    const cardToggle = card.querySelector('button[aria-expanded]') as HTMLButtonElement;
+    expect(cardToggle.textContent).not.toContain('▸');
+    expect(cardToggle.querySelector('.lucide-chevron-down')).not.toBeNull();
+  });
+
   test('a style change reaches a mounted thinking block', async () => {
     await paint('card', h(ThinkingSection, { thinking: THOUGHT }));
     expect(container.innerHTML).toContain('rounded-xl');
