@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.5](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.0.4...kabmo-ui/v0.0.5) — 2026-12-02
+
+### Fixed
+
+* **theme:** make signal and muted text pass WCAG AA in every palette ([53f5a33](https://github.com/kabmo-labs/kabmo/commit/53f5a33f2b67d780a4419602c77e4e83065e0da3)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.0.4](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.0.3...kabmo-ui/v0.0.4) — 2026-11-27
 
 ### Fixed

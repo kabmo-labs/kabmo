@@ -5,6 +5,13 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.1.0...kabmo-acp/v1.2.0) — 2026-12-02
+
+### Added
+
+* **acp:** connect tool-only todos and markdown plans to panels ([ff6f155](https://github.com/kabmo-labs/kabmo/commit/ff6f155391caa2a8b0aa971effff17151977592e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **acp:** render and retain TODO plans across harnesses ([ae7a349](https://github.com/kabmo-labs/kabmo/commit/ae7a349e37e02dd05f34eec90bd180a034da0625)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.0.1...kabmo-acp/v1.1.0) — 2026-11-30
 
 ### Added
