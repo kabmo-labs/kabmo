@@ -163,7 +163,12 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
               <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta">{view.subtitle}</span>
             </>
           )}
-          <span className={`shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
+          {/* `ml-auto` on the OUTCOME, not on the toggle: a subject-less call
+              (`eval` names its cell in the title, `todo`/`ask` have none) still
+              pins `[done]` and the facts to the right edge. With a subject
+              present, its `flex-1` already consumes the free space. Two auto
+              margins would SPLIT that space, parking the outcome mid-row. */}
+          <span className={`ml-auto shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
           {facts.length > 0 && (
             // Facts are the LAST thing on the line and they clip as a unit, so a
             // long `exit 1 · 412 B` can never widen the row past the panel —
@@ -179,7 +184,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             </span>
           )}
           {canToggle && (
-            <span className="ml-auto shrink-0 pl-1 text-ink/40" aria-hidden="true">
+            <span className="shrink-0 pl-1 text-ink/40" aria-hidden="true">
               {isExpanded ? '▾' : '▸'}
             </span>
           )}

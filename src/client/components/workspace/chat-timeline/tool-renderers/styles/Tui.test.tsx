@@ -117,6 +117,18 @@ const LONG_COMMAND_TOOL: ToolCallData = {
   output: '',
 } as ToolCallData;
 
+/** `eval` names its cell in the TITLE (`input.title`) and has no subject, so
+ *  the trailing group must still reach the right edge. */
+const EVAL_TOOL: ToolCallData = {
+  id: 'tui-eval',
+  type: 'eval',
+  name: 'eval',
+  title: 'Eval',
+  status: 'success',
+  input: { code: '1 + 1', title: 'Run the suite' },
+  output: '2',
+} as ToolCallData;
+
 async function mount(tools: ToolCallData[]): Promise<HTMLElement> {
   await act(async () => {
     render(
@@ -186,8 +198,22 @@ describe('the tui style', () => {
     expect(subject.textContent).toBe(LONG_COMMAND);
     expect(subject.textContent?.endsWith('…')).toBe(false);
     expect(subject.nextElementSibling?.textContent).toContain('[done]');
-    // The toggle is pinned to the right edge, beside the facts.
-    expect(children.at(-1)?.className).toContain('ml-auto');
+    // The outcome owns the auto margin, so the trailing group sits flush right.
+    const outcome = children.find((node) => node.textContent === '[done]');
+    if (!outcome) throw new Error('no outcome span in the head');
+    expect(outcome.className).toContain('ml-auto');
+    // A second auto margin would split the free space and park it mid-row.
+    expect(children.at(-1)?.className).not.toContain('ml-auto');
+  });
+
+  test('a subject-less call (eval) still pins its outcome to the right edge', async () => {
+    const el = await mount([EVAL_TOOL]);
+    const children = Array.from(head(el).children) as HTMLElement[];
+    expect(children.some((node) => node.className.includes('text-meta'))).toBe(false);
+    const outcome = children.find((node) => node.textContent === '[done]');
+    if (!outcome) throw new Error('no outcome span in the head');
+    expect(outcome.className).toContain('ml-auto');
+    expect(children.at(-1)?.className).not.toContain('ml-auto');
   });
 
   test('title and subject are different colours', async () => {
