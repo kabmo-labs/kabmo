@@ -15,12 +15,12 @@
  * command, and Verify reads the CLI's own token. Kabmo never stores it.
  */
 
-import { useState } from 'preact/hooks';
 import { Check, Loader2, ShieldCheck, ShieldOff, Trash2, X } from 'lucide-preact';
 import { CopyButton } from '@/client/components/common/CopyButton';
 import { AccountLoginPanel } from '@/client/components/settings/categories/harness-settings/AccountLoginPanel';
 import { AddAccountForm } from '@/client/components/settings/categories/harness-settings/AddAccountForm';
 import type { AccountMutationResult } from '@/client/hooks/models/harness-accounts';
+import { useHarnessAccountsPanel } from '@/client/hooks/models/use-harness-accounts-panel';
 import type { HarnessAccountView } from '@kabmo-labs/kabmo-harness/accounts';
 
 export interface AccountsPanelProps {
@@ -41,84 +41,12 @@ const BUTTON =
 export function HarnessAccountsPanel({
   harness, accounts, selectedId, onCreate, onSelect, onRename, onRemove, onVerify, onProbe,
 }: AccountsPanelProps) {
-  const [label, setLabel] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [loginId, setLoginId] = useState<string | null>(null);
-
-  /** One place folds a refusal or a success into the panel's visible state. */
-  const run = async (key: string, action: () => Promise<AccountMutationResult>) => {
-    setBusy(key);
-    setProblem(null);
-    setNotice(null);
-    try {
-      const result = await action();
-      setProblem(result.error);
-      if (!result.error && result.createdId) setExpanded(result.createdId);
-      if (!result.error && result.detail && result.signedIn !== false) setNotice(result.detail);
-      return result;
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const add = async () => {
-    if (busy) return;
-    const result = await run('create', () => onCreate(label));
-    if (!result.error) setLabel('');
-  };
-
-  const verify = async (account: HarnessAccountView) => {
-    const result = await run(`verify:${account.id}`, () => onVerify(account.id));
-    if (!result.error && result.signedIn === false) setExpanded(account.id);
-  };
-
-  /** Probe after a switch, so "Use" leaves the account ready to chat. */
-  const probeNow = async (key: string): Promise<void> => {
-    if (!onProbe) return;
-    setBusy(key);
-    try {
-      const failure = await onProbe();
-      if (failure) setProblem(`The account is active, but the agent check failed: ${failure}`);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  /** Select the account, and open its sign-in terminal if it has no login yet. */
-  const useAccount = async (account: HarnessAccountView) => {
-    const result = await run(`select:${account.id}`, () => onSelect(account.id));
-    if (result.error) return;
-    if (!account.signedIn) {
-      setLoginId(account.id);
-      return;
-    }
-    await probeNow(`probe:${account.id}`);
-  };
-
-  const useSystemDefault = async () => {
-    const result = await run('select:default', () => onSelect(null));
-    if (!result.error) await probeNow('probe:default');
-  };
-
-  /** The PTY exits when the sign-in command returns; Verify reads its result. */
-  const finishSignIn = async (account: HarnessAccountView) => {
-    setLoginId(null);
-    const result = await run(`verify:${account.id}`, () => onVerify(account.id));
-    if (!result.error && result.signedIn === false) setExpanded(account.id);
-    if (!result.error && result.signedIn) await probeNow(`probe:${account.id}`);
-  };
-
-  const saveName = async (id: string) => {
-    if (busy) return;
-    const result = await run(`rename:${id}`, () => onRename(id, draft));
-    if (!result.error) setEditing(null);
-  };
+  const {
+    label, setLabel, busy, problem, setProblem, notice, setNotice,
+    expanded, editing, setEditing, draft, setDraft,
+    confirmRemove, setConfirmRemove, loginId, setLoginId,
+    run, add, verify, useAccount, useSystemDefault, finishSignIn, saveName,
+  } = useHarnessAccountsPanel({ onCreate, onSelect, onRename, onVerify, onProbe });
 
   return (
     <section className="mt-3 space-y-3 border-t border-ink/10 pt-3" aria-label="Saved accounts">
