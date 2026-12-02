@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.2.0...kabmo-acp/v1.2.1) — 2026-12-02
+
+### Fixed
+
+* **acp:** restore todos and plans from pre-snapshot sessions ([ad05c4c](https://github.com/kabmo-labs/kabmo/commit/ad05c4c8afac3fac805e44c234395ca4f20ce0a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.1.0...kabmo-acp/v1.2.0) — 2026-12-02
 
 ### Added

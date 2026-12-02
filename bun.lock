@@ -93,7 +93,7 @@
     },
     "packages/kabmo-acp": {
       "name": "@kabmo-labs/kabmo-acp",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
@@ -132,7 +132,7 @@
     },
     "packages/kabmo-chat": {
       "name": "@kabmo-labs/kabmo-chat",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-format": "workspace:*",
@@ -178,7 +178,7 @@
     },
     "packages/kabmo-harness": {
       "name": "@kabmo-labs/kabmo-harness",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "dependencies": {
         "@kabmo-labs/kabmo-acp": "workspace:*",
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
