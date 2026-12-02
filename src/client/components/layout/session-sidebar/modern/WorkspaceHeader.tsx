@@ -159,9 +159,15 @@ export function WorkspaceHeader({
 
         <span className="glass-sticky-label shrink-0 font-mono text-[10px] font-normal tabular-nums text-ink/35">{sessionCount}</span>
 
-        <span className="ml-auto shrink-0 text-ink/40">
-          {isOpen ? <ChevronDown size={touch ? 14 : 12} /> : <ChevronRight size={touch ? 14 : 12} />}
-        </span>
+        {/* The desktop keeps the disclosure at the end of the toggle BUTTON.
+            Touch draws it as the FIRST control of the action cluster below, so
+            the folder's right rail is `chevron · ＋ · ⋯` — and a touch session
+            row states the same three columns as `chevron · age · ⋯`. */}
+        {!touch && (
+          <span className="ml-auto shrink-0 text-ink/40">
+            {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+          </span>
+        )}
       </button>
 
       {/* `pr-[3px]` on the desktop and `pr-1` on touch: the action cluster ends
@@ -173,6 +179,21 @@ export function WorkspaceHeader({
           is what makes that half difference the whole story. */}
       {!batchActive && (
         <div className={`flex shrink-0 items-center gap-0.5 ${touch ? 'pr-1' : 'pr-[3px]'}`}>
+          {/* Touch's disclosure, first in the cluster: 28px box, 2px cluster
+              gap, the same box the row's branch chevron uses before its age. */}
+          {touch && (
+            <button
+              type="button"
+              title={isOpen ? 'Collapse workspace' : 'Expand workspace'}
+              aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${folder.name}`}
+              aria-expanded={isOpen}
+              onClick={onToggleFolder}
+              className="flex h-7 w-7 items-center justify-center rounded text-ink/40 transition-colors cursor-pointer hover:bg-ink/10 hover:text-ink"
+            >
+              {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
+
           <button
             type="button"
             title="New Session"

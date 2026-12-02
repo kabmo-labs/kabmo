@@ -88,9 +88,13 @@ export function TrailingSlot({
   );
 
   if (touch) {
+    // `ml-0.5`: the 2px cluster gap the folder header states between its
+    // chevron, `＋` and `⋯`. `min-w-7` is the `＋` button's box, and `text-right`
+    // keeps even a two-character age's right edge on that box's right edge, so
+    // the chevron before it stays on the header's chevron column.
     return (
-      <span className="ml-1 flex shrink-0 items-center gap-0.5">
-        {timeNode('font-mono text-[10px]')}
+      <span className="ml-0.5 flex shrink-0 items-center gap-0.5">
+        {timeNode('min-w-7 whitespace-nowrap text-right font-mono text-[10px]')}
         {trigger}
       </span>
     );

@@ -175,12 +175,18 @@ export function SessionRow({
   const menuOpen = menu.anchor !== null;
   const waiting = Boolean(waitingFor);
   const displayTitle = title.charAt(0).toUpperCase() + title.slice(1);
-  // Touch has no hover, so the branch chevron cannot live in the leading slot
-  // where a run cue would hide it; it is drawn in the trailing column instead.
-  const leadingBranchControl = !touch && expandable && Boolean(onToggleExpand);
+  // The leading 16px slot is shared: on touch the branch disclosure lives there
+  // while the slot is free (the same position desktop uses), and moves to the
+  // trailing rail only while the slot reports a run or an in-flight rename —
+  // the one time a leading chevron would sit under the spinner it shares the
+  // slot with. Touch has no hover, so the leading chevron is PINNED rather
+  // than revealed; `StatusSlot` owns that pin (`chevronPinned`).
+  const liveRun = awaitingInput || status === 'stream' || waiting;
+  const leadingBranchControl = expandable && Boolean(onToggleExpand) && (!touch || (!liveRun && !renaming));
   // In batch mode the row is a choice, so the disclosure is withdrawn the same
   // way the leading slot's is (`StatusSlot` swaps it for the checkbox).
-  const trailingBranchControl = touch && !selectable && expandable && Boolean(onToggleExpand);
+  const trailingBranchControl =
+    touch && !selectable && expandable && Boolean(onToggleExpand) && (liveRun || renaming);
 
   if (isEditing) {
     return (
@@ -264,19 +270,20 @@ export function SessionRow({
           {worktree && <WorktreeBadge worktree={worktree} />}
         </span>
 
-        <TrailingSlot
-          timeAgo={timeAgo}
-          timeTitle={timeTitle}
-          runStartedAt={runStartedAt}
-          touch={touch}
-          menuOpen={menuOpen}
-          onOpenMenu={hasActions && !selectable ? menu.openBelow : undefined}
-        />
+        {/* The touch rail states the folder header's three columns in the same
+            order — `chevron · ＋/age · ⋯` — whenever the disclosure has to be
+            here. A row without a trailing chevron (a leaf, or an idle branch
+            row whose chevron is in the leading slot) still reserves the column:
+            without it the age and `⋯` slide 28px right and stop lining up with
+            the folder's `＋` and `⋯`. */}
+        {touch && !selectable && hasActions && !trailingBranchControl && (
+          <span aria-hidden="true" className="h-7 w-7 shrink-0" />
+        )}
 
-        {/* The touch row's branch disclosure, LAST so it sits in the right rail
-            the folder header's own chevron occupies. It stays visible through
-            a live run — the leading slot owns the status cue — which is the
-            phone's replacement for desktop's hover-reveal. */}
+        {/* The touch row's branch disclosure, BEFORE the age and actions so it
+            shares the folder header's leftmost rail column. Only a row whose
+            leading slot is busy draws it here — an idle row keeps the chevron
+            in that slot, sharing it with the run cue as `StatusSlot` pins it. */}
         {trailingBranchControl && (
           <button
             type="button"
@@ -292,6 +299,15 @@ export function SessionRow({
             {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </button>
         )}
+
+        <TrailingSlot
+          timeAgo={timeAgo}
+          timeTitle={timeTitle}
+          runStartedAt={runStartedAt}
+          touch={touch}
+          menuOpen={menuOpen}
+          onOpenMenu={hasActions && !selectable ? menu.openBelow : undefined}
+        />
       </div>
 
       {menu.anchor && (

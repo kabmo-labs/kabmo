@@ -119,33 +119,71 @@ describe('modern session row', () => {
   });
 
   /**
-   * The phone's branch disclosure sits in the RIGHT rail, beside the folder
-   * header's own chevron, because touch cannot hover a leading slot back into
-   * view. This is the surface that used to lose the control: a running session
-   * kept the spinner in the leading slot and the chevron stayed `opacity-0`.
+   * The phone's branch disclosure shares the LEADING 16px slot with the status
+   * cue: it is pinned there whenever that slot has nothing to report, and a
+   * spinner/question/hourglass takes the slot only while it must. This is what
+   * stops an idle row reserving a trailing column for a control the folder
+   * header already draws at the left of its actions.
    */
-  test('a touch row draws the branch chevron last, after the age and actions', async () => {
+  test('an idle touch row pins the branch chevron in the leading status slot', async () => {
     const el = await mount({ density: 'touch', expandable: true, onRename: () => {}, timeAgo: '5m', onToggleExpand: () => {} });
-    const row = el.querySelector('[data-testid="session-item"]');
-    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]');
+    const row = el.querySelector('[data-testid="session-item"]') as HTMLElement;
+    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]') as HTMLElement;
     expect(toggle).not.toBeNull();
-    // ONE disclosure: the leading slot no longer draws a duplicate.
+    // ONE disclosure: the trailing rail does not draw a duplicate.
     expect(el.querySelectorAll('[aria-label*="sessions and subagents"]')).toHaveLength(1);
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    // Last child of the row: one chevron column down the drawer, under the
-    // folder header's own disclosure.
-    expect(row?.lastElementChild).toBe(toggle);
-    // No hover reveal: a phone cannot perform one.
-    expect(toggle?.className ?? '').not.toContain('opacity-0');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // The leading slot is the row's first element; the trailing slot keeps its
+    // reserved column so the age still lines up with the folder's `＋`.
+    expect(row.firstElementChild?.contains(toggle)).toBe(true);
+    const trailing = row.lastElementChild as HTMLElement;
+    expect(trailing.querySelector('[aria-label="Session actions"]')).not.toBeNull();
+    expect((trailing.previousElementSibling as HTMLElement).getAttribute('aria-hidden')).toBe('true');
   });
 
-  test('a touch row keeps the branch reachable while a run holds the leading slot', async () => {
-    const el = await mount({ density: 'touch', status: 'stream', expandable: true, onToggleExpand: () => {} });
+  test('a running touch row moves the branch chevron to the trailing rail', async () => {
+    const el = await mount({ density: 'touch', status: 'stream', expandable: true, onRename: () => {}, timeAgo: '5m', onToggleExpand: () => {} });
+    const row = el.querySelector('[data-testid="session-item"]') as HTMLElement;
+    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]') as HTMLElement;
     // The spinner still reports the run, and the chevron is still on screen.
     expect(el.querySelector('[role="status"]')?.getAttribute('aria-label')).toBe('Running');
-    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]');
     expect(toggle).not.toBeNull();
-    expect(toggle?.className ?? '').not.toContain('opacity-0');
+    expect(toggle.className).not.toContain('opacity-0');
+    // Not in the leading slot: the spinner owns it, so the disclosure sits
+    // immediately before the age and actions in the header's rail.
+    expect(row.firstElementChild?.contains(toggle)).toBe(false);
+    const trailing = toggle.nextElementSibling as HTMLElement;
+    expect(trailing.querySelector('[aria-label="Session actions"]')).not.toBeNull();
+    expect(trailing.textContent).toContain('5m');
+  });
+
+  /**
+   * The trailing rail is one fact shared with `WorkspaceHeader` on touch: a
+   * 28px control, 2px apart, in the order chevron · ＋/age · ⋯. If either file
+   * states its own gap, the three columns drift.
+   */
+  test('a running touch row puts its chevron in the header\'s leftmost rail column', async () => {
+    const el = await mount({ density: 'touch', status: 'stream', expandable: true, onRename: () => {}, timeAgo: '5m', onToggleExpand: () => {} });
+    const toggle = el.querySelector('[aria-label="Expand sessions and subagents"]') as HTMLElement;
+    expect(toggle.className).toContain('h-7');
+    expect(toggle.className).toContain('w-7');
+    const trailing = toggle.nextElementSibling as HTMLElement;
+    // The 2px gap lives on the age slot, and its minimum width is the `＋` box.
+    expect(trailing.className).toContain('ml-0.5');
+    const age = trailing.querySelector('span.font-mono') as HTMLElement;
+    expect(age.className).toContain('min-w-7');
+    expect(age.className).toContain('text-right');
+  });
+
+  test('a leaf touch row reserves the chevron column for its age and actions', async () => {
+    const el = await mount({ density: 'touch', onRename: () => {}, timeAgo: '5m' });
+    const row = el.querySelector('[data-testid="session-item"]') as HTMLElement;
+    const trailing = row.lastElementChild as HTMLElement;
+    const spacer = trailing.previousElementSibling as HTMLElement;
+    expect(spacer.getAttribute('aria-hidden')).toBe('true');
+    expect(spacer.className).toContain('w-7');
+    // The 2px gap belongs to the age slot, not the reserved column.
+    expect(spacer.className).not.toContain('ml-0.5');
   });
 
   test('a touch row toggles the branch without selecting the session', async () => {

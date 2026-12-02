@@ -108,4 +108,24 @@ describe('modern workspace header', () => {
     expect(mount({ touch: true }).className).toContain('h-8');
     expect(mount().className).toContain('h-[26px]');
   });
+
+  /**
+   * The touch row draws its branch chevron BEFORE its age, so the folder
+   * header must state the same three columns — chevron, `＋`, `⋯` — or the
+   * folder's disclosure sits a different column from every row beneath it.
+   */
+  test('the phone header starts its action cluster with the disclosure', () => {
+    const header = mount({ touch: true });
+    const cluster = header.lastElementChild as HTMLElement;
+    const first = cluster.firstElementChild as HTMLElement;
+    expect(first.getAttribute('aria-label')).toBe(`Collapse ${FOLDER.name}`);
+    expect(first.getAttribute('aria-expanded')).toBe('true');
+    // The row chevron's own 28px box, separated by the cluster's 2px gap.
+    expect(first.className).toContain('h-7');
+    expect(first.className).toContain('w-7');
+  });
+
+  test('the desktop header keeps its disclosure inside the folder toggle', () => {
+    expect(mount().querySelector(`[aria-label="Collapse ${FOLDER.name}"]`)).toBeNull();
+  });
 });
