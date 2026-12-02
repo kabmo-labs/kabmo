@@ -328,7 +328,9 @@ export function HarnessAccountsPanel({
                   </code>
                   {!account.signedIn && (
                     <p className="mt-1 text-[10px] leading-relaxed text-muted">
-                      Run it in a terminal, finish the browser sign-in, then press Verify.
+                      Kabmo runs this command for you: press Sign in (or Use and sign in), finish the browser
+                      step in the panel, and the account is verified automatically. Running the line in your
+                      own terminal also works, then press Verify.
                     </p>
                   )}
                 </div>

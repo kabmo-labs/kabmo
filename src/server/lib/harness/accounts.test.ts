@@ -100,18 +100,20 @@ describe('saved harness accounts', () => {
 
     const agy = await createHarnessAccount('antigravity', 'Google');
     const agyAccount = agy.accounts.find((entry) => entry.harness === 'antigravity')!;
-    const acp = join(agyAccount.homePath, 'antigravity-acp');
-    mkdirSync(acp, { recursive: true });
+    const cli = join(agyAccount.homePath, '.gemini', 'antigravity-cli');
+    mkdirSync(cli, { recursive: true });
     writeFileSync(
-      join(acp, 'acp_token.json'),
+      join(cli, 'antigravity-oauth-token'),
       JSON.stringify({
         token: { access_token: 'token' },
+        id_token_email: 'g@example.com',
         id_token: jwt({
           iss: 'https://accounts.google.com',
           sub: 'google-1',
           email: 'g@example.com',
           email_verified: true,
         }),
+        auth_method: 'consumer',
       }),
     );
     const agyState = await verifyHarnessAccount(agyAccount.id);

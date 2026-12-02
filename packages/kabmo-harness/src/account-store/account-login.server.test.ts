@@ -128,7 +128,7 @@ describe('spawned account login', () => {
     expect(row?.identity.email).toBe('claude@example.com');
   });
 
-  testPosix('Antigravity writes its GEMINI_HOME token and verifies the Google subject', async () => {
+  testPosix('Antigravity writes its HOME token and verifies the Google account', async () => {
     const token = jwt({
       iss: 'https://accounts.google.com',
       sub: 'google-1',
@@ -139,8 +139,8 @@ describe('spawned account login', () => {
       'printf "Open https://accounts.google.com/o/oauth2/auth?code=1\\n"',
       'printf "Code: "',
       'read code',
-      'mkdir -p "$GEMINI_HOME/antigravity-acp"',
-      `printf '{"token":{"access_token":"fake"},"id_token":"${token}"}' > "$GEMINI_HOME/antigravity-acp/acp_token.json"`,
+      'mkdir -p "$HOME/.gemini/antigravity-cli"',
+      `printf '{"token":{"access_token":"fake"},"auth_method":"consumer","id_token_email":"agy@example.com","id_token":"${token}"}' > "$HOME/.gemini/antigravity-cli/antigravity-oauth-token"`,
       'echo "done $code"',
     ]);
     const row = verified.accounts.find((entry) => entry.harness === 'antigravity');

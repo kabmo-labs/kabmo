@@ -120,21 +120,31 @@ async function claudeIdentity(home: string): Promise<AccountIdentityResult> {
   };
 }
 
+/**
+ * `agy` writes its token beside its app data under HOME:
+ * `~/.gemini/antigravity-cli/antigravity-oauth-token`. The same login also
+ * leaves Google credentials at `~/.gemini/oauth_creds.json`, and older ACP
+ * builds wrote a file under GEMINI_HOME — both stay readable. All three carry
+ * `access_token`; the account email is the CLI's `id_token_email`, or a
+ * verified claim inside `id_token`.
+ */
 async function antigravityIdentity(home: string): Promise<AccountIdentityResult> {
-  const path = join(home, 'antigravity-acp', 'acp_token.json');
-  const saved = await jsonFile(path);
+  const saved = await jsonFile(join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'))
+    ?? await jsonFile(join(home, '.gemini', 'oauth_creds.json'))
+    ?? await jsonFile(join(home, 'antigravity-acp', 'acp_token.json'));
   if (!saved) {
     return {
       identity: {},
       authKind: 'unknown',
       signedIn: false,
-      detail: 'No agy token in this GEMINI_HOME yet.',
+      detail: 'No Antigravity login in this home yet.',
     };
   }
   const token = record(saved.token);
   const idToken = saved.id_token ?? token?.id_token;
   const payload = jwtPayload(idToken);
-  const email = payload?.email_verified === true ? text(payload.email) : undefined;
+  const email = text(saved.id_token_email)
+    ?? (payload?.email_verified === true ? text(payload.email) : undefined);
   const subject = text(payload?.sub);
   const accessToken = text(token?.access_token) ?? text(saved.access_token);
   const method = text(saved.auth_method) ?? '';
@@ -143,7 +153,7 @@ async function antigravityIdentity(home: string): Promise<AccountIdentityResult>
       ...(email ? { email } : {}),
       ...(subject ? { subject } : {}),
     },
-    authKind: method.includes('api-key') ? 'api-key' : accessToken ? 'oauth' : 'unknown',
+    authKind: method.includes('api') ? 'api-key' : accessToken ? 'oauth' : 'unknown',
     signedIn: Boolean(accessToken),
     detail: accessToken
       ? email

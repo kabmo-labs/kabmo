@@ -6,10 +6,12 @@
 /**
  * The three agents whose CLI keeps a login in a home directory Kabmo can own.
  *
- * The seam is the CLI's, not Kabmo's: Codex and Claude accept a home variable,
- * so an account is a directory. Antigravity's `agy` also reads `GEMINI_HOME`,
- * but only stays off the shared OS keyring when it believes it runs over SSH,
- * so its recipe carries the same two variables t3code measured.
+ * The seam is the CLI's, not Kabmo's: Codex and Claude name the directory
+ * (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`). Antigravity's `agy` reads the user's
+ * home — including its token store — so an account is a HOME. Measured on
+ * 1.5.21: an empty HOME reports "not logged in" while the host login exists,
+ * and a token in `<HOME>/.gemini/antigravity-cli` signs that home in. A bare
+ * `GEMINI_HOME` was ignored, which is why pasting a code never verified.
  *
  * This module is shared with the browser: the settings panel renders the exact
  * login command the server would run, and the spawn uses the same env map. One
@@ -62,6 +64,8 @@ const CLAUDE_STRIP = [
 ] as const;
 
 const ANTIGRAVITY_STRIP = [
+  'HOME',
+  'USERPROFILE',
   'GEMINI_HOME',
   'GEMINI_API_KEY',
   'GOOGLE_API_KEY',
@@ -74,7 +78,6 @@ const ANTIGRAVITY_STRIP = [
   'CLOUDSDK_CORE_PROJECT',
   'AGY_ACP_CCPA_PROJECT',
   'AGY_ACP_ENABLE_OAUTH',
-  'AGY_ACP_FORCE_FILE_STORAGE',
   'SSH_CONNECTION',
 ] as const;
 
@@ -102,17 +105,18 @@ const ADAPTERS: Record<AccountHarness, HarnessAccountAdapter> = {
   antigravity: {
     harness: 'antigravity',
     label: 'Antigravity',
-    homeEnv: 'GEMINI_HOME',
+    homeEnv: 'HOME',
     loginBinary: 'agy',
     loginArgs: ['acp', '--login'],
     env: (home) => ({
-      GEMINI_HOME: home,
-      AGY_ACP_FORCE_FILE_STORAGE: '1',
-      // Without this, `agy` keeps every profile in one OS keyring entry.
+      HOME: home,
+      // Windows resolves `os.UserHomeDir` from USERPROFILE, not HOME.
+      USERPROFILE: home,
+      // A remote session makes `agy` prefer its file token over the OS keyring.
       SSH_CONNECTION: ANTIGRAVITY_SSH,
     }),
     stripEnv: ANTIGRAVITY_STRIP,
-    credentialFiles: ['antigravity-acp/acp_token.json'],
+    credentialFiles: ['.gemini/antigravity-cli/antigravity-oauth-token'],
   },
 };
 

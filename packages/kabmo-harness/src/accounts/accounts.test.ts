@@ -6,8 +6,8 @@ describe('saved account adapters', () => {
     expect(accountAdapter('codex')?.env('/tmp/codex')).toEqual({ CODEX_HOME: '/tmp/codex' });
     expect(accountAdapter('claude')?.env('/tmp/claude')).toEqual({ CLAUDE_CONFIG_DIR: '/tmp/claude' });
     expect(accountAdapter('antigravity')?.env('/tmp/agy')).toMatchObject({
-      GEMINI_HOME: '/tmp/agy',
-      AGY_ACP_FORCE_FILE_STORAGE: '1',
+      HOME: '/tmp/agy',
+      USERPROFILE: '/tmp/agy',
     });
     expect(accountAdapter('opencode')).toBeNull();
   });
@@ -30,7 +30,9 @@ describe('saved account adapters', () => {
       "CODEX_HOME='/tmp/codex home' codex login",
     );
     expect(claude && accountLoginCommand(claude, '/tmp/claude')).toContain('claude auth login --claudeai');
-    expect(agy && accountLoginCommand(agy, '/tmp/agy')).toContain('agy acp --login');
+    expect(agy && accountLoginCommand(agy, '/tmp/agy')).toContain(
+      "HOME=/tmp/agy USERPROFILE=/tmp/agy SSH_CONNECTION='127.0.0.1 0 127.0.0.1 0' agy acp --login",
+    );
     expect(codex && accountLoginCommand(codex, 'C:\\Users\\me\\kabmo home', 'win32'))
       .toBe('set "CODEX_HOME=C:\\Users\\me\\kabmo home" && codex login');
   });
