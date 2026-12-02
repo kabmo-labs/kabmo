@@ -4,6 +4,19 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.58.1](https://github.com/kabmo-labs/kabmo/compare/v0.58.0...v0.58.1) — 2026-12-02
+
+### Fixed
+
+* **acp:** restore todos and plans from pre-snapshot sessions ([ad05c4c](https://github.com/kabmo-labs/kabmo/commit/ad05c4c8afac3fac805e44c234395ca4f20ce0a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** clamp the composer's mobile dropdowns inside the viewport ([48294d0](https://github.com/kabmo-labs/kabmo/commit/48294d039d98056251aec3e45c5b5dd92525a11e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** draw thinking's toggle as the TUI navigator glyph ([0642eab](https://github.com/kabmo-labs/kabmo/commit/0642eab4c4015e5b5325617d8434e99de0f665f9)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** hid orchestration contract body and rendered delegate outcomes as system notices ([71746ab](https://github.com/kabmo-labs/kabmo/commit/71746ab46e6415f4d93fb61a7a10ae71f4f1d7d4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** keep the full-output chip left of the row toggle ([a7eface](https://github.com/kabmo-labs/kabmo/commit/a7eface68f6b89b696fd5b9106a2c0fd2c71b06c)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** show the full-output chip as an icon on the phone ([8e99834](https://github.com/kabmo-labs/kabmo/commit/8e99834c859203de3f48fa85b286ad6c50e168b3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** moved an ACP agent's permission ladder into Access Control ([71b7f77](https://github.com/kabmo-labs/kabmo/commit/71b7f779b6f6745ab266f576d56506d67aa5d030)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** align the touch session rail with the workspace header ([96ca676](https://github.com/kabmo-labs/kabmo/commit/96ca676750f04d91adf7fdd34c14df9d9cc301e7)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.58.0](https://github.com/kabmo-labs/kabmo/compare/v0.57.1...v0.58.0) — 2026-12-02
 
 ### Added
