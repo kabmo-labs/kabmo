@@ -15,6 +15,7 @@
 
 import { useState } from 'preact/hooks';
 import type { ThemePalette, ThemeVariant } from '@kabmo-labs/kabmo-app-contracts/theme';
+import { ThemePreview } from '@/client/components/settings/categories/appearance-settings/ThemePreview';
 import {
   CUSTOM_THEME_NAME_MAX,
   CUSTOM_THEME_SLOTS,
@@ -75,6 +76,21 @@ export function CustomThemeEditor({ id, draft: initialDraft, onSave, onCancel }:
   const [draft, setDraft] = useState<CustomThemeDraft>(initialDraft);
   const result = validateCustomThemeDraft(draft, id);
   const issues: CustomThemeIssue[] = result.ok ? [] : result.issues;
+  // An invalid field keeps the colour the editor opened with, so the preview
+  // stays a layout rather than flashing black while the user is mid-typing.
+  const previewColors = Object.fromEntries(
+    CUSTOM_THEME_SLOTS.map((slot) => [
+      slot,
+      normalizeHexColor(draft[slot]) ?? normalizeHexColor(initialDraft[slot]) ?? '#808080',
+    ]),
+  ) as Record<CustomThemeSlot, string>;
+  const previewPalette: ThemePalette = {
+    id: 'custom-preview',
+    name: draft.name.trim() || 'Preview',
+    family: 'custom',
+    variant: draft.variant,
+    ...previewColors,
+  };
 
   const set = (key: keyof CustomThemeDraft, value: string) => {
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -114,16 +130,7 @@ export function CustomThemeEditor({ id, draft: initialDraft, onSave, onCancel }:
         />
       </label>
 
-      <div className="flex items-center gap-1" aria-hidden="true">
-        {CUSTOM_THEME_SLOTS.map((slot) => (
-          <span
-            key={slot}
-            title={`${CUSTOM_THEME_SLOT_LABELS[slot]}: ${draft[slot]}`}
-            style={{ backgroundColor: normalizeHexColor(draft[slot]) ?? 'transparent' }}
-            className="h-4 flex-1 rounded-[3px] border border-ink/10"
-          />
-        ))}
-      </div>
+      <ThemePreview palette={previewPalette} />
 
       <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
         {CUSTOM_THEME_SLOTS.map((slot) => (

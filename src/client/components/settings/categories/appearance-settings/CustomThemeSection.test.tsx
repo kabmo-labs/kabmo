@@ -97,6 +97,23 @@ describe('CustomThemeSection', () => {
     expect(patch.theme).toBe(created.id as SettingsState['theme']);
   });
 
+  test('the preview follows a colour while it is being typed', async () => {
+    await mount(settingsWith([]));
+    await act(async () => button('New theme').click());
+
+    const preview = container.querySelector('[aria-label="Theme preview"]') as HTMLElement;
+    const canvas = container.querySelector('input[aria-label="Canvas hex"]') as HTMLInputElement;
+    expect(preview).not.toBeNull();
+    expect(canvas).not.toBeNull();
+
+    await act(async () => {
+      canvas.value = '#123456';
+      canvas.dispatchEvent(new (globalThis.window as unknown as { Event: typeof Event }).Event('input', { bubbles: true }));
+    });
+
+    expect(preview.style.backgroundColor.toLowerCase()).toContain('123456');
+  });
+
   test('editing an inactive palette does not steal the selection', async () => {
     await mount(settingsWith([CUSTOM], 'paper'));
     await act(async () => ariaButton('Edit UI test').click());
