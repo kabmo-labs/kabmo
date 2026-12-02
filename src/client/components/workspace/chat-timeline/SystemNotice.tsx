@@ -47,12 +47,16 @@ interface SystemNoticeProps {
   source?: string;
   /** Phone layout: the card's frame is the timeline gutter itself. */
   isMobile?: boolean;
+  /** The body is Markdown even when its prose looks like code. A generated
+   *  report may quote `return x` or a snippet mid-sentence; the generic
+   *  code-sniffing branch would then print the whole report as a JS dump. */
+  markdown?: boolean;
 }
 
 /** System notice card — handles generic notices, structured <task-result> agent
  *  jobs, and <system-reminder> blocks, all collapsed by default; a goal-mode
  *  injection renders open and has no collapse control (see `forcedOpen`). */
-export function SystemNotice({ notice, source, isMobile = false }: SystemNoticeProps) {
+export function SystemNotice({ notice, source, isMobile = false, markdown = false }: SystemNoticeProps) {
   const mode = useToolRenderMode();
   const chrome = blockChrome(mode);
   const [userOpen, setUserOpen] = useState(false);
@@ -112,14 +116,14 @@ export function SystemNotice({ notice, source, isMobile = false }: SystemNoticeP
     const firstLine = (lines.find((l) => l.trim()) ?? '').trim();
     const restStart = lines.findIndex((l) => l.trim() === firstLine);
     const rest = lines.slice(restStart + 1).join('\n').trim();
-    const isCode = isCodeLike(rest);
+    const isCode = markdown ? false : isCodeLike(rest);
     return {
       clean,
       firstLine,
       rest,
       isCode,
     };
-  }, [notice]);
+  }, [notice, markdown]);
 
   // Deferred and gated: the code branch only renders while the card is open, so
   // a collapsed notice computes nothing and an opened one paints its text first.

@@ -14,8 +14,10 @@
  * The split is the point. A delegating message is an orchestration contract
  * PREPENDED to what the person wrote, and a child outcome is a notice with no
  * operator text at all. Drawing either as a bubble made Kabmo's own machinery
- * look like something a human said, so the injected half renders as a card
- * (`OrchestrationNotice`) and only the operator's words keep the bubble.
+ * look like something a human said, so the injected half renders as a card —
+ * the contract as one header line, a worker brief as a collapsed card, and an
+ * outcome as a `SystemNotice` whose Markdown body carries the report — while
+ * only the operator's words keep the bubble.
  */
 
 import { useMemo } from 'preact/hooks';
@@ -27,7 +29,9 @@ import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 import { AttachmentChips } from '@/client/components/workspace/chat-timeline/AttachmentChips';
 import { CopyButton } from '@/client/components/common/CopyButton';
 import { PluginMessageActions } from '@/client/components/workspace/chat-timeline/PluginMessageActions';
-import { OrchestrationNotice } from '@/client/components/workspace/chat-timeline/OrchestrationNotice';
+import { OrchestrationNotice, isTimelineNoticeBlock } from '@/client/components/workspace/chat-timeline/OrchestrationNotice';
+import { SystemNotice } from '@/client/components/workspace/chat-timeline/SystemNotice';
+import { childOutcomeMarkdown } from '@/shared/lib/chat/orchestration/outcome-markdown';
 import { formatMessageStamp } from '@kabmo-labs/kabmo-format/time';
 import { transcriptBlockPadding, transcriptGutter } from '@/shared/lib/chat/timeline/gutter';
 import { parseOrchestrationBlock } from '@kabmo-labs/kabmo-app-contracts/notice';
@@ -60,6 +64,10 @@ export function UserTurn({
   const isAgentAttributed = msg.attribution === 'agent';
   const raw = typeof content === 'string' ? content : '';
   const orchestration = useMemo(() => parseOrchestrationBlock(raw), [raw]);
+  const outcomeNotice = useMemo(
+    () => (orchestration?.kind === 'outcome' ? childOutcomeMarkdown(orchestration.body) : ''),
+    [orchestration],
+  );
   // What the operator actually wrote. For a delegating turn that is the text
   // after the contract; for a notice it is nothing, and the row is the card.
   const operatorText = orchestration ? orchestration.rest : raw;
@@ -77,7 +85,12 @@ export function UserTurn({
 
   return (
     <div id={msg.id} className={`flex flex-col space-y-1.5 w-full max-w-full ${className}`}>
-      {orchestration && <OrchestrationNotice block={orchestration} isMobile={isMobile} />}
+      {orchestration?.kind === 'outcome' && (
+        <SystemNotice notice={outcomeNotice} isMobile={isMobile} markdown />
+      )}
+      {orchestration && isTimelineNoticeBlock(orchestration) && (
+        <OrchestrationNotice block={orchestration} isMobile={isMobile} />
+      )}
 
       {showBubble && (
         <div className="flex flex-col items-end space-y-1.5 w-full max-w-full">

@@ -79,18 +79,34 @@ function mount(content: string): HTMLElement {
 }
 
 describe('an injected prompt renders as a card, not a bubble', () => {
-  test('a child outcome has no operator bubble at all', () => {
+  test('a child outcome is one system notice rendered as markdown', () => {
     const root = mount(
       renderChildOutcomeNotice([
         { sessionId: 'c1', status: 'failed', failure: '400 The model is unavailable.' },
       ]),
     );
     const text = root.textContent ?? '';
-    expect(text).toContain('Worker outcome');
+    expect(text).toContain('System Notice');
     expect(text).toContain('Failed');
-    // The card's subtitle names the worker; no bubble and no toolbar, because
-    // the operator wrote none of this row.
+    // The card's collapsed line names the worker and its reason; no bubble and
+    // no toolbar, because the operator wrote none of this row.
+    expect(text).toContain('c1 — Failed: 400 The model is unavailable.');
     expect(root.querySelector('button[aria-label="Undo this message"]')).toBeNull();
+  });
+
+  test('an outcome body renders as markdown when the notice opens', async () => {
+    const root = mount(
+      renderChildOutcomeNotice([
+        { sessionId: 'c1', title: 'audit-auth', status: 'completed', output: '**Found** two bypasses, then return early.' },
+      ]),
+    );
+    const toggle = root.querySelector('button[aria-expanded]') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      toggle.click();
+    });
+    expect(Array.from(root.querySelectorAll('strong')).some((el) => el.textContent === 'Found')).toBe(true);
+    expect(root.textContent).toContain('two bypasses, then return early.');
   });
 
   test('the operator keeps their own words beside the contract', () => {
@@ -105,8 +121,10 @@ describe('an injected prompt renders as a card, not a bubble', () => {
     const text = root.textContent ?? '';
     expect(text).toContain('Orchestration');
     expect(text).toContain('koordinasikan timnya');
-    // The contract's own instructions never become the visible bubble text.
-    expect(root.innerHTML).not.toContain('You are the orchestrator for this message.');
+    // The contract is a header line, never an expandable body: its own
+    // instructions do not reach the transcript at all.
+    expect(text).not.toContain('You are the orchestrator for this message.');
+    expect(root.querySelector('[aria-expanded]')).toBeNull();
   });
 
   test('a worker brief is one card and never a bubble', () => {
