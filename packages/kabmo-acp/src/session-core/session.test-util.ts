@@ -28,6 +28,7 @@ import { RawNotificationSink } from '@kabmo-labs/kabmo-acp/protocol/raw-listener
 import { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
 import { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 import { AcpSubagents } from '@kabmo-labs/kabmo-acp/mapper/subagents';
+import { AcpPlanTracker } from '@kabmo-labs/kabmo-acp/control/acp-plan';
 import { acpConfigView } from '@kabmo-labs/kabmo-acp/session/session-config-view';
 import { stampMessageModel } from '@kabmo-labs/kabmo-acp/session-config/session-config';
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
@@ -199,7 +200,7 @@ export function mountSession(options: { busyWaitMs?: number } = {}): MountedSess
     capabilities: {},
     configOptions: [],
     agentCommands: [],
-    planEntries: [],
+    plans: new AcpPlanTracker(),
     messageCount: 0,
     promptCount: 0,
     assistantCount: 0,

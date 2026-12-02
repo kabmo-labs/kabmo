@@ -30,7 +30,9 @@ import {
 import type { AcpConfigOption, AcpProtocolVersion, AcpSessionModeState } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import { saveAcpPlanState } from '@kabmo-labs/kabmo-acp/session-core/acp-goal-state.server';
-import { normalizeConfigOptions, planEntries } from '@kabmo-labs/kabmo-acp/protocol/v2';
+import { normalizeConfigOptions } from '@kabmo-labs/kabmo-acp/protocol/v2';
+import type { AcpPlanTracker } from '@kabmo-labs/kabmo-acp/control/acp-plan';
+import { noteAcpPlanChange } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import type { AcpSubagentRecord, AcpSubagents } from '@kabmo-labs/kabmo-acp/mapper/subagents';
 
 export interface AcpNotificationHost extends AcpConfigNotice {
@@ -47,7 +49,8 @@ export interface AcpNotificationHost extends AcpConfigNotice {
   /** The negotiated major; v2 renamed a few update payloads. */
   readonly protocol: AcpProtocolVersion;
   agentCommands: AgentCommand[];
-  planEntries: unknown[];
+  /** Keyed plans; the Todos panel reads the selected checklist. */
+  plans: AcpPlanTracker;
   /** The older Session Modes API; updated when the agent switches itself. */
   modes: AcpSessionModeState | null;
   capabilities: HarnessCapabilities;
@@ -114,8 +117,9 @@ export function handleSessionNotification(
   // applying it to these dropped the composer's `/` pool and the panels'
   // capability flags entirely.
   if (kind === 'available_commands_update') host.agentCommands = parseAgentCommands(record);
-  if (kind === 'plan') host.planEntries = Array.isArray(record.entries) ? record.entries : [];
-  if (kind === 'plan_update') host.planEntries = planEntries(record);
+  if (kind === 'plan' || kind === 'plan_update' || kind === 'plan_removed') {
+    if (host.plans.apply(record)) noteAcpPlanChange(host.sessionId, host.plans.entries);
+  }
   if (kind === 'usage_update') host.absorbUsage(record);
   // v2's foreground lifecycle. `idle` closes the turn; it must reach the turn
   // machine even when the mapper has nothing to draw.

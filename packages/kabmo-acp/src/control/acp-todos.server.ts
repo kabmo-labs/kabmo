@@ -16,10 +16,18 @@
  */
 
 import type { SessionTodoState, TodoItem, TodoPhase, TodoStatus } from '@kabmo-labs/kabmo-app-contracts/todo';
+import { normalizeTodoStatus } from '@kabmo-labs/kabmo-app-contracts/todo';
 import { todoProgress } from '@kabmo-labs/kabmo-app-contracts/todo-snapshot';
 
-function statusOf(value: unknown): TodoStatus {
-  return value === 'completed' || value === 'in_progress' || value === 'pending' ? value : 'pending';
+function statusOf(record: Record<string, unknown>): TodoStatus {
+  // grok has no ACP `cancelled` status, so it stores a dropped task as
+  // `completed` with `_meta.cancelled`. Reading only `status` counted that as
+  // finished, which is the one direction a progress roll-up must not lose.
+  const meta = record._meta ?? record.meta;
+  if (meta && typeof meta === 'object' && (meta as Record<string, unknown>).cancelled === true) {
+    return 'abandoned';
+  }
+  return normalizeTodoStatus(record.status);
 }
 
 /** Map the agent's plan entries into the payload the Todos panel consumes. */
@@ -28,8 +36,10 @@ export function buildAcpTodos(entries: readonly unknown[]): SessionTodoState {
   for (const entry of entries) {
     if (!entry || typeof entry !== 'object') continue;
     const record = entry as Record<string, unknown>;
-    if (typeof record.content !== 'string' || !record.content.trim()) continue;
-    tasks.push({ content: record.content, status: statusOf(record.status) });
+    const content = typeof record.content === 'string' ? record.content.trim()
+      : typeof record.title === 'string' ? record.title.trim() : '';
+    if (!content) continue;
+    tasks.push({ content, status: statusOf(record) });
   }
   if (tasks.length === 0) return { snapshot: null, progress: todoProgress([]) };
   const phases: TodoPhase[] = [{ name: 'Plan', tasks }];

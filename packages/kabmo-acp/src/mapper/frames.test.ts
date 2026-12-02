@@ -119,6 +119,33 @@ describe('acp frame mapper — tool calls', () => {
     expect(frames[1]).toMatchObject({ toolCallId: 'c1', toolName: 'read', target: '/tmp/hello.txt' });
   });
 
+  test('Kimi SetTodoList recovers its arguments from the content text', () => {
+    const mapper = new AcpFrameMapper();
+    const todos = { todos: [{ title: 'Read auth', status: 'done' }] };
+    const frames = mapper.mapUpdate({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'kimi-1',
+      title: 'SetTodoList: 1 todo',
+      status: 'in_progress',
+      content: [{ type: 'content', content: { type: 'text', text: JSON.stringify(todos) } }],
+    });
+    const start = frames.find((frame) => frame.type === 'tool_execution_start');
+    expect(start).toMatchObject({ toolName: 'todo', args: todos });
+  });
+
+  test('a non-todo tool never treats its JSON output as arguments', () => {
+    const mapper = new AcpFrameMapper();
+    const frames = mapper.mapUpdate({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'read-1',
+      name: 'read',
+      status: 'completed',
+      content: [{ type: 'content', content: { type: 'text', text: '{"content":"file body"}' } }],
+    });
+    const start = frames.find((frame) => frame.type === 'tool_execution_start');
+    expect(start).not.toHaveProperty('args');
+  });
+
   test('a completion PATCH keeps the card the opening frame drew', () => {
     const mapper = new AcpFrameMapper();
     mapper.mapUpdate(openTail);

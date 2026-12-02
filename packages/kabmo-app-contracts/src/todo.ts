@@ -26,6 +26,36 @@
 /** Lifecycle state of one todo item (omp's `TodoStatus`). */
 export type TodoStatus = 'pending' | 'in_progress' | 'completed' | 'abandoned' | 'blocked';
 
+/**
+ * Fold an agent's own status spelling onto this contract's vocabulary.
+ *
+ * omp writes `abandoned`; ACP's spec writes only three, while adapters add
+ * `done` (antigravity, kimi), `cancelled` (opencode, minimax, hermes), and
+ * `blocked` (omp before 18.19). One normalizer so a card and a panel cannot
+ * classify the same word differently. An unknown value is pending rather than
+ * invented as finished.
+ */
+export function normalizeTodoStatus(value: unknown): TodoStatus {
+  if (typeof value !== 'string') return 'pending';
+  switch (value.toLowerCase()) {
+    case 'completed':
+    case 'done':
+      return 'completed';
+    case 'in_progress':
+    case 'in progress':
+      return 'in_progress';
+    case 'cancelled':
+    case 'canceled':
+    case 'abandoned':
+    case 'dropped':
+      return 'abandoned';
+    case 'blocked':
+      return 'blocked';
+    default:
+      return 'pending';
+  }
+}
+
 /** One task inside a phase. */
 export interface TodoItem {
   content: string;

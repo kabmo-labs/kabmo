@@ -73,6 +73,9 @@
       "@kabmo-labs/kabmo-acp/control/session-notifications": [
         "./packages/kabmo-acp/src/control/session-notifications.ts"
       ],
+      "@kabmo-labs/kabmo-acp/control/acp-plan": [
+        "./packages/kabmo-acp/src/control/acp-plan.ts"
+      ],
       "@kabmo-labs/kabmo-acp/control/acp-todos.server": [
         "./packages/kabmo-acp/src/control/acp-todos.server.ts"
       ],
@@ -144,6 +147,9 @@
       ],
       "@kabmo-labs/kabmo-acp/session-core/acp-goal-state.server": [
         "./packages/kabmo-acp/src/session-core/acp-goal-state.server.ts"
+      ],
+      "@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server": [
+        "./packages/kabmo-acp/src/session-core/acp-plan-state.server.ts"
       ],
       "@kabmo-labs/kabmo-acp/session-core/background-probe": [
         "./packages/kabmo-acp/src/session-core/background-probe.ts"

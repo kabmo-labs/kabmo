@@ -71,6 +71,9 @@ describe('canonicalAgentToolName', () => {
     expect(canonicalAgentToolName('read_url_content')).toBe('web_search');
     expect(canonicalAgentToolName('web_extract')).toBe('web_search');
     expect(canonicalAgentToolName('SetTodoList')).toBe('todo');
+    expect(canonicalAgentToolName('update_steps')).toBe('todo');
+    expect(canonicalAgentToolName('write_todos')).toBe('todo');
+    expect(canonicalAgentToolName('set_todo_list')).toBe('todo');
     expect(canonicalAgentToolName('delegate_task')).toBe('task');
     expect(canonicalAgentToolName('run_code')).toBe('eval');
     expect(canonicalAgentToolName('execute_code')).toBe('eval');

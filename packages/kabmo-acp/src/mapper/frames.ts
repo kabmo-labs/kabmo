@@ -144,12 +144,15 @@ export class AcpFrameMapper {
       case 'config_option_update':
         return [{ type: 'config_changed', configOptions: update.configOptions ?? [] }];
       case 'plan':
-        // The spec defines it; no measured agent sends it. Forwarded so a future
-        // adapter lights the panel with no change here.
+        // The v1 shape: kimi, hermes, qwen, command-code and pi all send it.
         return [{ type: 'plan_updated', entries: update.entries ?? [] }];
       case 'plan_update':
-        // v2 keyed plans; Kabmo's Todos panel renders one list.
+        // v2 keyed plans; the session's tracker selects the main checklist.
         return [{ type: 'plan_updated', entries: planEntries(update) }];
+      case 'plan_removed':
+        // A cleared checklist (claude's `/clear`, a subagent's dismissal).
+        // Dropping it left the panel showing the list the agent just removed.
+        return [{ type: 'plan_updated', entries: [] }];
       case 'notice':
         return [{
           type: 'notice',

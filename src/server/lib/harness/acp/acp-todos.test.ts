@@ -40,4 +40,27 @@ describe('buildAcpTodos', () => {
     const state = buildAcpTodos([{ content: 'Do it', status: 'weird' }]);
     expect(state.snapshot?.phases[0]?.tasks[0]?.status).toBe('pending');
   });
+
+  test('done and a title-only entry are classified, not dropped', () => {
+    const state = buildAcpTodos([
+      { content: 'Finished', status: 'done' },
+      { title: 'From a title field', status: 'pending' },
+    ]);
+    expect(state.snapshot?.phases[0]?.tasks).toEqual([
+      { content: 'Finished', status: 'completed' },
+      { content: 'From a title field', status: 'pending' },
+    ]);
+  });
+
+  test('grok cancelled meta counts as abandoned, not completed', () => {
+    const state = buildAcpTodos([
+      { content: 'Dropped', status: 'completed', _meta: { cancelled: true } },
+      { content: 'Done', status: 'completed' },
+    ]);
+    expect(state.snapshot?.phases[0]?.tasks).toEqual([
+      { content: 'Dropped', status: 'abandoned' },
+      { content: 'Done', status: 'completed' },
+    ]);
+    expect(state.progress).toMatchObject({ total: 2, completed: 1, abandoned: 1, closed: 2 });
+  });
 });

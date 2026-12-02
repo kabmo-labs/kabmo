@@ -52,6 +52,7 @@ import { AcpSubagents, type AcpSubagentRecord } from '@kabmo-labs/kabmo-acp/mapp
 import { AcpInbound } from '@kabmo-labs/kabmo-acp/session-core/session-inbound';
 import { DEFAULT_APPROVAL_MODE, isApprovalMode, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { dispatchCommand, type AcpCommandHost } from '@kabmo-labs/kabmo-acp/control/commands';
+import { AcpPlanTracker } from '@kabmo-labs/kabmo-acp/control/acp-plan';
 import { markStreamStatus } from '@kabmo-labs/kabmo-session/stream-state';
 import type { AcpSessionOptions } from '@kabmo-labs/kabmo-acp/session/session-options';
 import type { AcpMcpServer } from '@kabmo-labs/kabmo-acp/protocol/protocol';
@@ -85,8 +86,8 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   runModel: { provider: string; modelId: string } | null = null;
   /** The agent's own slash-command list; the composer's `/` pool reads it. */
   agentCommands: { name: string; description?: string; inputHint?: string }[] = [];
-  /** The agent's plan entries, published for the Todos panel. */
-  planEntries: unknown[] = [];
+  /** The agent's keyed plans; the Todos panel reads the selected list. */
+  readonly plans = new AcpPlanTracker();
   /** Messages this session has moved: prompts sent plus assistant messages the
    *  mapper closed. omp reports the same quantity from its transcript. */
   messageCount = 0;
@@ -332,7 +333,6 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   }
 
   destroy(): void { void this.destroyAndWait(); }
-
   /** Remove this chat from the agent's own history, when it offers the method.
    *
    *  `false` (no `session/delete`, or no agent id yet) makes the caller fall back

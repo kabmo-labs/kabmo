@@ -13,6 +13,7 @@
  */
 
 import { afterEach, describe, expect, test } from 'bun:test';
+import { AcpPlanTracker } from '@kabmo-labs/kabmo-acp/control/acp-plan';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -75,6 +76,24 @@ describe('handleAcpClientRequest', () => {
     // `always-ask` auto-runs the read tier, exactly as it does for v1.
     expect(answer).toMatchObject({ answered: true, result: { outcome: { outcome: 'selected' } } });
     expect(request.permissions.size()).toBe(0);
+  });
+
+  test('cursor update_todos answers and lights the todo plan', async () => {
+    // No session id: this case is about routing the request into the tracker,
+    // not about the snapshot write (covered by acp-plan-state.test.ts).
+    const request = { ...host(), sessionId: '', plans: new AcpPlanTracker() };
+    const answer = await handleAcpClientRequest(request, 7, '_cursor/update_todos', {
+      merge: false,
+      todos: [
+        { id: 't1', content: 'Read auth', status: 'in_progress' },
+        { id: 't2', content: 'Patch guard', status: 'pending' },
+      ],
+    });
+    expect(answer).toEqual({ answered: true, result: {} });
+    expect(request.plans.entries).toEqual([
+      { content: 'Read auth', status: 'in_progress' },
+      { content: 'Patch guard', status: 'pending' },
+    ]);
   });
 
   test('a form elicitation is parked and drawn as an ask card', async () => {

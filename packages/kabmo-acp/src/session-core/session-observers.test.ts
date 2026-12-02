@@ -151,6 +151,19 @@ describe('ACP session facts', () => {
     expect(session.capabilities.hasPlan).toBe(true);
   });
 
+  test('a keyed plan reaches the tracker and plan_removed clears it', () => {
+    const { session } = mountSession();
+    // No session id: this case pins the fold, not the snapshot write.
+    session.sessionId = '';
+    notify(session, {
+      sessionUpdate: 'plan_update',
+      plan: { type: 'items', planId: 'plan', entries: [{ content: 'Read', status: 'in_progress' }] },
+    });
+    expect(session.plans.entries).toEqual([{ content: 'Read', status: 'in_progress' }]);
+    notify(session, { sessionUpdate: 'plan_removed', planId: 'plan' });
+    expect(session.plans.entries).toEqual([]);
+  });
+
   test('folds usage_update into the numbers the context ring reads', () => {
     const { session } = mountSession();
     notify(session, { sessionUpdate: 'usage_update', size: 1000, used: 250, cost: { amount: 0.5 } });

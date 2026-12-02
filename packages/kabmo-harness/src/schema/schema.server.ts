@@ -215,6 +215,22 @@ const ACP_FRAMES_SQL = `
   CREATE INDEX IF NOT EXISTS acp_frames_session ON acp_frames(session_id, id);
 `;
 
+/**
+ * The Todos panel's list for a chat with no live ACP process.
+ *
+ * ACP publishes its plan as session updates, not as an omp JSONL entry, so the
+ * last selected entries are mirrored here. `entries` is the JSON array the panel
+ * consumes; the tracker has already chosen the main checklist and excluded
+ * markdown/child plans.
+ */
+const ACP_PLAN_STATE_SQL = `
+  CREATE TABLE IF NOT EXISTS acp_plan_state (
+    session_id TEXT PRIMARY KEY,
+    entries TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+`;
+
 /** Idempotent: created on every database open, like every other feature table. */
 export async function ensureHarnessSchema(db: DbClient): Promise<void> {
   await db.exec(HARNESS_SESSIONS_SQL);
@@ -226,6 +242,7 @@ export async function ensureHarnessSchema(db: DbClient): Promise<void> {
   await db.exec(HARNESS_USAGE_STATE_SQL);
   await db.exec(ACP_TRANSCRIPTS_SQL);
   await db.exec(ACP_FRAMES_SQL);
+  await db.exec(ACP_PLAN_STATE_SQL);
   for (const migration of HARNESS_SESSIONS_MIGRATIONS) {
     try {
       await db.exec(migration);

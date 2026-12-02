@@ -46,11 +46,15 @@ export const AGENT_TOOL_ALIASES: Readonly<Record<string, string>> = {
   shell_command: 'bash',
   write_stdin: 'bash',
   // A plan update from opencode is `todowrite`, from codex `update_plan`;
-  // Kabmo's panel key is `todo`. kimi spells it `SetTodoList`/`TodoList`.
+  // Kabmo's panel key is `todo`. kimi spells it `SetTodoList`/`TodoList`,
+  // antigravity `update_steps`, and the Gemini family `write_todos`.
   todowrite: 'todo',
   todo_write: 'todo',
+  write_todos: 'todo',
   update_plan: 'todo',
+  update_steps: 'todo',
   settodolist: 'todo',
+  set_todo_list: 'todo',
   todolist: 'todo',
   // Fetching one URL and searching the web share Kabmo's web_search panel,
   // which falls back to the output text for a single page.

@@ -20,6 +20,8 @@ import type { AcpId, AcpProtocolVersion } from '@kabmo-labs/kabmo-acp/protocol/p
 import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
 import type { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
 import type { AcpSubagents } from '@kabmo-labs/kabmo-acp/mapper/subagents';
+import type { AcpPlanTracker } from '@kabmo-labs/kabmo-acp/control/acp-plan';
+import { noteAcpPlanChange } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 
@@ -34,6 +36,8 @@ export interface AcpClientRequestHost {
   /** The announced children: a child's request must name the child, and its
    *  `fs/*` calls are confined to the child's own working directory. */
   readonly subagents?: AcpSubagents;
+  /** Keyed plans; Cursor's todo request writes the main list. */
+  readonly plans?: AcpPlanTracker;
   emit: (event: AgentEvent) => void;
 }
 
@@ -78,6 +82,14 @@ export function handleAcpClientRequest(
         : {}),
       emit: (event) => host.emit(event),
     }, method, params);
+  }
+  // Cursor publishes its todo state as a REQUEST, not an ACP `plan` update:
+  // `_cursor/update_todos` carries `{todos, merge}` and expects `{}` back
+  // (measured from cursor-acp's proxy). Folding it into the tracker is what
+  // lights the Todos panel on a direct `cursor-agent acp` chat.
+  if (method === '_cursor/update_todos') {
+    if (host.plans?.applyCursorUpdate(params)) noteAcpPlanChange(host.sessionId, host.plans.entries);
+    return Promise.resolve({ answered: true, result: {} });
   }
   // Cursor asks the CLIENT to run a nested task (`cursor/task`, measured on
   // cursor-agent 2026.08.11). Answering `-32601` made its adapter fall back with

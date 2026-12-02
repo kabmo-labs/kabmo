@@ -29,6 +29,7 @@ import { getLiveSession, harnessOfSession } from '@/server/lib/omp/rpc/session-r
 import { loadAcpSessions } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import { acpTelemetryFor } from '@kabmo-labs/kabmo-acp/session-core/acp-telemetry.server';
 import { buildAcpTodos } from '@kabmo-labs/kabmo-acp/control/acp-todos.server';
+import { loadAcpPlanEntries } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import type { SessionTodosPayload } from '@kabmo-labs/kabmo-app-contracts/todo';
 import type { SessionPlanPayload } from '@kabmo-labs/kabmo-app-contracts/plan';
@@ -46,13 +47,43 @@ function todosDescriptor(sessionId: string): TopicDescriptor {
       const isMock = isMockMode();
       const live = isMock ? undefined : getLiveSession(sessionId);
       if (live && harnessOfSession(live) !== 'omp-rpc') {
-        const entries = (live as unknown as { planEntries?: unknown[] }).planEntries ?? [];
+        const plans = 'plans' in live ? live.plans : undefined;
+        const entries = plans && typeof plans === 'object' && 'entries' in plans && Array.isArray(plans.entries)
+          ? plans.entries
+          : [];
         return {
           sessionId,
           ...buildAcpTodos(entries),
           generatedAt: new Date().toISOString(),
           isMock,
         };
+      }
+      // A closed ACP chat has no process to read. Its last plan was mirrored
+      // under its id; `[]` is a real cleared list. Only `omp-acp` also writes the
+      // omp JSONL the reader below can fold, so an absent snapshot falls through
+      // for that one harness and answers empty for the others.
+      if (!isMock && !live) {
+        const acp = (await loadAcpSessions().catch(() => []))
+          .find((entry) => entry.sessionId === sessionId);
+        if (acp) {
+          const stored = await loadAcpPlanEntries(sessionId);
+          if (stored) {
+            return {
+              sessionId,
+              ...buildAcpTodos(stored),
+              generatedAt: new Date().toISOString(),
+              isMock,
+            };
+          }
+          if (acp.harness !== 'omp-acp') {
+            return {
+              sessionId,
+              ...buildAcpTodos([]),
+              generatedAt: new Date().toISOString(),
+              isMock,
+            };
+          }
+        }
       }
       return {
         sessionId,
