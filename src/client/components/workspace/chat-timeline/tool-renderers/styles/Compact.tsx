@@ -27,7 +27,7 @@ import { useToolView } from '@/client/components/workspace/chat-timeline/tool-re
 import { toolToggleLabel } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/toggle-label';
 import type { ToolRowProps } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/props';
 
-export const CompactRow = memo(function CompactRow({ tool, isOpen, onToggle, defaultExpanded = false }: ToolRowProps) {
+export const CompactRow = memo(function CompactRow({ tool, isOpen, onToggle, defaultExpanded = false, isMobile = false }: ToolRowProps) {
   const view = useToolView(tool);
   const [internalOpen, setInternalOpen] = useState(defaultExpanded);
   const isExpanded = view.alwaysExpanded || (isOpen ?? internalOpen);
@@ -74,7 +74,7 @@ export const CompactRow = memo(function CompactRow({ tool, isOpen, onToggle, def
             )}
           </span>
         </button>
-        <ToolRowActions tool={tool} isReminder={view.isReminder} />
+        <ToolRowActions tool={tool} isReminder={view.isReminder} isMobile={isMobile} />
         {/* Pointer-only repeat of the head's toggle, kept outside the button so
             the chip can sit to its left (a button cannot nest in a button). The
             head still owns `aria-expanded`, so this span is hidden from AT. */}

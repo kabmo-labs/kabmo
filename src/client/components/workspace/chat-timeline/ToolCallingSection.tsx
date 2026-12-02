@@ -141,6 +141,7 @@ export function ToolCallingSection({ tools, defaultExpanded = false, isMobile = 
               tool={tool}
               isOpen={Boolean(openMap[tool.id])}
               onToggle={toggle}
+              isMobile={isMobile}
             />
           </Fragment>
         );

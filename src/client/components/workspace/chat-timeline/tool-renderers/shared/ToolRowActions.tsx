@@ -25,7 +25,15 @@ import { ArtifactChip } from '@/client/components/workspace/chat-timeline/tool-r
 import { useTimelineScope } from '@/client/hooks/chat/timeline/scope';
 import { artifactRefOf } from '@/shared/lib/chat/tool/artifact';
 
-export function ToolRowActions({ tool, isReminder }: { tool: ToolCallData; isReminder: boolean }) {
+export function ToolRowActions({
+  tool,
+  isReminder,
+  isMobile = false,
+}: {
+  tool: ToolCallData;
+  isReminder: boolean;
+  isMobile?: boolean;
+}) {
   const { sessionId } = useTimelineScope();
   // Nothing to say: render NOTHING, not an empty flex child. The card's action
   // slot and the line styles' row both space their children with a gap, so an
@@ -34,7 +42,7 @@ export function ToolRowActions({ tool, isReminder }: { tool: ToolCallData; isRem
 
   return (
     <span className="flex shrink-0 items-center gap-1.5">
-      <ArtifactChip tool={tool} />
+      <ArtifactChip tool={tool} isMobile={isMobile} />
       {isReminder && (
         <span className="inline-flex items-center gap-1 rounded-full bg-error/10 px-2 py-0.5 text-[10px] font-semibold text-error-text">
           <Bell size={10} /> Reminder

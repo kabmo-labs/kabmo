@@ -90,13 +90,13 @@ const ABORTED_TOOL: ToolCallData = {
   output: '',
 } as ToolCallData;
 
-async function mount(tools: ToolCallData[], style: string): Promise<HTMLElement> {
+async function mount(tools: ToolCallData[], style: string, isMobile = false): Promise<HTMLElement> {
   primeKabmoSettings({ kabmo_settings: { toolRenderStyle: style } });
   await act(async () => {
     render(
       h(SessionStateProvider, {
         sessionId: `parity-${style}`,
-        children: h(ToolCallingSection, { tools }),
+        children: h(ToolCallingSection, { tools, isMobile }),
       }),
       container,
     );
@@ -150,6 +150,27 @@ describe('the full-output chip', () => {
       // Document order is the visual order on one flex line.
       const nodes = Array.from(el.querySelectorAll('*'));
       expect(nodes.indexOf(chip)).toBeLessThan(nodes.indexOf(glyph as Element));
+    }
+  });
+});
+
+describe('the full-output chip on mobile', () => {
+  test('drops the word in every style and keeps its accessible name', async () => {
+    for (const style of ['card', 'compact', 'trace', 'minimal', 'tui']) {
+      // Unmount first so the mode hook reads the style on a fresh render.
+      render(null, container);
+      const mobile = await mount([ARTIFACT_TOOL], style, true);
+      const chip = mobile.querySelector('[aria-label="Read the full output"]') as HTMLButtonElement;
+      expect(chip).not.toBeNull();
+      expect(chip.textContent?.trim()).toBe('');
+      expect(chip.querySelector('svg')).not.toBeNull();
+      expect(chip.getAttribute('title')).toContain('Read the full output');
+
+      render(null, container);
+      const desktop = await mount([ARTIFACT_TOOL], style);
+      expect(
+        desktop.querySelector('[aria-label="Read the full output"]')?.textContent,
+      ).toContain('Full output');
     }
   });
 });

@@ -37,7 +37,7 @@ interface ArtifactText {
 }
 
 /** The chip + its reader modal, or null when the result was not spilled. */
-export function ArtifactChip({ tool }: { tool: ToolCallData }) {
+export function ArtifactChip({ tool, isMobile = false }: { tool: ToolCallData; isMobile?: boolean }) {
   const ref = artifactRefOf(tool);
   const { sessionId } = useTimelineScope();
   const [open, setOpen] = useState(false);
@@ -61,10 +61,14 @@ export function ArtifactChip({ tool }: { tool: ToolCallData }) {
             : 'Read the full output'
         }
         aria-label="Read the full output"
-        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-semibold text-ink/60 transition-colors hover:bg-ink/10 hover:text-ink"
+        className={`inline-flex shrink-0 cursor-pointer items-center rounded-full bg-ink/5 py-0.5 text-[10px] font-semibold text-ink/60 transition-colors hover:bg-ink/10 hover:text-ink ${
+          isMobile ? 'px-1.5' : 'gap-1 px-2'
+        }`}
       >
         <FileText size={10} />
-        Full output
+        {/* The phone row has no width for the word; the `aria-label` and the
+            tooltip still name the control. */}
+        {!isMobile && 'Full output'}
       </button>
       {open && (
         <ArtifactModal

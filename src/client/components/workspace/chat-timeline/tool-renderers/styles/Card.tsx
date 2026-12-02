@@ -20,7 +20,7 @@ import { ToolRowActions } from '@/client/components/workspace/chat-timeline/tool
 import { useToolView } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-view';
 import type { ToolRowProps } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/props';
 
-export const CardRow = memo(function CardRow({ tool, isOpen, onToggle, defaultExpanded = false }: ToolRowProps) {
+export const CardRow = memo(function CardRow({ tool, isOpen, onToggle, defaultExpanded = false, isMobile = false }: ToolRowProps) {
   const view = useToolView(tool);
 
   const handleToggle = useCallback(() => {
@@ -29,7 +29,7 @@ export const CardRow = memo(function CardRow({ tool, isOpen, onToggle, defaultEx
 
   // A reminder envelope in the result is the runtime interrupting the call, not
   // its outcome — the header flags it beside the status badge.
-  const actions = <ToolRowActions tool={tool} isReminder={view.isReminder} />;
+  const actions = <ToolRowActions tool={tool} isReminder={view.isReminder} isMobile={isMobile} />;
 
   return (
     <ToolCardShell

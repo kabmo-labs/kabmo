@@ -25,7 +25,7 @@ import { useToolView } from '@/client/components/workspace/chat-timeline/tool-re
 import { toolToggleLabel } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/toggle-label';
 import type { ToolRowProps } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/props';
 
-export const TraceRow = memo(function TraceRow({ tool, isOpen, onToggle, defaultExpanded = false }: ToolRowProps) {
+export const TraceRow = memo(function TraceRow({ tool, isOpen, onToggle, defaultExpanded = false, isMobile = false }: ToolRowProps) {
   const view = useToolView(tool);
   const [internalOpen, setInternalOpen] = useState(defaultExpanded);
   const isExpanded = view.alwaysExpanded || (isOpen ?? internalOpen);
@@ -83,7 +83,7 @@ export const TraceRow = memo(function TraceRow({ tool, isOpen, onToggle, default
             )}
           </span>
         </button>
-        <ToolRowActions tool={tool} isReminder={view.isReminder} />
+        <ToolRowActions tool={tool} isReminder={view.isReminder} isMobile={isMobile} />
       </div>
 
       {isExpanded && view.hasBody && (

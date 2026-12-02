@@ -19,4 +19,6 @@ export interface ToolRowProps {
   isOpen?: boolean;
   onToggle?: (toolId: string) => void;
   defaultExpanded?: boolean;
+  /** Phone layout: the row's out-of-body actions drop their text labels. */
+  isMobile?: boolean;
 }

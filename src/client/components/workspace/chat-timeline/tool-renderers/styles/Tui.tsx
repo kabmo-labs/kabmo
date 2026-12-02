@@ -115,7 +115,7 @@ function Facts({ facts, max = 4 }: { facts: ToolFact[]; max?: number }) {
   );
 }
 
-export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpanded = false }: ToolRowProps) {
+export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpanded = false, isMobile = false }: ToolRowProps) {
   const view = useToolView(tool);
   const [internalOpen, setInternalOpen] = useState(defaultExpanded);
   const isExpanded = view.alwaysExpanded || (isOpen ?? internalOpen);
@@ -184,7 +184,7 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             </span>
           )}
         </button>
-        <ToolRowActions tool={tool} isReminder={view.isReminder} />
+        <ToolRowActions tool={tool} isReminder={view.isReminder} isMobile={isMobile} />
         {/* Pointer-only repeat of the head's toggle: the chip must sit LEFT of
             the glyph, and a button cannot nest inside the row's own button. The
             head still owns `aria-expanded`, so this span is hidden from AT. */}
