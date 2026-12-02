@@ -49,11 +49,16 @@ export interface AnchoredMenuProps {
   align?: MenuAlign;
   /**
    * `dialog` for the server sheet — a panel with headings and an Add form.
-   * Omitted for the folder menus: their rows are plain buttons (as they were
-   * before the portal), and claiming `menu` would promise arrow-key roving that
-   * no one implements.
+   * `listbox` for a chip that opens its option list (the access, thinking and
+   * session-mode controls). `menu` for a panel whose rows already claim
+   * `menuitem`/`menuitemradio` (the workspace and worktree menus). Omitted for
+   * the folder menus: their rows are plain buttons (as they were before the
+   * portal), and claiming `menu` would promise arrow-key roving that no one
+   * implements.
    */
-  role?: 'dialog';
+  role?: 'dialog' | 'listbox' | 'menu';
+  /** The panel's DOM id, so a trigger's `aria-controls` keeps pointing at it. */
+  id?: string;
   /** Names the panel; every caller labels it by the trigger it opened from. */
   ariaLabel?: string;
   /** The panel's own chrome: width, padding, border, typography. */
@@ -67,6 +72,7 @@ export function AnchoredMenu({
   anchor,
   align = 'end',
   role,
+  id,
   ariaLabel,
   className,
   onClose,
@@ -141,6 +147,7 @@ export function AnchoredMenu({
     >
       <div
         ref={panelRef}
+        id={id}
         role={role}
         aria-label={ariaLabel}
         // `glass-popover` belongs to the PRIMITIVE, not to each caller: every

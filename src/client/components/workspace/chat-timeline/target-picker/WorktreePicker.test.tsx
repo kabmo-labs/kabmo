@@ -214,7 +214,7 @@ describe('WorktreePicker', () => {
     });
     await settle();
 
-    const text = textOf(host);
+    const text = textOf(document.body);
     expect(text).toContain('Project root');
     expect(text).toContain('Quick worktree');
     expect(text).toContain('New worktree…');
@@ -243,7 +243,7 @@ describe('WorktreePicker', () => {
     });
     await settle();
 
-    const rows = [...host.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
+    const rows = [...document.body.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
     // Root first, then the worktree.
     expect(rows.length).toBe(2);
     await act(async () => {
@@ -300,7 +300,7 @@ describe('WorktreePicker', () => {
     });
     await settle();
 
-    const quick = [...host.querySelectorAll('[role="menuitem"]')].find((node) =>
+    const quick = [...document.body.querySelectorAll('[role="menuitem"]')].find((node) =>
       (node.textContent ?? '').includes('Quick worktree'),
     ) as HTMLButtonElement | undefined;
     expect(quick).toBeDefined();

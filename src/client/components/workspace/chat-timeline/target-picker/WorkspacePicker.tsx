@@ -23,10 +23,11 @@
  * object from the row the user clicked to get here.
  */
 
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Check, ChevronDown, Folder, Plus } from 'lucide-preact';
-import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
+import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { PickerSearch } from '@/client/components/common/picker-search';
+import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
 import { projectAccentStyle } from '@/shared/lib/workspace/project-accent';
 import { matchesPickerQuery } from '@/shared/lib/ui/picker-filter';
@@ -78,11 +79,27 @@ export function WorkspacePicker({
 }: WorkspacePickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
-  useOnClickOutside(containerRef, () => {
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
     setOpen(false);
     setQuery('');
-  });
+    setAnchor(null);
+  }, []);
+  // The panel is PORTALLED (`AnchoredMenu`): the draft-target row is a scroller
+  // on a phone, and an `absolute bottom-full left-0` panel inside it could be
+  // clipped by the app shell and widen the row. `placeMenu` clamps it to the
+  // window instead.
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setAnchor(anchorRectOf(trigger));
+    setOpen(true);
+  };
 
   const selected = folders.find((candidate) => String(candidate.id) === String(selectedFolderId));
   const visible = useMemo(
@@ -96,22 +113,22 @@ export function WorkspacePicker({
     // across a project change would spawn the chat in a path this project
     // cannot resolve.
     onClearWorktree?.();
-    setOpen(false);
-    setQuery('');
+    close();
   };
 
   const label = workspaceLabel(folders, selectedFolderId);
 
   return (
-    <div className="relative shrink-0" ref={containerRef}>
+    <div className="shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         // Two triggers sit side by side, so each needs a name that says which
         // question it answers: "kabmo" and "main" alone are both ambiguous.
         aria-label={`Workspace: ${label}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         className="tap-chip group flex items-center space-x-1.5 px-1.5 py-1 rounded-md text-xs font-medium text-muted hover:text-ink hover:bg-ink/5 focus-visible:bg-ink/5 transition-all cursor-pointer select-none"
       >
         {selected ? (
@@ -126,64 +143,64 @@ export function WorkspacePicker({
         />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="glass-popover absolute bottom-full left-0 mb-1.5 w-64 bg-paper border border-ink/10 rounded-lg shadow-lg z-50 flex flex-col overflow-hidden text-xs py-1"
-        >
-          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5">
-            Target Workspace
-          </div>
-          <PickerSearch value={query} onChange={setQuery} ariaLabel="Search workspaces" placeholder="Search workspaces…" />
-          <div className="max-h-56 scrollbar-overlay-container py-1">
-            {folders.length === 0 ? (
-              <div className="px-3 py-2 text-ink/40 italic">No workspaces available</div>
-            ) : visible.length === 0 ? (
-              <div className="px-3 py-2 text-ink/40 italic">No match for “{query.trim()}”</div>
-            ) : (
-              visible.map((folder) => {
-                const active = String(selectedFolderId) === String(folder.id);
-                return (
-                  <button
-                    key={folder.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    onClick={() => pick(folder)}
-                    className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors cursor-pointer ${
-                      active ? 'bg-ink/10 text-ink font-semibold' : 'text-ink/80 hover:bg-ink/5 hover:text-ink'
-                    }`}
-                  >
-                    <span className="flex items-center space-x-2 truncate pr-2">
-                      <WorkspaceMark folder={folder} size={12} />
-                      <span className="truncate font-medium">{folder.name}</span>
-                    </span>
-                    {active && <Check size={12} className="text-ink flex-shrink-0" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-          {/* The dialog is the layout's, not this menu's: the picker only asks
-              for it, so the action works with the dock collapsed or showing a
-              plugin panel. */}
-          <div className="border-t border-ink/5 pt-1">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                setQuery('');
-                requestNewWorkspace();
-              }}
-              className="w-full text-left px-3 py-1.5 flex items-center gap-2 text-ink/70 hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
-            >
-              <Plus size={12} className="flex-shrink-0" />
-              <span className="font-medium">Add new workspace</span>
-            </button>
-          </div>
+      <AnchoredMenu
+        anchor={open ? anchor : null}
+        role="menu"
+        ariaLabel="Target workspace"
+        className="w-64 max-w-[calc(100vw-1rem)] bg-paper border border-ink/10 rounded-lg shadow-lg flex flex-col text-xs py-1"
+        onClose={close}
+      >
+        <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5">
+          Target Workspace
         </div>
-      )}
+        <PickerSearch value={query} onChange={setQuery} ariaLabel="Search workspaces" placeholder="Search workspaces…" />
+        <div className="max-h-56 scrollbar-overlay-container py-1">
+          {folders.length === 0 ? (
+            <div className="px-3 py-2 text-ink/40 italic">No workspaces available</div>
+          ) : visible.length === 0 ? (
+            <div className="px-3 py-2 text-ink/40 italic">No match for “{query.trim()}”</div>
+          ) : (
+            visible.map((folder) => {
+              const active = String(selectedFolderId) === String(folder.id);
+              return (
+                <button
+                  key={folder.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => pick(folder)}
+                  className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors cursor-pointer ${
+                    active ? 'bg-ink/10 text-ink font-semibold' : 'text-ink/80 hover:bg-ink/5 hover:text-ink'
+                  }`}
+                >
+                  <span className="flex items-center space-x-2 truncate pr-2">
+                    <WorkspaceMark folder={folder} size={12} />
+                    <span className="truncate font-medium">{folder.name}</span>
+                  </span>
+                  {active && <Check size={12} className="text-ink flex-shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+        {/* The dialog is the layout's, not this menu's: the picker only asks
+            for it, so the action works with the dock collapsed or showing a
+            plugin panel. */}
+        <div className="border-t border-ink/5 pt-1">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              close();
+              requestNewWorkspace();
+            }}
+            className="w-full text-left px-3 py-1.5 flex items-center gap-2 text-ink/70 hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
+          >
+            <Plus size={12} className="flex-shrink-0" />
+            <span className="font-medium">Add new workspace</span>
+          </button>
+        </div>
+      </AnchoredMenu>
     </div>
   );
 }

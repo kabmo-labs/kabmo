@@ -83,18 +83,18 @@ describe('AccessDropdown label', () => {
 
 describe('AccessDropdown copy', () => {
   test('omp keeps the restricted-folder promise', async () => {
-    const el = await open('omp-rpc');
-    const yolo = el.querySelector('[title*="restricted folder"]');
+    await open('omp-rpc');
+    const yolo = document.body.querySelector('[title*="restricted folder"]');
     expect(yolo).not.toBeNull();
     // omp's tier is the gate, so there is nothing to disclaim.
-    expect(el.textContent).not.toContain('decides which calls it asks about');
+    expect(document.body.textContent).not.toContain('decides which calls it asks about');
   });
 
   test('another agent gets the answer-policy wording and the disclaimer', async () => {
-    const el = await open('claude');
-    expect(el.textContent).toContain('decides which calls it asks about');
+    await open('claude');
+    expect(document.body.textContent).toContain('decides which calls it asks about');
     // The omp-only rule must not be promised on a transport that has no such gate.
-    expect(el.querySelector('[title*="restricted folder"]')).toBeNull();
-    expect(el.querySelector('[title*="Every approval the agent asks for"]')).not.toBeNull();
+    expect(document.body.querySelector('[title*="restricted folder"]')).toBeNull();
+    expect(document.body.querySelector('[title*="Every approval the agent asks for"]')).not.toBeNull();
   });
 });

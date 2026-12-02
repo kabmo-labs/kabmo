@@ -23,10 +23,11 @@
  * picker chose, and this control only ever moves the second half.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AlertTriangle, Check, ChevronDown, GitBranch } from 'lucide-preact';
-import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
+import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { PickerSearch } from '@/client/components/common/picker-search';
+import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { matchesPickerQuery } from '@/shared/lib/ui/picker-filter';
 import { createWorktree, useWorktrees } from '@/client/hooks/workspace/worktree/index';
 import { NewWorktreeModal } from '@/client/components/workspace/worktree-modal/index';
@@ -75,8 +76,26 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useOnClickOutside(containerRef, () => setOpen(false));
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    setAnchor(null);
+  }, []);
+  // Portalled for the same measured reason as the workspace and parent
+  // pickers: this chip can sit anywhere in the wrapped draft-target row, so an
+  // `absolute bottom-full left-0` panel ran past a phone's right edge and was
+  // clipped by the app shell. `placeMenu` clamps it inside the window.
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setAnchor(anchorRectOf(trigger));
+    setOpen(true);
+  };
 
   const folder = folders.find((candidate) => String(candidate.id) === String(selectedFolderId)) ?? null;
   const scopeRoot = folder?.project_path ?? null;
@@ -119,12 +138,12 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
 
   const pickRoot = () => {
     if (folderId !== null) setTarget({ folderId, worktreePath: null });
-    setOpen(false);
+    close();
   };
 
   const pickWorktree = (worktreePath: string) => {
     if (folderId !== null) setTarget({ folderId, worktreePath });
-    setOpen(false);
+    close();
   };
 
   /**
@@ -158,13 +177,14 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
   if (!scopeRoot || isRepo !== true) return null;
 
   return (
-    <div className="relative shrink-0" ref={containerRef}>
+    <div className="shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={`Worktree: ${worktreeLabel(worktrees, target)}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         className="tap-chip group flex items-center space-x-1.5 px-1.5 py-1 rounded-md text-xs font-medium text-muted hover:text-ink hover:bg-ink/5 focus-visible:bg-ink/5 transition-all cursor-pointer select-none"
       >
         {dirty > 0 ? (
@@ -183,11 +203,13 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
         />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="glass-popover absolute bottom-full left-0 mb-1.5 w-72 bg-paper border border-ink/10 rounded-lg shadow-lg z-50 flex flex-col overflow-hidden text-xs py-1"
-        >
+      <AnchoredMenu
+        anchor={open ? anchor : null}
+        role="menu"
+        ariaLabel="Target worktree"
+        className="w-72 max-w-[calc(100vw-1rem)] bg-paper border border-ink/10 rounded-lg shadow-lg flex flex-col text-xs py-1"
+        onClose={close}
+      >
           <PickerSearch value={query} onChange={setQuery} ariaLabel="Search worktrees" placeholder="Search worktrees…" />
           <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5">
             Project root
@@ -279,8 +301,7 @@ export function WorktreePicker({ folders, selectedFolderId, target, setTarget, o
               })
             )}
           </div>
-        </div>
-      )}
+      </AnchoredMenu>
 
       <NewWorktreeModal
         isOpen={dialogOpen}

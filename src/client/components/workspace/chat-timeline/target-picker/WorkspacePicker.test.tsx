@@ -91,7 +91,7 @@ describe('WorkspacePicker', () => {
       (host.querySelector('button') as HTMLButtonElement).click();
     });
 
-    const text = textOf(host);
+    const text = textOf(document.body);
     expect(text).toContain('Target Workspace');
     expect(text).toContain('kabmo');
     expect(text).toContain('notes');
@@ -113,14 +113,14 @@ describe('WorkspacePicker', () => {
     await act(async () => {
       (host.querySelector('button') as HTMLButtonElement).click();
     });
-    const input = host.querySelector('input[aria-label="Search workspaces"]') as HTMLInputElement;
+    const input = document.body.querySelector('input[aria-label="Search workspaces"]') as HTMLInputElement;
     expect(input).not.toBeNull();
     await act(async () => {
       input.value = 'note';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
-    const rows = [...host.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
+    const rows = [...document.body.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
     expect(rows.map((row) => row.textContent?.trim())).toEqual(['notes']);
   });
 
@@ -140,7 +140,7 @@ describe('WorkspacePicker', () => {
     await act(async () => {
       trigger.click();
     });
-    const rows = [...host.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
+    const rows = [...document.body.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
     expect(rows[0]?.querySelector('.lucide-code-2')).not.toBeNull();
     // A workspace with no icon keeps the default folder mark.
     expect(rows[1]?.querySelector('.lucide-folder')).not.toBeNull();
@@ -164,7 +164,7 @@ describe('WorkspacePicker', () => {
       await act(async () => {
         (host.querySelector('button') as HTMLButtonElement).click();
       });
-      const add = [...host.querySelectorAll('[role="menuitem"]')]
+      const add = [...document.body.querySelectorAll('[role="menuitem"]')]
         .find((row) => row.textContent?.includes('Add new workspace')) as HTMLButtonElement | undefined;
       expect(add).toBeDefined();
 
@@ -173,7 +173,7 @@ describe('WorkspacePicker', () => {
       });
       expect(asked).toBe(1);
       // The menu closes: the dialog is the next thing the user sees.
-      expect(host.querySelector('[role="menu"]')).toBeNull();
+      expect(document.body.querySelector('[role="menu"]')).toBeNull();
     } finally {
       window.removeEventListener(NEW_WORKSPACE_EVENT, onAsk);
     }
@@ -191,8 +191,8 @@ describe('WorkspacePicker', () => {
     await act(async () => {
       (host.querySelector('button') as HTMLButtonElement).click();
     });
-    expect(textOf(host)).toContain('No workspaces available');
-    expect(textOf(host)).toContain('Add new workspace');
+    expect(textOf(document.body)).toContain('No workspaces available');
+    expect(textOf(document.body)).toContain('Add new workspace');
   });
 
   test('choosing a folder clears the worktree pick', async () => {
@@ -216,7 +216,7 @@ describe('WorkspacePicker', () => {
     await act(async () => {
       (host.querySelector('button') as HTMLButtonElement).click();
     });
-    const rows = [...host.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
+    const rows = [...document.body.querySelectorAll('[role="menuitemradio"]')] as HTMLButtonElement[];
     expect(rows.length).toBe(2);
     await act(async () => {
       rows[1]?.click();

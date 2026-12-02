@@ -13,12 +13,15 @@
  * or a one-value ladder — and `ModeToggles` then keeps the Plan button.
  *
  * The popover mirrors `AccessDropdown`: a chip, a list, a check on the current
- * value, and dismissal on outside press.
+ * value, and dismissal on outside press. It is PORTALLED for the same reason:
+ * the chip lives in the composer's attachment row, and an `absolute left-0`
+ * panel ran past a phone's right edge (measured at 320px: 346px).
  */
 
-import { useRef, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { Check, ChevronDown, Layers } from 'lucide-preact';
-import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
+import { AnchoredMenu } from '@/client/components/common/anchored-menu';
+import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 
 export interface SessionModeDropdownProps {
@@ -32,8 +35,12 @@ export interface SessionModeDropdownProps {
 
 export function SessionModeDropdown({ mode, pending, onSelect, iconOnly = false }: SessionModeDropdownProps) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useOnClickOutside(ref, () => setOpen(false));
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    setAnchor(null);
+  }, []);
 
   if (!mode || mode.values.length < 2) return null;
   const current = mode.values.find((choice) => choice.value === mode.currentValue);
@@ -42,11 +49,23 @@ export function SessionModeDropdown({ mode, pending, onSelect, iconOnly = false 
   // a broken chip beside a working list.
   const label = current?.name ?? (mode.currentValue || 'Mode');
 
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setAnchor(anchorRectOf(trigger));
+    setOpen(true);
+  };
+
   return (
-    <div className="relative" ref={ref}>
+    <div>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         disabled={pending}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -58,35 +77,35 @@ export function SessionModeDropdown({ mode, pending, onSelect, iconOnly = false 
         {!iconOnly && <span className="max-w-[9rem] truncate">{label}</span>}
         <ChevronDown size={11} className={`flex-shrink-0 text-ink/40 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
-        <div
-          role="listbox"
-          aria-label="Session mode"
-          className="glass-popover absolute bottom-full left-0 mb-1 w-44 bg-paper border border-ink/20 rounded-md shadow-lg z-50 py-1 text-xs"
-        >
-          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">
-            Session Mode
-          </div>
-          {mode.values.map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              role="option"
-              aria-selected={choice.value === mode.currentValue}
-              onClick={() => {
-                setOpen(false);
-                onSelect(choice.value);
-              }}
-              className={`w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 transition-colors hover:bg-ink/5 ${
-                choice.value === mode.currentValue ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
-              }`}
-            >
-              <span className="truncate">{choice.name}</span>
-              {choice.value === mode.currentValue && <Check size={12} className="text-ink shrink-0" />}
-            </button>
-          ))}
+      <AnchoredMenu
+        anchor={open ? anchor : null}
+        role="listbox"
+        ariaLabel="Session mode"
+        className="w-44 max-w-[calc(100vw-1rem)] bg-paper border border-ink/20 rounded-md shadow-lg py-1 text-xs"
+        onClose={close}
+      >
+        <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">
+          Session Mode
         </div>
-      )}
+        {mode.values.map((choice) => (
+          <button
+            key={choice.value}
+            type="button"
+            role="option"
+            aria-selected={choice.value === mode.currentValue}
+            onClick={() => {
+              close();
+              onSelect(choice.value);
+            }}
+            className={`w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 transition-colors hover:bg-ink/5 ${
+              choice.value === mode.currentValue ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
+            }`}
+          >
+            <span className="truncate">{choice.name}</span>
+            {choice.value === mode.currentValue && <Check size={12} className="text-ink shrink-0" />}
+          </button>
+        ))}
+      </AnchoredMenu>
     </div>
   );
 }

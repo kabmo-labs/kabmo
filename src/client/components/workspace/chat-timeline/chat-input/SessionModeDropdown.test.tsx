@@ -72,7 +72,7 @@ describe('SessionModeDropdown', () => {
     await act(async () => {
       (trigger as HTMLButtonElement).click();
     });
-    const options = el.querySelectorAll('[role="option"]');
+    const options = document.body.querySelectorAll('[role="option"]');
     expect(options).toHaveLength(2);
     expect(options[0]?.getAttribute('aria-selected')).toBe('true');
 
@@ -80,7 +80,7 @@ describe('SessionModeDropdown', () => {
       (options[1] as HTMLButtonElement).click();
     });
     expect(picks).toEqual(['code']);
-    expect(el.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 
   test('a chat that has not spawned says "Mode", not an empty chip', async () => {

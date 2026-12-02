@@ -74,6 +74,22 @@ describe('ParentSessionPicker', () => {
     expect(trigger?.querySelector('.lucide-git-branch')).toBeNull();
   });
 
+  test('the panel is portalled out of the trigger row', async () => {
+    const host = await mount(
+      h(ParentSessionPicker, { folders, sessionId: null, value: null, onChange: () => {} }),
+    );
+
+    await act(async () => {
+      (host.querySelector('[data-testid="parent-session-picker"]') as HTMLButtonElement).click();
+    });
+
+    // A panel rendered inside the row would widen the row's scrollWidth on a
+    // phone and drag the layout sideways when it opened. `AnchoredMenu` paints
+    // it in `document.body` instead.
+    expect(host.querySelector('[data-testid="parent-candidate"]')).toBeNull();
+    expect(document.body.querySelectorAll('[data-testid="parent-candidate"]').length).toBeGreaterThan(0);
+  });
+
   test('the search row narrows the sessions on title and folder name', async () => {
     const host = await mount(
       h(ParentSessionPicker, { folders, sessionId: null, value: null, onChange: () => {} }),
@@ -82,19 +98,19 @@ describe('ParentSessionPicker', () => {
     await act(async () => {
       (host.querySelector('[data-testid="parent-session-picker"]') as HTMLButtonElement).click();
     });
-    const input = host.querySelector('input[aria-label="Search parent session"]') as HTMLInputElement;
+    const input = document.body.querySelector('input[aria-label="Search parent session"]') as HTMLInputElement;
     expect(input).not.toBeNull();
     await act(async () => {
       input.value = 'pipeline';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
-    const ids = [...host.querySelectorAll('[data-testid="parent-candidate"]')].map((row) =>
+    const ids = [...document.body.querySelectorAll('[data-testid="parent-candidate"]')].map((row) =>
       row.getAttribute('data-session-id'),
     );
     expect(ids).toEqual(['b']);
     // "No parent" is an action, not a search result: it survives the filter.
-    expect(host.querySelector('[data-testid="parent-candidate-none"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="parent-candidate-none"]')).not.toBeNull();
   });
 
   test('choosing a session reports it, and "No parent" clears the pick', async () => {
@@ -114,7 +130,7 @@ describe('ParentSessionPicker', () => {
       (host.querySelector('[data-testid="parent-session-picker"]') as HTMLButtonElement).click();
     });
     await act(async () => {
-      (host.querySelector('[data-testid="parent-candidate"]') as HTMLButtonElement).click();
+      (document.body.querySelector('[data-testid="parent-candidate"]') as HTMLButtonElement).click();
     });
     expect(seen).toEqual(['a']);
 
@@ -122,7 +138,7 @@ describe('ParentSessionPicker', () => {
       (host.querySelector('[data-testid="parent-session-picker"]') as HTMLButtonElement).click();
     });
     await act(async () => {
-      (host.querySelector('[data-testid="parent-candidate-none"]') as HTMLButtonElement).click();
+      (document.body.querySelector('[data-testid="parent-candidate-none"]') as HTMLButtonElement).click();
     });
     expect(seen).toEqual(['a', null]);
   });

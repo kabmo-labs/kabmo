@@ -142,7 +142,7 @@ describe('fork preview in the pending composer', () => {
     });
     await settle();
 
-    const other = el.querySelector('[data-testid="parent-candidate"][data-session-id="sess-b"]');
+    const other = document.body.querySelector('[data-testid="parent-candidate"][data-session-id="sess-b"]');
     expect(other, 'the other source is not offered').not.toBeNull();
     act(() => {
       (other as HTMLElement).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));

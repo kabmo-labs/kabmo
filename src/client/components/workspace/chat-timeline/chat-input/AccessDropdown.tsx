@@ -1,6 +1,7 @@
-import { useRef, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { Check, ChevronDown, LockKeyhole } from 'lucide-preact';
-import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
+import { AnchoredMenu } from '@/client/components/common/anchored-menu';
+import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { APPROVAL_MODES } from '@kabmo-labs/kabmo-omp/access-mode';
 import { accessLevelCopy } from '@/client/components/workspace/chat-timeline/chat-input/access-levels';
@@ -25,22 +26,42 @@ export interface AccessDropdownProps {
 
 export function AccessDropdown({ value, onSelect, harness, iconOnly = false }: AccessDropdownProps) {
   const [showAccess, setShowAccess] = useState(false);
-  const accessRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxId = useRef(`access-listbox-${Math.random().toString(36).slice(2, 9)}`).current;
-  useOnClickOutside(accessRef, () => setShowAccess(false));
+  const close = useCallback(() => {
+    setShowAccess(false);
+    setAnchor(null);
+  }, []);
+  // The chip is the RIGHT-most of the toolbar cluster on a phone, so a panel
+  // hung from its `left-0` ran past the window edge and was clipped by the app
+  // shell (measured at 320px: panel right 346). `AnchoredMenu` places it from
+  // the trigger's rect and clamps it inside the viewport, so the panel is
+  // readable at every width and contributes nothing to the row's layout.
+  const toggle = () => {
+    if (showAccess) {
+      close();
+      return;
+    }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setAnchor(anchorRectOf(trigger));
+    setShowAccess(true);
+  };
   const copy = accessLevelCopy(harness);
 
   // Selection is owned by ChatInput; this dropdown only reports user choices.
   const handleSelect = (mode: ApprovalMode) => {
     onSelect(mode);
-    setShowAccess(false);
+    close();
   };
 
   return (
-    <div className="relative" ref={accessRef}>
+    <div>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setShowAccess(!showAccess)}
+        onClick={toggle}
         aria-label={`Access control: ${copy.labels[value]}`}
         aria-haspopup="listbox"
         aria-expanded={showAccess}
@@ -55,37 +76,37 @@ export function AccessDropdown({ value, onSelect, harness, iconOnly = false }: A
         {!iconOnly && <span className="whitespace-nowrap">{copy.labels[value]}</span>}
         <ChevronDown size={11} className={`flex-shrink-0 text-ink/40 transition-transform ${showAccess ? 'rotate-180' : ''}`} />
       </button>
-      {showAccess && (
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label="Access control"
-          className={`glass-popover absolute bottom-full left-0 mb-1 ${copy.note ? 'w-56' : 'w-40'} bg-paper border border-ink/20 rounded-md shadow-lg z-50 py-1 text-xs`}
-        >
-          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">Access Control</div>
-          {APPROVAL_MODES.map(mode => (
-            <button
-              key={mode}
-              type="button"
-              role="option"
-              aria-selected={value === mode}
-              onClick={() => handleSelect(mode)}
-              title={copy.descriptions[mode]}
-              className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors hover:bg-ink/5 ${
-                value === mode ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
-              }`}
-            >
-              <span>{copy.labels[mode]}</span>
-              {value === mode && <Check size={12} className="text-ink shrink-0" />}
-            </button>
-          ))}
-          {copy.note && (
-            <p className="px-3 pt-1.5 pb-1 text-[10px] leading-snug text-ink/45 border-t border-ink/10 mt-1">
-              {copy.note}
-            </p>
-          )}
-        </div>
-      )}
+      <AnchoredMenu
+        anchor={showAccess ? anchor : null}
+        id={listboxId}
+        role="listbox"
+        ariaLabel="Access control"
+        className={`${copy.note ? 'w-56' : 'w-40'} max-w-[calc(100vw-1rem)] bg-paper border border-ink/20 rounded-md shadow-lg py-1 text-xs`}
+        onClose={close}
+      >
+        <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">Access Control</div>
+        {APPROVAL_MODES.map(mode => (
+          <button
+            key={mode}
+            type="button"
+            role="option"
+            aria-selected={value === mode}
+            onClick={() => handleSelect(mode)}
+            title={copy.descriptions[mode]}
+            className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors hover:bg-ink/5 ${
+              value === mode ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
+            }`}
+          >
+            <span>{copy.labels[mode]}</span>
+            {value === mode && <Check size={12} className="text-ink shrink-0" />}
+          </button>
+        ))}
+        {copy.note && (
+          <p className="px-3 pt-1.5 pb-1 text-[10px] leading-snug text-ink/45 border-t border-ink/10 mt-1">
+            {copy.note}
+          </p>
+        )}
+      </AnchoredMenu>
     </div>
   );
 }

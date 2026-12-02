@@ -1,6 +1,7 @@
-import { useRef, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { Brain, Check, ChevronDown } from 'lucide-preact';
-import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
+import { AnchoredMenu } from '@/client/components/common/anchored-menu';
+import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 
 interface ThinkingLevelDropdownProps {
   thinkingLevels: string[];
@@ -12,19 +13,37 @@ interface ThinkingLevelDropdownProps {
 
 export function ThinkingLevelDropdown({ thinkingLevels, currentThinking, onSelect, iconOnly = false }: ThinkingLevelDropdownProps) {
   const [showThinking, setShowThinking] = useState(false);
-  const thinkingRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxId = useRef(`thinking-listbox-${Math.random().toString(36).slice(2, 9)}`).current;
-  useOnClickOutside(thinkingRef, () => setShowThinking(false));
+  const close = useCallback(() => {
+    setShowThinking(false);
+    setAnchor(null);
+  }, []);
+  // Portalled for the same measured reason as `AccessDropdown`: this chip sits
+  // in the composer's bottom row, whose rightmost controls leave no room for an
+  // `absolute left-0` panel on a phone. `placeMenu` clamps it to the viewport.
+  const toggle = () => {
+    if (showThinking) {
+      close();
+      return;
+    }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setAnchor(anchorRectOf(trigger));
+    setShowThinking(true);
+  };
 
   const handleSelect = (level: string) => {
-    setShowThinking(false);
+    close();
     onSelect(level);
   };
 
   return (
-    <div className="relative" ref={thinkingRef}>
+    <div>
       <button
-        onClick={() => thinkingLevels.length > 0 && setShowThinking(!showThinking)}
+        ref={triggerRef}
+        onClick={toggle}
         disabled={thinkingLevels.length === 0}
         aria-label={`Thinking level: ${currentThinking}`}
         aria-haspopup="listbox"
@@ -37,31 +56,31 @@ export function ThinkingLevelDropdown({ thinkingLevels, currentThinking, onSelec
         {!iconOnly && <span className="whitespace-nowrap">{currentThinking}</span>}
         <ChevronDown size={11} className={`flex-shrink-0 text-ink/40 transition-transform ${showThinking ? 'rotate-180' : ''}`} />
       </button>
-      {showThinking && thinkingLevels.length > 0 && (
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label="Thinking level"
-          className="glass-popover absolute bottom-full left-0 mb-1 w-40 bg-paper border border-ink/20 rounded-md shadow-lg z-50 py-1 text-xs"
-        >
-          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">Thinking Level</div>
-          {thinkingLevels.map(level => (
-            <button
-              key={level}
-              type="button"
-              role="option"
-              aria-selected={currentThinking === level}
-              onClick={() => handleSelect(level)}
-              className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors hover:bg-ink/5 ${
-                currentThinking === level ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
-              }`}
-            >
-              <span>{level}</span>
-              {currentThinking === level && <Check size={12} className="text-ink shrink-0" />}
-            </button>
-          ))}
-        </div>
-      )}
+      <AnchoredMenu
+        anchor={showThinking && thinkingLevels.length > 0 ? anchor : null}
+        id={listboxId}
+        role="listbox"
+        ariaLabel="Thinking level"
+        className="w-40 max-w-[calc(100vw-1rem)] bg-paper border border-ink/20 rounded-md shadow-lg py-1 text-xs"
+        onClose={close}
+      >
+        <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink/40 font-semibold border-b border-ink/5 mb-1">Thinking Level</div>
+        {thinkingLevels.map(level => (
+          <button
+            key={level}
+            type="button"
+            role="option"
+            aria-selected={currentThinking === level}
+            onClick={() => handleSelect(level)}
+            className={`w-full text-left px-3 py-1.5 flex items-center justify-between transition-colors hover:bg-ink/5 ${
+              currentThinking === level ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
+            }`}
+          >
+            <span>{level}</span>
+            {currentThinking === level && <Check size={12} className="text-ink shrink-0" />}
+          </button>
+        ))}
+      </AnchoredMenu>
     </div>
   );
 }
