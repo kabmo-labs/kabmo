@@ -55,7 +55,7 @@ export interface ComposerToolbarProps {
   onVoiceToggle?: () => void;
   /** The draft, handed to a plugin `composerAction` at render time. */
   text?: string;
-  /** Which harness runs this chat, and whether the tab strip may change it. */
+  /** Which harness runs this chat, and whether the strip is drawn at all. */
   harness?: string;
   harnessEditable?: boolean;
   onSelectHarness?: (harness: string) => void;

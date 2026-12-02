@@ -40,9 +40,9 @@ export interface ChatInputProps {
    */
   harness?: string;
   /**
-   * False while the open chat has a transcript. Harness is decided at SPAWN, so
-   * the tab strip explains instead of switching the transport under a running
-   * conversation.
+   * False once the chat owns its harness (a transcript or a fork). Harness is
+   * decided at SPAWN, so the strip is hidden rather than offering a switch the
+   * transcript cannot make.
    */
   harnessEditable?: boolean;
   /** Picked a harness for a chat with no transcript yet. */

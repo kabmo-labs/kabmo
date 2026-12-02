@@ -69,8 +69,8 @@ interface ComposerDockProps {
   hero?: boolean;
   /** Which harness runs this chat. Absent before the first spawn. */
   harness?: string;
-  /** False once the chat has a transcript: the harness tab strip explains that
-   *  switching needs a new chat rather than changing the transport silently. */
+  /** False once the chat owns its harness (a transcript or a fork): the tab
+   *  strip is not drawn, because switching needs a new chat. */
   harnessEditable?: boolean;
   onSelectHarness?: (harness: string) => void;
   /** "Wait for session" for the next prompt, mounted in the toolbar. */

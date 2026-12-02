@@ -55,9 +55,10 @@ interface HarnessGlyphProps {
    * both measured:
    *
    *  - a `title` on the innermost element is the one the browser shows, so the
-   *    tab's own sentence ("this chat already started on omp") was replaced by
-   *    this component's generic "Session runs on claude" — the tab looked
-   *    uninformative while carrying a perfectly good explanation one level up;
+   *    tab's own sentence (a blocked tab's reason, or the probe's build string)
+   *    was replaced by this component's generic "Session runs on claude" — the tab
+   *    looked uninformative while carrying a perfectly good explanation one level
+   *    up;
    *  - a `role="img"` with a label inside a named `<button>` contributes nothing
    *    to the button's name and only adds a second thing to announce.
    */

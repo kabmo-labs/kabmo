@@ -64,7 +64,7 @@ function harness(id: string): HarnessSummary {
   };
 }
 
-function mount(harnesses: HarnessSummary[], onClose: () => void): void {
+function mount(harnesses: HarnessSummary[], onClose: () => void, editable = true): void {
   act(() =>
     render(
       h(ModelDropdownPanel, {
@@ -90,7 +90,7 @@ function mount(harnesses: HarnessSummary[], onClose: () => void): void {
         onMouseLeave: () => {},
         harnesses,
         activeHarness: 'omp-rpc',
-        harnessEditable: true,
+        harnessEditable: editable,
         onSelectHarness: () => {},
         onClose,
         fullscreen: true,
@@ -121,6 +121,20 @@ describe('the full-screen picker close control', () => {
     const close = dialog.querySelector('button[aria-label="Close"]') as HTMLElement;
     expect(close).not.toBeNull();
     expect(dialog.querySelector('[role="tablist"]')).toBeNull();
+    expect(dialog.querySelector('input[placeholder="Search models"]')).not.toBeNull();
+  });
+
+  test('a chat that already owns its harness draws no tab strip at all', () => {
+    // Harness is a SPAWN property: once a transcript (or a fork) owns the agent,
+    // a tab can only refuse the press. The picker therefore hides the strip
+    // instead of drawing dimmed tabs that do nothing.
+    mount([harness('omp-rpc'), harness('claude')], () => {}, false);
+    const dialog = document.querySelector('[role="dialog"][aria-label="Select model"]') as HTMLElement;
+    expect(dialog.querySelector('[role="tablist"]')).toBeNull();
+    expect(dialog.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    // The close control still rides the picker's first row.
+    const close = dialog.querySelector('button[aria-label="Close"]') as HTMLElement;
+    expect(close).not.toBeNull();
     expect(dialog.querySelector('input[placeholder="Search models"]')).not.toBeNull();
   });
 

@@ -117,7 +117,8 @@ export function resolveSessionHarness(
 export interface SessionHarness {
   /** The harness that owns the open chat, or undefined before it was picked. */
   harness: string | undefined;
-  /** False once the chat has messages or a sidebar row: switching needs a new chat. */
+  /** False once the chat has messages or a sidebar row: switching needs a new
+   *  chat, and the picker draws no harness strip at all. */
   editable: boolean;
   /** Records a pick. On a chat that has not spawned the spawn reads it; there
    *  is no live session to re-target. */

@@ -11,8 +11,8 @@
  *
  *  - a harness that cannot run here is disabled AND carries the agent's own
  *    reason (`mcode login`, `executable not found (command: pi)`);
- *  - a chat that already has a transcript cannot change harness — the tab says
- *    "start a new chat" instead of switching the transport under a live run;
+ *  - the strip only exists while the chat is choosing its harness; `Panel` hides
+ *    it once a transcript (or a fork) owns the agent, so no dead tab is drawn;
  *  - the active tab is marked for assistive tech, not by colour alone.
  */
 
@@ -82,7 +82,6 @@ describe('harness tabs', () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('omp-rpc'), summary('claude')],
       active: 'omp-rpc',
-      editable: true,
       onSelect: (id: string) => picked.push(id),
     }));
     const tabs = el.querySelectorAll('[role="tab"]');
@@ -99,7 +98,6 @@ describe('harness tabs', () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('pi', { canLaunch: false, unavailable: '`pi` is not installed', install: 'npm i -g pi-acp' })],
       active: null,
-      editable: true,
       onSelect: () => {},
       onFix: (id: string) => fixes.push(id),
     }));
@@ -142,7 +140,6 @@ describe('harness tabs', () => {
         summary('claude'),
       ],
       active: 'claude',
-      editable: true,
       onSelect: (id: string) => picked.push(id),
     }));
     const tab = el.querySelectorAll('[role="tab"]')[0] as HTMLButtonElement;
@@ -155,39 +152,6 @@ describe('harness tabs', () => {
     expect(picked).toEqual(['omp-rpc']);
   });
 
-  test('a chat with a transcript cannot switch harness', async () => {
-    const picked: string[] = [];
-    const el = await mount(h(HarnessTabs, {
-      harnesses: [summary('omp-rpc', { label: 'omp' }), summary('claude')],
-      active: 'omp-rpc',
-      editable: false,
-      onSelect: (id: string) => picked.push(id),
-    }));
-    const tabs = el.querySelectorAll('[role="tab"]');
-    const claude = tabs[1] as HTMLButtonElement;
-    // The sentence has to name the agent the chat ALREADY started on. "Start a
-    // new chat to use claude" was true and useless: it never said which agent
-    // held the chat, so a user could not tell a lock from their own mistake.
-    expect(claude.getAttribute('title')).toContain('this chat already started on omp');
-    expect(claude.getAttribute('title')).toContain('Start a new chat to use claude');
-    // The same sentence on the accessible path: an `aria-disabled` tab is still
-    // focusable, and a screen reader would otherwise hear "claude, tab, dimmed"
-    // with no reason attached.
-    expect(claude.getAttribute('aria-description')).toBe(claude.getAttribute('title'));
-    // The active tab is not offered as an alternative to itself.
-    expect(tabs[0]?.getAttribute('title')).toContain('already started on');
-    expect(tabs[0]?.getAttribute('title')).not.toContain('Cannot switch');
-    // Unusable, but still pressable: `title` is unreachable on a native
-    // `disabled` button (measured in Chromium), and this tab's whole job here is
-    // to explain itself.
-    expect(claude.disabled).toBe(false);
-    expect(claude.getAttribute('aria-disabled')).toBe('true');
-    await act(async () => {
-      claude.click();
-    });
-    expect(picked).toEqual([]);
-  });
-
   test('a tab with nothing wrong answers with the agent it would start', () => {
     const probed = summary('claude', {
       probe: {
@@ -195,16 +159,15 @@ describe('harness tabs', () => {
         capabilities: { ...probeBlocked('').capabilities, blocked: undefined, agentName: 'claude-code', agentVersion: '2.0.1' },
       },
     });
-    expect(harnessTabTitle(probed, { block: null, editable: true, active: null })).toBe('claude · claude-code 2.0.1');
+    expect(harnessTabTitle(probed, { block: null })).toBe('claude · claude-code 2.0.1');
     // No probe yet: the label, not a fabricated build string.
-    expect(harnessTabTitle(summary('codex'), { block: null, editable: true, active: null })).toBe('codex');
+    expect(harnessTabTitle(summary('codex'), { block: null })).toBe('codex');
   });
 
   test('a blocked tab states the block, never the label', () => {
     const blocked = summary('pi', { canLaunch: false, unavailable: '`pi` is not installed', install: 'npm i -g pi-acp' });
-    const title = harnessTabTitle(blocked, { block: { reason: '`pi` is not installed', fix: 'npm i -g pi-acp' }, editable: false, active: 'omp-rpc' });
-    // The block comes FIRST: a tab can be both unusable and owned by another
-    // agent, and only the block means anything about this harness.
+    const title = harnessTabTitle(blocked, { block: { reason: '`pi` is not installed', fix: 'npm i -g pi-acp' } });
+    // The block comes FIRST: only the block means anything about this harness.
     expect(title.startsWith('pi: `pi` is not installed')).toBe(true);
     expect(title).toContain('npm i -g pi-acp');
   });
@@ -219,7 +182,7 @@ describe('harness tabs', () => {
       install: 'npm i -g @agentclientprotocol/codex-acp',
       probe: probeBlocked('Authentication required'),
     });
-    const title = harnessTabTitle(refused, { block: harnessBlock(refused), editable: true, active: null });
+    const title = harnessTabTitle(refused, { block: harnessBlock(refused) });
     expect(title).toContain('Authentication required');
     expect(title).not.toContain('install');
   });
@@ -228,7 +191,6 @@ describe('harness tabs', () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('codex')],
       active: 'codex',
-      editable: true,
       onSelect: () => {},
     }));
     const tab = el.querySelector('[role="tab"]') as HTMLElement;
@@ -244,7 +206,6 @@ describe('harness tabs', () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('codex')],
       active: 'codex',
-      editable: true,
       onSelect: () => {},
     }));
     // The tab is the only control whose mark is the WHOLE target, so it is drawn
@@ -254,13 +215,12 @@ describe('harness tabs', () => {
   });
 
   test('the mark inside a tab is DECORATION, so the tab keeps its own tooltip', async () => {
-    // Measured: hovering a locked tab announced the glyph's generic "Session runs
-    // on claude" and never the explanation — a nested `title` is the one the
+    // Measured: hovering a tab announced the glyph's generic "Session runs on
+    // claude" and never the tab's own sentence — a nested `title` is the one the
     // browser shows, and it sits INSIDE the button.
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('omp-rpc', { label: 'omp' }), summary('claude')],
       active: 'omp-rpc',
-      editable: false,
       onSelect: () => {},
     }));
     const claude = el.querySelectorAll('[role="tab"]')[1] as HTMLElement;
@@ -268,44 +228,14 @@ describe('harness tabs', () => {
     expect(mark.getAttribute('title')).toBeNull();
     expect(mark.getAttribute('role')).toBeNull();
     expect(mark.getAttribute('aria-hidden')).toBe('true');
-    // The reason, and the agent that owns the chat, live on the BUTTON.
-    expect(claude.getAttribute('title')).toContain('already started on omp');
-  });
-
-  test('a tab that cannot switch shows the prohibition cursor', async () => {
-    // Reported from use: a locked tab did nothing on press but showed no cursor
-    // signal at all. The prohibition sign is the affordance that says "not here"
-    // BEFORE the click; `cursor-help` was drawn as a QUESTION MARK on macOS and
-    // read as a stray icon.
-    const el = await mount(h(HarnessTabs, {
-      harnesses: [
-        summary('omp-rpc', { label: 'omp' }),
-        summary('pi', { canLaunch: false, unavailable: 'not installed' }),
-        summary('claude'),
-      ],
-      active: 'omp-rpc',
-      editable: false,
-      onSelect: () => {},
-    }));
-    const [owner, blocked, locked] = [...el.querySelectorAll('[role="tab"]')].map(
-      (tab) => tab.className,
-    );
-    // The chat runs on omp, so every OTHER tab refuses the switch.
-    expect(locked).toContain('cursor-not-allowed');
-    // A blocked tab opens its settings page, so it still earns the pointer.
-    expect(blocked).toContain('cursor-pointer');
-    expect(blocked).not.toContain('cursor-not-allowed');
-    // The current selection is not a refusal.
-    expect(owner).toContain('cursor-default');
-    expect(owner).not.toContain('cursor-not-allowed');
-    for (const cls of [owner, blocked, locked]) expect(cls).not.toContain('cursor-help');
+    // The name lives on the BUTTON, not on the mark inside it.
+    expect(claude.getAttribute('title')).toBe('claude');
   });
 
   test('a selectable tab keeps the pointer, never the prohibition', async () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('omp-rpc', { label: 'omp' }), summary('claude')],
       active: 'omp-rpc',
-      editable: true,
       onSelect: () => {},
     }));
     for (const tab of el.querySelectorAll('[role="tab"]')) {
@@ -318,7 +248,6 @@ describe('harness tabs', () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('pi', { canLaunch: false, unavailable: '`pi` is not installed' })],
       active: null,
-      editable: true,
       onSelect: () => {},
     }));
     const tab = el.querySelector('[role="tab"]') as HTMLElement;
@@ -330,7 +259,7 @@ describe('harness tabs', () => {
   });
 
   test('no harnesses draws nothing rather than an empty strip', async () => {
-    const el = await mount(h(HarnessTabs, { harnesses: [], active: null, editable: true, onSelect: () => {} }));
+    const el = await mount(h(HarnessTabs, { harnesses: [], active: null, onSelect: () => {} }));
     expect(el.querySelector('[role="tablist"]')).toBeNull();
   });
 });

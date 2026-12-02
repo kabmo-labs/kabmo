@@ -43,9 +43,9 @@ interface ModelDropdownPanelProps {
    *  (the New Chat modal's preview), which then draws no tabs. */
   harnesses?: HarnessSummary[];
   activeHarness?: string | null;
-  /** False while the open chat already has a transcript: switching the harness
-   *  is a spawn-time choice, so the tab says so rather than changing the frame
-   *  source under a running conversation. */
+  /** False when the chat already owns its harness (a transcript or a fork):
+   *  switching is a spawn-time choice, so the tab strip is not drawn at all
+   *  rather than offering tabs that cannot change anything. */
   harnessEditable?: boolean;
   onSelectHarness?: (harness: string) => void;
   onFixHarness?: (harness: string) => void;
@@ -127,6 +127,10 @@ export function ModelDropdownPanel({
   useLayoutEffect(alignCardToRow, [alignCardToRow, collapsedSections]);
 
   const size = usePopoverSize(panelRef);
+  // The strip is a SPAWN-TIME choice. Once a transcript (or a fork) owns the
+  // harness there is nothing a tab could do, and drawing dimmed tabs left a
+  // control in the composer's picker that only refused presses.
+  const showTabs = harnessEditable && harnesses.length > 0;
 
   /**
    * The card's CONTENT, shared by both placements.
@@ -161,15 +165,17 @@ export function ModelDropdownPanel({
             what the list IS, so the search that follows applies to the list the
             tab selected.
 
+            It exists only while the chat is still choosing its harness. A
+            running chat (or a fork) keeps the agent it owns, so the strip is
+            not drawn and the search row is the first band.
+
             In the full-screen placement the strip is the FRAME's first row, so
-            it carries the close control — the picker draws no header of its own.
-            A picker with no tabs (the New Chat preview) has no strip, and its
-            close control rides the search row instead. */}
-        {harnesses.length > 0 && (
+            it carries the close control when it exists; otherwise the control
+            rides the search row. */}
+        {showTabs && (
           <HarnessTabs
             harnesses={harnesses}
             active={activeHarness}
-            editable={harnessEditable}
             onSelect={onSelectHarness ?? (() => {})}
             onFix={onFixHarness}
             {...(fullscreen ? { actions: <PickerCloseButton onClose={onClose} /> } : {})}
@@ -179,7 +185,7 @@ export function ModelDropdownPanel({
           search={search}
           onSearchChange={onSearchChange}
           onAddProvider={onAddProvider}
-          {...(fullscreen && harnesses.length === 0 ? { actions: <PickerCloseButton onClose={onClose} /> } : {})}
+          {...(fullscreen && !showTabs ? { actions: <PickerCloseButton onClose={onClose} /> } : {})}
         />
 
         {/* Scrollable Model Lists. Deliberately no top padding: Chrome's

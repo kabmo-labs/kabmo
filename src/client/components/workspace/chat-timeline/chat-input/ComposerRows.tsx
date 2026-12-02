@@ -94,7 +94,7 @@ export interface ComposerRowsInput {
     candidates: WaitingCandidate[];
     onChange: (candidate: WaitingCandidate | null) => void;
   };
-  /** Which harness runs this chat, and whether the tab strip may change it. */
+  /** Which harness runs this chat, and whether the strip is drawn at all. */
   harness?: string;
   harnessEditable?: boolean;
   onSelectHarness?: (harness: string) => void;

@@ -11,15 +11,16 @@
  * LIST IS, which is what a tab means. `Header.tsx` sits under it because the
  * search field then applies to whichever list the tab selected.
  *
- * Four rules the markup encodes:
+ * The strip only exists while the chat is still choosing its harness: `Panel`
+ * draws none once a transcript (or a fork) owns the agent, so no tab has to
+ * explain a switch it cannot make.
+ *
+ * Three rules the markup encodes:
  *
  *  - a harness that cannot run here is DISABLED, never hidden — hiding is what
  *    makes "why is Claude not there" unanswerable;
  *  - the reason is the agent's own words, in `title`, so the hover explains
  *    `mcode login` or `executable not found (command: pi)`;
- *  - the active tab is read-only for a live chat. Harness is a SPAWN property,
- *    so switching it must start a new session — the row says so instead of
- *    silently changing the frame source under a running transcript;
  *  - a tab is the MARK ONLY. Three to five tabs share one strip, and their names
  *    (`claude`, `deepseek-harness`, `omp (ACP)`) are longer than the marks they
  *    sit beside, so the strip spent its width on words for the same agent the
@@ -30,16 +31,12 @@
 
 import type { ComponentChildren } from 'preact';
 import { HarnessGlyph, HARNESS_GLYPH_SIZE } from '@/client/components/common/harness-glyph';
-import { harnessBadgeLabel } from '@kabmo-labs/kabmo-harness/catalog';
 import type { HarnessSummary } from '@kabmo-labs/kabmo-app-contracts/harness';
 
 interface HarnessTabsProps {
   harnesses: HarnessSummary[];
-  /** The session's harness, or null for a chat that has not spawned yet. */
+  /** The harness picked for the chat that has not spawned yet, or null. */
   active: string | null;
-  /** False while a chat has messages: the choice would change the transcript's
-   *  owner, which no frame source can do retroactively. */
-  editable: boolean;
   onSelect: (harness: string) => void;
   /** Opens the settings page for a harness that needs install or login. */
   onFix?: (harness: string) => void;
@@ -90,10 +87,6 @@ export function harnessBlockedReason(summary: HarnessSummary): string | null {
 export interface HarnessTabState {
   /** What stops the harness running here, or null. */
   block: HarnessBlock | null;
-  /** False once the chat owns a transcript: the harness is a SPAWN property. */
-  editable: boolean;
-  /** The harness the open chat is (or will be) running on. */
-  active: string | null;
 }
 
 /**
@@ -101,37 +94,18 @@ export interface HarnessTabState {
  *
  * A reason, not a restatement of the name: the mark IS the name now, so a
  * tooltip that only echoed the label would spend the one available sentence
- * answering a question the icon already answered. Four cases, in this order —
- * and the order is the contract, because a tab can be both unusable and the
- * agent already running the chat, and the FIRST fact is the one that stops the
- * press:
+ * answering a question the icon already answered. Three cases, in this order:
  *
  *  1. **cannot run here** → the agent's own words (`Authentication required:
  *     Run \`codex login\``), plus an install command ONLY when the binary never
  *     launched (see `HarnessBlock.fix`);
- *  2. **the chat is already owned by an agent** → name the agent it started on.
- *     "Start a new chat to use claude" was measured to be answerable but not
- *     informative: it never said WHICH agent the open chat had already picked,
- *     so the user could not tell whether they were looking at a lock or at a
- *     mistake of their own;
- *  3. the tab IS that agent → say so, instead of offering it as an alternative
- *     to itself;
- *  4. otherwise the probe's identity (`claude · 2.0.1`), which is the question a
- *     pointer rests on an available tab to ask.
+ *  2. otherwise the probe's identity (`claude · 2.0.1`), which is the question
+ *     a pointer rests on an available tab to ask;
+ *  3. no probe yet → the label, never a fabricated build string.
  */
 export function harnessTabTitle(summary: HarnessSummary, state: HarnessTabState): string {
   if (state.block) {
     return `${summary.label}: ${state.block.reason}${state.block.fix ? ` — install: ${state.block.fix}` : ''}`;
-  }
-  if (!state.editable) {
-    const owner = state.active ? harnessBadgeLabel(state.active) : null;
-    if (summary.id === state.active) {
-      return `${summary.label} is the agent this chat already started on. Start a new chat to use another one.`;
-    }
-    if (owner) {
-      return `Cannot switch to ${summary.label}: this chat already started on ${owner}. Start a new chat to use ${summary.label}.`;
-    }
-    return `Start a new chat to use ${summary.label}`;
   }
   if (summary.probe) {
     const build = `${summary.probe.capabilities.agentName ?? ''} ${summary.probe.capabilities.agentVersion ?? ''}`.trim();
@@ -148,40 +122,27 @@ export function harnessTabTitle(summary: HarnessSummary, state: HarnessTabState)
  * its accessible name, and repeating it makes a screen reader say "claude,
  * claude, tab".
  */
-export function harnessTabReason(summary: HarnessSummary, state: HarnessTabState, title: string): string | null {
-  if (state.block || !state.editable) return title;
+export function harnessTabReason(summary: HarnessSummary, title: string): string | null {
   return title === summary.label ? null : title;
 }
 
 /**
  * The tone a tab paints: which one is current, and what a press would do.
  *
- * Three cursor states, each earned:
- *
- *  - **blocked → `pointer`** — pressing opens THAT agent's settings page, which
- *    is where a login or an install is fixed.
- *  - **locked → `not-allowed`** — the chat already runs on another agent, so a
- *    press cannot switch anything. This is the state a user meets most often
- *    (every tab but one, once a chat has a transcript), and the prohibition sign
- *    is the only affordance that says "not here" before the click.
- *  - **selectable → `pointer`** — it really does select.
- *
- * The ACTIVE tab of a locked chat keeps `default`: it is the current selection,
- * not a refused one. `cursor-help` (an earlier value) is drawn on macOS as a
- * question mark, which read as a stray icon over an icon-only tab.
+ * A press always does something, so every state keeps the pointer cursor:
+ * a blocked tab opens THAT agent's settings page (where a login or an install
+ * is fixed), the current one is already selected, and the rest switch the pick.
+ * `cursor-help` (an earlier value) is drawn on macOS as a question mark, which
+ * read as a stray icon over an icon-only tab.
  */
-function tabTone(isActive: boolean, blocked: boolean, editable: boolean): string {
-  const cursor = blocked
-    ? 'cursor-pointer'
-    : !editable
-      ? isActive ? 'cursor-default' : 'cursor-not-allowed'
-      : 'cursor-pointer';
-  if (isActive) return `bg-paper text-ink shadow-[inset_0_-2px_0_0_currentColor] ${cursor}`;
-  if (blocked || !editable) return `text-ink/35 ${cursor}`;
-  return `text-ink/65 hover:bg-ink/5 hover:text-ink ${cursor}`;
+function tabTone(isActive: boolean, blocked: boolean): string {
+  if (isActive) return 'bg-paper text-ink shadow-[inset_0_-2px_0_0_currentColor] cursor-pointer';
+  return blocked
+    ? 'text-ink/35 cursor-pointer'
+    : 'text-ink/65 hover:bg-ink/5 hover:text-ink cursor-pointer';
 }
 
-export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, actions }: HarnessTabsProps) {
+export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: HarnessTabsProps) {
   if (harnesses.length === 0) return null;
   return (
     <div
@@ -205,8 +166,6 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
       {harnesses.map((summary) => {
         const state: HarnessTabState = {
           block: harnessBlock(summary),
-          editable,
-          active,
         };
         const { block } = state;
         const isActive = summary.id === active;
@@ -218,14 +177,13 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
         // itself and the handler ran 0 times).
         //
         // `aria-disabled` states the same thing to assistive tech without
-        // removing the element from the pointer. Every unusable tab therefore
-        // stays pressable and pressing it either explains itself (a transcript
-        // already owns this chat) or opens the fix.
-        const unusable = Boolean(block) || !editable;
+        // removing the element from the pointer. A blocked tab therefore stays
+        // pressable and pressing it opens the fix.
+        const unavailable = Boolean(block);
         // One sentence, used by BOTH the pointer and assistive tech — so the two
         // can never say different things about the same tab.
         const title = harnessTabTitle(summary, state);
-        const reason = harnessTabReason(summary, state, title);
+        const reason = harnessTabReason(summary, title);
         return (
           <button
             key={summary.id}
@@ -236,7 +194,7 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
             // name at all.
             aria-label={summary.label}
             aria-selected={isActive}
-            aria-disabled={unusable}
+            aria-disabled={unavailable}
             // The same sentence for the keyboard/assistive path. `title` is a
             // POINTER affordance (and, on a `disabled` element, none at all —
             // the measured reason this tab stopped using it); an `aria-disabled`
@@ -251,7 +209,6 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
                 onFix?.(summary.id);
                 return;
               }
-              if (!editable) return;
               onSelect(summary.id);
             }}
             // `relative` for the ⚠ badge, `p-1.5` so the strip stays compact at
@@ -259,7 +216,7 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
             // its lead-in is gone, so the padding is the whole frame. `tap-chip`
             // still raises it to 44px on a coarse pointer, which is what keeps an
             // icon-only tab pressable on a phone.
-            className={`tap-chip relative flex shrink-0 items-center justify-center rounded-t p-1.5 transition-colors ${tabTone(isActive, Boolean(block), editable)}`}
+            className={`tap-chip relative flex shrink-0 items-center justify-center rounded-t p-1.5 transition-colors ${tabTone(isActive, Boolean(block))}`}
           >
             {/* `inherit`, because the button's colour is now the only thing that
                 says active / muted: the mark used to be one of two children and
@@ -268,15 +225,13 @@ export function HarnessTabs({ harnesses, active, editable, onSelect, onFix, acti
                 by a colour, so the signal survives the colour mode — there the
                 paint rule sets a brand hue that no `text-ink/35` can outrank,
                 and an unavailable agent would have looked exactly as ready as
-                the one beside it. Non-editable-but-runnable tabs stay at full
-                strength: the agent is available, this chat is not the place,
-                and `title` is what says so.
+                the one beside it.
 
                 `decorative` is load-bearing: the component's own
                 `title="Session runs on claude"` sits INSIDE this button, and a
                 nested `title` is the one the browser shows — measured, hovering
-                a locked tab announced the generic sentence and never the
-                explanation one level up. */}
+                a tab announced the generic sentence and never the explanation
+                one level up. */}
             <HarnessGlyph
               harness={summary.id}
               size={HARNESS_GLYPH_SIZE.tab}

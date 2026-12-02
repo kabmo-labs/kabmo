@@ -28,8 +28,8 @@ interface ModelDropdownProps {
   harness?: string;
   /** Picked a tab for a chat that has no transcript yet. */
   onSelectHarness?: (harness: string) => void;
-  /** False while the open chat has messages; the tabs explain instead of
-   *  switching. */
+  /** False once the chat owns its harness (a transcript or a fork): the tab
+   *  strip is not drawn, because the choice is spawn-time. */
   harnessEditable?: boolean;
   /** The SHELL's layout verdict. When omitted the picker answers for itself from
    *  the pointer — which is what the New Chat modal's preview does. */
