@@ -17,6 +17,7 @@ import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import type { AcpPlanDocument } from '@kabmo-labs/kabmo-acp/control/acp-plan';
+import { rebuildAcpPlanFromFrames } from '@kabmo-labs/kabmo-acp/session-core/acp-frames.server';
 
 /**
  * The last selected plan entries for a session, or null when none was written.
@@ -100,6 +101,32 @@ export async function saveAcpPlanDocuments(
   } catch {
     // The live session still answers; a missing snapshot only costs history.
   }
+}
+
+export interface AcpPlanSnapshot {
+  entries: unknown[];
+  documents: AcpPlanDocument[];
+}
+
+/**
+ * A closed ACP session's two panel payloads, with one compatibility step.
+ *
+ * The snapshots are the fast path. A session recorded before they existed has
+ * none, but its `acp_frames` hold the `update_steps`/plan frames — replaying
+ * those and saving the result is what makes an old chat's panel show the list
+ * the agent actually had instead of "no todo list".
+ */
+export async function loadAcpPlanSnapshot(sessionId: string): Promise<AcpPlanSnapshot | null> {
+  const entries = await loadAcpPlanEntries(sessionId);
+  const documents = await loadAcpPlanDocuments(sessionId);
+  if (entries !== null || documents !== null) {
+    return { entries: entries ?? [], documents: documents ?? [] };
+  }
+  const rebuilt = await rebuildAcpPlanFromFrames(sessionId);
+  if (!rebuilt) return null;
+  void saveAcpPlanEntries(sessionId, rebuilt.entries);
+  void saveAcpPlanDocuments(sessionId, rebuilt.documents);
+  return rebuilt;
 }
 
 /**

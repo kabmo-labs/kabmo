@@ -19,9 +19,17 @@
 import type { ChatMessageData, ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import { isToolRenderKey, resolveToolRender } from './render-key';
 
-/** Annotate one tool call; the same object when it is already normalized. */
+/**
+ * Annotate one tool call; the same object when it is already normalized.
+ *
+ * `normalized: false` is a verdict from an OLDER build (a tool name it did not
+ * know yet), not a stable answer: the stored `update_steps` call from a
+ * pre-alias transcript carries `{key:"custom",normalized:false}`, and treating
+ * any valid key as final kept it a JSON card forever. A key this build resolves
+ * identically is returned unchanged, so a genuine `custom` row does not churn.
+ */
 export function normalizeToolCall(call: ToolCallData): ToolCallData {
-  if (call.render && isToolRenderKey(call.render.key)) return call;
+  if (call.render?.normalized === true && isToolRenderKey(call.render.key)) return call;
   const render = resolveToolRender({
     ...(call.name ? { name: call.name } : {}),
     title: call.title,
@@ -31,6 +39,7 @@ export function normalizeToolCall(call: ToolCallData): ToolCallData {
     ...(call.command ? { command: call.command } : {}),
     ...(call.details ? { details: call.details } : {}),
   });
+  if (call.render?.key === render.key && call.render.normalized === render.normalized) return call;
   // `type` is left alone on purpose: it is the transport's own word, and the
   // panels that read it are asking about a VARIANT within one family
   // (`rewind` vs `checkpoint`, `glob` vs `grep`, `retain` vs `recall`). The

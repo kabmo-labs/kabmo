@@ -26,6 +26,7 @@ import {
 } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import { claimHarness } from '@kabmo-labs/kabmo-harness/registry';
 import { saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
+import { AcpFrameRecorder } from '@kabmo-labs/kabmo-acp/session-core/acp-frames.server';
 import type { SessionTodosPayload } from '@kabmo-labs/kabmo-app-contracts/todo';
 import type { SessionPlanPayload } from '@kabmo-labs/kabmo-app-contracts/plan';
 
@@ -98,6 +99,40 @@ describe('ACP Todos topic', () => {
     expect(payload.snapshot?.phases[0]?.tasks).toEqual([
       { content: 'Verify account', status: 'completed' },
       { content: 'Implement bot', status: 'pending' },
+    ]);
+  });
+
+  test('a pre-snapshot session rebuilds its list from recorded frames', async () => {
+    await saveHarnessSession({
+      sessionId: 'acp-legacy',
+      harness: 'antigravity',
+      agentSessionId: '',
+      cwd: '/tmp',
+    });
+    const recorder = new AcpFrameRecorder(() => 'acp-legacy');
+    recorder.record('session/update', {
+      sessionId: 'acp-legacy',
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'steps-1',
+        name: 'update_steps',
+        status: 'in_progress',
+        rawInput: {
+          steps: [
+            { title: 'Download kit', status: 'done' },
+            { title: 'Build game', status: 'done' },
+            { title: 'Submit entry', status: 'pending' },
+          ],
+        },
+      },
+    });
+    await recorder.flush();
+
+    const payload = await resolveTodos('acp-legacy');
+    expect(payload.snapshot?.phases[0]?.tasks).toEqual([
+      { content: 'Download kit', status: 'completed' },
+      { content: 'Build game', status: 'completed' },
+      { content: 'Submit entry', status: 'pending' },
     ]);
   });
 

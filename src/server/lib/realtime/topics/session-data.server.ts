@@ -30,7 +30,7 @@ import { loadAcpSessions } from '@kabmo-labs/kabmo-harness/session/session-store
 import { acpTelemetryFor } from '@kabmo-labs/kabmo-acp/session-core/acp-telemetry.server';
 import { buildAcpTodos } from '@kabmo-labs/kabmo-acp/control/acp-todos.server';
 import { buildAcpPlanState } from '@kabmo-labs/kabmo-acp/control/acp-plan';
-import { loadAcpPlanDocuments, loadAcpPlanEntries } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
+import { loadAcpPlanSnapshot } from '@kabmo-labs/kabmo-acp/session-core/acp-plan-state.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import type { SessionTodosPayload } from '@kabmo-labs/kabmo-app-contracts/todo';
 import type { SessionPlanPayload } from '@kabmo-labs/kabmo-app-contracts/plan';
@@ -67,11 +67,11 @@ function todosDescriptor(sessionId: string): TopicDescriptor {
         const acp = (await loadAcpSessions().catch(() => []))
           .find((entry) => entry.sessionId === sessionId);
         if (acp) {
-          const stored = await loadAcpPlanEntries(sessionId);
-          if (stored) {
+          const snapshot = await loadAcpPlanSnapshot(sessionId);
+          if (snapshot) {
             return {
               sessionId,
-              ...buildAcpTodos(stored),
+              ...buildAcpTodos(snapshot.entries),
               generatedAt: new Date().toISOString(),
               isMock,
             };
@@ -123,9 +123,10 @@ function planDescriptor(sessionId: string): TopicDescriptor {
         const acp = (await loadAcpSessions().catch(() => []))
           .find((entry) => entry.sessionId === sessionId);
         if (acp && acp.harness !== 'omp-acp') {
+          const snapshot = await loadAcpPlanSnapshot(sessionId);
           return {
             sessionId,
-            ...buildAcpPlanState((await loadAcpPlanDocuments(sessionId)) ?? []),
+            ...buildAcpPlanState(snapshot?.documents ?? []),
             generatedAt: new Date().toISOString(),
             isMock,
           };

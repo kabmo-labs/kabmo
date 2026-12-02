@@ -20,7 +20,9 @@
  */
 
 import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
+import { isRecord } from '@kabmo-labs/kabmo-guards';
 import type { RawMessageItem } from '@kabmo-labs/kabmo-app-contracts/context';
+import { AcpPlanTracker, type AcpPlanDocument } from '@kabmo-labs/kabmo-acp/control/acp-plan';
 
 const FLUSH_DEBOUNCE_MS = 250;
 
@@ -178,6 +180,57 @@ export interface AcpFramesPage {
   items: RawMessageItem[];
   total: number;
   filteredTotal: number;
+}
+
+/**
+ * Rebuild a closed session's plan from the raw frames it recorded.
+ *
+ * A build that predates `acp_plan_state` recorded the `update_steps` call in
+ * `acp_frames` but never wrote a snapshot, so the Todos/Plan panels opened
+ * empty over a complete list. Replaying only the plan and todo-tool frames is
+ * cheap and uses the same tracker the live path uses; the caller persists the
+ * result, so this scan runs once per old session.
+ */
+export async function rebuildAcpPlanFromFrames(
+  sessionId: string,
+): Promise<{ entries: unknown[]; documents: AcpPlanDocument[] } | null> {
+  if (!sessionId) return null;
+  const db = await getDb();
+  const rows = await db.all<{ payload: string }>(
+    `SELECT payload FROM acp_frames
+     WHERE session_id = ?
+       AND (
+         kind IN ('plan', 'plan_update', 'plan_removed')
+         OR (
+           kind IN ('tool_call', 'tool_call_update')
+           AND (
+             json_extract(payload, '$.update.name') IN
+               ('todo', 'update_steps', 'todowrite', 'todo_write', 'SetTodoList', 'TodoWrite')
+             OR json_extract(payload, '$.update.title') LIKE 'SetTodoList:%'
+           )
+         )
+       )
+     ORDER BY id ASC`,
+    [sessionId],
+  );
+  if (rows.length === 0) return null;
+
+  const tracker = new AcpPlanTracker();
+  for (const row of rows) {
+    try {
+      const parsed: unknown = JSON.parse(row.payload);
+      const params = isRecord(parsed) ? parsed : undefined;
+      const update = params && isRecord(params.update) ? params.update : undefined;
+      if (!update) continue;
+      const record = update;
+      const kind = record.sessionUpdate;
+      if (kind === 'plan' || kind === 'plan_update' || kind === 'plan_removed') tracker.apply(record);
+      else tracker.applyToolCall(record);
+    } catch {
+      // One corrupt frame must not lose the rest of the list.
+    }
+  }
+  return { entries: tracker.entries, documents: tracker.documents };
 }
 
 /**
