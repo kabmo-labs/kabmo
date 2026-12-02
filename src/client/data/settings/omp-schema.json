@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 662 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 666 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -362,7 +362,7 @@
         "tab": "appearance",
         "group": "Status Line",
         "label": "Status Line Separator",
-        "description": "Style of separators between segments (built-in box and band layouts, or top-border/top-band attachments)",
+        "description": "Style of separators between segments. Plain layouts (bottom bar, rule chip) draw the powerline styles as a dot",
         "options": [
           {
             "value": "powerline",
@@ -764,7 +764,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Terminal Title Run State",
-        "description": "Show the agent run state in the terminal title's separator — an animated spinner while working (a static ':' under WSL), '>' when it's your turn, '!' when the agent is waiting on you"
+        "description": "Show the agent run state in the terminal title's separator — an animated spinner while working (a static ':' under WSL and VS Code), '>' when it's your turn, '!' when the agent is waiting on you"
       }
     },
     "tui.titleSpinner": {
@@ -962,7 +962,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Motion",
-        "description": "One switch over spinners, shimmer, and decorative blink/fade. Streaming text is unaffected (see Max Frames Per Second). A spinner interval you set still wins",
+        "description": "One switch over spinners, shimmer, decorative blink/fade, and the setup and startup splash. Streaming text is unaffected (see Max Frames Per Second). A spinner interval you set still wins",
         "options": [
           {
             "value": "full",
@@ -972,12 +972,12 @@
           {
             "value": "reduced",
             "label": "Reduced",
-            "description": "Spinners at 250 ms, no shimmer, no blink/fade"
+            "description": "Spinners at 250 ms, no shimmer, no blink/fade, no setup splash or outro"
           },
           {
             "value": "none",
             "label": "None",
-            "description": "Static spinners and title, no shimmer, no blink/fade"
+            "description": "Static spinners and title, no shimmer, no blink/fade, no setup splash or outro"
           }
         ]
       }
@@ -1627,7 +1627,7 @@
         "tab": "interaction",
         "group": "Startup & Updates",
         "label": "Show Startup Splash",
-        "description": "Show the full animated setup splash on normal interactive startup without rerunning setup. Quiet Startup still suppresses it."
+        "description": "Show the full animated setup splash on normal interactive startup without rerunning setup. Quiet Startup and reduced or no Motion still suppress it."
       }
     },
     "startup.setupWizard": {
@@ -6791,6 +6791,16 @@
         "condition": "restrictedFoldersNotProject"
       }
     },
+    "toolInterceptor.enabled": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "interaction",
+        "group": "Approvals",
+        "label": "Tool Interceptor",
+        "description": "Block tool calls that match interceptor patterns or judge questions before prompting for approval"
+      }
+    },
     "todo.enabled": {
       "type": "boolean",
       "default": true,
@@ -7702,6 +7712,16 @@
         "group": "Developer",
         "label": "Auto QA Push Endpoint",
         "description": "Full URL receiving Auto QA JSON reports (default https://qa.omp.sh/v1/grievances)"
+      }
+    },
+    "ssh.multiplexing": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "tools",
+        "group": "Execution",
+        "label": "SSH Multiplexing",
+        "description": "Share one OpenSSH ControlMaster connection per host for ssh:// reads, writes and probes. Disable to pass no ControlMaster/ControlPath/ControlPersist options, so ssh_config (or an ssh wrapper) applies unmodified and every call opens its own connection."
       }
     },
     "lsp.enabled": {

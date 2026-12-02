@@ -39,9 +39,26 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     // The subagent recursion default moved with the release: the panel shows
     // the schema's value, so a stale row would offer what omp no longer does.
     expect(OMP_SCHEMA.entries['task.maxRecursionDepth']?.default).toBe(1);
+  });
 
-    // The release changed no row's identity: nothing was added beyond the
-    // three above and nothing was removed.
-    expect(OMP_SCHEMA.source).toContain('662 settings');
+  test("19.4.1's SSH multiplexing and tool-interceptor rows are offered", () => {
+    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
+      'ssh.multiplexing': { type: 'boolean', tab: 'tools', group: 'Execution', default: true },
+      'toolInterceptor.enabled': { type: 'boolean', tab: 'interaction', group: 'Approvals', default: false },
+    };
+    for (const [key, want] of Object.entries(expected)) {
+      const entry = OMP_SCHEMA.entries[key];
+      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
+        key,
+        entry: want,
+      });
+    }
+
+    // The other two additions carry no `ui` block, so neither omp's panel nor
+    // this schema offers them — but they still move the source total, and a
+    // schema stuck at 662 is one release behind the binary.
+    expect(OMP_SCHEMA.entries['toolInterceptor.rules']).toBeUndefined();
+    expect(OMP_SCHEMA.entries['hindsight.mentalModelMaxTokens']).toBeUndefined();
+    expect(OMP_SCHEMA.source).toContain('666 settings');
   });
 });

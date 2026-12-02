@@ -946,7 +946,52 @@ fi
 # colored mention palette, print mode's background wake, handoff timeouts, and
 # the removal of other agents' config discovery (Kabmo reads those files
 # itself) — host-side, TUI or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.4.0}"
+#
+# 19.4.1 (2026-12-01): the schema's `source` line moves to 666 settings and the
+# panel to 504 entries. Two rows are added, both plain booleans:
+# `ssh.multiplexing` (tools / Execution, default true) and
+# `toolInterceptor.enabled` (interaction / Approvals, default false). The other
+# two additions carry no `ui` block and therefore reach neither omp's panel nor
+# this schema: `toolInterceptor.rules` (the regex/judge rule list) and
+# `hindsight.mentalModelMaxTokens`. Descriptions change on four rows
+# (`startup.showSplash`, `statusLine.separator`, `tui.motion` including both of
+# its options, `tui.titleState`); no row is removed or renamed.
+#
+# The RPC wire keeps its 78 commands and 312 definitions, with ONE additive
+# leaf: `noop` on `ToolResultMessage` and `HostToolResultPayload`, which omp
+# sets on a `vibe_wait` that found nothing to wait for so its tool-call loop
+# guard still counts the call. `BUILTIN_TOOL_NAMES` (30) and `MODEL_ROLES` are
+# byte-identical; the slash registry's command and TUI-only name sets did not
+# move, so `tui-only.ts` needs no row.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - An RPC `prompt` that arrives while only agent-started work streams now
+#     parks until that work drains instead of failing busy. A prompt sent while
+#     another CLIENT turn is in flight still answers `session_busy`, and
+#     Kabmo's own dispatch gate refuses at its `busy` flag before either case.
+#   - `login` runs `refreshAfterLogin`: it re-discovers the provider online and
+#     adopts a default model inside the login process. Kabmo runs that command
+#     in a throwaway `--no-session` child and reloads the provider list after
+#     the response, so the new credential and its models are observed and no
+#     session state is assumed.
+#   - A `bash` result gains `details.access` (`read`/`write`/`execute`) and
+#     `details.changes` (write/edit dispatches for files its builtins changed);
+#     an eval tool-command dispatch gains `archive`. All additive, and Kabmo's
+#     readers narrow the fields they name.
+#   - `toolInterceptor` blocks a matching call before approval and answers with
+#     the rule's guidance as the tool result. Kabmo renders whatever result or
+#     dialog arrives; the two settings are served from the schema.
+#   - MCP elicitation during a tool call or a `read` arrives through the
+#     existing `form` method, which Kabmo has answered since 19.1.0.
+#
+# Not adopted, deliberately: TUI-only work (the aborted-reply marker, the
+# `/move` and `/wt` interrupt-and-announce flow, subagent-view command
+# dispatch, status-line presets, fullscreen editing, ask-form `<mark>`
+# styling), the cross-instance wake budget and prompt-cache changes
+# (model-facing), the 64 MiB / UTF-8 RPC stdin limits (unreachable frame
+# sizes), and the `tools.maxTimeout` clamp on an explicit `timeout: 0`
+# (model-facing; Kabmo forwards no timeout).
+OMP_VERSION="${OMP_VERSION:-19.4.1}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
