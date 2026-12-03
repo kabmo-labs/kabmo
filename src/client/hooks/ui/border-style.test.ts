@@ -152,6 +152,19 @@ describe('borders.css', () => {
     expect(rule).toContain('.border-dashed');
   });
 
+  test('the chat transcript is the one subtree the clearing rules skip', async () => {
+    const all = selectors(await declarations());
+    // Both clearing rules — the rung border and the row divider — must exclude
+    // the timeline, or a borderless install flattens every thinking block and
+    // tool card into one text wall (the reported "border ikut hilang").
+    const guarded = all.filter((selector) => selector.includes(':not([data-chat-timeline]'));
+    expect(guarded.length).toBe(2);
+    for (const selector of guarded) {
+      expect({ selector, subtree: selector.includes('[data-chat-timeline] *') })
+        .toEqual({ selector, subtree: true });
+    }
+  });
+
   test('a dialog keeps an edge via outline, never by replacing its shadow', async () => {
     const css = await declarations();
     const start = css.indexOf(':is(.glass-overlay, .glass-popover)');

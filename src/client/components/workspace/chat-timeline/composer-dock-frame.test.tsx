@@ -144,6 +144,15 @@ describe('pending chat dock frame', () => {
     expect(mobileDock.className).not.toContain('p-8');
   });
 
+  test('the pending timeline carries the marker that keeps its rules in borderless', async () => {
+    const el = mount({ messages: [USER_ROW], isGenerating: false });
+    await settle();
+    const timeline = el.querySelector<HTMLElement>('[data-chat-timeline]');
+    expect(timeline).not.toBeNull();
+    // The marker sits on the timeline ROOT, so the composer dock is inside it.
+    expect(timeline!.querySelector('[data-composer-dock]')).not.toBeNull();
+  });
+
   test('the landing page keeps the centred column and draws no dock', async () => {
     const el = mount({ messages: [], isGenerating: false });
     await settle();

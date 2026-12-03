@@ -221,7 +221,7 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
 
   return (
     <AskFramesContext.Provider value={askFrames}>
-      <div className={`flex flex-col h-full min-h-0 overflow-hidden bg-canvas relative ${className}`}>
+      <div data-chat-timeline="" className={`flex flex-col h-full min-h-0 overflow-hidden bg-canvas relative ${className}`}>
         {showFullSkeleton ? (
           <SessionSkeleton />
         ) : (

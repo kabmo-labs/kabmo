@@ -116,7 +116,7 @@ export const BORDER_STYLE_COPY: Record<BorderStyle, BorderStyleCopy> = {
   borderless: {
     label: 'Borderless',
     description:
-      'The rules between panels, columns, cards and rows are removed; spacing and the panel tints carry the structure. Fields and switches keep their edge.',
+      'The rules between panels, columns, cards and rows are removed; spacing and the panel tints carry the structure. The chat transcript keeps its own rules. Fields and switches keep their edge.',
     caption: 'Rules off',
   },
 };

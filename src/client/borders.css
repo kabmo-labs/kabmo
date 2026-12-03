@@ -45,7 +45,7 @@
  * status), `ring-*` (a focus or drop-target ring is not a border), and
  * `border-dashed` (a drop zone's 1px box IS its affordance).
  *
- * **Form controls are exempt, and only form controls.** A field with no edge is
+ * **Form controls are exempt by tag.** A field with no edge is
  * not a calmer field: measured on the running app, the settings search box and
  * every `border-ink/20` input composite to the paper behind them, and the
  * control disappears. `input`, `textarea`, `select`, `kbd` and the switch knob
@@ -53,6 +53,18 @@
  * as the rung list, rather than as a second "restore" rule — the pattern
  * `glass.css` already learned with the switch knob, where the restore rule lost
  * a specificity race and every knob painted nothing.
+ *
+ * **The chat transcript keeps its rules too.** In the timeline the rung IS the
+ * content's structure rather than the chrome's: a thinking block and a tool
+ * call are cards, their bodies are separated by a `border-t`, and a `trace` /
+ * `tui` body hangs off a `border-l` rail. Cleared, those blocks merge into one
+ * text wall and a collapsed run stops reading as a sequence of steps — the
+ * reported "border thinking/tool ikut hilang, baris juga". So every clearing
+ * rule excludes the `[data-chat-timeline]` subtree (`ChatTimeline`,
+ * `EmptyWorkspacePrompt`), and the transcript is the one surface the setting
+ * does not reach. That is also why the exclusion is a SUBTREE and not a list of
+ * block classes: tool renderers are ~70 files and plugins add more, so a list
+ * would leave the next renderer in the borderless shell.
  *
  * **Specificity and order are load-bearing.** These rules are UNLAYERED, so they
  * beat Tailwind's `@layer utilities`; they are imported AFTER `glass.css`, so
@@ -92,7 +104,7 @@
   [role="switch"],
   [contenteditable="true"],
   .border-dashed
-) {
+):not([data-chat-timeline], [data-chat-timeline] *) {
   border-color: transparent;
 }
 
@@ -109,7 +121,7 @@
   .divide-ink\/12,
   .divide-ink\/15,
   .divide-ink\/20
-) > :not(:last-child) {
+):not([data-chat-timeline], [data-chat-timeline] *) > :not(:last-child) {
   border-color: transparent;
 }
 

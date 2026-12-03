@@ -245,6 +245,7 @@ export function EmptyWorkspacePrompt({
 
   return (
     <div
+      data-chat-timeline=""
       className={`relative flex flex-col h-full bg-canvas ${docked ? '' : isMobile ? 'px-3 py-4' : 'p-8'} ${className}`}
       style={!docked && isMobile ? { paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' } : undefined}
     >
