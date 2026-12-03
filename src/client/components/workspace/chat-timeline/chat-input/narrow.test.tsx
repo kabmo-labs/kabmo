@@ -132,6 +132,30 @@ async function mount(): Promise<HTMLElement> {
 const toolbar = (el: HTMLElement) => el.querySelector('.composer-toolbar-row') as HTMLElement;
 const attachRow = (el: HTMLElement) => el.querySelector('.composer-attach-row') as HTMLElement;
 
+async function mountPhone(): Promise<HTMLElement> {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  await act(async () => {
+    render(
+      h(ChatInput, {
+        value: '',
+        onChange: () => {},
+        onSend: () => {},
+        isGenerating: false,
+        composerModelRef: { current: null },
+        variant: 'mobile',
+        sessionId: 'composer-narrow-test',
+        accessMode: 'yolo',
+        onAccessModeChange: () => {},
+        modes: modes(),
+      }),
+      host,
+    );
+  });
+  container = host;
+  return host;
+}
+
 describe('composer narrow mode', () => {
   test('a narrow desktop card drops the toolbar labels and moves Plan/Goal up', async () => {
     const el = await mount();
@@ -159,27 +183,33 @@ describe('composer narrow mode', () => {
   });
 
   test('a phone composer is already narrow and never waits for a measurement', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    await act(async () => {
-      render(
-        h(ChatInput, {
-          value: '',
-          onChange: () => {},
-          onSend: () => {},
-          isGenerating: false,
-          composerModelRef: { current: null },
-          variant: 'mobile',
-          sessionId: 'composer-narrow-test',
-          accessMode: 'yolo',
-          onAccessModeChange: () => {},
-          modes: modes(),
-        }),
-        host,
-      );
-    });
-    container = host;
+    const host = await mountPhone();
     expect(toolbar(host).textContent).not.toContain('Full bypass');
     expect(attachRow(host).querySelector('[aria-label="Enter plan mode"]')).not.toBeNull();
+  });
+
+  test('puts the phone mic at the right of the draft, not in the toolbar', async () => {
+    const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => { throw new Error('unused'); } },
+    });
+    try {
+      const host = await mountPhone();
+      const mic = host.querySelector('button[title^="Voice input"]') as HTMLButtonElement;
+      const send = host.querySelector('[aria-label="Send message"]') as HTMLButtonElement;
+      const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
+
+      expect(mic).not.toBeNull();
+      expect(toolbar(host).contains(mic)).toBe(false);
+      // Same row as the textarea, after it — the right of the draft.
+      expect(mic.parentElement?.contains(draft)).toBe(true);
+      expect(draft.compareDocumentPosition(mic) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Send stays in the toolbar below.
+      expect(toolbar(host).contains(send)).toBe(true);
+    } finally {
+      if (media) Object.defineProperty(navigator, 'mediaDevices', media);
+      else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    }
   });
 });

@@ -59,6 +59,8 @@ interface MountOptions {
   withModes?: boolean;
   /** Blocks the send control, as an empty draft does. */
   sendDisabled?: boolean;
+  /** Renders the mic, as a browser that can capture audio does. */
+  voiceSupported?: boolean;
 }
 
 const MODES = {
@@ -80,7 +82,7 @@ const MODES = {
 };
 
 /** The selectors are off: this file is about the right-hand action strip. */
-async function mount({ isGenerating, chatRunning, isMobile = false, onStop, withModes = false, sendDisabled = false }: MountOptions): Promise<HTMLElement> {
+async function mount({ isGenerating, chatRunning, isMobile = false, onStop, withModes = false, sendDisabled = false, voiceSupported = false }: MountOptions): Promise<HTMLElement> {
   container = document.createElement('div');
   document.body.appendChild(container);
   await act(async () => {
@@ -100,6 +102,7 @@ async function mount({ isGenerating, chatRunning, isMobile = false, onStop, with
         showModel: false,
         showThinking: false,
         showAccess: withModes,
+        voiceSupported,
         modes: withModes ? MODES : undefined,
         onOpenGoal: withModes ? () => {} : undefined,
       }),
@@ -227,6 +230,26 @@ describe('composer toolbar action pair', () => {
     for (const button of [stop, submit]) {
       expect(button.querySelector('svg')?.getAttribute('class')).not.toContain('text-ink');
     }
+  });
+});
+
+/** Phone: mic lives in the draft row. Desktop: mic in the action cluster. */
+describe('composer toolbar voice placement', () => {
+  const mic = '[title^="Voice input"]';
+  const send = '[aria-label="Send message"], [aria-label="Queue follow-up message"]';
+
+  test('leaves the mic out of the phone toolbar, beside the draft instead', async () => {
+    const el = await mount({ isGenerating: false, isMobile: true, voiceSupported: true });
+    expect(el.querySelectorAll(mic).length).toBe(0);
+    expect(el.querySelectorAll(send).length).toBe(1);
+  });
+
+  test('keeps the mic in the desktop action cluster', async () => {
+    const el = await mount({ isGenerating: false, isMobile: false, voiceSupported: true });
+    const voice = el.querySelector(mic) as HTMLButtonElement;
+    const submit = el.querySelector(send) as HTMLButtonElement;
+    expect(voice).not.toBeNull();
+    expect(voice.parentElement).toBe(submit.parentElement);
   });
 });
 

@@ -27,6 +27,7 @@ import { AttachmentToolbar } from '@/client/components/workspace/chat-timeline/c
 import { ComposerNotice } from '@/client/components/workspace/chat-timeline/chat-input/ComposerNotice';
 import { ComposerTextarea } from '@/client/components/common/ComposerTextarea';
 import { ComposerToolbar } from '@/client/components/workspace/chat-timeline/chat-input/Toolbar';
+import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
 import { VoiceNotice } from '@/client/components/workspace/chat-timeline/chat-input/VoiceNotice';
 
 export interface ComposerRowsInput {
@@ -106,6 +107,30 @@ export function composerRows({
   pickerPlacement,
   ...input
 }: ComposerRowsInput): Record<ComposerRow, ComponentChildren> {
+  const draft = (
+    <ComposerTextarea
+      value={input.value}
+      onChange={input.onChange}
+      onSend={input.submit}
+      disabled={input.disabled}
+      appSettings={input.appSettings}
+      rootPath={input.rootPath}
+      sessionId={input.sessionId ?? null}
+      {...(input.harness ? { harness: input.harness } : {})}
+      enablePicker={input.enablePicker}
+      placement={pickerPlacement}
+      // On a phone the textarea shares its row with the mic, so it is the
+      // member that gives up width; the mic itself never shrinks.
+      wrapperClassName={`${wrapperClass}${input.isMobile ? ' flex-1 min-w-0' : ''}`}
+      placeholder={input.placeholder}
+      className={`composer-draft w-full bg-transparent border-none focus:outline-none resize-none text-ink placeholder-ink/40 disabled:opacity-50 disabled:cursor-not-allowed ${textareaClass}`}
+      onPaste={input.onPaste}
+      variant={input.variant}
+      textareaRef={input.textareaRef}
+      onReady={input.onTextareaReady}
+    />
+  );
+
   return {
     attachments: (
       <AttachmentToolbar
@@ -144,27 +169,25 @@ export function composerRows({
     // height back by removing the box, not by shrinking it, and the attachment
     // row then carries the "Type here" target that brings it back. A `h-0` box
     // would keep a focusable element with no pixels.
-    draft: input.compact ? null : (
-      <ComposerTextarea
-        value={input.value}
-        onChange={input.onChange}
-        onSend={input.submit}
-        disabled={input.disabled}
-        appSettings={input.appSettings}
-        rootPath={input.rootPath}
-        sessionId={input.sessionId ?? null}
-        {...(input.harness ? { harness: input.harness } : {})}
-        enablePicker={input.enablePicker}
-        placement={pickerPlacement}
-        wrapperClassName={wrapperClass}
-        placeholder={input.placeholder}
-        className={`composer-draft w-full bg-transparent border-none focus:outline-none resize-none text-ink placeholder-ink/40 disabled:opacity-50 disabled:cursor-not-allowed ${textareaClass}`}
-        onPaste={input.onPaste}
-        variant={input.variant}
-        textareaRef={input.textareaRef}
-        onReady={input.onTextareaReady}
-      />
-    ),
+    //
+    // The phone's mic lives HERE, at the right of the textarea and above Send,
+    // so it never competes with the model/access cluster in the toolbar row.
+    draft: input.compact ? null : input.isMobile ? (
+      <div className="flex flex-1 min-h-0 items-end">
+        {draft}
+        <VoiceButton
+          supported={input.voiceSupported}
+          listening={input.voiceListening}
+          busy={input.voiceBusy}
+          hint={input.voiceHint}
+          onToggle={input.onVoiceToggle}
+          isMobile
+          // `mr-3` is the toolbar's own `px-3`: the mic's right edge then sits
+          // on Send's, one column down, instead of 4px past it.
+          className="mb-2 mr-3"
+        />
+      </div>
+    ) : draft,
 
     // Dictation progress / failure, beside the toolbar that owns the mic.
     voice: <VoiceNotice status={input.voiceStatus} error={input.voiceError} />,

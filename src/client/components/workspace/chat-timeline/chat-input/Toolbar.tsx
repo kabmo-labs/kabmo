@@ -1,9 +1,11 @@
-import { Loader2, Mic, MicOff, Send, Square } from 'lucide-preact';
+import { Send, Square } from 'lucide-preact';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdown } from '@/client/components/workspace/model-dropdown/index';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
 import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-input/ModeToggles';
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
+import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
+import { ACTION_BASE } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { harnessRaisesApprovals } from '@kabmo-labs/kabmo-harness/catalog';
@@ -60,34 +62,6 @@ export interface ComposerToolbarProps {
   harnessEditable?: boolean;
   onSelectHarness?: (harness: string) => void;
 }
-
-/**
- * The chat's two ACTION controls, one geometry.
- *
- * They used to state their own boxes: `rounded` on send (4px, below DESIGN.md
- * §5's 6-8px control radius) and `rounded-md` on a phone's stop, so the pair
- * disagreed on radius and only agreed on size by coincidence. Both are 28px on
- * a desktop and 32px on a phone, from ONE pair of classes below, so a future
- * size change cannot land on one control and miss the other.
- *
- * `focus-visible` is not decoration: the send and stop controls had no focus
- * treatment at all, so the two controls that start and end a turn were the only
- * interactive elements in the composer a keyboard user could not see. The ring
- * is ink at 50%, not the `/20`-`/30` the timeline cards use: WCAG 1.4.11 wants
- * 3:1 for a focus indicator, and on `paper` the ramp measures `/30` 1.97, `/45`
- * 2.96 and `/50` 3.43. It is offset by 2px of the card's own paper so the ring
- * never touches the glyph it surrounds. The voice control shares this base
- * because it is the third member of the same cluster.
- *
- * The transition is Tailwind's own `transition` (colour, background, border,
- * box-shadow, transform), not a hand-listed property set: those are the five
- * things this button can change, and they are the default for a reason.
- */
-const ACTION_BASE =
-  'tap-target flex items-center justify-center rounded-lg flex-shrink-0 cursor-pointer ' +
-  'transition duration-150 ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/50 ' +
-  'focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
 
 /**
  * Bottom config row of the composer: model + thinking + access + plan/goal
@@ -147,6 +121,49 @@ export function ComposerToolbar({
   // pi-acp behind `pi`/`omo`) has nothing for the three tiers to answer, so the
   // chip is not drawn at all — see `harnessRaisesApprovals`.
   const accessAvailable = showAccess && harnessRaisesApprovals(harness);
+
+  /* Stop and Send are ICON-ONLY: no plate, no fill, no shadow. The colour
+     moved onto the glyph, and it has to sit ON THE SVG: the icon mode's paint
+     rule is stated on `svg.lucide` at (0,2,1) and beats a single utility, so
+     `authorColourRules` keys on `svg[class~="text-error-text"]` to keep the
+     token. On the button the glyph would take the mode's hashed hue.
+
+     `-text` is the palette's signal solved to 4.5:1 against paper and canvas;
+     the raw `text-error-text`/`text-info-text` measures 2.73:1 and 1.94:1 on
+     the worst palettes, under the 3:1 graphic floor for a 12px glyph.
+     Monochrome still paints the pair ink — its pass is (0,5,1) and outranks
+     the utility — so the hue survives only in the colour mode, which is the
+     mode that asks for chroma.
+
+     Hover is opacity, never a background: a `hover:bg-*` would put the
+     rectangle back on hover and the control would read as a button again.
+     `disabled:hover` re-states the resting opacity because `:hover` matches a
+     disabled button too — without it, pointing at a barred Send would
+     brighten it. */
+  const stopButton = showStop ? (
+    <button
+      type="button"
+      onClick={onStop}
+      className={`${ACTION_BASE} ${actionSize} hover:opacity-70`}
+      title="Stop generation"
+      aria-label="Stop generation"
+    >
+      <Square size={iconSize} className="fill-current text-error-text" />
+    </button>
+  ) : null;
+
+  const sendButton = (
+    <button
+      type="button"
+      onClick={onSend}
+      disabled={sendDisabled}
+      className={`${ACTION_BASE} ${actionSize} hover:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:opacity-40`}
+      title={chatInFlight ? 'Queue follow-up message' : 'Send message'}
+      aria-label={chatInFlight ? 'Queue follow-up message' : 'Send message'}
+    >
+      <Send size={iconSize} className="ml-px text-info-text" />
+    </button>
+  );
 
   return (
     <div
@@ -218,82 +235,22 @@ export function ComposerToolbar({
         {/* Plugin contributions sit before the built-in controls, in store
             order. An empty slot renders nothing, so this row is unchanged. */}
         <PluginComposerActions text={text} isSubmitting={chatInFlight} />
-        {/* Voice input — only when the browser can capture audio. Idle ▸ mic,
-            recording ▸ pulsing red mic-off, transcribing ▸ spinner. It shares
-            the action pair's geometry: it is the third control of one cluster,
-            and a 4px radius beside two 8px ones was the same class of drift
-            this file's `ACTION_BASE` exists to stop. */}
-        {voiceSupported && (
-          <button
-            type="button"
-            onClick={onVoiceToggle}
-            disabled={voiceBusy}
-            className={`${ACTION_BASE} ${actionSize} ${
-              voiceBusy
-                ? 'text-ink/40 cursor-wait'
-                : voiceListening
-                  ? 'bg-error-text text-canvas animate-pulse shadow-xs'
-                  : 'text-ink/50 hover:text-ink hover:bg-ink/10'
-            }`}
-            title={
-              voiceBusy
-                ? 'Transcribing…'
-                : voiceListening
-                  ? 'Stop recording'
-                  : `Voice input — ${voiceHint ?? 'speech-to-text'}`
-            }
-          >
-            {voiceBusy ? (
-              <Loader2 size={iconSize} className="animate-spin" />
-            ) : voiceListening ? (
-              <MicOff size={iconSize} />
-            ) : (
-              <Mic size={iconSize} />
-            )}
-          </button>
+        {/* On a phone the mic lives at the RIGHT OF THE DRAFT (right of the
+            textarea, above Send), not in this row: it was a third control
+            beside Send in a row whose left cluster already fills the width.
+            Desktop keeps it in the action cluster where it has always been. */}
+        {!isMobile && (
+          <VoiceButton
+            supported={voiceSupported}
+            listening={voiceListening}
+            busy={voiceBusy}
+            hint={voiceHint}
+            onToggle={onVoiceToggle}
+            isMobile={false}
+          />
         )}
-
-        {/* Stop and Send are ICON-ONLY: no plate, no fill, no shadow. The colour
-            moved onto the glyph, and it has to sit ON THE SVG: the icon mode's
-            paint rule is stated on `svg.lucide` at (0,2,1) and beats a single
-            utility, so `authorColourRules` keys on `svg[class~="text-error-text"]`
-            to keep the token. On the button the glyph would take the mode's
-            hashed hue.
-
-            `-text` is the palette's signal solved to 4.5:1 against paper and
-            canvas; the raw `text-error-text`/`text-info-text` measures 2.73:1 and 1.94:1
-            on the worst palettes, under the 3:1 graphic floor for a 12px glyph.
-            Monochrome still paints the pair ink — its pass is (0,5,1) and
-            outranks the utility — so the hue survives only in the colour mode,
-            which is the mode that asks for chroma.
-
-            Hover is opacity, never a background: a `hover:bg-*` would put the
-            rectangle back on hover and the control would read as a button
-            again. `disabled:hover` re-states the resting opacity because
-            `:hover` matches a disabled button too — without it, pointing at a
-            barred Send would brighten it. */}
-        {showStop && (
-          <button
-            type="button"
-            onClick={onStop}
-            className={`${ACTION_BASE} ${actionSize} hover:opacity-70`}
-            title="Stop generation"
-            aria-label="Stop generation"
-          >
-            <Square size={iconSize} className="fill-current text-error-text" />
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onSend}
-          disabled={sendDisabled}
-          className={`${ACTION_BASE} ${actionSize} hover:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:opacity-40`}
-          title={chatInFlight ? 'Queue follow-up message' : 'Send message'}
-          aria-label={chatInFlight ? 'Queue follow-up message' : 'Send message'}
-        >
-          <Send size={iconSize} className="ml-px text-info-text" />
-        </button>
+        {stopButton}
+        {sendButton}
       </div>
     </div>
   );
