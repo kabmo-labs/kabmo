@@ -91,8 +91,10 @@ test.describe('editor width modes', () => {
     await expect.poll(() => panelWidth(page, 'center-panel'), { timeout: 10_000 }).toBeLessThan(2);
     expect(await panelWidth(page, 'left-panel')).toBeGreaterThan(100);
     expect(await panelWidth(page, 'right-panel')).toBeGreaterThan(100);
-    // Polled: a panel's width ANIMATES (200ms), so a single read after the chat
-    // collapses catches the editor mid-transition at its old width.
+    // The chat is collapsed and the editor is the group's filler in that mode,
+    // so it takes the freed width in the same layout pass — no px width for it
+    // to animate toward. Polled anyway: the chat's own collapse is a flex
+    // change and the read races the commit.
     await expect.poll(() => panelWidth(page, 'editor-panel'), { timeout: 10_000 }).toBeGreaterThan(500);
     // The button reports its own state, so the pair reads as a mode selection.
     await expect(toolbar.getByRole('button', { name: 'Compact view' })).toHaveAttribute('aria-pressed', 'true');
@@ -114,6 +116,100 @@ test.describe('editor width modes', () => {
     await expect.poll(() => panelWidth(page, 'left-panel'), { timeout: 10_000 }).toBeGreaterThan(100);
     await expect.poll(() => panelWidth(page, 'center-panel'), { timeout: 10_000 }).toBeGreaterThan(100);
     await expect(toolbar.getByRole('button', { name: 'Full view' })).toHaveAttribute('aria-pressed', 'false');
+
+    workspace.dispose();
+  });
+
+  test('a mode toggle widens the columns without rebuilding them or moving the right edge', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-editor-views-dom');
+    mkdirSync(join(workspace.path, 'src'), { recursive: true });
+    writeFileSync(join(workspace.path, 'src', 'notes.txt'), 'hello views\n');
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await openFile(page, 'notes.txt');
+
+    // Mark the editor's live document and the right column's drawn view. A
+    // re-render keeps the attribute; a re-mount loses the node that carries it.
+    await page.locator('[data-panel-id="editor-panel"] .cm-content').first().evaluate((el) => {
+      el.setAttribute('data-remount-probe', 'editor');
+    });
+    await page.locator('[data-panel-id="right-panel"] [data-panel-chrome]:not(.hidden)').first().evaluate((el) => {
+      el.setAttribute('data-remount-probe', 'right');
+    });
+
+    const groupRight = await page
+      .locator('[data-panel-group-id="kabmo-layout"]')
+      .evaluate((el) => el.getBoundingClientRect().right);
+    const restingRight = await page
+      .locator('[data-panel-id="right-panel"]')
+      .evaluate((el) => el.getBoundingClientRect().right);
+    expect(Math.abs(groupRight - restingRight)).toBeLessThan(1.5);
+
+    /**
+     * Click a width mode and sample the right panel's edge every frame for
+     * 400ms. The two failure shapes this catches:
+     *
+     * - the right panel drifting off the row's right edge while the freed
+     *   width lands (the editor used to animate toward that width as a px
+     *   value while the chat was already zero, so it parked mid-row);
+     * - the whole column being re-mounted, which resets its geometry as well.
+     */
+    const clickAndSample = (label: string) =>
+      page.evaluate(
+        async (target: string) => {
+          const right = document.querySelector('[data-panel-id="right-panel"]')!;
+          const editor = document.querySelector('[data-panel-id="editor-panel"]')!;
+          const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+            (el) => el.getAttribute('aria-label') === target,
+          );
+          if (!button) throw new Error(`no "${target}" button`);
+          button.click();
+          const samples: Array<{ edge: number; editor: number; right: number }> = [];
+          for (let i = 0; i < 24; i += 1) {
+            const { promise, resolve } = Promise.withResolvers<void>();
+            requestAnimationFrame(() => resolve());
+            await promise;
+            samples.push({
+              edge: right.getBoundingClientRect().right,
+              editor: editor.getBoundingClientRect().width,
+              right: right.getBoundingClientRect().width,
+            });
+          }
+          return samples;
+        },
+        label,
+      );
+    // A value's total travel across the sampled frames. Two extra frames are
+    // skipped: the click's commit and one observer tick can land after the
+    // first frame, and reading that boundary is not the claim.
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+
+    // Compact: the chat's width is freed with the area UNCHANGED, so only the
+    // pair's caps move. Both the editor and the right panel must land in the
+    // same pass: a right panel that animates toward its new cap makes the
+    // editor (the filler) give those pixels back over the next 200ms.
+    const compact = (await clickAndSample('Compact view')).slice(2);
+    for (const sample of compact) expect(Math.abs(sample.edge - groupRight)).toBeLessThan(1.5);
+    expect(spread(compact.map((sample) => sample.editor))).toBeLessThan(2);
+    expect(spread(compact.map((sample) => sample.right))).toBeLessThan(2);
+    // The SAME document and the SAME right-panel view. If either was re-mounted,
+    // `data-remount-probe` went with the old node.
+    expect(await page.locator('[data-panel-id="editor-panel"] [data-remount-probe="editor"]').count()).toBe(1);
+    expect(await page.locator('[data-panel-id="right-panel"] [data-remount-probe="right"]').count()).toBe(1);
+
+    // Full view also collapses the sidebar, so the row itself grows: the editor
+    // absorbs it every frame. The editor may never shrink back — that is the
+    // right panel chasing a lagging target after the movement. 15px of slack is
+    // the one-frame observer phase; the defect it guards measured 105px.
+    let tallestEditor = 0;
+    for (const sample of await clickAndSample('Full view')) {
+      expect(Math.abs(sample.edge - groupRight)).toBeLessThan(1.5);
+      expect(sample.editor).toBeGreaterThan(tallestEditor - 15);
+      tallestEditor = Math.max(tallestEditor, sample.editor);
+    }
+    expect(await page.locator('[data-panel-id="editor-panel"] [data-remount-probe="editor"]').count()).toBe(1);
+    expect(await page.locator('[data-panel-id="right-panel"] [data-remount-probe="right"]').count()).toBe(1);
 
     workspace.dispose();
   });

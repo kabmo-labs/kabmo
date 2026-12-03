@@ -110,6 +110,47 @@ async function mount() {
   stubLayout();
 }
 
+describe('panel sizing', () => {
+  test('a panel switched to the filler stretches in place, and keeps its node and width on return', async () => {
+    // The editor column takes the freed chat width by BECOMING the group's
+    // filler (compact/full view). A filler is sized by flexbox, so its own px
+    // width must be dropped; switching back must restore the remembered width.
+    // Both happen on the mounted panel: the style switch must not lose the node
+    // or the remembered width (a remount here would be a visible rebuild).
+    const Layout = ({ filler }: { filler: boolean }) =>
+      h(Group, {
+        orientation: 'horizontal',
+        children: [
+          h(Panel, { key: 'chat', id: 'chat', filler: true, collapsed: true, children: h('div', null, 'chat') }),
+          h(Panel, { key: 'editor', id: 'editor', defaultSize: 200, filler, children: h('div', null, 'editor') }),
+        ],
+      });
+
+    installDomGlobals(new Window({ url: 'http://localhost' }));
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      render(h(Layout, { filler: false }), container);
+    });
+
+    const editor = container.querySelector<HTMLElement>('[data-panel-id="editor"]');
+    expect(editor).not.toBeNull();
+    expect(widthOf('editor')).toBe(200);
+
+    await act(async () => {
+      render(h(Layout, { filler: true }), container);
+    });
+    expect(container.querySelector('[data-panel-id="editor"]')).toBe(editor);
+    expect(editor!.style.width).toBe('');
+
+    await act(async () => {
+      render(h(Layout, { filler: false }), container);
+    });
+    expect(container.querySelector('[data-panel-id="editor"]')).toBe(editor);
+    expect(widthOf('editor')).toBe(200);
+  });
+});
+
 describe('separator drag commit', () => {
   test('the reported layout is the width the panel rendered, not the pre-drag one', async () => {
     await mount();

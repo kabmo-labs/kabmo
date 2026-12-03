@@ -13,6 +13,7 @@ import { ResizeHandle } from '@/client/components/layout/desktop-layout/ResizeHa
 import { RightColumn } from '@/client/components/layout/desktop-layout/RightColumn';
 import type { PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
 import { useAvailableWidth } from '@/client/hooks/workspace/available-width';
+import { readPanelWidths, useSnapResize } from '@/client/hooks/workspace/panel-resize';
 import {
   HANDLE_WIDTH,
   MIN_EDITOR_PANEL_WIDTH,
@@ -155,6 +156,9 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
   // not area any panel may take.
   const groupRef = useRef<HTMLDivElement>(null);
   const available = useAvailableWidth(groupRef);
+  // A panel follows the group instantly while the area or the width mode is
+  // moving, instead of re-targeting its 200ms transition on every tick.
+  const snapResize = useSnapResize(available, chatHidden);
 
   // ONE catalog for both kinds of panel. The list is memoised per render pass
   // and the components inside it are `lazy()` at module scope, so switching the
@@ -210,35 +214,6 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
     onRightPanelSuppressed?.(available == null || available <= 0 ? null : rightSuppressed);
   }, [available, rightSuppressed, onRightPanelSuppressed]);
 
-  /**
-   * Widths of the fixed panels as they are right now, keyed by slot: the
-   * editor (source or diff, whichever is showing) and the right panel under
-   * the view it currently holds. The chat column is the group's filler, so it
-   * has no width of its own to report.
-   *
-   * Each is stored as a share of the area it was measured in, so the layout
-   * follows a window resize instead of holding a pixel value that was only
-   * right on the display it was dragged on.
-   */
-  const readPanelWidths = (): PanelWidths => {
-    const patch: PanelWidths = {};
-    const editor = editorPanelRef.current?.getSize()?.inPixels;
-    const right = rightPanelRef.current?.getSize()?.inPixels;
-    // With the chat hidden the editor's width is whatever is left over, not a
-    // choice — persisting it would overwrite the width the user set for the
-    // ordinary layout with the one this mode produced. A drag made here still
-    // moves the RIGHT panel, which is the width that was actually chosen.
-    if (!chatHidden && editor != null && editor > 0) {
-      patch[editorWidthMode] = { px: Math.round(editor), ...(available ? { fraction: editor / available } : {}) };
-    }
-    if (right != null && right > 0) {
-      patch.right = {
-        [shownRightPanel]: { px: Math.round(right), ...(available ? { fraction: right / available } : {}) },
-      };
-    }
-    return patch;
-  };
-
   return (
     <div className="flex flex-1 overflow-hidden">
       <Group
@@ -250,7 +225,9 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           // Persist only real drags: imperative restores and constraint
           // recomputes would otherwise rewrite the saved widths with the
           // clamped sizes they just derived from them.
-          onPanelWidths(readPanelWidths());
+          onPanelWidths(
+            readPanelWidths({ editorPanelRef, rightPanelRef, available, chatHidden, editorWidthMode, shownRightPanel }),
+          );
         }}
       >
         <Panel
@@ -273,7 +250,24 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           </div>
         </Panel>
         {showEditor && !chatHidden && <ResizeHandle />}
-        <Panel panelRef={editorPanelRef} id="editor-panel" defaultSize={editorWidth} minSize={MIN_EDITOR_PANEL_WIDTH} maxSize={editorMaxSize} collapsed={!showEditor}>
+        <Panel
+          panelRef={editorPanelRef}
+          id="editor-panel"
+          defaultSize={editorWidth}
+          minSize={MIN_EDITOR_PANEL_WIDTH}
+          maxSize={editorMaxSize}
+          collapsed={!showEditor}
+          // With the chat collapsed the editor is the surface that takes the
+          // freed width, so it becomes the group's filler instead of chasing
+          // the leftover through a px width. A px width here animated from the
+          // old value to the new one while the chat was already 0, which left
+          // the right panel parked mid-row and slid it back as the editor
+          // caught up — the jump this replaces. As a filler it STRETCHES in the
+          // same layout pass: no intermediate gap, no re-applied width, and the
+          // right panel never leaves the right edge.
+          filler={chatHidden}
+          transitionMs={snapResize ? 0 : undefined}
+        >
           <div className="flex w-full h-full" {...drop.dropProps} {...drop.captureDropProps}>
             <EditorDropOverlay visible={drop.isDragging} />
             <EditorPluginRail
@@ -311,6 +305,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
         {rightPanelShown && <ResizeHandle />}
         <RightColumn
           panelRef={rightPanelRef}
+          transitionMs={snapResize ? 0 : undefined}
           open={rightPanelShown}
           width={rightWidth}
           minWidth={rightPanelMin}

@@ -115,13 +115,20 @@ export function Panel(props: {
    * the movement instead of the content popping in.
    */
   collapsed?: boolean;
+  /**
+   * Width transition duration in ms. 0 makes the panel follow a live container
+   * resize instantly instead of re-targeting the same 200ms animation on every
+   * observer tick (which lags the container and then overshoots as the other
+   * flexible panel gives the difference back).
+   */
+  transitionMs?: number;
   /** This panel absorbs the remaining space instead of holding its own px. */
   filler?: boolean;
   className?: string;
   style?: CSSProperties;
   children: ComponentChildren;
 }) {
-  const { id, panelRef, defaultSize, minSize = 0, maxSize, collapsed = false, filler = false, className, style, children } = props;
+  const { id, panelRef, defaultSize, minSize = 0, maxSize, collapsed = false, transitionMs = 200, filler = false, className, style, children } = props;
   const group = useContext(GroupContext);
   if (!group) {
     throw new Error(`<Panel id="${id}"> must be rendered inside a <Group>`);
@@ -181,12 +188,15 @@ export function Panel(props: {
   }, [id]);
 
   // Constraints can change between renders (e.g. the right panel's min per
-  // view); refresh the registry entry every render.
+  // view); refresh the registry entry every render. `isFiller` belongs here
+  // too: the editor column becomes the group's filler in compact/full view, and
+  // a stale flag would let a drag write a px size to a panel flexbox is sizing.
   useEffect(() => {
     const state = panels.current.get(id);
     if (state) {
       state.minSize = minPx;
       state.maxSize = maxPx;
+      state.isFiller = filler;
     }
   });
 
@@ -246,7 +256,7 @@ export function Panel(props: {
         // read as one movement. It also carries a panel to its remembered width
         // on a view switch, and to zero on collapse, instead of snapping.
         transition: transitionReady
-          ? `${orientation === 'horizontal' ? 'width' : 'height'} 200ms cubic-bezier(0.22, 1, 0.36, 1)`
+          ? `${orientation === 'horizontal' ? 'width' : 'height'} ${transitionMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
           : 'none',
         overflow: 'hidden',
         position: 'relative',

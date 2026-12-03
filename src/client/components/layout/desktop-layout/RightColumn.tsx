@@ -84,6 +84,8 @@ export interface RightColumnProps {
   openRequest?: { panelKey: string; nonce: number } | null;
   /** The strip's trailing actions (refresh, collapse). */
   actions?: ReactNode;
+  /** Width transition duration; 0 while the group itself is resizing. */
+  transitionMs?: number;
 }
 
 export function RightColumn({
@@ -106,6 +108,7 @@ export function RightColumn({
   onSelectPanel,
   openRequest,
   actions,
+  transitionMs,
 }: RightColumnProps) {
   // The right column is a destination too: a panel dragged from the left rail
   // must land where it was dropped, not bounce back because only the 44px rail
@@ -265,7 +268,7 @@ export function RightColumn({
   );
 
   return (
-    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open}>
+    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open} transitionMs={transitionMs}>
       <div
         className={`w-full h-full ${rightDrop.active ? 'ring-1 ring-inset ring-ink/30' : ''}`}
         {...rightDrop.dropProps}
