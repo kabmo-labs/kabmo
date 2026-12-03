@@ -4,6 +4,44 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.59.0](https://github.com/kabmo-labs/kabmo/compare/v0.58.1...v0.59.0) — 2026-12-03
+
+### Added
+
+* **ask:** expand clipped answer options with a chevron ([552c9c7](https://github.com/kabmo-labs/kabmo/commit/552c9c7d42c254ad30c3c241ac6e8e41c07ef2fc)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** cap each attachment at 10 MB at attach and send time ([4fe3efb](https://github.com/kabmo-labs/kabmo/commit/4fe3efbab02d13ff1274c4d62ce9e7139ab84f13)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** icon the access mode in the narrow composer ([95f85fb](https://github.com/kabmo-labs/kabmo/commit/95f85fbd4c5096593bec44915a6cd8edf441cad3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** merge thinking level into the model picker ([f97bded](https://github.com/kabmo-labs/kabmo/commit/f97bdeddefc9530133c50cd740b4978d374df1e1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** place the phone mic at the right of the draft ([f519198](https://github.com/kabmo-labs/kabmo/commit/f51919841241e534bc7711a94d144dd559520d06)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** add a configurable session page size ([804344a](https://github.com/kabmo-labs/kabmo/commit/804344a25948e4c9d5a1e31f9449abc96ca051b5)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** pin sessions to the top of their folder ([cc41759](https://github.com/kabmo-labs/kabmo/commit/cc417592fe2c9cf127a9fa69e576f559f8d06e76)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **workspace:** add per-folder workspace panel sessions ([f5008dc](https://github.com/kabmo-labs/kabmo/commit/f5008dc8e35521dcadaad4fae9917bfa5574fc1a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **composer:** remove dividers flanking Access Control in the toolbar ([06b3867](https://github.com/kabmo-labs/kabmo/commit/06b38670c496e602005b5be421d71cb811c6e0e4)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **appearance:** keep the chat transcript rules in borderless ([fb92257](https://github.com/kabmo-labs/kabmo/commit/fb922576bdf7ded0a9214d81c67c88d7586108d9)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** link inline code only when its file exists ([5eb4b01](https://github.com/kabmo-labs/kabmo/commit/5eb4b01d926625a751618147076acc47f929cd2e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** render measured harness tools instead of raw JSON ([0e616b7](https://github.com/kabmo-labs/kabmo/commit/0e616b7647d9bc097f6a98cc1e8731386bf9ee2f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** start the tui answer on the tool row's edge ([0476fb7](https://github.com/kabmo-labs/kabmo/commit/0476fb767fd6d64c4157e093064d611fe766e278)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** align the phone mode chips and place the wait pick before them ([038306b](https://github.com/kabmo-labs/kabmo/commit/038306bd3a4fd5ceccff08c593b2a9490fd4802d)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** align the trailing actions and the draft on one column ([d588c8f](https://github.com/kabmo-labs/kabmo/commit/d588c8f60b256a463e0f13a822b69abba68fcdd9)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** give the model picker one chrome rhythm ([361ece7](https://github.com/kabmo-labs/kabmo/commit/361ece7b49b363b99cbcc7c3692e31ab49019992)) (thanks [@rajebdev](https://github.com/rajebdev)), closes [#0000](https://github.com/kabmo-labs/kabmo/issues/0000)
+* **composer:** hide placeholder while the textarea has focus ([5c10708](https://github.com/kabmo-labs/kabmo/commit/5c107081a590d110572ea9b427c41ed02e7e859e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** keep the card radius when the desktop composer expands ([c213f48](https://github.com/kabmo-labs/kabmo/commit/c213f488c0f2290360429a4c2e9587b6aa6c90b1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** keep the model wider than the provider in the trigger label ([7abeca6](https://github.com/kabmo-labs/kabmo/commit/7abeca6e8b809dbb9de9bad55d7c02eb6fcb20b7)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** show the goal strip's live phase instead of omp's durable status ([fd4005d](https://github.com/kabmo-labs/kabmo/commit/fd4005db68119ac63b295caee2cea05fc067f4ab)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** shrink-wrap active Plan/Goal fill inside the 44px touch target ([2626a10](https://github.com/kabmo-labs/kabmo/commit/2626a10564ca40923e66d15f3c514e6d7b64fecd)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** stop capping the provider name in the model trigger ([3e0409b](https://github.com/kabmo-labs/kabmo/commit/3e0409bf17455403d93d96f6c89f0a0fb0ce4f6e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **e2e:** stop the review spec from toggling a restored review mode off ([b91e5fd](https://github.com/kabmo-labs/kabmo/commit/b91e5fddf854dccb8a3ae57d2e5ac4e89470fd95)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** stretch the editor and right panel in one pass on compact/full ([a80a34c](https://github.com/kabmo-labs/kabmo/commit/a80a34cbb7ce3971ca6515b7572c0cc7e53505f1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* render per-word ** decoration as text, not asterisks ([01ce0ad](https://github.com/kabmo-labs/kabmo/commit/01ce0ad9722916c160447cd073690a0d578a8c0c)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** keep a live ACP chat at the top of the session list ([7d6cfe1](https://github.com/kabmo-labs/kabmo/commit/7d6cfe19c65eb797ed10da6299f7ff666e10664a)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **test:** stop the cloudflared argv wait from missing its own file ([bea63b9](https://github.com/kabmo-labs/kabmo/commit/bea63b97999bf6be833ba4517dbc02aca654566e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.58.1](https://github.com/kabmo-labs/kabmo/compare/v0.58.0...v0.58.1) — 2026-12-02
 
 ### Fixed
