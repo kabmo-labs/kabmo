@@ -27,6 +27,16 @@
  * `@[420px]` copy beside it is how the labels came on at a width where the row
  * had no room for them.
  *
+ * ## Why the fill lives on an inner span
+ *
+ * `.tap-chip` is a real 44x44 target under `(pointer: coarse)` (see
+ * `tailwind.css`). Painting the active state on the BUTTON therefore turned a
+ * 12px glyph into a 44x44 ink block: two of them sat side by side in the
+ * phone's attachment row with 2px between, and the pressed state read as a
+ * slab, not a chip. The hit area must keep the touch floor; the paint must
+ * shrink-wrap the content inside it. On a fine pointer the inner span is the
+ * button's whole box, so the desktop measurement is unchanged.
+ *
  * ## Why Goal opens a modal
  *
  * Plan mode is a boolean: on means "explore before editing". Goal mode is not —
@@ -108,12 +118,14 @@ export function ModeToggles({
           aria-pressed={plan}
           aria-label={plan ? 'Leave plan mode' : 'Enter plan mode'}
           title={plan ? 'Plan mode is on — the agent explores before editing' : 'Plan mode: explore and draft before any edit'}
-          className={`tap-chip flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors cursor-pointer ${
-            plan ? 'bg-ink text-canvas' : 'text-muted hover:bg-ink/5'
-          } ${pending ? 'opacity-60' : ''}`}
+          className={`tap-chip flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
         >
-          <ClipboardList size={12} className={plan ? '' : 'text-ink/60'} />
-          {!iconOnly && <span className="whitespace-nowrap">Plan</span>}
+          <span className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
+            plan ? 'bg-ink text-canvas' : 'text-muted hover:bg-ink/5'
+          }`}>
+            <ClipboardList size={12} className={plan ? '' : 'text-ink/60'} />
+            {!iconOnly && <span className="whitespace-nowrap">Plan</span>}
+          </span>
         </button>
       )}
 
@@ -127,12 +139,14 @@ export function ModeToggles({
         aria-pressed={goal || Boolean(goalArm)}
         aria-label={goalArm ? 'Edit the armed goal' : goal ? 'Manage the active goal' : 'Set a goal'}
         title={goalArm ? 'Goal armed: it starts with your next message' : goalTitle(goal, goalRecord)}
-        className={`tap-chip flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors cursor-pointer ${
-          goal ? 'bg-ink text-canvas' : goalArm ? 'border border-dashed border-ink/30 text-muted' : 'text-muted hover:bg-ink/5'
-        } ${pending ? 'opacity-60' : ''}`}
+        className={`tap-chip flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
       >
-        <Target size={12} className={goal ? '' : 'text-ink/60'} />
-        {!iconOnly && <span className="whitespace-nowrap">Goal</span>}
+        <span className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
+          goal ? 'bg-ink text-canvas' : goalArm ? 'border border-dashed border-ink/30 text-muted' : 'text-muted hover:bg-ink/5'
+        }`}>
+          <Target size={12} className={goal ? '' : 'text-ink/60'} />
+          {!iconOnly && <span className="whitespace-nowrap">Goal</span>}
+        </span>
       </button>
       )}
     </div>

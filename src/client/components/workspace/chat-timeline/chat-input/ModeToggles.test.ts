@@ -94,6 +94,20 @@ describe('ModeToggles', () => {
     expect(el.querySelector('[aria-label="Manage the active goal"]')).not.toBeNull();
   });
 
+  test('the active fill shrink-wraps the glyph, not the 44px touch target', () => {
+    // `.tap-chip` is 44x44 under `(pointer: coarse)`. Painting `bg-ink` on that
+    // button turned two 12px glyphs into two ink slabs in the phone's attachment
+    // row (measured at 390x844); the paint belongs on the inner pill so the hit
+    // area can keep the floor without becoming the visual.
+    const el = paint({ plan: true, goal: true });
+    for (const label of ['Leave plan mode', 'Manage the active goal']) {
+      const button = el.querySelector(`[aria-label="${label}"]`) as HTMLButtonElement | null;
+      expect(button).not.toBeNull();
+      expect(button?.className).not.toContain('bg-ink');
+      expect((button?.firstElementChild as HTMLElement | null)?.className).toContain('bg-ink');
+    }
+  });
+
   test('Goal is not offered where the harness cannot express one', () => {
     // A non-omp ACP agent has no `/kabmo-mode` extension and no selector that
     // can carry an objective, so the button's only outcome is a refusal — the
