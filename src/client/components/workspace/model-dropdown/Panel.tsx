@@ -2,6 +2,7 @@ import type { TargetedMouseEvent } from 'preact';
 import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdownHeader } from '@/client/components/workspace/model-dropdown/Header';
+import { ModelThinkingLevels } from '@/client/components/workspace/model-dropdown/ThinkingLevels';
 import { ModelDropdownSection } from '@/client/components/workspace/model-dropdown/Section';
 import { ModelDropdownFooter } from '@/client/components/workspace/model-dropdown/Footer';
 import { ModelDropdownSkeleton } from '@/client/components/workspace/model-dropdown/Skeleton';
@@ -36,6 +37,10 @@ interface ModelDropdownPanelProps {
   onSelect: (model: AIModelOption) => void;
   onToggleFavorite: (model: AIModelOption, e: TargetedMouseEvent<HTMLElement>) => void;
   onCycleThinking: (model: AIModelOption, e: TargetedMouseEvent<HTMLElement>) => void;
+  /** Thinking ladder of the selected model, and the level in force. */
+  thinkingLevels?: string[];
+  currentThinking?: string;
+  onSelectThinking?: (level: string) => void;
   /** Row index in the flat list; the panel resolves it to the row it renders. */
   onHoverItem: (index: number) => void;
   onMouseLeave: () => void;
@@ -88,6 +93,9 @@ export function ModelDropdownPanel({
   onSelect,
   onToggleFavorite,
   onCycleThinking,
+  thinkingLevels,
+  currentThinking,
+  onSelectThinking,
   onHoverItem,
   onMouseLeave,
   harnesses = [],
@@ -187,6 +195,16 @@ export function ModelDropdownPanel({
           onAddProvider={onAddProvider}
           {...(fullscreen && !showTabs ? { actions: <PickerCloseButton onClose={onClose} /> } : {})}
         />
+
+        {/* The thinking ladder is part of THIS choice: model + level are one
+            control, so the strip sits between the search and the rows. */}
+        {thinkingLevels && currentThinking && onSelectThinking && (
+          <ModelThinkingLevels
+            levels={thinkingLevels}
+            current={currentThinking}
+            onSelect={onSelectThinking}
+          />
+        )}
 
         {/* Scrollable Model Lists. Deliberately no top padding: Chrome's
             sticky view rectangle is the scrollport's CONTENT box, so a

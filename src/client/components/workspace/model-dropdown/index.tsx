@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { ChevronDown, Sparkles } from 'lucide-preact';
 import type { AIModelOption } from '@/shared/types';
 import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
 import { invalidateModelsCache } from '@/shared/lib/models/client';
 import { ModelDropdownPanel } from '@/client/components/workspace/model-dropdown/Panel';
-import { ProviderIconPlate } from '@/client/components/common/provider-icon/Plate';
+import { ModelDropdownTrigger } from '@/client/components/workspace/model-dropdown/Trigger';
 import { useModelCatalog } from '@/client/components/workspace/model-dropdown/use-catalog';
 import { useCollapsedSections } from '@/client/components/workspace/model-dropdown/collapsed';
 import { useHarnesses } from '@/client/hooks/models/use-harnesses';
@@ -12,7 +11,6 @@ import { harnessCategoryId } from '@/shared/lib/harness/menu';
 import { useFullscreenPicker } from '@/client/components/workspace/model-dropdown/fullscreen-picker';
 import { harnessModels, pickerHarnesses } from '@/shared/lib/harness/models';
 import { useRowMutations } from '@/client/components/workspace/model-dropdown/row-mutations';
-import { HarnessGlyph, HARNESS_GLYPH_SIZE } from '@/client/components/common/harness-glyph';
 import { buildPickerGroups, type PickerRow } from '@/client/components/workspace/model-dropdown/groups';
 import { modelKey } from '@/shared/lib/models/identity';
 import { RECENT_MODELS_LIMIT, filterKnownKeys, recordRecentKey } from '@/shared/lib/models/preferences';
@@ -22,6 +20,12 @@ interface ModelDropdownProps {
   onSelectModel?: (model: AIModelOption) => void;
   onOpenAddProvider?: () => void;
   onThinkingLevelChange?: (level: string) => void;
+  /** The selected model's ladder; the label and the panel strip draw from it. */
+  thinkingLevels?: string[];
+  /** Level in force, shown beside the model in the trigger. */
+  currentThinking?: string;
+  /** Pick a level without leaving the model picker. */
+  onSelectThinking?: (level: string) => void;
   className?: string;
   /** The session's harness (`omp-rpc`, `claude`, …). Undefined for a chat that
    *  has not spawned: the picker then shows the user's last choice. */
@@ -41,6 +45,9 @@ export function ModelDropdown({
   onSelectModel,
   onOpenAddProvider,
   onThinkingLevelChange,
+  thinkingLevels,
+  currentThinking,
+  onSelectThinking,
   className = '',
   harness,
   onSelectHarness,
@@ -233,55 +240,18 @@ export function ModelDropdown({
       onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
-      <button
-        type="button"
+      <ModelDropdownTrigger
+        {...(selectedModel ? { selectedModel } : {})}
+        mark={selectedMark}
+        harness={activeHarness}
+        {...(currentThinking ? { thinkingLevel: currentThinking } : {})}
+        {...(thinkingLevels ? { thinkingLevels } : {})}
         onClick={() => {
           setIsOpen(prev => !prev);
           setHoveredRow(null);
           setFocusedIndex(-1);
         }}
-        className="tap-chip flex items-center space-x-1.5 hover:bg-ink/5 px-2 py-1 rounded transition-colors text-xs text-muted font-medium cursor-pointer min-w-0 max-w-full"
-        title={selectedModel ? `${selectedModel.provider} • ${selectedModel.name}` : 'Select a model'}
-      >
-        {selectedModel ? (
-          <>
-            {/* Harness MARK, then the provider plate: the same two-mark order
-                the rows use, so the trigger and the list cannot describe two
-                different things. `decorative` for the same measured reason as
-                the tabs: a nested `title` is the one the browser shows, so this
-                component's "Session runs on omp" replaced the trigger's own
-                `provider • model`. */}
-            <HarnessGlyph harness={activeHarness} size={HARNESS_GLYPH_SIZE.compact} decorative />
-            {selectedModel.isCmdAgent ? (
-              <span className="inline-flex items-center justify-center w-[16px] h-[16px] rounded-[4px] border border-ink/20 bg-ink/5 text-ink/70 flex-shrink-0 font-mono text-[10px] font-bold">
-                ⌘
-              </span>
-            ) : (
-              <ProviderIconPlate provider={selectedMark ?? {}} size={16} />
-            )}
-            {/* Provider and model are two labels with a separator between them.
-                The PROVIDER never truncates: `kenari` and `kenari-jatis` are two
-                accounts, and an ellipsis made them render identically. The MODEL
-                takes the slack, because it is the part the reader is choosing
-                and the only part whose identity survives a cut. */}
-            <span className="flex items-baseline gap-1 min-w-0">
-              <span className="shrink-0 text-muted font-normal">{selectedModel.provider}</span>
-              <span className="text-ink/50 flex-shrink-0">•</span>
-              <span className="min-w-0 flex-1 truncate">{selectedModel.name}</span>
-            </span>
-          </>
-        ) : (
-          /* No selection yet: the list is still loading or the registry came
-             back empty. Show a pulse placeholder rather than a made-up model. */
-          <>
-            <span className="text-ink/60 flex-shrink-0">
-              <Sparkles size={12} className="text-ink/60" />
-            </span>
-            <span className="h-3 w-28 rounded animate-pulse bg-ink/10" />
-          </>
-        )}
-        <ChevronDown size={12} className="text-ink/40 flex-shrink-0" />
-      </button>
+      />
 
       {/* Popover Dropdown */}
       {isOpen && (
@@ -304,6 +274,9 @@ export function ModelDropdown({
           onSelect={handleSelect}
           onToggleFavorite={toggleFavorite}
           onCycleThinking={cycleThinking}
+          {...(thinkingLevels ? { thinkingLevels } : {})}
+          {...(currentThinking ? { currentThinking } : {})}
+          {...(onSelectThinking ? { onSelectThinking } : {})}
           onHoverItem={(idx) => {
             setFocusedIndex(idx);
             // The flat list is the one order the panel renders, so an index is

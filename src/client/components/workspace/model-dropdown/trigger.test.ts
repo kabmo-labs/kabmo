@@ -102,19 +102,34 @@ describe('composer model trigger label', () => {
     const label = provider.parentElement!;
 
     expect(label.className).not.toContain('max-w-');
-    expect(provider.className).not.toContain('truncate');
+    expect(provider.className).toContain('truncate');
     expect(model.className).toContain('truncate');
   });
 
-  test('keeps the provider at its natural width and lets the model shrink', () => {
-    // Two accounts (`kenari` / `kenari-jatis`) render identically once the
-    // provider truncates, which is why it must not be a shrink target.
-    const { provider, separator, model } = labelParts(mount('min-w-0'));
+  test('ellipsizes provider and model, never the level', () => {
+    // The level is the choice the trigger always has to report, so it is the one
+    // part that may not be cut; provider and model both give up width instead.
+    act(() => {
+      render(
+        h(ModelDropdown, { selectedModel: MODEL, thinkingLevels: ['off', 'high'], currentThinking: 'high' }),
+        container,
+      );
+    });
+    const { provider, separator, model } = labelParts(container);
+    const levelSeparator = model.nextElementSibling as HTMLElement | null;
+    const level = levelSeparator?.nextElementSibling as HTMLElement | null;
+    if (!levelSeparator || !level) throw new Error('level part not found');
 
-    expect(provider.className).toContain('shrink-0');
+    expect(provider.className).toContain('min-w-0');
+    expect(provider.className).toContain('truncate');
     expect(separator.className).toContain('shrink-0');
-    expect(model.className).toContain('flex-1');
     expect(model.className).toContain('min-w-0');
+    expect(model.className).toContain('truncate');
+    expect(model.className).not.toContain('shrink-0');
+    expect(levelSeparator.className).toContain('shrink-0');
+    expect(level.className).toContain('shrink-0');
+    expect(level.className).not.toContain('truncate');
+    expect(level.textContent).toBe('high');
   });
 
   test('the trigger itself may shrink on every layout', () => {
@@ -173,5 +188,31 @@ describe('trigger mark for a provider whose own icon was fetched', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+});
+
+describe('thinking level in the model trigger', () => {
+  test('rides the label and the title when the model exposes a ladder', () => {
+    act(() => {
+      render(
+        h(ModelDropdown, {
+          selectedModel: MODEL,
+          thinkingLevels: ['off', 'low', 'high'],
+          currentThinking: 'low',
+        }),
+        container,
+      );
+    });
+
+    const button = trigger(container);
+    expect(button.title).toBe('kenari • Deepseek-V4-1-Flash • low');
+    expect(button.textContent).toContain('•low');
+  });
+
+  test('is absent when the model exposes no levels', () => {
+    act(() => {
+      render(h(ModelDropdown, { selectedModel: MODEL, thinkingLevels: [], currentThinking: 'auto' }), container);
+    });
+    expect(trigger(container).title).toBe('kenari • Deepseek-V4-1-Flash');
   });
 });

@@ -1,7 +1,6 @@
 import { Loader2, Mic, MicOff, Send, Square } from 'lucide-preact';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdown } from '@/client/components/workspace/model-dropdown/index';
-import { ThinkingLevelDropdown } from '@/client/components/workspace/chat-timeline/chat-input/ThinkingLevelDropdown';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
 import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-input/ModeToggles';
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
@@ -167,6 +166,9 @@ export function ComposerToolbar({
             selectedModel={selectedModel ?? undefined}
             onSelectModel={onSelectModel}
             onThinkingLevelChange={onThinkingLevelChange}
+            {...(showThinking
+              ? { thinkingLevels, currentThinking, onSelectThinking }
+              : {})}
             harness={harness}
             harnessEditable={harnessEditable}
             onSelectHarness={onSelectHarness}
@@ -175,18 +177,7 @@ export function ComposerToolbar({
           />
         )}
 
-        {showModel && showThinking && <div className="w-[1px] h-3 bg-ink/10" />}
-
-        {showThinking && (
-          <ThinkingLevelDropdown
-            thinkingLevels={thinkingLevels}
-            currentThinking={currentThinking}
-            onSelect={onSelectThinking}
-            iconOnly={isMobile}
-          />
-        )}
-
-        {(showModel || showThinking) && accessAvailable && <div className="w-[1px] h-3 bg-ink/10" />}
+        {showModel && accessAvailable && <div className="w-[1px] h-3 bg-ink/10" />}
 
         {accessAvailable && onSelectAccess && (
           <AccessDropdown

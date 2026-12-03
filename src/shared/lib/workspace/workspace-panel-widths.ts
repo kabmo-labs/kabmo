@@ -44,7 +44,7 @@ import type { PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
  * viewport with no scrollbar to reach it.
  *
  * 320 is the floor the composer's toolbar actually needs: below `@[420px]` every
- * selector is icon-only (`ModeToggles`, `AccessDropdown`, `ThinkingLevelDropdown`),
+ * selector is icon-only (`ModeToggles`, `AccessDropdown`),
  * and 320 leaves a 24px-gutter message column about 40 characters wide. At 320
  * the chat is cramped but whole; at 209 it is a column of clipped chips.
  */
