@@ -62,7 +62,7 @@ afterAll(() => {
   restoreDomGlobals();
 });
 
-function mount(): HTMLTextAreaElement {
+function mount(options: { placeholder?: string } = {}): HTMLTextAreaElement {
   function Probe() {
     const [value, setValue] = useState('');
     draft.value = value;
@@ -72,6 +72,7 @@ function mount(): HTMLTextAreaElement {
       onSend: () => {},
       sessionId: 'session-1',
       enablePicker: false,
+      placeholder: options.placeholder,
     });
   }
   container = document.body.appendChild(document.createElement('div'));
@@ -105,5 +106,16 @@ describe('ComposerTextarea prompt recall', () => {
     });
     await settle();
     expect(textarea.value).toBe('recalled prompt');
+  });
+});
+
+describe('ComposerTextarea placeholder', () => {
+  test('is dropped once the caret is in the box and restored on blur', () => {
+    const textarea = mount({ placeholder: 'Ask anything' });
+    expect(textarea.getAttribute('placeholder')).toBe('Ask anything');
+    act(() => textarea.focus());
+    expect(textarea.getAttribute('placeholder')).toBe('');
+    act(() => textarea.blur());
+    expect(textarea.getAttribute('placeholder')).toBe('Ask anything');
   });
 });

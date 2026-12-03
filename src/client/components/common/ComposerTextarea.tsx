@@ -1,4 +1,4 @@
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { ClipboardEvent, KeyboardEvent, ReactElement, RefObject } from 'preact/compat';
 import { useComposerTrigger } from '@/client/hooks/chat/composer';
 import { useComposerHistory } from '@/client/hooks/chat/composer/history';
@@ -92,6 +92,10 @@ export function ComposerTextarea({
   const isMobile = variant === 'mobile';
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // The hint belongs to the resting box. A native placeholder survives focus
+  // and then sits under the caret, reading as draft text; it is dropped the
+  // moment the box is focused and comes back on blur while the draft is empty.
+  const [focused, setFocused] = useState(false);
   // Two owners, one node: the picker needs the element to place the caret after
   // a completion, and a caller may need it to measure the box.
   const setTextareaRef = (node: HTMLTextAreaElement | null) => {
@@ -159,8 +163,10 @@ export function ComposerTextarea({
         onCompositionEnd={composer.handleCompositionEnd}
         onKeyDown={handleKeyDown}
         onPaste={onPaste}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={focused ? '' : placeholder}
         enterkeyhint={isMobile ? 'enter' : undefined}
         className={className}
         aria-autocomplete="list"
