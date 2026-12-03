@@ -405,6 +405,7 @@ test.describe('mobile layout', () => {
         const rect = element.getBoundingClientRect();
         return {
           position: getComputedStyle(element).position,
+          borderRadius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
           x: Math.round(rect.x),
           y: Math.round(rect.y),
           width: Math.round(rect.width),
@@ -417,6 +418,9 @@ test.describe('mobile layout', () => {
     expect(docked).not.toBeNull();
     expect(docked!.position).toBe('relative');
     expect(docked!.height).toBeLessThan(docked!.viewport.height);
+    // The docked glass capsule is rounded; a full-screen card's own corners are
+    // off-screen, and a radius there would show the canvas through them.
+    expect(docked!.borderRadius).toBeGreaterThan(0);
 
     /** The card's painted alpha, which is what decides how much transcript reads through. */
     const cardSurface = () =>
@@ -450,6 +454,9 @@ test.describe('mobile layout', () => {
     expect(stretched!.y).toBe(0);
     expect(stretched!.width).toBe(stretched!.viewport.width);
     expect(stretched!.height).toBe(stretched!.viewport.height);
+    // The phone's full-screen card is indexed by `[data-composer-variant="mobile"]`
+    // — the desktop's in-place stretch must keep its radius.
+    expect(stretched!.borderRadius).toBe(0);
 
     // Stretched over the transcript, the card is the writing surface: message
     // text must not read through the draft. The docked alpha above would let

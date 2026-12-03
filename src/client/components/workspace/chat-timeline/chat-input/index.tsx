@@ -244,6 +244,7 @@ export function ChatInput({
       className={className}
       cardRef={cardRef}
       expanded={expanded}
+      variant={variant}
       // focusin/focusout BUBBLE, unlike focus/blur: the card has to learn that
       // the textarea inside it was focused, and a capture-phase `onFocus` on
       // this element is not the same question (it fires for the card's own

@@ -25,6 +25,7 @@ import { ChatInput } from '@/client/components/workspace/chat-timeline/chat-inpu
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { delay } from '@/client/hooks/chat/composer/file-reads';
 import { restoreRealtime, silenceRealtime } from '@/test-support/silent-socket';
+import { readClientCss } from '@/test-support/glass-css';
 import { COMPOSER_STYLES, type ComposerStyle } from '@/shared/lib/chat/composer/style';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent'] as const;
@@ -141,6 +142,24 @@ describe('composer styles', () => {
       expect(host.textContent ?? '').toContain('Always ask');
     });
   }
+
+  test('a desktop stretch keeps the style radius', async () => {
+    const host = await mount('classic');
+    const card = host.querySelector('[data-composer-style]') as HTMLElement;
+    expect(card.getAttribute('data-composer-variant')).toBe('desktop');
+
+    const maximize = host.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement;
+    await act(async () => { maximize.click(); });
+
+    // The desktop grows in place, so the frame still tells CSS it is a desktop
+    // card; only the phone's `fixed inset-0` may zero the radius.
+    expect(card.getAttribute('data-composer-expanded')).toBe('true');
+    expect(card.getAttribute('data-composer-variant')).toBe('desktop');
+
+    const css = await readClientCss('tailwind.css');
+    expect(css).toContain('[data-composer-style][data-composer-expanded="true"][data-composer-variant="mobile"]');
+    expect(css).not.toMatch(/\[data-composer-style\]\[data-composer-expanded="true"\]\s*\{\s*border-radius: 0/);
+  });
 
   test('the calm and console styles put the draft above the attachment row', async () => {
     for (const style of ['calm', 'console'] as const) {

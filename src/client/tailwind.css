@@ -819,15 +819,6 @@
   }
 }
 
-/* A card that FILLS the viewport has no corners. The style rules above set a
- * radius as plain CSS, so they beat the expansion frame's own `rounded-none`
- * (measured: a stretched `glass` card kept 20px over a `fixed inset-0` surface,
- * showing the canvas at its corners — and `console` kept 6px the same way).
- * One rule, after every style, stated once. */
-[data-composer-style][data-composer-expanded="true"] {
-  border-radius: 0;
-}
-
 /* `stage` differs ONLY while the chat is still empty, and only in the card and
  * the draft: a taller, softer frame so the first prompt is not written into a
  * 68px slot in the middle of a blank screen. `hero` is written by the composer
@@ -840,6 +831,19 @@
   min-height: 132px;
   padding-inline: 1rem;
   padding-block: 0.875rem;
+}
+
+/* A card that FILLS the viewport has no corners. The style rules above set a
+ * radius as plain CSS, so they beat the expansion frame's own `rounded-none`
+ * (measured: a stretched `glass` card kept 20px over a `fixed inset-0` surface,
+ * showing the canvas at its corners — and `console` kept 6px the same way).
+ * Only the PHONE fills the viewport, though: the desktop stretch grows in
+ * place inside the chat column, so zeroing its radius squared the corners of a
+ * card that never touched a screen edge. The frame states its layout in
+ * `data-composer-variant`; this rule and the hero radius above are one
+ * cascade, so the zero comes last. */
+[data-composer-style][data-composer-expanded="true"][data-composer-variant="mobile"] {
+  border-radius: 0;
 }
 
 

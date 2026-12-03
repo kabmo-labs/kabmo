@@ -30,6 +30,7 @@ import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import type { CSSProperties, RefObject } from 'preact/compat';
 import type { FileDropProps } from '@/client/hooks/chat/composer/file-drop';
+import type { ComposerVariant } from '@/client/components/workspace/chat-timeline/chat-input/expansion';
 import type { ComposerRow, ComposerStyleLayout } from '@/shared/lib/chat/composer/style';
 
 export interface ComposerFrameProps {
@@ -43,13 +44,16 @@ export interface ComposerFrameProps {
   /** The card element: the compact hook, the keyboard inset and focus read it. */
   cardRef: RefObject<HTMLDivElement>;
   /**
-   * The card currently fills the viewport (the phone's stretched composer).
-   * Written as an attribute because a style's radius is plain CSS and would
-   * otherwise beat the expansion frame's `rounded-none` — measured: a stretched
-   * `glass` card kept a 20px radius over a `fixed inset-0` surface, showing the
-   * canvas at its corners.
+   * The card is stretched. Written as an attribute because a style's radius is
+   * plain CSS and would otherwise beat the expansion frame's `rounded-none` —
+   * measured: a stretched `glass` card kept a 20px radius over a `fixed inset-0`
+   * surface, showing the canvas at its corners. Only the PHONE actually fills
+   * the viewport; the desktop grows in place and keeps the style's radius, so
+   * the CSS rule that zeroes it also requires `variant`.
    */
   expanded?: boolean;
+  /** Which layout is stretching — the radius answer differs (see above). */
+  variant: ComposerVariant;
   /** Preact maps these to the bubble-phase events (`onFocusIn`/`onFocusOut`). */
   onFocusIn: () => void;
   onFocusOut: () => void;
@@ -67,6 +71,7 @@ export function ComposerFrame({
   className = '',
   cardRef,
   expanded = false,
+  variant,
   onFocusIn,
   onFocusOut,
   onPointerDown,
@@ -80,6 +85,7 @@ export function ComposerFrame({
       data-composer-style={layout.attributeValue}
       data-composer-hero={layout.hero ? 'true' : undefined}
       data-composer-expanded={expanded ? 'true' : undefined}
+      data-composer-variant={variant}
       // NO position utility here: `cardClass` carries `cardPositionClass`, and
       // Tailwind's position utilities are ordered `static, fixed, absolute,
       // relative, sticky` — a `relative` written in this base list would WIN

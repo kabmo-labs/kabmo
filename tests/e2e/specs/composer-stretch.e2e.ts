@@ -41,6 +41,7 @@ function cardBox(page: Page) {
     const style = getComputedStyle(card);
     return {
       position: style.position,
+      borderRadius: parseFloat(style.borderTopLeftRadius),
       x: Math.round(rect.x),
       y: Math.round(rect.y),
       width: Math.round(rect.width),
@@ -107,6 +108,10 @@ test.describe('composer stretch (desktop)', () => {
 
     await page.getByRole('button', { name: MAXIMIZE }).click();
     await expect(page.getByRole('button', { name: RESTORE })).toHaveAttribute('aria-pressed', 'true');
+    // The desktop grows IN PLACE, so its corners stay rounded. This card is the
+    // adopted session's, not the empty hero: the hero's own 1rem radius used to
+    // mask a CSS rule that squared every expanded composer, phone or not.
+    const stretchedRadius = (await cardBox(page))!.borderRadius;
     await input.fill('stretch and send');
     await page.getByRole('button', { name: /send message/i }).first().click();
 
@@ -114,6 +119,7 @@ test.describe('composer stretch (desktop)', () => {
     await expect(page.getByRole('button', { name: MAXIMIZE })).toHaveAttribute('aria-pressed', 'false');
     const afterSend = await cardBox(page);
     expect(afterSend!.textareaHeight).toBe(docked!.textareaHeight);
+    expect(stretchedRadius).toBe(afterSend!.borderRadius);
 
     workspace.dispose();
   });
