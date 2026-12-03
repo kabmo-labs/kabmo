@@ -162,6 +162,14 @@ export function codexMessagesFromRollout(body: string): ChatMessageData[] {
         ? payload.call_id
         : `codex-call-${calls.size + 1}`;
       const command = commandOf(payload);
+      // A `custom_tool_call` (codex Code Mode) carries its cell in `input`, not
+      // in `arguments`; reading only the latter left the eval card with no
+      // script at all.
+      const rawInput = typeof payload.arguments === 'string'
+        ? payload.arguments
+        : typeof payload.input === 'string' || isRecord(payload.input)
+          ? payload.input
+          : undefined;
       // `type`/`render` come from the ONE server resolver: a Codex name is an
       // agent vocabulary, not a Kabmo panel, and a second regex table here is
       // how the same call classified two ways.
@@ -171,7 +179,7 @@ export function codexMessagesFromRollout(body: string): ChatMessageData[] {
         title: name,
         name,
         ...(command ? { command } : {}),
-        ...(typeof payload.arguments === 'string' ? { input: payload.arguments } : {}),
+        ...(rawInput !== undefined ? { input: rawInput } : {}),
         status: 'aborted',
         ...(timestamp ? { startedAt: Date.parse(timestamp) || undefined } : {}),
       });

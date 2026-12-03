@@ -73,10 +73,10 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
 
   test('every measured ask spelling is the ask card', () => {
     // omp's own `ask`, opencode's `question`, antigravity/qwen's `ask_question`,
-    // claude's `AskUserQuestion`, codex's `request_user_input`, and the two
-    // generic spellings. The card reads the raw name to name the answer
-    // channel, so none of these may fold in the alias table.
-    for (const name of ['ask', 'ask_question', 'question', 'AskUserQuestion', 'ask_user', 'ask_user_question', 'request_user_input']) {
+    // claude's `AskUserQuestion`, codex's `request_user_input` (+ its `_async`
+    // variant), and the two generic spellings. The card reads the raw name to
+    // name the answer channel, so none of these may fold onto a different key.
+    for (const name of ['ask', 'ask_question', 'question', 'AskUserQuestion', 'ask_user', 'ask_user_question', 'request_user_input', 'request_user_input_async']) {
       expect(key({ name, kind: 'other' })).toBe('ask');
     }
   });
@@ -148,6 +148,60 @@ describe('resolveToolRender — ACP agent vocabulary', () => {
     // Display copy is not an identity: a plugin tool titled "Run Command" is
     // still the plugin's tool, and the JSON fallback is the honest body.
     expect(key({ name: 'VendorWidget', title: 'Run Command' })).toBe('custom');
+  });
+
+  test('a call that names its server and tool in the arguments is the MCP panel', () => {
+    const envelope = {
+      ServerName: 'chrome-devtools-mcp',
+      ToolName: 'new_page',
+      Arguments: { url: 'http://127.0.0.1:8765' },
+    };
+    expect(key({ name: 'call_mcp_tool', kind: 'execute', input: envelope })).toBe('mcp');
+    // A later patch frame may carry the name but no input; the name still wins.
+    expect(key({ name: 'call_mcp_tool', kind: 'execute' })).toBe('mcp');
+    // The rule reads the SHAPE, not that one adapter name.
+    expect(key({ name: 'vendor_mcp', input: { server: 's', tool: 't' } })).toBe('mcp');
+  });
+
+  test('codex Code Mode exec is the eval card, its shell slot is not', () => {
+    expect(key({ name: 'exec' })).toBe('eval');
+    expect(key({ name: 'exec_command' })).toBe('bash');
+  });
+
+  test('claude-code extended tools land on their families', () => {
+    expect(key({ name: 'Monitor', input: { command: 'ls' } })).toBe('bash');
+    expect(key({ name: 'CronCreate', input: { cron: '* * * * *' } })).toBe('agent_admin');
+    expect(key({ name: 'CronList' })).toBe('agent_admin');
+    expect(key({ name: 'CronDelete', input: { id: 'x' } })).toBe('agent_admin');
+    expect(key({ name: 'PushNotification' })).toBe('agent_admin');
+    expect(key({ name: 'ListAgents' })).toBe('agent_admin');
+    expect(key({ name: 'SendMessage' })).toBe('agent_admin');
+    expect(key({ name: 'Skill' })).toBe('manage_skill');
+    expect(key({ name: 'SubagentHandback' })).toBe('task');
+    expect(key({ name: 'TodoRead' })).toBe('todo');
+    expect(key({ name: 'TaskStop' })).toBe('task');
+    expect(key({ name: 'TaskOutput' })).toBe('task');
+  });
+
+  test('dsh control-plane names do not borrow a panel from a substring', () => {
+    expect(key({ name: 'create_goal' })).toBe('goal');
+    expect(key({ name: 'get_goal' })).toBe('goal');
+    expect(key({ name: 'job_list' })).toBe('proc');
+    expect(key({ name: 'job_kill' })).toBe('proc');
+    expect(key({ name: 'job_output' })).toBe('proc');
+    expect(key({ name: 'list_agents' })).toBe('agent_admin');
+    expect(key({ name: 'interrupt_agent' })).toBe('agent_admin');
+    expect(key({ name: 'subagent_fork' })).toBe('task');
+  });
+
+  test('opencode image generation writes one file', () => {
+    expect(key({ name: 'experimental_image_generate', input: { path: 'a.png', prompt: 'draw' } })).toBe('write');
+  });
+
+  test('a plan-mode toggle stays unclassified', () => {
+    // A plan-mode switch is not a todo list; guessing a panel was the old bug.
+    expect(key({ name: 'EnterPlanMode' })).toBe('custom');
+    expect(key({ name: 'ExitPlanMode' })).toBe('custom');
   });
 });
 

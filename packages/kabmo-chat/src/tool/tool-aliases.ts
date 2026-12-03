@@ -75,7 +75,14 @@ export const AGENT_TOOL_ALIASES: Readonly<Record<string, string>> = {
   // The ask spellings (`ask_question`, opencode's `question`, claude's
   // `AskUserQuestion`, …) are deliberately NOT folded here: their raw name is
   // what tells the ask card that this harness exposes no dialog frame, and the
-  // panel table maps every spelling to the same card.
+  // panel table maps every spelling to the same card. The ASYNC variant is
+  // folded: codex's `request_user_input_async` is the same card, and there is
+  // no answer channel to distinguish.
+  request_user_input_async: 'request_user_input',
+  // Claude Code's `Skill` invoker and `SendMessage` (agent messaging) are the
+  // same control plane Kabmo already panels as `manage_skill` / `agent_admin`.
+  skill: 'manage_skill',
+  sendmessage: 'send_message',
   // The codex/Claude patch tool, opencode's `patch` plugin, gemini's
   // `replace`, antigravity's `*_file_content` pair, grok's
   // `search_replace`/`hashline_edit`, and kimi's `StrReplaceFile` are edits.
@@ -110,10 +117,13 @@ export const AGENT_TOOL_ALIASES: Readonly<Record<string, string>> = {
   find_by_name: 'grep',
   view_image: 'read',
   // Code execution that is not a shell: opencode's Code Mode `execute`, dsh's
-  // `run_code`, hermes' `execute_code`. Kabmo's `eval` panel draws the script.
+  // `run_code`, hermes' `execute_code`, and codex's Code Mode `exec` (a
+  // `custom_tool_call` carrying a JavaScript cell). Kabmo's `eval` panel draws
+  // the script. `exec_command` is the SHELL slot above, not this one.
   execute: 'eval',
   run_code: 'eval',
   execute_code: 'eval',
+  exec: 'eval',
 };
 
 /**

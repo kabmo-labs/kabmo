@@ -75,6 +75,24 @@ describe('Mcp panel', () => {
     expect(text).toContain('ok');
   });
 
+  test('an antigravity call_mcp_tool envelope names its server/tool and draws Arguments', async () => {
+    const el = await mount(tool({
+      name: 'call_mcp_tool',
+      input: {
+        ServerName: 'chrome-devtools-mcp',
+        ToolName: 'new_page',
+        Arguments: { url: 'http://127.0.0.1:8765' },
+      },
+      output: '{"ok":true}',
+    }));
+    const text = el.textContent ?? '';
+    expect(text).toContain('chrome-devtools-mcp / new_page');
+    expect(text).toContain('url');
+    expect(text).toContain('http://127.0.0.1:8765');
+    // The envelope's own keys are the header, not arguments.
+    expect(text).not.toContain('ServerName');
+  });
+
   test('the legacy write xd:// shape still parses its content JSON', async () => {
     const el = await mount(tool({
       type: 'write',

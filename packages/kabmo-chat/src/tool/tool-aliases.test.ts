@@ -78,6 +78,11 @@ describe('canonicalAgentToolName', () => {
     expect(canonicalAgentToolName('run_code')).toBe('eval');
     expect(canonicalAgentToolName('execute_code')).toBe('eval');
     expect(canonicalAgentToolName('execute')).toBe('eval');
+    // codex Code Mode's JS cell; its shell slot stays `exec_command` → bash.
+    expect(canonicalAgentToolName('exec')).toBe('eval');
+    expect(canonicalAgentToolName('request_user_input_async')).toBe('request_user_input');
+    expect(canonicalAgentToolName('Skill')).toBe('manage_skill');
+    expect(canonicalAgentToolName('SendMessage')).toBe('send_message');
   });
 
   test('leaves an unknown name, and an MCP identifier, unchanged', () => {

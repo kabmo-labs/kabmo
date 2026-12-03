@@ -104,6 +104,29 @@ const PANEL_KINDS: Readonly<Record<string, ToolRenderKey>> = {
   manage_task: 'agent_admin', manage_subagents: 'agent_admin',
   define_subagent: 'agent_admin', send_message: 'agent_admin',
   schedule: 'agent_admin',
+  // The MEASURED control-plane names of the agents themselves, in their own
+  // casing folded to lowercase. None of these is a file or exec operation, and
+  // the substring rules used to draw them as one (`create_goal` → write,
+  // `job_list` → read, `ListAgents` → read).
+  // claude-code (Claude Code 2.1 JSONL):
+  monitor: 'bash', // runs a command and watches it
+  croncreate: 'agent_admin', cronlist: 'agent_admin', crondelete: 'agent_admin',
+  pushnotification: 'agent_admin',
+  listagents: 'agent_admin', subagenthandback: 'task',
+  todoread: 'todo', taskstop: 'task', taskoutput: 'task',
+  // dsh's own control plane:
+  create_goal: 'goal', get_goal: 'goal',
+  job_list: 'proc', job_kill: 'proc', job_output: 'proc',
+  list_agents: 'agent_admin', interrupt_agent: 'agent_admin',
+  subagent_fork: 'task',
+  // antigravity's MCP transport name. The server/tool identity is in the call's
+  // input (`{ServerName, ToolName, Arguments}`), and `mcpCallIdentity` below
+  // makes that structural, so a future adapter spelling the same shape also
+  // lands on the MCP panel.
+  call_mcp_tool: 'mcp',
+  // opencode's experimental image tool writes ONE file at `path`; the Write
+  // card states that path and the job result instead of raw JSON.
+  experimental_image_generate: 'write',
 };
 
 /** Devices whose panel is not named after the device itself. */
@@ -174,6 +197,34 @@ export function xdDocPath(tool: ToolCallData): string | undefined {
 
 export function isXdDocRead(tool: ToolCallData): boolean {
   return xdDocPath(tool) !== undefined;
+}
+
+/** The server and tool an MCP call names STRUCTURALLY, if it does.
+ *
+ *  antigravity sends the transport name `call_mcp_tool` and puts the identity
+ *  in `rawInput` as `{ServerName, ToolName, Arguments}` — with no `mcp__`
+ *  prefix anywhere, so the name rules could not see it and 152 measured calls
+ *  drew raw JSON. Reading the shape (rather than only that one name) covers
+ *  the next adapter that spells the same envelope. */
+export function mcpCallIdentity(input: unknown): { server: string; tool: string } | undefined {
+  if (!isRecord(input)) return undefined;
+  const server = typeof input.ServerName === 'string' ? input.ServerName
+    : typeof input.server === 'string' ? input.server
+      : typeof input.serverName === 'string' ? input.serverName
+        : undefined;
+  const tool = typeof input.ToolName === 'string' ? input.ToolName
+    : typeof input.tool === 'string' ? input.tool
+      : typeof input.toolName === 'string' ? input.toolName
+        : undefined;
+  return server && tool ? { server, tool } : undefined;
+}
+
+/** The arguments of a structurally identified MCP call (`Arguments`/`arguments`). */
+export function mcpCallArguments(input: unknown): unknown {
+  if (!isRecord(input)) return undefined;
+  return input.Arguments !== undefined ? input.Arguments
+    : input.arguments !== undefined ? input.arguments
+      : undefined;
 }
 
 /** The call described as the client's data shape, so the shared helpers above
@@ -260,6 +311,10 @@ function panelKeyFor(tool: ToolCallData, input: ToolRenderInput): ToolRenderKey 
     const byDevice = DEVICE_KINDS[bare];
     if (byDevice) return byDevice;
   }
+
+  // An MCP call that puts the identity in its ARGUMENTS instead of in a
+  // `mcp__` name — antigravity's `call_mcp_tool` is the measured case.
+  if (mcpCallIdentity(tool.input)) return 'mcp';
 
   const declared = input.name || input.type || '';
   const raw = canonicalAgentToolName(declared).toLowerCase();

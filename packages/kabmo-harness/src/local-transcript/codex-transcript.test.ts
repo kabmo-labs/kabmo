@@ -51,6 +51,21 @@ describe('codexMessagesFromRollout', () => {
     });
   });
 
+  test('a codex Code Mode call keeps its JS cell and reaches the eval panel', () => {
+    const rows = codexMessagesFromRollout([
+      line('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'run code' }] }),
+      line('response_item', { type: 'custom_tool_call', name: 'exec', input: 'const x = 1;\ntext(x);', call_id: 'c3' }),
+      line('response_item', { type: 'custom_tool_call_output', call_id: 'c3', output: '1' }),
+    ].join('\n'));
+    expect(rows[1].toolCalls?.[0]).toMatchObject({
+      name: 'exec',
+      input: 'const x = 1;\ntext(x);',
+      render: { key: 'eval', normalized: true },
+      output: '1',
+      status: 'success',
+    });
+  });
+
   test('an unanswered call is settled as aborted, never left running', () => {
     const rows = codexMessagesFromRollout([
       line('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'do it' }] }),
