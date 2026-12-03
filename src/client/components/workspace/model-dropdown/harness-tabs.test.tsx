@@ -274,6 +274,24 @@ describe('harness tabs', () => {
     expect(tab.textContent).toContain('⚠');
   });
 
+  test('the strip scrolls horizontally and never vertically', async () => {
+    const el = await mount(h(HarnessTabs, {
+      harnesses: [summary('omp-rpc'), summary('claude')],
+      active: 'omp-rpc',
+      onSelect: () => {},
+    }));
+    const strip = el.querySelector('[role="tablist"]') as HTMLElement;
+    // Horizontal pan is the strip's one axis.
+    expect(strip.className).toContain('overflow-x-auto');
+    // `overflow-x-auto` computes `overflow-y: auto`. Without the explicit
+    // `hidden`, a browser whose styled 8px scrollbar takes layout space shrank
+    // the band's content box to 40px while a `tap-chip` tab stays 44px — 4px
+    // of vertical overflow and a scrollbar painted over the marks (measured).
+    expect(strip.className).toContain('overflow-y-hidden');
+    expect(strip.className).toContain('no-scrollbar');
+    expect(strip.className).not.toContain('scrollbar-overlay-container');
+  });
+
   test('no harnesses draws nothing rather than an empty strip', async () => {
     const el = await mount(h(HarnessTabs, { harnesses: [], active: null, onSelect: () => {} }));
     expect(el.querySelector('[role="tablist"]')).toBeNull();

@@ -163,7 +163,16 @@ export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: Har
       className={`relative flex-none ${PICKER_BAND_HEIGHT} ${PICKER_STRIP_SHIFT} flex items-stretch bg-canvas/40`}
     >
       <div
-        className={`flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto ${PICKER_STRIP_INSET} pr-1 scrollbar-overlay-container`}
+        // Horizontal scroll ONLY. `overflow-x-auto` computes `overflow-y` to
+        // `auto` too, and `.scrollbar-overlay-container` (which the strip used
+        // to carry) states the same axis — so on a browser whose styled 8px
+        // scrollbar takes layout space, the track cut the 48px band's content
+        // box to 40px while a coarse tab stays 44px: 4px of vertical overflow,
+        // measured, and a vertical bar over the harness marks. `no-scrollbar`
+        // keeps the horizontal track out of layout entirely (the same choice
+        // `TabStrip` makes), and `overflow-y-hidden` keeps a vertical gesture
+        // going to the model list instead of this strip.
+        className={`no-scrollbar flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden ${PICKER_STRIP_INSET} pr-1`}
         role="tablist"
         aria-label="Harness"
         // The one surface where a harness HUE is not decoration: with no label in
