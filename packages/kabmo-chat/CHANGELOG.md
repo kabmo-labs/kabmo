@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.1...kabmo-chat/v1.3.2) — 2026-12-03
+
+### Fixed
+
+* **chat:** render measured harness tools instead of raw JSON ([0e616b7](https://github.com/kabmo-labs/kabmo/commit/0e616b7647d9bc097f6a98cc1e8731386bf9ee2f)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.3.1](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.0...kabmo-chat/v1.3.1) — 2026-12-02
 
 ### Fixed

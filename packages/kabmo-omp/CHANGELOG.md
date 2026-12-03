@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.2.0...kabmo-omp/v1.3.0) — 2026-12-03
+
+### Added
+
+* **sidebar:** pin sessions to the top of their folder ([cc41759](https://github.com/kabmo-labs/kabmo/commit/cc417592fe2c9cf127a9fa69e576f559f8d06e76)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **sidebar:** keep a live ACP chat at the top of the session list ([7d6cfe1](https://github.com/kabmo-labs/kabmo/commit/7d6cfe19c65eb797ed10da6299f7ff666e10664a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.1.0...kabmo-omp/v1.2.0) — 2026-12-01
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "@kabmo-labs/kabmo-workspace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "The workspace family: 2 previously separate modules in one package.",
   "exports": {
