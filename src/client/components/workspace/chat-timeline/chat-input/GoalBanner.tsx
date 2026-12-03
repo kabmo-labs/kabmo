@@ -16,6 +16,16 @@
  * Modelled on a queued-message row (`QueueList`): status word, the objective,
  * its figures, and only the actions that apply right now.
  *
+ * ## The status word is the LIVE phase, not omp's durable status
+ *
+ * omp reports `active` for the whole life of an open goal — the minutes it
+ * spends waiting for a turn to finish included — so repeating the record's
+ * status made the row say "active" forever, streaming or idle. The goal's own
+ * process is the loop between turns (Kabmo's audit, `evaluating`); a streaming
+ * turn is the AGENT working, and the goal is waiting for it. The row therefore
+ * reads `waiting` unless the loop is deciding, and only a non-`active` durable
+ * status (paused, budget-limited) or a stop verdict keeps its own word.
+ *
  * ## What the turn counter is, exactly
  *
  * `continuation` comes from the child's own `KABMO_GOAL_CONTINUATION` frame,
@@ -33,7 +43,7 @@
  * business being a stray click beside Pause.
  */
 
-import { AlertTriangle, CheckCircle2, CircleDot, Loader2, Pause, Play, SlidersHorizontal, Target } from 'lucide-preact';
+import { AlertTriangle, CheckCircle2, Loader2, Pause, Play, SlidersHorizontal, Target } from 'lucide-preact';
 import type { GoalContinuation, GoalContinuationStop, GoalRecord } from '@kabmo-labs/kabmo-omp/mode/types';
 import { formatGoalDuration, formatGoalTokens } from '@kabmo-labs/kabmo-omp/mode/format';
 import { isGoalOpen } from '@kabmo-labs/kabmo-omp/mode/status';
@@ -88,14 +98,15 @@ export interface GoalBannerProps {
   record: GoalRecord;
   /**
    * The CHAT's run state — the timeline's `timelineRunning`, not the composer's
-   * local one. A goal turn driven by another tab or another Kabmo instance is
-   * still this goal's turn, and the sidebar spinner already reports it.
+   * local one. It never makes the goal "active" (that is the loop's window);
+   * it only says which wait the row is in, for the tooltip.
    */
   running: boolean;
   /** The child's last automatic turn, or null when it has not reported one. */
   continuation: GoalContinuation | null;
   /** The loop is deciding whether to open another turn (it emits nothing else
-   *  for that window, so the spinner covers it). */
+   *  for that window, so the spinner covers it). This is the ONLY window in
+   *  which the goal itself is running. */
   evaluating: boolean;
   /** A mode command is in flight; the row reads as pending rather than absent. */
   pending: boolean;
@@ -119,10 +130,20 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
   const stopReason = continuation?.stopped;
   const stop = stopReason && STOP_UI[stopReason] ? stopReason : null;
   const stopped = !paused && stop !== null;
-  // The spinner covers both halves of "not idle": a streaming turn, and the
-  // auditor Kabmo runs after it (`goal_evaluating`).
-  const busy = running || evaluating;
-  const tone = busy ? 'text-ink/45' : stopped ? STOP_UI[stop].tone : paused ? 'text-warning-text' : 'text-ink/45';
+  // omp's record is durable, not live: `active` covers the minutes between
+  // turns. Only the loop's own window is "active"; a streaming turn and an idle
+  // gap are both the goal waiting (see the module comment).
+  const loopActive = evaluating;
+  const phase = paused
+    ? 'paused'
+    : stop
+      ? STOP_UI[stop].badge
+      : record.status === 'active'
+        ? loopActive
+          ? 'active'
+          : 'waiting'
+        : record.status;
+  const tone = loopActive ? 'text-ink/45' : stopped ? STOP_UI[stop].tone : paused ? 'text-warning-text' : 'text-ink/45';
   const badge = paused
     ? 'bg-warning/10 text-warning-text'
     : stop === 'complete'
@@ -130,6 +151,15 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
       : stop
         ? 'bg-warning/10 text-warning-text'
         : 'bg-ink/8 text-ink/60';
+  const phaseTitle = stop
+    ? STOP_UI[stop].title
+    : paused
+      ? 'Goal is paused'
+      : loopActive
+        ? 'The goal loop is deciding whether to continue'
+        : running
+          ? 'Goal is waiting for the current turn to finish'
+          : 'Goal is waiting for its next turn';
 
   const tokens =
     record.tokenBudget !== undefined
@@ -145,13 +175,11 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
       // the background was only ever separation.
       className="flex items-center gap-2 px-3 py-1.5 text-[11px]"
       data-goal-banner={record.status}
+      data-goal-phase={phase}
       data-goal-stop={stop ?? undefined}
     >
-      <span
-        className={`shrink-0 ${tone}`}
-        title={stop ? STOP_UI[stop].title : `Goal is ${record.status}`}
-      >
-        {busy ? (
+      <span className={`shrink-0 ${tone}`} title={phaseTitle}>
+        {loopActive ? (
           <Loader2 size={12} className="animate-spin" />
         ) : stop === 'complete' ? (
           <CheckCircle2 size={12} />
@@ -163,7 +191,7 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
       </span>
 
       <span className={`shrink-0 rounded-full px-1.5 py-px font-mono text-[10px] uppercase tracking-wider ${badge}`}>
-        {paused ? record.status : stop ? STOP_UI[stop].badge : record.status}
+        {phase}
       </span>
 
       <span className="min-w-0 flex-1 truncate text-ink/75" title={record.objective}>
@@ -180,14 +208,12 @@ export function GoalBanner({ record, running, continuation, evaluating, pending,
       <span aria-live="polite" className={`shrink-0 font-mono text-[10px] ${stopped ? tone : 'text-ink/45'}`}>
         {stop && continuation ? (
           <span title={STOP_UI[stop].title}>{stopChip(stop, continuation)}</span>
+        ) : loopActive ? (
+          <span title="The auditor is checking the turn that just ended">evaluating</span>
         ) : continuation ? (
           <span title="Automatic goal turns taken this session">
             turn {continuation.turn}/{continuation.maxTurns}
           </span>
-        ) : evaluating ? (
-          <span title="The auditor is checking the turn that just ended">evaluating</span>
-        ) : running ? (
-          <CircleDot size={11} className="animate-pulse" />
         ) : null}
       </span>
 

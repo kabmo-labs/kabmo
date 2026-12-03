@@ -24,7 +24,8 @@ import type { ComposerModes } from '@/client/components/workspace/chat-timeline/
 
 export interface GoalSurfacesProps {
   modes?: ComposerModes;
-  /** The chat-level run flag (`chatRunning`), for the strip's spinner. */
+  /** The chat-level run flag (`chatRunning`): the strip waits while it is true,
+   *  and only the goal loop's own window (`goalEvaluating`) reads as active. */
   running: boolean;
   /** Whether the modal is open, owned by the composer. */
   open: boolean;

@@ -109,6 +109,30 @@ describe('GoalBanner', () => {
     expect(el.querySelector('[title*="Success criteria"]')).not.toBeNull();
   });
 
+  test('a streaming turn is the goal WAITING, not active', () => {
+    // omp reports `status: "active"` for the whole life of an open goal, the
+    // time it spends waiting for a turn included. Repeating that word made the
+    // row claim the goal was working whenever the chat streamed; the goal's own
+    // process is the loop's audit, so a streaming turn must read waiting.
+    const el = paint({ running: true, continuation: { turn: 3, maxTurns: 25 } });
+    const banner = el.querySelector('[data-goal-banner]');
+    expect(banner?.getAttribute('data-goal-phase')).toBe('waiting');
+    expect(el.textContent).toContain('waiting');
+    expect(el.querySelector('.animate-spin')).toBeNull();
+  });
+
+  test('an idle open goal waits for its next turn', () => {
+    const el = paint();
+    expect(el.querySelector('[data-goal-banner]')?.getAttribute('data-goal-phase')).toBe('waiting');
+  });
+
+  test('the loop deciding is the only "active" phase', () => {
+    const el = paint({ evaluating: true });
+    expect(el.querySelector('[data-goal-banner]')?.getAttribute('data-goal-phase')).toBe('active');
+    expect(el.textContent).toContain('active');
+    expect(el.querySelector('.animate-spin')).not.toBeNull();
+  });
+
   test('a paused goal offers Resume, not Pause', () => {
     const actions: GoalAction[] = [];
     const el = paint({ record: { ...record, status: 'paused' }, continuation: { turn: 4, maxTurns: 25 } }, actions);
