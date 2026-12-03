@@ -26,6 +26,7 @@ import {
   readLastOpenedSessionId,
   recordLastOpenedSession,
 } from '@/server/lib/sessions/last-opened.server';
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 
 const SESSION_ID = '42';
 const CLIENT = '11111111-2222-4333-8444-555555555555';
@@ -114,6 +115,22 @@ describe('lastOpenedSession', () => {
   test('an id that no longer exists is refused and its record cleared', async () => {
     await recordLastOpenedSession(CLIENT, SESSION_ID);
     await db.run('DELETE FROM sessions WHERE id = ?', [SESSION_ID]);
+
+    expect(await lastOpenedSession(CLIENT, free)).toBeNull();
+    expect(await readLastOpenedSessionId(CLIENT)).toBeNull();
+  });
+
+  test('a workspace session restores while its folder exists', async () => {
+    const workspaceId = workspaceSessionId(7);
+    expect(await recordLastOpenedSession(CLIENT, workspaceId)).toBe(true);
+    expect(await lastOpenedSession(CLIENT, free)).toBe(workspaceId);
+  });
+
+  test('a workspace session whose folder is gone is refused and cleared', async () => {
+    const workspaceId = workspaceSessionId(7);
+    await recordLastOpenedSession(CLIENT, workspaceId);
+    await db.run('DELETE FROM sessions WHERE folder_id = 7');
+    await db.run('DELETE FROM workspace_folders WHERE id = 7');
 
     expect(await lastOpenedSession(CLIENT, free)).toBeNull();
     expect(await readLastOpenedSessionId(CLIENT)).toBeNull();

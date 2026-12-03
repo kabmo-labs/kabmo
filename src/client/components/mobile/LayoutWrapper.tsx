@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'preact/hooks';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { clearBranchParams, newSessionParams } from '@/client/lib/router/branch-params';
+import { useMobileWorkspacePanels } from '@/client/hooks/workspace/mobile-workspace-panels';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { useMobileBackStack } from '@/client/hooks/workspace/mobile-back';
 import { useMobileDrawerReveals, type MobileScreen } from '@/client/components/mobile/mobile-drawer-reveals';
@@ -194,6 +195,13 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
     setCurrentScreen('main');
   };
 
+  const handleOpenWorkspacePanels = useMobileWorkspacePanels({
+    stateSessionId,
+    drawers,
+    setSearchParams,
+    setCurrentScreen,
+  });
+
   // Desktop parity: a worktree made from the phone's folder menu starts its chat
   // in it. The sequence lives in one module so both layouts share it.
   const handleNewWorktreeSession = (targetFolderId: number, worktreePath: string) =>
@@ -250,6 +258,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
           onSelectSession={handleSelectSession}
           onNewSession={handleNewSession}
           onNewSessionForFolder={handleNewSessionForFolder}
+          onOpenWorkspacePanels={handleOpenWorkspacePanels}
           onNewWorktreeSession={handleNewWorktreeSession}
           onClose={() => setCurrentScreen('main')}
           onDesktopToggle={onDesktopToggle}

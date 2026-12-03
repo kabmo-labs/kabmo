@@ -1,4 +1,5 @@
 import type { WorkspaceFolderData } from '@/shared/types';
+import { workspaceFolderIdFromSessionId } from '@/shared/lib/workspace/workspace-session';
 
 export interface ActiveProjectScope {
   folder: WorkspaceFolderData | null;
@@ -16,6 +17,14 @@ export function activeProjectForSession(
   sessionId: string | number | null | undefined
 ): ActiveProjectScope {
   if (!sessionId) return { folder: null, projectPath: null };
+  // A workspace session has no row in `sessions`: its folder is NAMED by the id,
+  // which is also what lets a cold restore resolve the context without a
+  // `?folderId=` param.
+  const workspaceFolderId = workspaceFolderIdFromSessionId(String(sessionId));
+  if (workspaceFolderId !== null) {
+    const folder = folders.find((entry) => String(entry.id) === workspaceFolderId) ?? null;
+    return { folder, projectPath: folder?.project_path ?? null };
+  }
   for (const folder of folders) {
     const ownsSession = (folder.sessions || []).some((s) => String(s.id) === String(sessionId));
     if (ownsSession) return { folder, projectPath: folder.project_path ?? null };

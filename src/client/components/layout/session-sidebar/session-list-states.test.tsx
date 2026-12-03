@@ -82,6 +82,7 @@ function props(overrides: Record<string, unknown> = {}) {
     onScheduler: () => {},
     onSelectSession: () => {},
     onNewSessionForFolder: () => {},
+    onOpenWorkspacePanels: () => {},
     onToast: () => {},
     onSelectWorkspaces: () => {},
     onStartSessionSelection: () => {},

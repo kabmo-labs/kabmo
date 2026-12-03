@@ -45,6 +45,7 @@ import { writeSetting } from '@/shared/lib/settings/client';
 import { subscribeSessionKey } from '@/shared/lib/workspace/session-state/listeners';
 import { CHAT_DRAFT_ATTACHMENTS_KEY, CHAT_DRAFT_KEY } from '@/shared/lib/chat/composer/draft';
 import type { SessionSortOption, WorkspaceFolderData } from '@/shared/types';
+import { isWorkspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 
 /** Debounce before the sort preference is POSTed to /api/settings (ms). */
 const SORT_PERSIST_DEBOUNCE_MS = 200;
@@ -196,6 +197,9 @@ export function useSessionSidebarController(
   // the reload and — when its run is live — a switch away from it.
   useEffect(() => {
     if (!sessionParam || initializing) return;
+    // A workspace session is a UI scope, not a chat: drawing it as a pending
+    // row would put a session that never spawns in the list.
+    if (isWorkspaceSessionId(sessionParam)) return;
     if (folders.some((folder) => (folder.sessions ?? []).some((s) => String(s.id) === sessionParam))) return;
     hydratePendingSession(sessionParam, folderIdParam, sessionStatus[sessionParam] === 'stream');
   }, [sessionParam, folders, initializing, folderIdParam, sessionStatus]);

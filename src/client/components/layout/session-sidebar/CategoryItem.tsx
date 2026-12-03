@@ -15,6 +15,7 @@ import { buildSessionTree } from '@/shared/lib/workspace/session-tree';
 import { useExpandedSessions } from '@/client/hooks/workspace/expanded-sessions';
 import { formatFullDate, relativeTimeAgo } from '@/shared/lib/workspace/relative-time';
 import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-title';
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 import { useSidebarData } from '@/client/hooks/chat/omp/session-list';
 import type { BatchBinding } from '@/client/components/common/batch-selection/types';
 import { folderBatchState } from '@/client/components/common/batch-selection/folder-state';
@@ -27,6 +28,7 @@ export function Category({
   activeSessionId, 
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   forceExpanded = false,
   showArchived = false,
@@ -40,6 +42,8 @@ export function Category({
   activeSessionId: number | string | null;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (id: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (id: number) => void;
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   forceExpanded?: boolean;
   showArchived?: boolean;
@@ -225,6 +229,8 @@ export function Category({
         onToggleMenu={() => setShowMenu(!showMenu)}
         onCloseMenu={closeMenu}
         onNewSession={() => onNewSessionForFolder(folder.id)}
+        onOpenWorkspacePanels={() => onOpenWorkspacePanels(folder.id)}
+        workspaceActive={String(activeSessionId) === workspaceSessionId(folder.id)}
         onNewWorktreeSession={onNewWorktreeSession}
         onOpenFolder={onOpenFolder}
         onSelectSessions={

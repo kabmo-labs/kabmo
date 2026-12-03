@@ -1,6 +1,7 @@
 import type { DbClient } from '@kabmo-labs/kabmo-db/client';
 import type { ProjectConfigItem } from '@/shared/types';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 
 export interface WorkspaceFolderRow {
   id: number;
@@ -129,6 +130,11 @@ export async function deleteWorkspaceFolder(db: DbClient, folderId: string): Pro
     );
   }
 
+  // The folder's workspace session is not a `sessions` row, so its panel state
+  // and last-opened pointer are removed explicitly: leaving them makes a new
+  // folder that reuses the id inherit the old one's panels.
+  await db.run('DELETE FROM workspace_ui_state WHERE workspace_id = ?', [workspaceSessionId(folderId)]);
+  await db.run('DELETE FROM last_opened_sessions WHERE session_id = ?', [workspaceSessionId(folderId)]);
   const sessionRows = await db.all('SELECT id FROM sessions WHERE folder_id = ?', [folderId]);
   for (const session of sessionRows) {
     await db.run('DELETE FROM files WHERE session_id = ?', [session.id]);

@@ -5,7 +5,8 @@
 
 /**
  * A workspace's header in the `modern` sidebar: the mark, the name, how many
- * chats it holds, and its two actions.
+ * chats it holds, and its control cluster — disclosure, folder workspace, new
+ * chat and options.
  *
  * Differences from the classic header are presentation only, and each one is
  * there for a reason:
@@ -38,8 +39,9 @@
  * half-box difference: with a scrollbar taking 8px, the rows used to sit 8px
  * inside the sort icon and no inset could close that gap.
  *
- * The actions are the same components the classic header uses — `＋` opens a
- * chat in THIS folder and `⋯` is `WorkspaceOptionsMenu` — so pin, delete,
+ * The actions are the same components the classic header uses — the disclosure,
+ * `folder` opens this workspace's panel session, `＋` opens a chat in THIS
+ * folder and `⋯` is `WorkspaceOptionsMenu` — so the folder scope, pin, delete,
  * reveal, worktree and session-selection exist in both styles by construction.
  *
  * ## The sticky surface is the list's surface
@@ -55,13 +57,14 @@
 import { useRef, useState } from 'preact/hooks';
 import { useStuckHeader } from '@/client/hooks/ui/stuck-header';
 import type { ReactNode } from 'preact/compat';
-import { ChevronDown, ChevronRight, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { SelectionCheckbox } from '@/client/components/common/batch-selection/SelectionCheckbox';
 import type { CategoryHeaderCheckbox } from '@/client/components/layout/session-sidebar/CategoryHeader';
 import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
 import { projectAccentStyle } from '@/shared/lib/workspace/project-accent';
+import { PRESSED_TOGGLE_CLASS } from '@/client/lib/ui/pressed';
 import type { WorkspaceFolderData } from '@/shared/types';
 
 export interface WorkspaceHeaderProps {
@@ -77,6 +80,10 @@ export interface WorkspaceHeaderProps {
   /** The `⋯` menu, dismissed by its own backdrop, Escape, or this call. */
   onCloseMenu: () => void;
   onNewSession: () => void;
+  /** Open this folder's workspace: its panels, grouped under a per-folder id. */
+  onOpenWorkspacePanels: () => void;
+  /** The URL is already on this folder's workspace session. */
+  workspaceActive?: boolean;
   /** The menu body, drawn in a portalled panel while open. */
   menu?: ReactNode;
   /** Taller row and larger tap targets for the phone drawer. */
@@ -94,6 +101,8 @@ export function WorkspaceHeader({
   onToggleMenu,
   onCloseMenu,
   onNewSession,
+  onOpenWorkspacePanels,
+  workspaceActive = false,
   menu,
   touch = false,
 }: WorkspaceHeaderProps) {
@@ -158,16 +167,6 @@ export function WorkspaceHeader({
         )}
 
         <span className="glass-sticky-label shrink-0 font-mono text-[10px] font-normal tabular-nums text-ink/35">{sessionCount}</span>
-
-        {/* The desktop keeps the disclosure at the end of the toggle BUTTON.
-            Touch draws it as the FIRST control of the action cluster below, so
-            the folder's right rail is `chevron · ＋ · ⋯` — and a touch session
-            row states the same three columns as `chevron · age · ⋯`. */}
-        {!touch && (
-          <span className="ml-auto shrink-0 text-ink/40">
-            {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-          </span>
-        )}
       </button>
 
       {/* `pr-[3px]` on the desktop and `pr-1` on touch: the action cluster ends
@@ -179,20 +178,38 @@ export function WorkspaceHeader({
           is what makes that half difference the whole story. */}
       {!batchActive && (
         <div className={`flex shrink-0 items-center gap-0.5 ${touch ? 'pr-1' : 'pr-[3px]'}`}>
-          {/* Touch's disclosure, first in the cluster: 28px box, 2px cluster
-              gap, the same box the row's branch chevron uses before its age. */}
-          {touch && (
-            <button
-              type="button"
-              title={isOpen ? 'Collapse workspace' : 'Expand workspace'}
-              aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${folder.name}`}
-              aria-expanded={isOpen}
-              onClick={onToggleFolder}
-              className="flex h-7 w-7 items-center justify-center rounded text-ink/40 transition-colors cursor-pointer hover:bg-ink/10 hover:text-ink"
-            >
-              {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-          )}
+          {/* `chevron · folder · ＋ · ⋯` in both densities: the disclosure
+              stays first (as touch rows state it), and the workspace button
+              groups the folder's panels beside it instead of inside the name
+              toggle (a button cannot nest). */}
+          <button
+            type="button"
+            title={isOpen ? 'Collapse workspace' : 'Expand workspace'}
+            aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${folder.name}`}
+            aria-expanded={isOpen}
+            onClick={onToggleFolder}
+            className={`flex items-center justify-center rounded text-ink/40 transition-colors cursor-pointer hover:bg-ink/10 hover:text-ink ${
+              touch ? 'h-7 w-7' : 'h-[22px] w-[22px]'
+            }`}
+          >
+            {isOpen ? <ChevronDown size={touch ? 14 : 12} /> : <ChevronRight size={touch ? 14 : 12} />}
+          </button>
+
+          <button
+            type="button"
+            title={`Workspace panels for ${folder.name}`}
+            aria-label={`Open workspace panels for ${folder.name}`}
+            aria-pressed={workspaceActive}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenWorkspacePanels();
+            }}
+            className={`flex items-center justify-center rounded transition-colors cursor-pointer ${
+              workspaceActive ? PRESSED_TOGGLE_CLASS : 'text-ink/40 hover:bg-ink/10 hover:text-ink'
+            } ${touch ? 'h-7 w-7' : 'h-[22px] w-[22px]'}`}
+          >
+            <FolderOpen size={touch ? 15 : 12} />
+          </button>
 
           <button
             type="button"

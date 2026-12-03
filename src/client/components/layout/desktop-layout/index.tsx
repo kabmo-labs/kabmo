@@ -31,6 +31,7 @@ import { useCopyTabPath } from '@/client/hooks/workspace/copy-tab-path';
 import { useRightSideLayout, type RightSideLayout } from '@/client/hooks/workspace/right-side';
 import { useActiveWorkspaceProject } from '@/client/hooks/workspace/active-project';
 import { useRightPanelPresence } from '@/client/hooks/workspace/right-panel-presence';
+import { useWorkspacePanelsMode } from '@/client/hooks/workspace/workspace-panels-mode';
 
 interface DesktopLayoutProps {
   sessionId: string | null;
@@ -76,7 +77,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // The workspace the session belongs to, its root, and whether one exists —
   // one hook, because a worktree session reading its folder's path is how the
   // panels ended up on the wrong checkout.
-  const { path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
+  const { folder: activeProjectFolder, path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
 
   // Opening a file must show the column (and the side it lives on). The hook
   // that owns that flag is built below, after the tab list exists — a tab is
@@ -126,6 +127,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   });
   rightSideRef.current = rightSide;
   const { showRightPanel, showEditor } = rightSide;
+  const workspace = useWorkspacePanelsMode({ sessionId, revealPanel: rightSide.revealRightPanel, requestPanel: requestRightPanel });
   // ONE flag for the whole side, read by the navbar's control AND by the rail:
   // a second "is anything visible" spelling would let the button read one state
   // while the rail draws another.
@@ -283,14 +285,14 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
             <main className="flex flex-col h-full">
               <PluginBootstrap workspacePath={activeProjectPath} />
               <TopNavbar
-                sessionTitle={sessionTitle}
+                sessionTitle={workspace.active ? activeProjectFolder?.name ?? null : sessionTitle}
                 sessionId={sessionId}
                 showLeftPanel={sidebarOpen}
                 showRightSide={rightSideShown && rightPanel.sideVisible}
                 streamStatus={streamStatus}
                 onToggleRightSide={rightPanel.toggle}
                 onToggleLeftPanel={() => handleToggleLeftPanel(!sidebarOpen)}
-                sessionActions={sessionActions}
+                sessionActions={workspace.active ? undefined : sessionActions}
               />
 
               <WorkspacePanels

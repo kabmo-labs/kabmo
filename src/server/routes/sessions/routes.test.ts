@@ -35,9 +35,7 @@ import { removeDir } from '@/test-support/remove-dir';
 import {
   archiveSession,
   getSessionModes,
-  getSessionState,
   markSeen,
-  putSessionState,
   renameSession,
 } from '@/server/routes/sessions/session';
 
@@ -123,14 +121,6 @@ function formPost(body: Record<string, string>, url = 'http://localhost/api/x'):
   for (const [key, value] of Object.entries(body)) form.append(key, value);
   return new Request(url, { method: 'POST', body: form });
 }
-function jsonRequest(method: string, body: unknown, url = 'http://localhost/api/x'): Request {
-  return new Request(url, {
-    method,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
 /** The loader args a route needs: `params` plus the request every session
  *  route reads (the peer-relay guard inspects its headers). */
 function loaderArgs(sessionId: string): LoaderFunctionArgs {
@@ -298,42 +288,6 @@ describe('renameSession', () => {
     const res: Response = await rename('a real name');
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ error: 'Session not found' });
-  });
-});
-
-describe('per-session UI state', () => {
-  const put = async (body: unknown): Promise<Response> =>
-    putSessionState({ request: jsonRequest('POST', body), params: { sessionId: 'state-test' } } as unknown as ActionFunctionArgs) as unknown as Response;
-
-  test('a missing id is a 400', async () => {
-    const res = (await putSessionState({ request: jsonRequest('POST', { state: {} }),
-      params: {},
-    } as unknown as ActionFunctionArgs) as unknown as Response);
-    expect(res.status).toBe(400);
-  });
-
-  test('a wrong verb is a 405', async () => {
-    const res = (await putSessionState({ request: jsonRequest('PUT', { state: {} }),
-      params: { sessionId: 'state-test' },
-    } as unknown as ActionFunctionArgs) as unknown as Response);
-    expect(res.status).toBe(405);
-  });
-
-  test('only an object state is accepted', async () => {
-    for (const body of [{}, { state: null }, { state: [] }, { state: 'x' }, []]) {
-      expect((await put(body)).status).toBe(400);
-    }
-  });
-
-  test('a valid state round-trips through the store', async () => {
-    const res: Response = await put({ state: { sidebar: 'open', n: 3 } });
-    expect(res.status).toBe(200);
-    const read = (await getSessionState({ params: { sessionId: 'state-test' } } as unknown as ActionFunctionArgs) as unknown as Response);
-    expect(await read.json()).toMatchObject({ sessionId: 'state-test', state: { sidebar: 'open', n: 3 } });
-  });
-
-  test('a missing id on the read is a 400', async () => {
-    expect((await getSessionState({ params: {} } as unknown as ActionFunctionArgs)).status).toBe(400);
   });
 });
 

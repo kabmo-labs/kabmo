@@ -76,6 +76,7 @@ function mountHeader(overrides: Partial<Parameters<typeof CategoryHeader>[0]> = 
       onToggleMenu: () => {},
       onCloseMenu: () => {},
       onNewSession: () => {},
+      onOpenWorkspacePanels: () => {},
       confirmDelete: false,
       onPin: () => {},
       onDelete: () => {},

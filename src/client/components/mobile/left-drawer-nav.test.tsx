@@ -119,6 +119,7 @@ async function mount(style: 'classic' | 'tabs', railEnabled = true) {
           onSelectSession: () => {},
           onNewSession: () => {},
           onNewSessionForFolder: () => {},
+          onOpenWorkspacePanels: () => {},
           onClose: () => {},
           // The drawer's `onRefresh` is the WORKSPACE refresh the layout hands
           // down (`LayoutWrapper` passes `handleWorkspaceChanged`), so counting
@@ -337,7 +338,6 @@ describe('the drawer keeps its title bar and footer in both chromes', () => {
     expect(container.querySelector('[aria-label="Close sidebar"]')).not.toBeNull();
   });
 });
-
 /**
  * The rail switch is what the style hangs on, exactly as on the desktop: with
  * no rail there is no strip, so a tab style has nothing to open a view from.

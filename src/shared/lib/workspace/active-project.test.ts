@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { newChatFolderId } from '@/shared/lib/workspace/active-project';
+import { activeProjectForSession, newChatFolderId } from '@/shared/lib/workspace/active-project';
 import type { WorkspaceFolderData } from '@/shared/types';
 
 const FOLDERS = [
@@ -22,6 +22,22 @@ const FOLDERS = [
   { id: 9, name: 'beta', project_path: '/work/beta', sessions: [{ id: 'omp-b' }] },
   { id: 11, name: 'unbound', project_path: null, sessions: [] },
 ] as unknown as WorkspaceFolderData[];
+
+describe('activeProjectForSession with a workspace session', () => {
+  test('the id names the folder, so no session row or query param is needed', () => {
+    expect(activeProjectForSession(FOLDERS, 'workspace-9')).toEqual({
+      folder: FOLDERS[1],
+      projectPath: '/work/beta',
+    });
+  });
+
+  test('a deleted folder resolves to nothing instead of a neighbour', () => {
+    expect(activeProjectForSession(FOLDERS, 'workspace-404')).toEqual({
+      folder: null,
+      projectPath: null,
+    });
+  });
+});
 
 describe('newChatFolderId', () => {
   test('the folder owning the source session wins over the right-panel scope', () => {

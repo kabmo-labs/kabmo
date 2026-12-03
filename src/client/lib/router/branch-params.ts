@@ -17,6 +17,8 @@
  * deliberately opening a branch clears all three in one place.
  */
 
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
+
 /** Drop every branch hint, keeping the rest of the query intact. */
 export function clearBranchParams(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params);
@@ -44,5 +46,21 @@ export function newSessionParams(
   next.set('sessionId', pendingId);
   if (folderId != null) next.set('folderId', String(folderId));
   else next.delete('folderId');
+  return next;
+}
+
+/**
+ * The query the folder header's workspace button opens: the folder's panels
+ * under the synthetic id they persist their state on, with every branch hint
+ * dropped like any other navigation.
+ */
+export function workspaceSessionParams(
+  prev: URLSearchParams,
+  folderId: number | string,
+): URLSearchParams {
+  const next = clearBranchParams(prev);
+  next.set('sessionId', workspaceSessionId(folderId));
+  next.set('folderId', String(folderId));
+  if (next.has('subagent')) next.delete('subagent');
   return next;
 }

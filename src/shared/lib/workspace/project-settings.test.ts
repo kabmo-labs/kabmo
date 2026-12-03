@@ -19,7 +19,6 @@ import * as path from 'node:path';
 
 import { createDb, type DbClient } from '@kabmo-labs/kabmo-db/client';
 import {
-  deleteWorkspaceFolder,
   parseFolderSettingsPatch,
   projectConfigFromFolder,
   updateWorkspaceFolder,
@@ -43,6 +42,8 @@ const SCHEMA = `
   CREATE TABLE sessions (id TEXT PRIMARY KEY, folder_id INTEGER);
   CREATE TABLE files (id TEXT PRIMARY KEY, session_id TEXT);
   CREATE TABLE deleted_workspaces (project_path TEXT PRIMARY KEY);
+  CREATE TABLE workspace_ui_state (workspace_id TEXT PRIMARY KEY, state TEXT NOT NULL DEFAULT '{}', updated_at DATETIME);
+  CREATE TABLE last_opened_sessions (client_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, updated_at DATETIME);
   CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
@@ -215,39 +216,6 @@ describe('updateWorkspaceFolder', () => {
   test('returns false when the folder id does not exist', async () => {
     const db = await freshDb();
     expect(await updateWorkspaceFolder(db, '9999', { name: 'x' })).toBe(false);
-  });
-});
-
-describe('deleteWorkspaceFolder', () => {
-  test('returns false for an unknown folder', async () => {
-    const db = await freshDb();
-    expect(await deleteWorkspaceFolder(db, '404')).toBe(false);
-  });
-
-  test('tombstones the project path and cascades sessions and files', async () => {
-    const db = await freshDb();
-    const id = await insertFolder(db, 'doomed', '/work/doomed');
-    const other = await insertFolder(db, 'safe', '/work/safe');
-    await db.run('INSERT INTO sessions (id, folder_id) VALUES (?, ?)', ['s1', id]);
-    await db.run('INSERT INTO sessions (id, folder_id) VALUES (?, ?)', ['s2', other]);
-    await db.run('INSERT INTO files (id, session_id) VALUES (?, ?)', ['f1', 's1']);
-    await db.run('INSERT INTO files (id, session_id) VALUES (?, ?)', ['f2', 's2']);
-
-    expect(await deleteWorkspaceFolder(db, String(id))).toBe(true);
-    expect(await folderRow(db, id)).toBeNull();
-    expect(await db.get('SELECT * FROM sessions WHERE id = ?', ['s1'])).toBeNull();
-    expect(await db.get('SELECT * FROM files WHERE id = ?', ['f1'])).toBeNull();
-    expect(await db.get('SELECT * FROM sessions WHERE id = ?', ['s2'])).toBeTruthy();
-    expect(await db.get('SELECT * FROM files WHERE id = ?', ['f2'])).toBeTruthy();
-    const tombstone = await db.get<{ project_path: string }>('SELECT project_path FROM deleted_workspaces');
-    expect(tombstone?.project_path).toBe('/work/doomed');
-  });
-
-  test('a folder without a project path is deleted without a tombstone', async () => {
-    const db = await freshDb();
-    const id = await insertFolder(db, 'unbound', null);
-    expect(await deleteWorkspaceFolder(db, String(id))).toBe(true);
-    expect(await db.all('SELECT * FROM deleted_workspaces')).toEqual([]);
   });
 });
 

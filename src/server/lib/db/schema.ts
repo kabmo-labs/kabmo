@@ -92,6 +92,16 @@ export async function initSchema(db: DbClient): Promise<void> {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- A workspace folder's per-folder panel state. Same blob shape as
+    -- session_ui_state, keyed by the synthetic workspace-<folderId> id the
+    -- folder header opens: the folder is not an omp session, and its state must
+    -- not be mistaken for one by session delete, archive or the sidebar scan.
+    CREATE TABLE IF NOT EXISTS workspace_ui_state (
+      workspace_id TEXT PRIMARY KEY,
+      state TEXT NOT NULL DEFAULT '{}',
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
     -- The session each CLIENT opens last — one row per WebView/app install,
     -- identified by the kabmo_client cookie. A native shell restores its own
     -- row on a cold start, so a phone and a desktop pointed at the same console

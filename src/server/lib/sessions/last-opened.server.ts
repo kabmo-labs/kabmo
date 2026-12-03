@@ -47,6 +47,10 @@ import { isSinglePathSegment } from '@kabmo-labs/kabmo-paths/path-segment';
 import { getDb } from '@/server/db.server';
 import { isSessionArchived, sessionExists } from '@/server/lib/sessions/resolve.server';
 import { isSessionOwnedElsewhere } from '@/server/lib/omp/session/ownership.server';
+import {
+  isWorkspaceSessionId,
+  workspaceFolderIdFromSessionId,
+} from '@/shared/lib/workspace/workspace-session';
 
 /** The stored id for one client, or null when there is none. */
 export async function readLastOpenedSessionId(clientId: string): Promise<string | null> {
@@ -98,6 +102,17 @@ export async function clearLastOpenedSession(clientId: string): Promise<void> {
  */
 async function sessionCanOpen(sessionId: string): Promise<boolean> {
   const db = await getDb();
+  // A workspace session is restorable while its folder exists: it has no
+  // transcript, no archive row and no owner, but its panel state is worth
+  // reopening into.
+  const workspaceFolderId = workspaceFolderIdFromSessionId(sessionId);
+  if (workspaceFolderId !== null) {
+    const folder = await db.get(
+      'SELECT 1 AS present FROM workspace_folders WHERE CAST(id AS TEXT) = ?',
+      [workspaceFolderId],
+    );
+    return folder != null;
+  }
   const deleted = await db.get(
     'SELECT 1 AS present FROM deleted_sessions WHERE session_id = ?',
     [sessionId],
@@ -139,6 +154,8 @@ export async function lastOpenedSession(
     await clearLastOpenedSession(clientId);
     return null;
   }
-  if (await ownedElsewhere(sessionId)) return null;
+  // No process can own a folder's panel scope, so the ownership probe (which
+  // asks the agent registry) must not be consulted for it.
+  if (!isWorkspaceSessionId(sessionId) && (await ownedElsewhere(sessionId))) return null;
   return sessionId;
 }

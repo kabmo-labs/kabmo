@@ -79,6 +79,7 @@ function mount(overrides: Partial<WorkspaceHeaderProps> = {}) {
       onToggleMenu: () => {},
       onCloseMenu: () => {},
       onNewSession: () => {},
+      onOpenWorkspacePanels: () => {},
       ...overrides,
     }),
     container,
@@ -110,22 +111,37 @@ describe('modern workspace header', () => {
   });
 
   /**
-   * The touch row draws its branch chevron BEFORE its age, so the folder
-   * header must state the same three columns — chevron, `＋`, `⋯` — or the
-   * folder's disclosure sits a different column from every row beneath it.
+   * The action cluster is `chevron · folder · ＋ · ⋯` in both densities: the
+   * disclosure stays first (as touch rows state it) and the workspace button
+   * sits to its right, never inside the name toggle (a button cannot nest).
    */
-  test('the phone header starts its action cluster with the disclosure', () => {
+  test('the phone header starts its cluster with the disclosure, then the workspace button', () => {
     const header = mount({ touch: true });
     const cluster = header.lastElementChild as HTMLElement;
-    const first = cluster.firstElementChild as HTMLElement;
-    expect(first.getAttribute('aria-label')).toBe(`Collapse ${FOLDER.name}`);
-    expect(first.getAttribute('aria-expanded')).toBe('true');
+    const [disclosure, workspace] = Array.from(cluster.children) as HTMLElement[];
+    expect(disclosure.getAttribute('aria-label')).toBe(`Collapse ${FOLDER.name}`);
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
     // The row chevron's own 28px box, separated by the cluster's 2px gap.
-    expect(first.className).toContain('h-7');
-    expect(first.className).toContain('w-7');
+    expect(disclosure.className).toContain('h-7');
+    expect(disclosure.className).toContain('w-7');
+    expect(workspace.getAttribute('aria-label')).toBe(`Open workspace panels for ${FOLDER.name}`);
   });
 
-  test('the desktop header keeps its disclosure inside the folder toggle', () => {
-    expect(mount().querySelector(`[aria-label="Collapse ${FOLDER.name}"]`)).toBeNull();
+  test('the desktop header states the same order outside the name toggle', () => {
+    const header = mount({ workspaceActive: true });
+    const cluster = header.lastElementChild as HTMLElement;
+    const workspace = cluster.children[1] as HTMLElement;
+    expect(workspace.getAttribute('aria-label')).toBe(`Open workspace panels for ${FOLDER.name}`);
+    expect(workspace.getAttribute('aria-pressed')).toBe('true');
+    expect(workspace.className).toContain('bg-ink/15');
+    expect(workspace.className).toContain('shadow-inner');
+  });
+
+  test('the workspace button is its own control, not the disclosure', () => {
+    let opened = 0;
+    const header = mount({ onOpenWorkspacePanels: () => { opened += 1; } });
+    const workspace = (header.lastElementChild as HTMLElement).children[1] as HTMLButtonElement;
+    workspace.click();
+    expect(opened).toBe(1);
   });
 });

@@ -5,12 +5,11 @@ import * as sessionsQueue from '@/server/routes/sessions/queue';
 import {
   archiveSession,
   getSessionModes,
-  getSessionState,
   markSeen,
-  putSessionState,
   renameSession,
   renameWithAi,
 } from '@/server/routes/sessions/session';
+import { getSessionState, putSessionState } from '@/server/routes/sessions/state';
 import { listSubagents, readSubagentTranscript } from '@/server/routes/sessions/subagents';
 import { cancelSubagent, steerSubagent } from '@/server/routes/sessions/subagent-control';
 import { deleteSession } from '@/server/routes/sessions/delete';

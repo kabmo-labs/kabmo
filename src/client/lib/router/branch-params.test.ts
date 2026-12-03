@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { clearBranchParams, newSessionParams } from '@/client/lib/router/branch-params';
+import { clearBranchParams, newSessionParams, workspaceSessionParams } from '@/client/lib/router/branch-params';
 
 function forkedUrl(): URLSearchParams {
   return new URLSearchParams('sessionId=new-100&folderId=3&forkFrom=abc&forkAt=entry-9');
@@ -44,6 +44,22 @@ describe('newSessionParams', () => {
       1,
     );
     expect(next.get('parentSessionId')).toBeNull();
+  });
+});
+
+describe('workspaceSessionParams', () => {
+  test('opens the folder’s workspace session with its folder and no branch hints', () => {
+    const next = workspaceSessionParams(forkedUrl(), 3);
+    expect(next.get('sessionId')).toBe('workspace-3');
+    expect(next.get('folderId')).toBe('3');
+    expect(next.get('forkFrom')).toBeNull();
+    expect(next.get('forkAt')).toBeNull();
+    expect(next.get('parentSessionId')).toBeNull();
+  });
+
+  test('leaves an open subagent transcript behind', () => {
+    const next = workspaceSessionParams(new URLSearchParams('sessionId=real-1&subagent=sub-2'), 3);
+    expect(next.get('subagent')).toBeNull();
   });
 });
 

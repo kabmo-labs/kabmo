@@ -62,6 +62,7 @@ export function ModernSidebarView({
   onScheduler,
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onToast,
   onCancelWait,
@@ -146,6 +147,7 @@ export function ModernSidebarView({
                 batch={batch}
                 onSelectSession={onSelectSession}
                 onNewSessionForFolder={onNewSessionForFolder}
+                onOpenWorkspacePanels={onOpenWorkspacePanels}
                 onNewWorktreeSession={onNewWorktreeSession}
                 onToast={onToast}
                 onStartSessionSelection={onStartSessionSelection}

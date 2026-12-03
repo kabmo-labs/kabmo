@@ -89,6 +89,7 @@ function mount(count: number, forceExpanded: boolean): void {
       activeSessionId: null,
       onSelectSession: () => {},
       onNewSessionForFolder: () => {},
+      onOpenWorkspacePanels: () => {},
       forceExpanded,
     }),
     container,

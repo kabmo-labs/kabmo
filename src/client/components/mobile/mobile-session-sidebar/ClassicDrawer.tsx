@@ -60,6 +60,7 @@ export interface ClassicDrawerProps {
   onSelectWorkspaces: () => void;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (folderId: number) => void;
+  onOpenWorkspacePanels: (folderId: number) => void;
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   onToggleFolder: (folderId: number) => void;
   onToast: (message: string, type?: ToastTone) => void;
@@ -100,6 +101,7 @@ export function ClassicDrawer({
   onSelectWorkspaces,
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onToggleFolder,
   onToast,
@@ -153,6 +155,7 @@ export function ClassicDrawer({
           sessionStatus={sessionStatus}
           onSelectSession={onSelectSession}
           onNewSessionForFolder={onNewSessionForFolder}
+          onOpenWorkspacePanels={onOpenWorkspacePanels}
           onNewWorktreeSession={onNewWorktreeSession}
           onToggleFolder={onToggleFolder}
           onToast={onToast}

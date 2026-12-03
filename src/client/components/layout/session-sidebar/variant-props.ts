@@ -72,6 +72,8 @@ export interface SessionSidebarVariantProps {
 
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (folderId: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (folderId: number) => void;
   /** Start a chat in a worktree made from this folder. */
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   /** Reports a refused folder action (the reveal endpoint's own reason). */

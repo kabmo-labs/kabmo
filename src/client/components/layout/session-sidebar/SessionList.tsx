@@ -14,6 +14,8 @@ interface SessionSidebarSessionListProps {
   sessionStatus: Record<string, 'stream' | 'finish' | 'abort'>;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (id: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (id: number) => void;
   /** Start a chat in a worktree made from this folder. */
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   /** Surfaces a refused folder action (the reveal endpoint's own reason). */
@@ -34,6 +36,7 @@ export function SessionSidebarSessionList({
   sessionStatus,
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onToast,
   batch,
@@ -61,6 +64,7 @@ export function SessionSidebarSessionList({
             activeSessionId={activeSessionId}
             onSelectSession={onSelectSession}
             onNewSessionForFolder={onNewSessionForFolder}
+            onOpenWorkspacePanels={onOpenWorkspacePanels}
             onNewWorktreeSession={onNewWorktreeSession}
             forceExpanded={searchQuery.trim().length > 0}
             showArchived={showArchived}

@@ -15,7 +15,7 @@
  */
 
 import { useRef, useState } from 'preact/hooks';
-import { ChevronDown, ChevronRight, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { NewWorktreeModal } from '@/client/components/workspace/worktree-modal/index';
@@ -23,6 +23,7 @@ import { SelectionCheckbox } from '@/client/components/common/batch-selection/Se
 import { WorkspaceOptionsMenu } from '@/client/components/common/workspace-options-menu';
 import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
 import { projectAccentStyle } from '@/shared/lib/workspace/project-accent';
+import { PRESSED_TOGGLE_CLASS } from '@/client/lib/ui/pressed';
 import type { WorkspaceFolderData } from '@/shared/types';
 
 export interface CategoryHeaderCheckbox {
@@ -45,6 +46,10 @@ export interface CategoryHeaderProps {
   /** Close the `⋯` menu (backdrop, Escape, or a parent that moved on). */
   onCloseMenu: () => void;
   onNewSession: () => void;
+  /** Open this folder's workspace: its panels, grouped under a per-folder id. */
+  onOpenWorkspacePanels: () => void;
+  /** The URL is already on this folder's workspace session. */
+  workspaceActive?: boolean;
   /** Start a chat in a worktree made from this folder. */
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   onOpenFolder?: () => void;
@@ -66,6 +71,8 @@ export function CategoryHeader({
   onToggleMenu,
   onCloseMenu,
   onNewSession,
+  onOpenWorkspacePanels,
+  workspaceActive = false,
   onNewWorktreeSession,
   onOpenFolder,
   onSelectSessions,
@@ -146,6 +153,19 @@ export function CategoryHeader({
           a checkbox is a second thing the click could mean. */}
       {!batchActive && (
         <div className="flex items-center space-x-0.5 pl-1">
+          <button
+            type="button"
+            title={`Workspace panels for ${folder.name}`}
+            aria-label={`Open workspace panels for ${folder.name}`}
+            aria-pressed={workspaceActive}
+            className={`w-5 h-5 flex items-center justify-center rounded cursor-pointer transition-colors ${
+              workspaceActive ? PRESSED_TOGGLE_CLASS : 'text-ink/40 hover:text-ink hover:bg-ink/10'
+            }`}
+            onClick={(e) => { e.stopPropagation(); onOpenWorkspacePanels(); }}
+          >
+            <FolderOpen size={12} />
+          </button>
+
           {/* `aria-label` as well as `title`, like the phone's row: the button
               is icon-only, so `title` alone leaves it unnamed to assistive tech
               and to `getByRole` — and naming the FOLDER is what tells this

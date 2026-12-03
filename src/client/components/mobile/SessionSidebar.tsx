@@ -46,6 +46,8 @@ interface MobileSessionSidebarProps {
   onSelectSession: (id: number | string) => void;
   onNewSession: () => void;
   onNewSessionForFolder: (folderId: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (folderId: number) => void;
   /** Start a chat in a worktree made from this folder. */
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   onClose: () => void;
@@ -74,6 +76,7 @@ export function MobileSessionSidebar({
   onSelectSession,
   onNewSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onClose,
   onDesktopToggle,
@@ -191,6 +194,7 @@ export function MobileSessionSidebar({
       onScheduler={() => setSchedulerOpen(true)}
       onToggleArchived={handleToggleArchived}
       onNewSessionForFolder={handleNewSessionForFolderAndClose}
+      onOpenWorkspacePanels={onOpenWorkspacePanels}
       {...(closeAfterWorktree ? { onNewWorktreeSession: closeAfterWorktree } : {})}
       onToast={pushToast}
       onArchiveSelected={handleArchiveSelected}

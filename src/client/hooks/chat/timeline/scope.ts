@@ -15,6 +15,7 @@
 
 import { useCallback } from 'preact/hooks';
 import { useSearchParams, type SetSearchParams } from '@/client/lib/router/search-params';
+import { isWorkspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 
 export interface TimelineScope {
   sessionId: string | null;
@@ -28,7 +29,11 @@ export interface TimelineScope {
 
 export function useTimelineScope(): TimelineScope {
   const [searchParams, setSearchParams] = useSearchParams();
-  const sessionId = searchParams.get('sessionId');
+  const rawSessionId = searchParams.get('sessionId');
+  // A workspace session is a panel scope, not a chat: the timeline reads it as
+  // "no session", so it draws the new-chat composer for the folder in the URL
+  // instead of fetching a transcript that cannot exist.
+  const sessionId = isWorkspaceSessionId(rawSessionId) ? null : rawSessionId;
   const folderId = searchParams.get('folderId');
   // DERIVED, never mirrored into state. The URL is the one value the picker,
   // the prewarm and the send all read; a copy in `useState` synced by an effect

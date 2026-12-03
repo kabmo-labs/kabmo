@@ -84,6 +84,23 @@ describe('useTimelineScope', () => {
     expect(scope?.sessionId).toBe('new-1');
   });
 
+  test('a workspace session is not a chat, but keeps its folder scope', async () => {
+    await mount();
+
+    await act(async () => {
+      scope?.setSearchParams((prev) => {
+        prev.set('sessionId', 'workspace-7');
+        prev.set('folderId', '7');
+        return prev;
+      }, { replace: true });
+    });
+
+    // The timeline draws the new-chat composer for folder 7; it must never
+    // fetch a transcript for an id that is not an omp session.
+    expect(scope?.sessionId).toBeNull();
+    expect(scope?.selectedFolderId).toBe(7);
+  });
+
   test('the picker writes the param and reads back the number', async () => {
     await mount();
 

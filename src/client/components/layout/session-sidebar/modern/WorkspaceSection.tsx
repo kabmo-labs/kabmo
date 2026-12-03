@@ -48,6 +48,7 @@ import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-t
 import type { BatchBinding } from '@/client/components/common/batch-selection/types';
 import type { SessionStatusMap } from '@/client/components/layout/session-sidebar/variant-props';
 import type { SessionItemData, WorkspaceFolderData } from '@/shared/types';
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 
 export interface WorkspaceSectionProps {
   folder: WorkspaceFolderData;
@@ -61,6 +62,8 @@ export interface WorkspaceSectionProps {
   batch?: BatchBinding;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (folderId: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (folderId: number) => void;
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   onToast: (message: string, type?: ToastTone) => void;
   onStartSessionSelection?: (folderId: number) => void;
@@ -77,6 +80,7 @@ export function WorkspaceSection({
   batch,
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onToast,
   onStartSessionSelection,
@@ -223,6 +227,8 @@ export function WorkspaceSection({
         onToggleMenu={() => setShowMenu((open) => !open)}
         onCloseMenu={closeMenu}
         onNewSession={() => onNewSessionForFolder(folder.id)}
+        onOpenWorkspacePanels={() => onOpenWorkspacePanels(folder.id)}
+        workspaceActive={String(activeSessionId) === workspaceSessionId(folder.id)}
         touch={density === 'touch'}
         menu={
           <WorkspaceOptionsMenu

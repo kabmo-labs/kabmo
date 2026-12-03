@@ -1,6 +1,10 @@
 import { useState } from 'preact/hooks';
 import { useSearchParams } from '@/client/lib/router/search-params';
-import { newSessionParams } from '@/client/lib/router/branch-params';
+import { newSessionParams, workspaceSessionParams } from '@/client/lib/router/branch-params';
+import {
+  WORKSPACE_PANELS_OPEN_EVENT,
+  workspaceSessionId,
+} from '@/shared/lib/workspace/workspace-session';
 import { openEmptyWorkspace } from '@/client/lib/router/open-session';
 import { NewWorkspaceModal } from '@/client/components/layout/session-sidebar/Modals';
 import { SchedulerModal } from '@/client/components/layout/session-sidebar/scheduler-modal';
@@ -165,6 +169,22 @@ export function SessionsView({
     );
   };
 
+  /**
+   * Open the folder's panel session. The state keys are written BEFORE the URL
+   * so a fresh folder mounts with the right column already requested; the event
+   * is what lets a repeat press on the active folder reveal a column the user
+   * had closed without navigating.
+   */
+  const handleOpenWorkspacePanels = (folderId: number) => {
+    const workspaceId = workspaceSessionId(folderId);
+    setSessionKey(workspaceId, 'layout.showRightPanel', true);
+    setSessionKey(workspaceId, 'layout.rightSideHidden', false);
+    setSearchParams(prev => workspaceSessionParams(prev, folderId), { replace: true });
+    window.dispatchEvent(
+      new CustomEvent(WORKSPACE_PANELS_OPEN_EVENT, { detail: { folderId: String(folderId) } }),
+    );
+  };
+
   const variantProps: SessionSidebarVariantProps = {
     // The chrome fills the column; the batch bar, when it exists, is a sibling
     // below it. `className` from the dock is the variant's own.
@@ -194,6 +214,7 @@ export function SessionsView({
     onScheduler: () => setSchedulerOpen(true),
     onSelectSession: handleSelectSession,
     onNewSessionForFolder: handleNewSessionForFolder,
+    onOpenWorkspacePanels: handleOpenWorkspacePanels,
     onNewWorktreeSession: handleNewWorktreeSession,
     onToast: pushToast,
     onCancelWait: cancelWait,

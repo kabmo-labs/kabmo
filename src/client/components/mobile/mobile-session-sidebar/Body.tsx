@@ -46,6 +46,7 @@ export interface DrawerBodyProps {
   onScheduler: () => void;
   onToggleArchived: () => void;
   onNewSessionForFolder: (folderId: number) => void;
+  onOpenWorkspacePanels: (folderId: number) => void;
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   onToast: (message: string, tone?: ToastTone) => void;
   onArchiveSelected: () => void;
@@ -68,6 +69,7 @@ export function DrawerBody({
   onScheduler,
   onToggleArchived,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   onToast,
   onArchiveSelected,
@@ -132,6 +134,7 @@ export function DrawerBody({
     onScheduler,
     onSelectSession: handleSelectSession,
     onNewSessionForFolder,
+    onOpenWorkspacePanels,
     onNewWorktreeSession,
     onToast,
     onCancelWait,
@@ -179,6 +182,7 @@ export function DrawerBody({
             onSelectWorkspaces={batch.toggleWorkspaceSelection}
             onSelectSession={handleSelectSession}
             onNewSessionForFolder={onNewSessionForFolder}
+            onOpenWorkspacePanels={onOpenWorkspacePanels}
             onNewWorktreeSession={onNewWorktreeSession}
             onToggleFolder={onToggleFolder}
             onToast={onToast}

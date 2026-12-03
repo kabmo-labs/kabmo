@@ -256,9 +256,8 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
         <Panel
           id="center-panel"
           filler
-          // Collapsed — not unmounted — in compact/full view: the chat holds the
-          // live run, the composer draft and the scroll position, and widening a
-          // document must not discard any of them.
+          // Collapsed — not unmounted — in compact/full view: the chat holds the live
+          // run, the composer draft and the scroll position across a widening.
           collapsed={chatHidden}
           minSize={fillerMinWidth({
             available,
@@ -273,7 +272,6 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
             <ChatTimeline className="w-full h-full" appSettings={appSettings} onSessionTitle={onSessionTitle} />
           </div>
         </Panel>
-
         {showEditor && !chatHidden && <ResizeHandle />}
         <Panel panelRef={editorPanelRef} id="editor-panel" defaultSize={editorWidth} minSize={MIN_EDITOR_PANEL_WIDTH} maxSize={editorMaxSize} collapsed={!showEditor}>
           <div className="flex w-full h-full" {...drop.dropProps} {...drop.captureDropProps}>

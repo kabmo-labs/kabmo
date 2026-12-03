@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, GitBranch, MessageSquare, Plus } from 'lucide-preact';
+import { ChevronDown, ChevronRight, FolderOpen, GitBranch, MessageSquare, Plus } from 'lucide-preact';
 import { FolderItemMenu } from '@/client/components/mobile/mobile-session-sidebar/ItemMenu';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { MobileSessionRow, MOBILE_BRANCH_STYLE } from '@/client/components/mobile/mobile-session-sidebar/SessionRow';
@@ -15,6 +15,7 @@ import { SessionDeleteModal } from '@/client/components/common/session-delete-mo
 import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
 import { formatFullDate, relativeTimeAgo } from '@/shared/lib/workspace/relative-time';
 import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-title';
+import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 import { useSidebarData } from '@/client/hooks/chat/omp/session-list';
 import type { SessionItemData, WorkspaceFolderData } from '@/shared/types';
 import type { BatchBinding } from '@/client/components/common/batch-selection/types';
@@ -22,12 +23,15 @@ import { folderBatchState } from '@/client/components/common/batch-selection/fol
 import { SelectionCheckbox } from '@/client/components/common/batch-selection/SelectionCheckbox';
 import { SessionRevealRow } from '@/client/components/mobile/mobile-session-sidebar/RevealRow';
 import { folderGroupGap } from '@/client/components/mobile/mobile-session-sidebar/folder-gap';
+import { PRESSED_TOGGLE_CLASS } from '@/client/lib/ui/pressed';
 
 interface MobileSessionCategoryProps {
   folder: WorkspaceFolderData;
   activeSessionId: number | string | null;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (folderId: number) => void;
+  /** Open this folder's panels under its per-folder workspace session. */
+  onOpenWorkspacePanels: (folderId: number) => void;
   /** Start a chat in a worktree made from this folder. */
   onNewWorktreeSession?: (folderId: number, worktreePath: string) => void;
   isExpanded: boolean;
@@ -48,6 +52,7 @@ export function MobileSessionCategory({
   activeSessionId,
   onSelectSession,
   onNewSessionForFolder,
+  onOpenWorkspacePanels,
   onNewWorktreeSession,
   isExpanded,
   onToggleExpand,
@@ -228,6 +233,28 @@ export function MobileSessionCategory({
 
           {!batch && (
           <>
+          <span className="flex items-center justify-center">
+            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </span>
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenWorkspacePanels(folder.id);
+            }}
+            className={`p-1.5 rounded-lg transition-colors ${
+              String(activeSessionId) === workspaceSessionId(folder.id)
+                ? PRESSED_TOGGLE_CLASS
+                : 'hover:bg-ink/10 active:bg-ink/15 text-ink/60 hover:text-ink'
+            }`}
+            title="Workspace panels"
+            aria-label={`Open workspace panels for ${folder.name}`}
+            aria-pressed={String(activeSessionId) === workspaceSessionId(folder.id)}
+          >
+            <FolderOpen size={15} />
+          </button>
+
           <button
             type="button"
             onClick={(event) => {
@@ -255,17 +282,6 @@ export function MobileSessionCategory({
             onRequestDelete={requestDelete}
             onCancelDelete={cancelDelete}
           />
-
-          {/* The disclosure glyph's BOX ends on the list's content edge — the
-              same x the toolbar row's last control ends on above it — and its
-              ink sits 4px inside it (`pr-1`), which is the inset a session
-              row's `⋯` / roster chevron uses. So the drawer's right column is
-              one line of INK, not just one line of boxes: measured before, the
-              folder chevron's ink ran 6px further right than every row glyph
-              beneath it. */}
-          <span className="flex items-center justify-center pr-1">
-            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </span>
           </>
           )}
         </div>
