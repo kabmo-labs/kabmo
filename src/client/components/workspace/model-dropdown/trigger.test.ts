@@ -106,9 +106,10 @@ describe('composer model trigger label', () => {
     expect(model.className).toContain('truncate');
   });
 
-  test('ellipsizes provider and model, never the level', () => {
+  test('ellipsizes provider and model, never the level, and keeps the model widest', () => {
     // The level is the choice the trigger always has to report, so it is the one
-    // part that may not be cut; provider and model both give up width instead.
+    // part that may not be cut. The provider is capped at 30% so the model keeps
+    // the majority of the label and stays the readable half.
     act(() => {
       render(
         h(ModelDropdown, { selectedModel: MODEL, thinkingLevels: ['off', 'high'], currentThinking: 'high' }),
@@ -121,11 +122,12 @@ describe('composer model trigger label', () => {
     if (!levelSeparator || !level) throw new Error('level part not found');
 
     expect(provider.className).toContain('min-w-0');
+    expect(provider.style.flex).toBe('2 1 0%');
     expect(provider.className).toContain('truncate');
     expect(separator.className).toContain('shrink-0');
     expect(model.className).toContain('min-w-0');
+    expect(model.style.flex).toBe('3 1 0%');
     expect(model.className).toContain('truncate');
-    expect(model.className).not.toContain('shrink-0');
     expect(levelSeparator.className).toContain('shrink-0');
     expect(level.className).toContain('shrink-0');
     expect(level.className).not.toContain('truncate');
