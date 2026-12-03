@@ -135,13 +135,33 @@ export function AttachmentToolbar({ attachments, onFilesSelected, onRemove, mode
           </div>
         ))}
 
+        {/* The NEXT prompt's wait pick. On a phone it leads the trailing group,
+            to the LEFT of Plan/Goal: the mode pair is the column the user reads
+            against Stop/Send, and a wait pick between them and the stretch
+            control pushed the pair off that column. On a desktop the modes live
+            in the bottom toolbar, so this is the last control before the
+            stretch button. Its panel is portalled and placed from the trigger's
+            rectangle, so it flips and scrolls instead of running off the window
+            — the header sits at the bottom of a desktop viewport and at the top
+            of a stretched phone one. */}
+        {showWaiting && waiting && (
+          <div className="ml-auto flex-shrink-0">
+            <WaitingDependencyPicker
+              candidates={waiting.candidates}
+              value={waiting.value}
+              onChange={waiting.onChange}
+              iconOnly={iconOnly}
+            />
+          </div>
+        )}
+
         {/* Plan/Goal sit HERE on a phone, not in the bottom row: that row is a
             single line whose left cluster (model, thinking, access) already
             fills it, so a third group pushed the voice button under the model
-            label. `ml-auto` keeps them on the row's trailing edge, away from
-            the paperclip and any attachment chips. */}
+            label. `ml-auto` keeps the group on the row's trailing edge when no
+            wait pick precedes it; with a pick, that control already took it. */}
         {modes && onOpenGoal && (
-          <div className="ml-auto flex-shrink-0">
+          <div className={`${showWaiting ? '' : 'ml-auto '}flex-shrink-0`}>
             <ModeToggles
               plan={modes.plan}
               goal={modes.goalOpen}
@@ -154,22 +174,6 @@ export function AttachmentToolbar({ attachments, onFilesSelected, onRemove, mode
               goalAvailable={modes.goalAvailable}
               mode={modes.sessionMode ?? null}
               onSelectMode={modes.onSelectSessionMode}
-              iconOnly={iconOnly}
-            />
-          </div>
-        )}
-
-        {/* The NEXT prompt's wait pick, immediately before the stretch control
-            on BOTH layouts. Its panel is portalled and placed from the
-            trigger's rectangle, so it flips and scrolls instead of running off
-            the window — the header sits at the bottom of a desktop viewport and
-            at the top of a stretched phone one. */}
-        {showWaiting && waiting && (
-          <div className={`${modesTrailing ? '' : 'ml-auto '}flex-shrink-0`}>
-            <WaitingDependencyPicker
-              candidates={waiting.candidates}
-              value={waiting.value}
-              onChange={waiting.onChange}
               iconOnly={iconOnly}
             />
           </div>

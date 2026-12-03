@@ -51,6 +51,7 @@ import type { ArmedGoal } from '@kabmo-labs/kabmo-omp/mode/actions';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 import { SessionModeDropdown } from '@/client/components/workspace/chat-timeline/chat-input/SessionModeDropdown';
 import { ComposerModeIcon } from '@/client/components/workspace/chat-timeline/chat-input/mode-icons';
+import { actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 
 export interface ModeTogglesProps {
   plan: boolean;
@@ -107,8 +108,13 @@ export function ModeToggles({
   // More than one mode: the dropdown can express every value, including plan,
   // so the single-purpose Plan button would be a second control for one item.
   const hasModeMenu = Boolean(mode && mode.values.length > 1 && onSelectMode);
+  // On the phone arrangement each chip takes the action cluster's own box, so
+  // the Goal chip's glyph lands on the Stop/Send column instead of 2px inside
+  // it, and the pair is spaced like the row's other controls. Labels keep
+  // their content width on the desktop toolbar.
+  const chipBox = iconOnly ? actionBox(true) : '';
   return (
-    <div className="flex items-center gap-0.5">
+    <div className={`flex items-center ${iconOnly ? 'gap-1.5' : 'gap-0.5'}`}>
       {hasModeMenu && mode && onSelectMode && (
         <SessionModeDropdown mode={mode} pending={pending} onSelect={onSelectMode} iconOnly={iconOnly} />
       )}
@@ -119,7 +125,7 @@ export function ModeToggles({
           aria-pressed={plan}
           aria-label={plan ? 'Leave plan mode' : 'Enter plan mode'}
           title={plan ? 'Plan mode is on — the agent explores before editing' : 'Plan mode: explore and draft before any edit'}
-          className={`tap-chip flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
+          className={`tap-chip ${chipBox} flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
         >
           <span className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
             plan ? 'bg-ink text-canvas' : 'text-muted hover:bg-ink/5'
@@ -140,7 +146,7 @@ export function ModeToggles({
         aria-pressed={goal || Boolean(goalArm)}
         aria-label={goalArm ? 'Edit the armed goal' : goal ? 'Manage the active goal' : 'Set a goal'}
         title={goalArm ? 'Goal armed: it starts with your next message' : goalTitle(goal, goalRecord)}
-        className={`tap-chip flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
+        className={`tap-chip ${chipBox} flex items-center justify-center rounded transition-colors cursor-pointer ${pending ? 'opacity-60' : ''}`}
       >
         <span className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
           goal ? 'bg-ink text-canvas' : goalArm ? 'border border-dashed border-ink/30 text-muted' : 'text-muted hover:bg-ink/5'

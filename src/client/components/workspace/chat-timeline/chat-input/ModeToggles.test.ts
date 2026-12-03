@@ -87,6 +87,27 @@ describe('ModeToggles', () => {
     expect(el.querySelector('[aria-label="Set a goal"]')?.getAttribute('aria-pressed')).toBe('false');
   });
 
+  test('the phone arrangement boxes the chips like the action cluster', () => {
+    const el = paint({ iconOnly: true });
+    for (const label of ['Enter plan mode', 'Set a goal']) {
+      const chip = el.querySelector(`[aria-label="${label}"]`) as HTMLElement | null;
+      expect(chip).not.toBeNull();
+      // The Goal chip's box has to match Stop/Send's `actionBox`, or its glyph
+      // sits 2px inside the column they share on a fine-pointer phone shell.
+      expect(chip?.classList.contains('w-8')).toBe(true);
+      expect(chip?.classList.contains('h-8')).toBe(true);
+    }
+    // The pair is spaced like the row's other controls, not 2px apart.
+    expect((el.firstElementChild as HTMLElement).className).toContain('gap-1.5');
+  });
+
+  test('a labelled desktop chip keeps its content width', () => {
+    const el = paint();
+    const plan = el.querySelector('[aria-label="Enter plan mode"]') as HTMLElement | null;
+    expect(plan?.classList.contains('w-8')).toBe(false);
+    expect((el.firstElementChild as HTMLElement).className).toContain('gap-0.5');
+  });
+
   test('Plan is hidden while Goal is on, because omp refuses both at once', () => {
     const el = paint({ planAvailable: false, goal: true });
     expect(el.querySelector('[aria-label="Enter plan mode"]')).toBeNull();

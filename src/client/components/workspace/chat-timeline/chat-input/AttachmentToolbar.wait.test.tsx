@@ -16,8 +16,28 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 import { AttachmentToolbar } from '@/client/components/workspace/chat-timeline/chat-input/AttachmentToolbar';
+import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 
 const candidates = [{ id: 'sess-a', title: 'Refactor parser', folderName: 'alpha' }];
+
+/** The mode slice the phone composer hands the attachment row. */
+const MODES: ComposerModes = {
+  plan: false,
+  goal: false,
+  goalOpen: false,
+  goalRecord: null,
+  goalContinuation: null,
+  goalEvaluating: false,
+  goalArm: null,
+  disarmGoal: () => {},
+  pending: false,
+  planAvailable: true,
+  goalAvailable: true,
+  error: null,
+  clearError: () => {},
+  onTogglePlan: () => {},
+  onGoalAction: async () => ({ ok: true }),
+};
 
 const mounted: HTMLElement[] = [];
 
@@ -65,6 +85,34 @@ describe('AttachmentToolbar wait pick', () => {
     // The picker comes first in document order: `compareDocumentPosition`
     // reports FOLLOWING for a node that comes after.
     expect(picker!.compareDocumentPosition(expand!) & 4).toBe(4);
+  });
+
+  test('on a phone the pick leads the mode pair, left of Plan/Goal', async () => {
+    const host = await mount(
+      h(AttachmentToolbar, {
+        attachments: [],
+        onFilesSelected: () => {},
+        onRemove: () => {},
+        onToggleExpand: () => {},
+        iconOnly: true,
+        modes: MODES,
+        onOpenGoal: () => {},
+        waiting: { value: null, candidates, onChange: () => {} },
+      }),
+    );
+
+    const picker = host.querySelector('[data-testid="wait-picker"]') as HTMLElement | null;
+    const plan = host.querySelector('[aria-label="Enter plan mode"]') as HTMLElement | null;
+    const expand = host.querySelector('[aria-label="Maximize composer"]') as HTMLElement | null;
+    expect(picker).not.toBeNull();
+    expect(plan).not.toBeNull();
+    expect(expand).not.toBeNull();
+    // Wait pick → Plan/Goal → stretch. The pick carries `ml-auto` so the whole
+    // group stays on the trailing edge; the mode wrapper follows it.
+    expect(picker!.compareDocumentPosition(plan!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(plan!.compareDocumentPosition(expand!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker!.parentElement?.parentElement?.className).toContain('ml-auto');
+    expect(plan!.parentElement?.parentElement?.className).not.toContain('ml-auto');
   });
 
   test('the panel is portalled, fixed, and clamped inside the viewport', async () => {

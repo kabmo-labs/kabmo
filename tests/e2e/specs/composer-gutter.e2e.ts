@@ -117,6 +117,33 @@ function measureTrailingColumn(page: Page): Promise<number[] | null> {
   });
 }
 
+/** The mode chips' box edges, and the Stop column computed from Send's cluster. */
+function measureModeChips(page: Page): Promise<{
+  planRight: number;
+  goalLeft: number;
+  goalCenter: number;
+  stopCenter: number;
+} | null> {
+  return page.evaluate(() => {
+    const card = document.querySelector('[data-composer-style]');
+    const plan = card?.querySelector('[aria-label="Enter plan mode"]');
+    const goal = card?.querySelector('[aria-label="Set a goal"]');
+    const send = card?.querySelector('[aria-label="Send message"]');
+    if (!card || !plan || !goal || !send) return null;
+    const cardRect = card.getBoundingClientRect();
+    const sendRect = send.getBoundingClientRect();
+    // Stop takes Send's own box and sits one `gap-1.5` before it in the action
+    // cluster, so its centre is readable without a run in flight.
+    const gap = parseFloat(getComputedStyle(send.parentElement as Element).columnGap || '0');
+    return {
+      planRight: plan.getBoundingClientRect().right - cardRect.left,
+      goalLeft: goal.getBoundingClientRect().left - cardRect.left,
+      goalCenter: goal.getBoundingClientRect().left + goal.getBoundingClientRect().width / 2 - cardRect.left,
+      stopCenter: sendRect.left - cardRect.left - gap - sendRect.width / 2,
+    };
+  });
+}
+
 test.describe('composer gutter', () => {
   test('the paperclip and the harness mark share one column', async ({ harness, page }) => {
     const server = await harness('mock');
@@ -176,6 +203,32 @@ test.describe('composer gutter', () => {
       const [expand, send, mic] = centers as number[];
       expect(Math.abs(expand - send)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(mic - send)).toBeLessThanOrEqual(0.5);
+    } finally {
+      await narrow.close();
+    }
+  });
+
+  test('the goal chip lands on the stop column with the row gap', async ({ harness, page }) => {
+    const server = await harness('mock');
+    const workspace = await seedWorkspace(server, 'e2e-composer-mode-column');
+
+    // The same fine pointer as the trailing-column case: `.tap-chip`'s 44px
+    // floor does not apply, and the Goal chip's content-width 28px box put its
+    // glyph 2px inside the Stop column while sitting 2px from Plan.
+    const browser = page.context().browser();
+    expect(browser).not.toBeNull();
+    const narrow = await browser!.newContext({ viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: false });
+    try {
+      const p = await narrow.newPage();
+      await openApp(p, `${server.baseURL}/?folderId=${workspace.id}`);
+      await expect(p.locator(`[data-testid="${TESTID.composerInput}"]`)).toBeVisible();
+
+      const chips = await measureModeChips(p);
+      expect(chips).not.toBeNull();
+      const measured = chips as { planRight: number; goalLeft: number; goalCenter: number; stopCenter: number };
+      expect(Math.abs(measured.goalCenter - measured.stopCenter)).toBeLessThanOrEqual(0.5);
+      // Box to box: the pair takes the row's own `gap-1.5` (6px).
+      expect(Math.abs(measured.goalLeft - measured.planRight - 6)).toBeLessThanOrEqual(0.5);
     } finally {
       await narrow.close();
     }
