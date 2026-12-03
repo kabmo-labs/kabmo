@@ -194,8 +194,6 @@ export function ComposerToolbar({
           />
         )}
 
-        {showModel && accessAvailable && <div className="w-[1px] h-3 bg-ink/10" />}
-
         {accessAvailable && onSelectAccess && (
           <AccessDropdown
             value={accessMode}
@@ -212,22 +210,19 @@ export function ComposerToolbar({
             the model/thinking/access cluster plus voice+send: a third group here
             pushed voice under the model label. On a wide desktop there is room. */}
         {!isMobile && showAccess && modes && onOpenGoal && (
-          <>
-            <div className="w-[1px] h-3 bg-ink/10" />
-            <ModeToggles
-              plan={modes.plan}
-              goal={modes.goalOpen}
-              goalArm={modes.goalArm}
-              goalRecord={modes.goalRecord}
-              pending={modes.pending}
-              onTogglePlan={modes.onTogglePlan}
-              onOpenGoal={onOpenGoal}
-              planAvailable={modes.planAvailable}
-              goalAvailable={modes.goalAvailable}
-              mode={modes.sessionMode ?? null}
-              onSelectMode={modes.onSelectSessionMode}
-            />
-          </>
+          <ModeToggles
+            plan={modes.plan}
+            goal={modes.goalOpen}
+            goalArm={modes.goalArm}
+            goalRecord={modes.goalRecord}
+            pending={modes.pending}
+            onTogglePlan={modes.onTogglePlan}
+            onOpenGoal={onOpenGoal}
+            planAvailable={modes.planAvailable}
+            goalAvailable={modes.goalAvailable}
+            mode={modes.sessionMode ?? null}
+            onSelectMode={modes.onSelectSessionMode}
+          />
         )}
       </div>
 
