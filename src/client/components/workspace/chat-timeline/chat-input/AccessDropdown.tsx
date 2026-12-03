@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
-import { Check, ChevronDown, LockKeyhole } from 'lucide-preact';
+import { Check, ChevronDown } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { APPROVAL_MODES } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 import { accessLevelCopy } from '@/client/components/workspace/chat-timeline/chat-input/access-levels';
+import { ComposerModeIcon, composerModeIconKind } from '@/client/components/workspace/chat-timeline/chat-input/mode-icons';
 
 export interface AccessDropdownProps {
   value: ApprovalMode;
@@ -66,6 +67,14 @@ export function AccessDropdown({ value, onSelect, harness, iconOnly = false, lad
   const label = activeLadder
     ? currentLadder?.name ?? (activeLadder.currentValue || 'Access')
     : copy.labels[value];
+  // The narrow chip shows this glyph ALONE, so it follows the CURRENT row —
+  // a static lock made every access level look identical once the label was
+  // dropped (see `useComposerNarrow`).
+  const triggerKind = composerModeIconKind(
+    activeLadder
+      ? { value: activeLadder.currentValue, ...(currentLadder?.name ? { name: currentLadder.name } : {}) }
+      : { value, name: copy.labels[value] },
+  );
 
   // Selection is owned by ChatInput; this dropdown only reports user choices.
   const handleSelect = (mode: ApprovalMode) => {
@@ -85,7 +94,7 @@ export function AccessDropdown({ value, onSelect, harness, iconOnly = false, lad
         aria-controls={showAccess ? listboxId : undefined}
         className="tap-chip flex items-center space-x-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-ink/5 hover:text-ink"
       >
-        <LockKeyhole size={12} className="text-ink/60" />
+        <ComposerModeIcon kind={triggerKind} size={12} />
         {/* The label is dropped whole below the composer's label width — never
             clipped to a letter and never allowed to wrap: `whitespace-nowrap`
             is what kept `Always ask` off two lines, and the flag is what keeps
@@ -118,7 +127,10 @@ export function AccessDropdown({ value, onSelect, harness, iconOnly = false, lad
                   choice.value === activeLadder.currentValue ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
                 }`}
               >
-                <span>{choice.name}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <ComposerModeIcon kind={composerModeIconKind(choice)} size={12} />
+                  <span className="truncate">{choice.name}</span>
+                </span>
                 {choice.value === activeLadder.currentValue && <Check size={12} className="text-ink shrink-0" />}
               </button>
             ))
@@ -134,7 +146,10 @@ export function AccessDropdown({ value, onSelect, harness, iconOnly = false, lad
                   value === mode ? 'bg-ink/10 font-medium text-ink' : 'text-ink/75'
                 }`}
               >
-                <span>{copy.labels[mode]}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <ComposerModeIcon kind={composerModeIconKind({ value: mode, name: copy.labels[mode] })} size={12} />
+                  <span className="truncate">{copy.labels[mode]}</span>
+                </span>
                 {value === mode && <Check size={12} className="text-ink shrink-0" />}
               </button>
             ))}

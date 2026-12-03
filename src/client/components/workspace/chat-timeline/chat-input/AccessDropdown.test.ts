@@ -17,6 +17,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
+import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
 let container: HTMLElement | undefined;
@@ -37,14 +38,14 @@ afterAll(() => restoreDomGlobals());
 async function open(
   harness?: string,
   iconOnly?: boolean,
-  extra: { ladder?: SessionModeState; onSelect?: () => void; onSelectLadder?: (value: string) => void } = {},
+  extra: { ladder?: SessionModeState; value?: ApprovalMode; onSelect?: () => void; onSelectLadder?: (value: string) => void } = {},
 ): Promise<HTMLElement> {
   container = document.createElement('div');
   document.body.appendChild(container);
   await act(async () => {
     render(
       h(AccessDropdown, {
-        value: 'always-ask',
+        value: extra.value ?? 'always-ask',
         onSelect: extra.onSelect ?? (() => {}),
         ...(harness ? { harness } : {}),
         ...(iconOnly ? { iconOnly } : {}),
@@ -152,5 +153,41 @@ describe('AccessDropdown with the agent’s own access ladder', () => {
     expect(picks).toEqual(['bypassPermissions']);
     expect(tiers).toBe(0);
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  test('each ladder row carries the glyph for its access tier', async () => {
+    await open('claude', false, { ladder: CLAUDE_LADDER, onSelectLadder: () => {} });
+    const rows = [...document.body.querySelectorAll('[role="option"]')];
+    expect(rows.map((row) => row.querySelector('[data-mode-icon]')?.getAttribute('data-mode-icon'))).toEqual([
+      'ask',
+      'edit',
+      'plan',
+      'auto',
+      'bypass',
+    ]);
+  });
+});
+
+describe('AccessDropdown glyph on a narrow composer', () => {
+  test('the icon-only chip shows the current agent mode, not a static lock', async () => {
+    await open('claude', true, {
+      ladder: { ...CLAUDE_LADDER, currentValue: 'bypassPermissions' },
+      onSelectLadder: () => {},
+    });
+    const trigger = container!.querySelector('button') as HTMLButtonElement;
+    expect(trigger.querySelector('[data-mode-icon="bypass"]')).not.toBeNull();
+    expect(trigger.textContent).not.toContain('Bypass permissions');
+  });
+
+  test('the Kabmo tiers swap glyph with the tier', async () => {
+    await open('omp-rpc', true, { value: 'write' });
+    const trigger = container!.querySelector('button') as HTMLButtonElement;
+    expect(trigger.querySelector('[data-mode-icon="edit"]')).not.toBeNull();
+  });
+
+  test('the full-bypass tier reads as the bypass glyph', async () => {
+    await open('omp-rpc', true, { value: 'yolo' });
+    const trigger = container!.querySelector('button') as HTMLButtonElement;
+    expect(trigger.querySelector('[data-mode-icon="bypass"]')).not.toBeNull();
   });
 });

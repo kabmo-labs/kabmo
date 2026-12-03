@@ -45,11 +45,12 @@
  * it is off, and offers pause/resume/drop when it is on.
  */
 
-import { ClipboardList, Target } from 'lucide-preact';
+import { Target } from 'lucide-preact';
 import type { GoalRecord } from '@kabmo-labs/kabmo-omp/mode/types';
 import type { ArmedGoal } from '@kabmo-labs/kabmo-omp/mode/actions';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 import { SessionModeDropdown } from '@/client/components/workspace/chat-timeline/chat-input/SessionModeDropdown';
+import { ComposerModeIcon } from '@/client/components/workspace/chat-timeline/chat-input/mode-icons';
 
 export interface ModeTogglesProps {
   plan: boolean;
@@ -123,7 +124,7 @@ export function ModeToggles({
           <span className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
             plan ? 'bg-ink text-canvas' : 'text-muted hover:bg-ink/5'
           }`}>
-            <ClipboardList size={12} className={plan ? '' : 'text-ink/60'} />
+            <ComposerModeIcon kind="plan" size={12} className={plan ? '' : 'text-ink/60'} />
             {!iconOnly && <span className="whitespace-nowrap">Plan</span>}
           </span>
         </button>

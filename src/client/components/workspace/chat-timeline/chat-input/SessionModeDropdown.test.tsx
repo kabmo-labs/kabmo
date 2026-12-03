@@ -91,4 +91,28 @@ describe('SessionModeDropdown', () => {
     const trigger = el.querySelector('button[aria-haspopup="listbox"]');
     expect(trigger?.getAttribute('aria-label')).toBe('Session mode: Mode');
   });
+
+  test('Plan and Build name themselves with their own glyphs', async () => {
+    const el = await mount(
+      {
+        currentValue: 'plan',
+        values: [
+          { value: 'build', name: 'Build' },
+          { value: 'plan', name: 'Plan' },
+          { value: 'architect', name: 'architect' },
+        ],
+      },
+      () => {},
+    );
+    const trigger = el.querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement;
+    expect(trigger.querySelector('[data-mode-icon="plan"]')).not.toBeNull();
+
+    await act(async () => { trigger.click(); });
+    const rows = [...document.body.querySelectorAll('[role="option"]')];
+    expect(rows.map((row) => row.querySelector('[data-mode-icon]')?.getAttribute('data-mode-icon'))).toEqual([
+      'build',
+      'plan',
+      'workflow',
+    ]);
+  });
 });
