@@ -4,28 +4,35 @@
  */
 
 /**
- * The trailing rail of a `modern` session row: the age in the `＋` column, the
- * actions trigger in the `⋯` column.
+ * The trailing column of a `modern` session row: the age at rest, the actions
+ * trigger on hover.
  *
- * The two are laid out side by side exactly like the workspace header's action
- * cluster (`WorkspaceHeader`): a 22px (28px on touch) age column, the 2px
- * cluster gap, then the 22px (28px on touch) trigger box ending on the list's
- * content edge. The row therefore reads as the last line of its folder: the
- * age's right edge lands on the `＋` button's right edge (measured at
- * x=363 for a 400px panel, against the button's 363), and the dots land under
- * the header's `⋯` (365..387). Before this, the age was right-aligned inside
- * the trigger's own box and ended at x=383 — 20px past the plus it answers to.
+ * The two share ONE box because they answer the same question — "which of these
+ * identically-titled chats is this?" — and the row cannot afford both at the
+ * width a sidebar actually has (264px at its floor leaves ~176px for the
+ * title). The trigger is always in the DOM and always hit-testable: only its
+ * OPACITY moves, so a keyboard user reaches it with Tab, a browser spec clicks
+ * it by role and name, and nothing becomes unreachable when the pointer is
+ * elsewhere. On a touch row there is no hover to reveal anything, so both are
+ * drawn side by side.
  *
- * The trigger is always in the DOM and always hit-testable: only its OPACITY
- * moves, so a keyboard user reaches it with Tab, a browser spec clicks it by
- * role and name, and nothing becomes unreachable when the pointer is elsewhere.
- * On a touch row there is no hover to reveal anything, so both are drawn.
+ * The trigger's BOX is 22px on desktop and 28px on touch — the same boxes the
+ * workspace header's action cluster uses, so the two `⋯` columns share one
+ * centre. A box that merely fit the glyph (14px + a 4px pad) put the row's dots
+ * 2px left of the header's on touch.
  *
- * The trigger's BOX is narrower than the action row's sort control (28px, 36px
- * on touch), so the row's right inset is 3px (4px on touch) — half the
- * difference, centring the `⋯` on the sort glyph. The list's content edge is
- * the action row's (`.session-list-gutter` in `tailwind.css`), so no
- * scrollbar-width correction belongs here.
+ * That box is NARROWER than the action row's sort control (28px, 36px on
+ * touch), so the row's right inset is 3px (4px on touch) — half the difference,
+ * centring the `⋯` on the sort glyph. The age keeps its 4px inset inside the
+ * box, which is exactly the glyph's own inset — so at rest the age ends on the
+ * same x as the sort icon's right edge, and on hover the dots take its place on
+ * that line. The list's content edge is the action row's (`.session-list-gutter`
+ * in `tailwind.css`), so no scrollbar-width correction belongs here.
+ *
+ * Touch is the exception: with no hover to swap the two, the age takes the
+ * workspace header's `＋` column and the trigger keeps its `⋯` column, so the
+ * age's right edge lands on the plus button's right edge. Desktop keeps the
+ * shared box above, where the age and the dots occupy the SAME column.
  */
 
 import type { TargetedMouseEvent } from 'preact';
@@ -76,7 +83,7 @@ export function TrailingSlot({
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       className={`shrink-0 rounded text-ink/40 hover:bg-ink/10 hover:text-ink cursor-pointer ${
-        touch ? 'p-1.5' : '-my-1 p-1'
+        touch ? 'p-1.5' : 'p-1'
       } ${
         touch ? '' : 'opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100'
       }`}
@@ -85,21 +92,35 @@ export function TrailingSlot({
     </button>
   );
 
-  // Both densities answer the folder header's `＋ · ⋯` pair with the same two
-  // columns: an age cell that grows LEFTWARD from the plus button's right edge,
-  // then the 2px cluster gap, then the trigger box under the header's `⋯`.
-  // The age is right-aligned rather than clipped, because a live clock reads
-  // `1m 23s` (43px measured at 10px mono) and must not push the `⋯` off its
-  // column. `-my-1` on the desktop trigger keeps its 22px hit area out of the
-  // row's 30px height.
+  if (touch) {
+    // `ml-0.5`: the 2px cluster gap the folder header states between its
+    // chevron, `＋` and `⋯`. `min-w-7` is the `＋` button's box, and `text-right`
+    // keeps even a two-character age's right edge on that box's right edge, so
+    // the chevron before it stays on the header's chevron column.
+    return (
+      <span className="ml-0.5 flex shrink-0 items-center gap-0.5">
+        {timeNode('min-w-7 whitespace-nowrap text-right font-mono text-[10px]')}
+        {trigger}
+      </span>
+    );
+  }
+
   return (
-    <span className={`flex shrink-0 items-center gap-0.5 ${touch ? 'ml-0.5' : 'ml-2 h-4'}`}>
+    // The box is as wide as the age, never a fixed 32px: `12 Sep` is 36px at
+    // 10px mono, and a fixed box wrapped it into two lines (`12` / `Sep`).
+    // `min-w-8` keeps the 22px trigger's box inside the column, and the age
+    // stays in flow so the title truncates before it instead of under it. The
+    // trigger is overlaid on the SAME column: on hover the age fades and the
+    // dots take its place without moving the column.
+    <span className="relative ml-2 flex h-4 min-w-8 shrink-0 items-center justify-end pr-1">
       {timeNode(
-        touch
-          ? 'min-w-7 whitespace-nowrap text-right font-mono text-[10px]'
-          : 'min-w-[22px] whitespace-nowrap text-right font-mono text-[10px] leading-none transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0',
+        'whitespace-nowrap font-mono text-[10px] leading-none transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0',
       )}
-      {trigger}
+      {/* `-my-1`: the glyph's 22px hit area is larger than the row's trailing
+          box, and negative margin keeps that height out of the row's own — the
+          row is 30px by construction, not 30px plus whatever the trigger needs
+          for a comfortable tap. */}
+      <span className="absolute right-0 -my-1 flex">{trigger}</span>
     </span>
   );
 }
