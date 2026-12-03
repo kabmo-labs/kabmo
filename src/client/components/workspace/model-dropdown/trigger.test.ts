@@ -122,12 +122,15 @@ describe('composer model trigger label', () => {
     if (!levelSeparator || !level) throw new Error('level part not found');
 
     expect(provider.className).toContain('min-w-0');
-    expect(provider.style.flex).toBe('2 1 0%');
+    expect(provider.style.flex).toBe('0 100 auto');
+    expect(provider.style.minWidth).toBe('4ch');
+    expect(provider.style.maxWidth).toBe('');
     expect(provider.className).toContain('truncate');
     expect(separator.className).toContain('shrink-0');
     expect(model.className).toContain('min-w-0');
-    expect(model.style.flex).toBe('3 1 0%');
     expect(model.className).toContain('truncate');
+    expect(model.style.flex).toBe('');
+    expect(provider.parentElement?.className).toContain('text-left');
     expect(levelSeparator.className).toContain('shrink-0');
     expect(level.className).toContain('shrink-0');
     expect(level.className).not.toContain('truncate');

@@ -64,17 +64,17 @@ export function ModelDropdownTrigger({
           ) : (
             <ProviderIconPlate provider={mark ?? {}} size={16} />
           )}
-          {/* Provider, model and level are one dot-separated label. The pair
-              shares the label's spare width 2:3, so the MODEL is always the
-              wider, readable half; both may ellipsize, the LEVEL never does
-              (`shrink-0`, `whitespace-nowrap`) because it is the choice the
-              trigger has to report even in the narrowest composer. The ratio is
-              inline: it is a share of the LABEL's own space, not a spacing
-              token, and `flex-basis: 0` is what makes the weights decide. */}
-          <span className="flex items-baseline gap-1 min-w-0">
-            <span className="min-w-0 truncate text-muted font-normal" style={{ flex: '2 1 0%' }}>{selectedModel.provider}</span>
+          {/* Provider, model and level are one dot-separated label. Neither name
+              is capped: with room, both show in full. The PROVIDER carries the
+              shrink so it yields FIRST when the label is squeezed, with a 4ch
+              floor so it never disappears; the MODEL keeps its content until the
+              provider is exhausted. The LEVEL never shrinks (`shrink-0`,
+              `whitespace-nowrap`) because it is the choice the trigger has to
+              report even then. */}
+          <span className="flex items-baseline gap-1 min-w-0 text-left">
+            <span className="min-w-0 truncate text-muted font-normal" style={{ flex: '0 100 auto', minWidth: '4ch' }}>{selectedModel.provider}</span>
             <span className="text-ink/50 shrink-0">•</span>
-            <span className="min-w-0 truncate" style={{ flex: '3 1 0%' }}>{selectedModel.name}</span>
+            <span className="min-w-0 truncate">{selectedModel.name}</span>
             {showThinking && (
               <>
                 <span className="text-ink/50 shrink-0">•</span>
