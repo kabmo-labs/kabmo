@@ -17,7 +17,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Attachment } from '@/shared/types';
 import {
-  applyTextAttachmentBudget,
   attachmentHasPayload,
   attachmentImage,
   attachmentName,
@@ -180,22 +179,6 @@ describe('text contents', () => {
   test('are fenced with a language that matches the file', () => {
     const py = [{ name: 'script.py', mimeType: 'text/x-python', content: 'x=1', size: 3 }];
     expect(composeMessageWithTextAttachments('go', py)).toContain('```python');
-  });
-});
-
-describe('inline budget', () => {
-  test('counts replayed attachments, so repeated drops stop at the cap', () => {
-    const existing = Array.from({ length: 10 }, (_, i) => ({ name: `f${i}.md`, type: 'text/markdown', size: 10, content: 'x' }));
-    const { accepted, skipped } = applyTextAttachmentBudget([liveFile('extra.md', 'x', 'text/markdown')], existing);
-    expect(accepted).toEqual([]);
-    expect(skipped.map((f) => f.name)).toEqual(['extra.md']);
-  });
-
-  test('lets an image through when the text budget is spent', () => {
-    const existing = Array.from({ length: 10 }, (_, i) => ({ name: `f${i}.md`, type: 'text/markdown', size: 10, content: 'x' }));
-    const { accepted, skipped } = applyTextAttachmentBudget([liveFile('shot.png', 'x', 'image/png')], existing);
-    expect(accepted.map((f) => f.name)).toEqual(['shot.png']);
-    expect(skipped).toEqual([]);
   });
 });
 

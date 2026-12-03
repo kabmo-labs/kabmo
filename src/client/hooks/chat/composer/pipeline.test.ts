@@ -19,6 +19,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { useState } from 'preact/hooks';
 import type { Attachment } from '@/shared/types';
+import { MAX_ATTACHMENT_BYTES } from '@/shared/lib/chat/attachment-budget';
 import { DROP_LIMIT_NOTICE } from '@/client/hooks/chat/composer/file-drop';
 import { READ_RETRY_MS, delay } from '@/client/hooks/chat/composer/file-reads';
 import { useComposerPipeline, type ComposerPipeline } from '@/client/hooks/chat/composer/pipeline';
@@ -255,6 +256,19 @@ describe('useComposerPipeline', () => {
 
     expect(api.notice).toBe('"eleventh.md" was not attached — inline limit is 10 text files / 256 KB total.');
     expect(current.length).toBe(10);
+  });
+
+  test('a file over the byte ceiling is refused and reported, not attached', async () => {
+    await mountPipeline();
+    const huge = new File(['PNG'], 'huge.png', { type: 'image/png' });
+    Object.defineProperty(huge, 'size', { value: MAX_ATTACHMENT_BYTES + 1 });
+
+    await act(async () => { api.acceptFiles([huge]); });
+    await waitFor(() => api.notice !== null);
+
+    const limit = `${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB`;
+    expect(api.notice).toBe(`"huge.png" was not attached — the largest allowed file is ${limit}.`);
+    expect(current.length).toBe(0);
   });
 
   test('a drop cut short by the cap says so, and the notice can be dismissed', async () => {

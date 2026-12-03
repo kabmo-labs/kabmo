@@ -23,6 +23,7 @@ import { postModeCommand } from '@/client/hooks/chat/timeline/mode-post';
 import type { ArmedGoal } from '@kabmo-labs/kabmo-omp/mode/actions';
 import { blockTuiOnlySend } from '@/client/hooks/chat/timeline/tui-only-guard';
 import { PHASE_VERBS } from '@/shared/lib/chat/timeline/tool-phrases';
+import { describeOversizedAttachments, oversizedAttachments } from '@/shared/lib/chat/attachment-budget';
 import { formatClock } from '@kabmo-labs/kabmo-format/time';
 
 export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSendResult {
@@ -102,6 +103,13 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
   // Steer the running omp agent (interrupt-and-reply). Returns the outcome so
   // the caller can report a refusal: the composer is cleared before this runs.
   const steerOmpAgent = useCallback(async (text: string, attachments: Attachment[]): Promise<PromptDispatchResult> => {
+    // A queued item's "Send now" can steer a turn with a snapshot queued before
+    // the ceiling existed; the draft comes back so the prompt is not lost.
+    const oversized = describeOversizedAttachments(oversizedAttachments(attachments));
+    if (oversized) {
+      setInputValue(text);
+      return { ok: false, busy: false, error: oversized };
+    }
     // A steer IS a new prompt: a pick made during the interrupted turn belongs
     // to it, so it is pushed before the interrupt-and-reply starts the turn.
     await flushDeferredPick(ompAgent, deferredComposerPickRef);
@@ -130,6 +138,15 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
     // command that was typed before the guard existed, or that arrived from the
     // queue. Nothing has been rendered yet, so no rollback is needed.
     if (blockTuiOnlySend(text, setLocalMessages, harness)) return { ok: false, busy: false, error: 'TUI-only command' };
+    // The composer refuses an oversized upload when it is attached; this is the
+    // second gate for REPLAY paths — a seeded New Chat row, a queued item, a
+    // retry — where the attachment came from persisted state and never passed
+    // through `addFiles`. Refused before any optimistic row exists.
+    const oversized = describeOversizedAttachments(oversizedAttachments(attachments));
+    if (oversized) {
+      reportActionError(oversized);
+      return { ok: false, busy: false, error: oversized };
+    }
     // A queued delivery replays the snapshot the item was queued with; a plain
     // send keeps the session's live picks. 'auto' thinking leaves omp alone.
     const modelOverride = options?.model ?? null;

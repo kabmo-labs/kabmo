@@ -28,7 +28,8 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import type { SetStateAction } from 'preact/compat';
 import type { Attachment } from '@/shared/types';
-import { attachmentHasPayload, attachmentName, describeAttachmentBudget } from '@/shared/lib/chat/attachments';
+import { attachmentHasPayload, attachmentName } from '@/shared/lib/chat/attachments';
+import { describeAttachmentBudget, describeOversizedAttachments } from '@/shared/lib/chat/attachment-budget';
 import { useComposerAttachments } from '@/client/hooks/chat/composer/attachments';
 import { useFileDrop, DROP_LIMIT_NOTICE, type FileDropProps } from '@/client/hooks/chat/composer/file-drop';
 import type { PrimedReads } from '@/client/hooks/chat/composer/file-reads';
@@ -39,6 +40,13 @@ import {
   referenceName,
   type ReferenceFailure,
 } from '@/client/hooks/chat/composer/drop-references';
+
+/** One notice for every refused file in a batch; null when none was refused. */
+function describeRefusals(oversized: File[], skipped: File[]): string | null {
+  const parts = [describeOversizedAttachments(oversized), skipped.length > 0 ? describeAttachmentBudget(skipped) : null];
+  const text = parts.filter((part): part is string => part !== null).join(' ');
+  return text || null;
+}
 
 export interface UseComposerPipelineOptions {
   attachments: Attachment[];
@@ -121,8 +129,8 @@ export function useComposerPipeline({
       reasons.set(name, result.reason);
     }));
     if (resolved.length > 0) {
-      const { unreadable } = await addFiles(resolved);
-      setNotice(unreadable.length > 0 ? describeUnreadable(unreadable) : null);
+      const { oversized, skipped, unreadable } = await addFiles(resolved);
+      setNotice(describeRefusals(oversized, skipped) ?? (unreadable.length > 0 ? describeUnreadable(unreadable) : null));
     }
     if (failed.length > 0) {
       // Named per cause: "outside the folders Kabmo may read" is something
@@ -140,9 +148,10 @@ export function useComposerPipeline({
     onAttached?: (created: Attachment[]) => void,
   ) => {
     void (async () => {
-      const { added, skipped, unreadable } = await addFiles(files, primed, onAttached);
-      if (skipped.length > 0) {
-        setNotice(describeAttachmentBudget(skipped));
+      const { added, skipped, oversized, unreadable } = await addFiles(files, primed, onAttached);
+      const refusal = describeRefusals(oversized, skipped);
+      if (refusal) {
+        setNotice(refusal);
       } else if (incomplete) {
         setNotice(DROP_LIMIT_NOTICE);
       } else if (unreadable.length > 0) {

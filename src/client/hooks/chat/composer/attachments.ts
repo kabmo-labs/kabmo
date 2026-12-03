@@ -29,7 +29,8 @@
 import { useCallback, useRef } from 'preact/hooks';
 import type { SetStateAction } from 'preact/compat';
 import type { Attachment } from '@/shared/types';
-import { applyTextAttachmentBudget, isTextAttachment, looksLikeTextFile } from '@/shared/lib/chat/attachments';
+import { isTextAttachment, looksLikeTextFile } from '@/shared/lib/chat/attachments';
+import { applyTextAttachmentBudget, isOversizedAttachment } from '@/shared/lib/chat/attachment-budget';
 import { delay, primedPrefix, readAsDataUrl, readFileTextWithRetry } from '@/client/hooks/chat/composer/file-reads';
 import type { PrimedReads } from '@/client/hooks/chat/composer/file-reads';
 
@@ -44,6 +45,8 @@ export interface AddFilesOutcome {
   added: number;
   /** Files refused by the inline text budget, for the caller to report. */
   skipped: File[];
+  /** Files refused because one file exceeded `MAX_ATTACHMENT_BYTES`. */
+  oversized: File[];
   /** Names of files whose contents could not be read, for the caller to report. */
   unreadable: string[];
 }
@@ -115,8 +118,17 @@ export function useComposerAttachments({
     primed?: PrimedReads,
     onAttached?: (created: Attachment[]) => void,
   ): Promise<AddFilesOutcome> => {
-    const { accepted, skipped } = applyTextAttachmentBudget(files, attachments);
-    if (accepted.length === 0) return { added: 0, skipped, unreadable: [] };
+    // The byte ceiling is checked before the text budget: a file too large to
+    // accept at all must not consume an inline slot it could never fill.
+    const withinSize: File[] = [];
+    const oversized: File[] = [];
+    for (const file of files) {
+      if (isOversizedAttachment(file)) oversized.push(file);
+      else withinSize.push(file);
+    }
+
+    const { accepted, skipped } = applyTextAttachmentBudget(withinSize, attachments);
+    if (accepted.length === 0) return { added: 0, skipped, oversized, unreadable: [] };
 
     // Display fields are captured at creation: a File does not survive the
     // queue's JSON round trip or committed history, and every replay path reads
@@ -182,7 +194,7 @@ export function useComposerAttachments({
       resolve();
     }
 
-    return { added: newAttachments.length, skipped, unreadable };
+    return { added: newAttachments.length, skipped, oversized, unreadable };
   }, [attachments, setAttachments]);
 
   const removeAttachment = useCallback((id: string) => {

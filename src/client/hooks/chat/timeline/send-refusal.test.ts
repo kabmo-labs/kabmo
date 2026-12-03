@@ -18,6 +18,7 @@
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { MAX_ATTACHMENT_BYTES } from '@/shared/lib/chat/attachment-budget';
 import { act, installDomGlobals, makeSendHarness, originalFetch, requests, restoreDomGlobals, stubComposerFetch } from '@/client/hooks/chat/timeline/send.test-util';
 
 beforeAll(() => {
@@ -68,5 +69,23 @@ describe('a refused send', () => {
       await h1.sends.executeSend('hello', []);
     });
     expect(h1.reported).toEqual([]);
+  });
+
+  test('a replayed attachment past the byte ceiling is refused before dispatch', async () => {
+    const h1 = makeSendHarness();
+    const limit = `${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB`;
+    await act(async () => {
+      await h1.sends.executeSend('hello', [{
+        id: 'a1',
+        name: 'huge.png',
+        type: 'image/png',
+        size: MAX_ATTACHMENT_BYTES + 1,
+        preview: 'blob:http://localhost/1',
+        dataBase64: 'AAAA',
+      }]);
+    });
+    expect(h1.reported).toEqual([`"huge.png" was not attached — the largest allowed file is ${limit}.`]);
+    expect(h1.agent.calls.prompts).toEqual([]);
+    expect(h1.state.messages).toEqual([]);
   });
 });

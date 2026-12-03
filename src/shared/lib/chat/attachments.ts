@@ -27,9 +27,6 @@ import { TEXT_FILE_EXTENSIONS, isTextMimeType } from '@/shared/lib/chat/text-fil
 
 export { looksLikeTextFile } from '@/shared/lib/chat/text-file';
 
-export const MAX_ATTACHED_TEXT_BYTES = 256 * 1024;
-export const MAX_ATTACHED_TEXT_FILES = 10;
-
 export interface AttachedTextFileData {
   name: string;
   mimeType: string;
@@ -154,56 +151,6 @@ export function toAttachmentList(
     id: att.id ?? `attachment-${index + 1}`,
     preview: att.preview ?? '',
   }));
-}
-
-export interface AttachmentBudget {
-  /** Files that fit the inline budget and may be attached. */
-  accepted: File[];
-  /** Text files refused because the budget was already spent. */
-  skipped: File[];
-}
-
-/** User-facing reason for a refusal, shared by every composer attach path. */
-export function describeAttachmentBudget(skipped: File[]): string {
-  const limit = `${MAX_ATTACHED_TEXT_FILES} text files / ${Math.round(MAX_ATTACHED_TEXT_BYTES / 1024)} KB total`;
-  if (skipped.length === 1) return `"${skipped[0].name}" was not attached — inline limit is ${limit}.`;
-  return `${skipped.length} text files were not attached — inline limit is ${limit}.`;
-}
-
-/**
- * Gate a batch of incoming files against the text-inline budget.
- *
- * Only text files are gated: their contents are inlined into the prompt, so a
- * directory drop can otherwise push megabytes into a single request. Images and
- * other binaries travel as payloads and are capped by the caller's own limit.
- *
- * The budget spans the whole composer, not the batch — `existing` counts too,
- * so three successive drops of four text files stop at ten.
- */
-export function applyTextAttachmentBudget(
-  files: File[],
-  existing: { name?: string; type?: string; size?: number; file?: File }[],
-): AttachmentBudget {
-  const accepted: File[] = [];
-  const skipped: File[] = [];
-  let textFiles = existing.filter((a) => isTextAttachment(a)).length;
-  let textBytes = existing.reduce((total, a) => (isTextAttachment(a) ? attachmentSize(a) : total), 0);
-
-  for (const file of files) {
-    if (!isTextAttachment({ name: file.name, type: file.type, file })) {
-      accepted.push(file);
-      continue;
-    }
-    if (textFiles >= MAX_ATTACHED_TEXT_FILES || textBytes + file.size > MAX_ATTACHED_TEXT_BYTES) {
-      skipped.push(file);
-      continue;
-    }
-    textFiles += 1;
-    textBytes += file.size;
-    accepted.push(file);
-  }
-
-  return { accepted, skipped };
 }
 
 function languageForFile(name: string): string {

@@ -8,6 +8,7 @@
  * the executeSend cases live in `send-execute.test.ts`. */
 
 import { afterEach, beforeAll, afterAll, describe, expect, test } from 'bun:test';
+import { MAX_ATTACHMENT_BYTES } from '@/shared/lib/chat/attachment-budget';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -238,5 +239,21 @@ describe('steerOmpAgent', () => {
       await h1.sends.steerOmpAgent('steer me', []);
     });
     expect(h1.drafts).toEqual([]);
+  });
+
+  test('refuses a replayed attachment past the byte ceiling and keeps the draft', async () => {
+    const h1 = makeSendHarness();
+    const limit = `${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB`;
+    const result = await h1.sends.steerOmpAgent('steer me', [{
+      id: 'a1',
+      name: 'huge.png',
+      type: 'image/png',
+      size: MAX_ATTACHMENT_BYTES + 1,
+      preview: 'blob:http://localhost/1',
+      dataBase64: 'AAAA',
+    }]);
+    expect(result).toEqual({ ok: false, busy: false, error: `"huge.png" was not attached — the largest allowed file is ${limit}.` });
+    expect(h1.agent.calls.steers).toEqual([]);
+    expect(h1.drafts).toEqual(['steer me']);
   });
 });

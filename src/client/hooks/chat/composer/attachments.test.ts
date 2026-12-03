@@ -29,6 +29,7 @@ import { act } from 'preact/test-utils';
 import { useState } from 'preact/hooks';
 import type { Attachment } from '@/shared/types';
 import { attachmentHasPayload, toAttachmentList } from '@/shared/lib/chat/attachments';
+import { MAX_ATTACHMENT_BYTES } from '@/shared/lib/chat/attachment-budget';
 import {
   useComposerAttachments,
   type ComposerAttachments,
@@ -143,6 +144,17 @@ describe('useComposerAttachments', () => {
     expect(outcome.added).toBe(0);
     expect(outcome.skipped.map((f) => f.name)).toEqual(['eleventh.md']);
     expect(api.peek().length).toBe(10);
+  });
+
+  test('a file over the byte ceiling is refused before its bytes are read', async () => {
+    await mount();
+    const huge = new File(['PNG'], 'huge.png', { type: 'image/png' });
+    Object.defineProperty(huge, 'size', { value: MAX_ATTACHMENT_BYTES + 1 });
+
+    const outcome = await api.addFiles([huge]);
+    expect(outcome.added).toBe(0);
+    expect(outcome.oversized).toEqual([huge]);
+    expect(api.peek()).toEqual([]);
   });
 
   test('readyForSend waits for an in-flight read and returns the patched entry', async () => {
