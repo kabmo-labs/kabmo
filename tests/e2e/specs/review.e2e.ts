@@ -19,7 +19,10 @@
  *
  * Measured facts this spec depends on: the preview's scroller carries
  * `data-testid="editor-scroller"`, reviewed blocks carry `data-md-block`, and
- * the toggle's accessible name is "Review this document".
+ * the toggle's accessible name is "Review this document" while off and "Exit
+ * review mode" while on. Review mode is a persisted per-tab toggle
+ * (`editor.reviewMode`), so a reload can bring it back already ON: the button
+ * then reads "Exit review mode" and pressing it would turn the mode off.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -65,6 +68,21 @@ async function openRootDocument(page: Parameters<typeof openApp>[0], name: strin
   await row.click();
 }
 
+/**
+ * Turn review mode ON without assuming it was restored OFF.
+ *
+ * The mode is persisted per tab, so after a reload the toolbar may already
+ * offer "Exit review mode". Clicking that would disable the very mode the
+ * mark-persistence assertions below need — measured on Windows CI: the reload
+ * brought the mode back on, the spec kept waiting for "Review this document",
+ * and timed out twice at the toggle.
+ */
+async function ensureReviewOn(page: Parameters<typeof openApp>[0]) {
+  const toggle = page.getByRole('button', { name: /^(Review this document|Exit review mode)$/ });
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+}
+
 test.describe('document review', () => {
   test('marks a block, keeps the mark across a reload, and prefills the composer', async ({ harness, page }) => {
     const server = await harness('real');
@@ -82,7 +100,7 @@ test.describe('document review', () => {
     await expect(scroller.locator('[data-md-block]')).toHaveCount(0);
 
     // 2. The toolbar button turns the mode on, and the render becomes mapped.
-    await page.getByRole('button', { name: 'Review this document' }).click();
+    await ensureReviewOn(page);
     await expect(scroller.locator('[data-md-block]').first()).toBeVisible({ timeout: 15_000 });
 
     // 3. Clicking the stale section opens the judge panel; "Needs work" stores it.
@@ -97,11 +115,13 @@ test.describe('document review', () => {
     await expect(scroller.locator('[data-md-verdict="needs-work"]')).toHaveCount(1);
 
     // 4. A reload re-reads it from the database. The tab is reopened explicitly:
-    // what is under test is persistence of the MARK, not of the open tab.
+    // what is under test is persistence of the MARK, not of the open tab. The
+    // review TOGGLE is persisted too, so only press it if the reload restored
+    // it off — pressing unconditionally would hide the mark again.
     await page.reload();
     await openNotes(page);
     await expect(scroller).toContainText('Release notes', { timeout: 20_000 });
-    await page.getByRole('button', { name: 'Review this document' }).click();
+    await ensureReviewOn(page);
     await expect(scroller.locator('[data-md-verdict="needs-work"]')).toHaveCount(1, { timeout: 15_000 });
 
     // 5. Sending prefills the composer and does not submit it.
@@ -124,7 +144,7 @@ test.describe('document review', () => {
 
     const scroller = page.locator(`[data-testid="${TESTID.editorScroller}"]`);
     await expect(scroller).toContainText('Release notes', { timeout: 20_000 });
-    await page.getByRole('button', { name: 'Review this document' }).click();
+    await ensureReviewOn(page);
 
     await scroller.getByText('The first paragraph is fine as it stands.').click();
     const dialog = page.getByRole('dialog');
@@ -141,7 +161,7 @@ test.describe('document review', () => {
     await page.reload();
     await openRootDocument(page, 'NOTES.md');
     await expect(scroller).toContainText('rewritten completely', { timeout: 20_000 });
-    await page.getByRole('button', { name: 'Review this document' }).click();
+    await ensureReviewOn(page);
 
     // Shown, not dropped: the note is still the user's only copy.
     await expect(page.getByText(/1 outdated/)).toBeVisible({ timeout: 15_000 });
