@@ -26,10 +26,12 @@ import {
   loadAcpSessions,
   loadHarnessBySession,
   loadHarnessSession,
+  loadHarnessSessionUpdatedAt,
   repointHarnessSession,
   saveHarnessSession,
   saveHarnessSessionTitle,
   saveHarnessSessionTitleIfEmpty,
+  touchHarnessSessionActivity,
 } from './session-store.server';
 import { ensureHarnessSchema } from '@kabmo-labs/kabmo-harness/schema/schema.server';
 import { HARNESS_IDS } from '@kabmo-labs/kabmo-harness/catalog';
@@ -84,6 +86,19 @@ describe('harness session store', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].harness).toBe('codex');
     expect(rows[0].cwd).toBe('/b');
+  });
+
+  test('a touched chat carries a newer activity stamp; an unrecorded id does not', async () => {
+    await saveHarnessSession({ sessionId: 'live', harness: 'claude', agentSessionId: '', cwd: '/p' });
+    const db = await getDb();
+    // Backdate so the write is measurable, and so the monotonic guard has room.
+    await db.run('UPDATE harness_sessions SET updated_at = 1 WHERE session_id = ?', ['live']);
+
+    expect(await touchHarnessSessionActivity('live')).toBe(true);
+    expect(await loadHarnessSessionUpdatedAt('live')).toBeGreaterThan(1);
+    // No record means nothing to stamp: the row is not fabricated here.
+    expect(await touchHarnessSessionActivity('never-spawned')).toBe(false);
+    expect(await loadHarnessSessionUpdatedAt('never-spawned')).toBeNull();
   });
 
   test('one read answers EVERY session, not one query per row', async () => {

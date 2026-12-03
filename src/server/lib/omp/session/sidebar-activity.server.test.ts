@@ -24,7 +24,7 @@
  * test exercises the same read `loadSidebarStatus` does.
  */
 
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -33,6 +33,11 @@ import { loadSidebarActivity } from '@kabmo-labs/kabmo-omp/sidebar-data/activity
 import { localRuns } from '@kabmo-labs/kabmo-omp/session-runtime/local-runs.server';
 import { clearSessionFileCaches } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { SESSION_TITLE_SLOT_BYTES } from '@kabmo-labs/kabmo-omp/session-scan/files';
+import { saveHarnessSession, loadHarnessSessionUpdatedAt } from '@kabmo-labs/kabmo-harness/session/session-store.server';
+import { isolateDb, releaseDb } from '@/test-support/isolated-db';
+// The "a run is in flight" read is registered by the registry module as a side
+// effect; importing it keeps this suite runnable on its own.
+import '@/server/lib/omp/rpc/session-registry';
 
 const tempDirs: string[] = [];
 const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -97,9 +102,16 @@ function writeSession(agentDir: string, fixture: SessionFixture): string {
   return file;
 }
 
-afterEach(() => {
+beforeEach(async () => {
+  // The resolver now reads `harness_sessions` for a live run with no omp file,
+  // so this suite must never reach the developer's own database.
+  await isolateDb();
+});
+
+afterEach(async () => {
   localRuns().clear();
   clearSessionFileCaches();
+  await releaseDb();
 });
 
 afterAll(() => {
@@ -147,6 +159,16 @@ describe('loadSidebarActivity', () => {
     useAgentDir();
     localRuns().add('not-written-yet');
     expect(await loadSidebarActivity()).toEqual({});
+  });
+
+  test('dates a live ACP chat by its persisted stamp, since it writes no file', async () => {
+    useAgentDir();
+    await saveHarnessSession({ sessionId: 'acp-live', harness: 'claude', agentSessionId: '', cwd: '/tmp/project' });
+    localRuns().add('acp-live');
+
+    const stamp = await loadHarnessSessionUpdatedAt('acp-live');
+    const activity = await loadSidebarActivity();
+    expect(activity['acp-live']?.updatedAt).toBe(new Date(stamp as number).toISOString());
   });
 
   test('reports the subagent flag, which moves mid-run', async () => {

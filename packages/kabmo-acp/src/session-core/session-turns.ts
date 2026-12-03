@@ -151,6 +151,11 @@ export async function settleAcpTurn(
   // Todo/plan/telemetry panels read their own topics; without this signal an
   // ACP turn's usage and titles never republished (the RPC settle path does it).
   emitRealtimeSignal('session-data-dirty', target.sessionId);
+  // omp's settle publishes the structure at the same boundary (the row's stamp
+  // and title were just written); an ACP turn had no equivalent, so its row
+  // could stay ordered by a stale timestamp until some unrelated structural
+  // event rescanned. One rescan per turn, not per frame.
+  emitRealtimeSignal('sidebar-structure');
   const finalText = lastAssistantText([info.message]);
   // Only a real answer is stored as one: on a failed turn the text IS the
   // error, and `session_answers` is what `kabmo session output` prints.

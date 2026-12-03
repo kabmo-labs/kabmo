@@ -33,6 +33,7 @@ import { resolveDefaultModel, modelProvider } from '@kabmo-labs/kabmo-harness/co
 import { harnessProbeModels } from '@kabmo-labs/kabmo-harness/config-store/probe-cache.server';
 import { claimHarness } from '@kabmo-labs/kabmo-harness/registry';
 import { registerAcpSession } from '@/server/lib/harness/register.server';
+import { isActivityEvent, noteAcpActivity } from '@/server/lib/harness/activity.server';
 import { loadHarnessSessionTitle, saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import { noteHarnessLease, removeHarnessLease } from '@kabmo-labs/kabmo-harness/lease/session-lease.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
@@ -260,6 +261,14 @@ export async function startAcpSession(
     await recorder.hydrate();
     session.onEvent((event) => recorder.record(event));
   }
+  // The sidebar dates an ACP row by `harness_sessions.updated_at` (its agent
+  // writes no session file), and nothing used to advance it mid-run — a chat
+  // still streaming stayed where it spawned. Attached for a RESTORED chat too:
+  // its replayed frames were emitted during the handshake (before this
+  // listener existed), so only the turns that follow count as activity.
+  session.onEvent((event) => {
+    if (isActivityEvent(event)) void noteAcpActivity(realSessionId);
+  });
   // The raw panel reads the original `session/update` payloads, not the fold
   // above. A restore replays the agent's history and must not duplicate it.
   const frameRecorder = request.replay ? null : new AcpFrameRecorder(() => realSessionId);

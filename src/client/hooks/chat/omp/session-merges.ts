@@ -49,6 +49,11 @@ export function mergeStatus(
  *     ends — a `false` here is "not seen yet", not "none exist";
  *   - nothing else is touched. Every other field of a row changes on a
  *     STRUCTURAL event, and those publish the structure for their own reason.
+ *
+ * A row whose stamp moved is also REORDERED inside its folder: the sidebar's
+ * order is activity, newest first, and a mid-turn append publishes no
+ * structure. Without the sort the stamp advanced while the row stayed where
+ * it was — a chat still streaming sat below rows it had outrun.
  */
 export function mergeActivity(
   folders: WorkspaceFolderData[],
@@ -56,9 +61,9 @@ export function mergeActivity(
 ): WorkspaceFolderData[] {
   if (!activity) return folders;
   let changed = false;
-  const merged = folders.map((folder) => ({
-    ...folder,
-    sessions: (folder.sessions ?? []).map((session) => {
+  const merged = folders.map((folder) => {
+    let folderChanged = false;
+    const sessions = (folder.sessions ?? []).map((session) => {
       const live = activity[String(session.id)];
       if (!live) return session;
       const updated_at = live.updatedAt && isNewerStamp(live.updatedAt, session.updated_at)
@@ -66,10 +71,15 @@ export function mergeActivity(
         : session.updated_at;
       const hasSubagents = session.hasSubagents || live.hasSubagents === true;
       if (updated_at === session.updated_at && hasSubagents === Boolean(session.hasSubagents)) return session;
-      changed = true;
+      folderChanged = true;
       return { ...session, updated_at, hasSubagents };
-    }),
-  }));
+    });
+    if (!folderChanged) return folder;
+    changed = true;
+    // The same key the server's own sequence uses, so the two orders agree.
+    sessions.sort((a, b) => (b.updated_at ?? b.created_at ?? '').localeCompare(a.updated_at ?? a.created_at ?? ''));
+    return { ...folder, sessions };
+  });
   // A stable identity matters: the sidebar's own `useMemo` chain (filter, sort,
   // pending overlay) keys on this array, and returning a fresh one per activity
   // frame would re-sort 731 rows for a stamp that did not move.

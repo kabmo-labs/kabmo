@@ -19,10 +19,12 @@
  * phone's stream feel slow. Only a RUNNING session can move between boundaries,
  * so only those are carried.
  *
- * A live run with no session FILE yet (a fresh spawn: omp writes it only when
- * the first assistant message settles) contributes nothing — there is no stamp
- * to report, and its sidebar row is the client's pending row until the scan
- * finds the file.
+ * A live run with no session FILE yet contributes nothing (see below) — omp
+ * writes its file only when the first assistant message settles. An ACP agent
+ * writes no file at ALL, so for those the stamp comes from the persisted
+ * `harness_sessions.updated_at`, advanced at the same message/tool boundaries
+ * (see `harness/activity.server.ts`). Without it a live ACP chat's row could
+ * only ever move at a structure publish, and a long turn produced none.
  */
 
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
@@ -30,6 +32,7 @@ import { liveRunSessionIds } from '@kabmo-labs/kabmo-live-sessions';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
 import { scanSessionInfoCached } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { sessionHasSubagents } from '@kabmo-labs/kabmo-omp/subagent-presence';
+import { loadHarnessSessionUpdatedAt } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import type { SidebarActivityPayload } from '@kabmo-labs/kabmo-app-contracts/realtime';
 
 export async function loadSidebarActivity(): Promise<SidebarActivityPayload> {
@@ -47,7 +50,14 @@ export async function loadSidebarActivity(): Promise<SidebarActivityPayload> {
   const entries = await Promise.all(
     [...live].map(async (sessionId) => {
       const filePath = await findSessionFileById(sessionId);
-      if (!filePath) return null;
+      if (!filePath) {
+        // No omp transcript: an ACP chat. Its persisted stamp is the only
+        // clock, and a missing record means the row has no stamp to move.
+        const stamp = await loadHarnessSessionUpdatedAt(sessionId);
+        return stamp === null
+          ? null
+          : [sessionId, { updatedAt: new Date(stamp).toISOString() }] as const;
+      }
       const info = await scanSessionInfoCached(filePath);
       if (!info) return null;
       // `modified` is the newest entry's own timestamp, which is what the

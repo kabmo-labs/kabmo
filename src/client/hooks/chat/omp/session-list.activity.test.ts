@@ -46,6 +46,26 @@ describe('SidebarDataProvider merges the activity topic', () => {
     harness.server.stop();
   });
 
+  test('lifts the running row to the top of its folder when its stamp advances', async () => {
+    const harness = await mountProvider();
+    await harness.push({
+      folders: [{
+        id: 1, name: 'ws', isExpanded: true, hasMore: false, totalSessions: 3,
+        sessions: [
+          { id: 'a', folder_id: 1, title: 'A', updated_at: '2026-10-24T01:00:00.000Z' },
+          { id: 'b', folder_id: 1, title: 'B', updated_at: '2026-10-24T00:30:00.000Z' },
+          { id: 'c', folder_id: 1, title: 'C', updated_at: '2026-10-24T00:10:00.000Z' },
+        ],
+      }],
+      isMock: false,
+    });
+
+    await harness.push(undefined, undefined, { c: { updatedAt: '2026-10-24T01:05:00.000Z' } });
+
+    expect(harness.holder.api?.folders[0]?.sessions?.map((session) => session.id)).toEqual(['c', 'a', 'b']);
+    harness.server.stop();
+  });
+
   test('never moves a row backwards, so a late frame cannot reorder the list', async () => {
     const harness = await mountProvider();
     // The structure already carries a stamp the activity payload has not caught

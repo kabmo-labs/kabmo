@@ -51,6 +51,30 @@ export async function saveHarnessSession(record: HarnessSessionRecord): Promise<
 }
 
 /**
+ * Advance a recorded chat's last-activity stamp.
+ *
+ * An ACP agent writes no session file, so this column is the ONLY clock its
+ * sidebar row can use. It used to move on spawn, rename and a re-point alone:
+ * a long run therefore kept the stamp it was spawned with, and its row never
+ * rose above chats that had not been touched even while its stream was live.
+ *
+ * Monotonic on purpose: a rename and a frame can race, and the sidebar sorts
+ * on this value, so a stamp may never move backwards. Returns whether a row
+ * actually moved — the caller publishes the activity topic only then, rather
+ * than on every frame.
+ */
+export async function touchHarnessSessionActivity(sessionId: string): Promise<boolean> {
+  if (!sessionId) return false;
+  const db = await getDb();
+  const now = Date.now();
+  const result = await db.run(
+    'UPDATE harness_sessions SET updated_at = ? WHERE session_id = ? AND updated_at < ?',
+    [now, sessionId, now],
+  );
+  return (result.changes ?? 0) > 0;
+}
+
+/**
  * Copy one session an agent reported into the index the sidebar reads.
  *
  * `DO NOTHING` on a known id, and never a bump of `updated_at`: an import is a
@@ -253,6 +277,20 @@ export async function loadHarnessBySession(): Promise<Map<string, string>> {
     harness: string;
   }[];
   return new Map(rows.map((row) => [row.session_id, row.harness]));
+}
+
+/**
+ * One session's last-activity stamp (epoch ms), or null when it is not
+ * recorded. The `sidebar:activity` resolver reads this for a live run with no
+ * session file — an ACP chat, whose agent writes none.
+ */
+export async function loadHarnessSessionUpdatedAt(sessionId: string): Promise<number | null> {
+  const db = await getDb();
+  const row = (await db.get(
+    'SELECT updated_at FROM harness_sessions WHERE session_id = ?',
+    [sessionId],
+  )) as { updated_at: number } | null;
+  return row?.updated_at ?? null;
 }
 
 /** The stored name of a session, or '' when it has none yet. */
