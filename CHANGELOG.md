@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.59.1](https://github.com/kabmo-labs/kabmo/compare/v0.59.0...v0.59.1) — 2026-12-03
+
+### Fixed
+
+* **composer:** put the picker close control on the Add provider row ([e73dde5](https://github.com/kabmo-labs/kabmo/commit/e73dde5fc1a0c058973689a832999473cf4855d0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** stop the harness strip scrolling vertically on a phone ([a026c64](https://github.com/kabmo-labs/kabmo/commit/a026c6439590d86ec38eae864fe069f7c185eed4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** align session timestamps with workspace plus button ([f3c01c8](https://github.com/kabmo-labs/kabmo/commit/f3c01c8e279a7da3aeff9a361510963b3d65946b)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** align the reveal chevron with the harness mark ([9c42b57](https://github.com/kabmo-labs/kabmo/commit/9c42b5721102fd281f94332503a90d1b7d7d6b96)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** restore the desktop timestamp and actions shared column ([9603ae4](https://github.com/kabmo-labs/kabmo/commit/9603ae4a11796ab98b8e333e38da1e7f80fe455f)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.59.0](https://github.com/kabmo-labs/kabmo/compare/v0.58.1...v0.59.0) — 2026-12-03
 
 ### Added
