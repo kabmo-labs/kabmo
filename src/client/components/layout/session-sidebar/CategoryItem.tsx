@@ -2,7 +2,6 @@ import { useEffect, useState } from 'preact/hooks';
 import { ChevronDown, ChevronUp } from 'lucide-preact';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { useFetcher } from '@/client/lib/router/fetcher';
-import { useShowMore } from '@/client/hooks/ui/show-more';
 import { useWorkspaceFolderActions } from '@/client/hooks/workspace/workspace-folder-actions';
 import { useSessionDelete } from '@/client/hooks/workspace/session-delete';
 import { SessionDeleteModal } from '@/client/components/common/session-delete-modal';
@@ -17,6 +16,7 @@ import { formatFullDate, relativeTimeAgo } from '@/shared/lib/workspace/relative
 import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-title';
 import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
 import { useSidebarData } from '@/client/hooks/chat/omp/session-list';
+import { useSessionListShowMore } from '@/client/hooks/workspace/session-list-limit';
 import type { BatchBinding } from '@/client/components/common/batch-selection/types';
 import { folderBatchState } from '@/client/components/common/batch-selection/folder-state';
 import type { SessionItemData, WorkspaceFolderData } from '@/shared/types';
@@ -58,7 +58,7 @@ export function Category({
 }) {
   const [isOpen, setIsOpen] = useState(folder.isExpanded || false);
   const [showMenu, setShowMenu] = useState(false);
-  const { visibleCount, showMore, showLess, canShowLess } = useShowMore();
+  const { visibleCount, showMore, showLess, canShowLess } = useSessionListShowMore();
   const [searchParams] = useSearchParams();
   const urlSubagentId = searchParams.get('subagent');
   const urlSessionId = searchParams.get('sessionId');

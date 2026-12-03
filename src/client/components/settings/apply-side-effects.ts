@@ -35,6 +35,7 @@ import { applyChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
 import { applyToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
 import { applyShowChangedFiles } from '@/client/hooks/chat/timeline/changed-files-setting';
 import { applySidebarStyle } from '@/client/hooks/workspace/sidebar-style';
+import { applySessionListLimit } from '@/client/hooks/workspace/session-list-limit';
 import { applyPanelNav } from '@/client/hooks/workspace/panel-nav';
 import { applyMobilePanelNav } from '@/client/hooks/workspace/mobile-panel-nav';
 import { applyRightSideHiddenScope } from '@/client/hooks/workspace/right-side';
@@ -104,6 +105,12 @@ export function applySettingsSideEffects(previous: SettingsState, next: Settings
   // effect the user watches happen.
   if (next.sidebarStyle !== previous.sidebarStyle) {
     applySidebarStyle(next.sidebarStyle);
+  }
+
+  // The page size is a count the open list is currently drawing, so a saved
+  // value has to reach the sidebars without a reload.
+  if (next.sidebarSessionLimit !== previous.sidebarSessionLimit) {
+    applySessionListLimit(next.sidebarSessionLimit);
   }
 
   // A panel column's navigation picks a Preact tree over one column, and both

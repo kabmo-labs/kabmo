@@ -202,6 +202,16 @@ export interface SettingsState {
    */
   sidebarStyle: SidebarStyle;
   /**
+   * How many sessions one workspace lists before its `Show more` control.
+   *
+   * A COUNT, not a sort: the sort (`omp_sidebar_sort`) decides which sessions
+   * fill the window. Global and shared by desktop and phone, like the sidebar
+   * style itself — the useful number is a property of the person and the
+   * display, not of one conversation. Reads are clamped by
+   * `shared/lib/workspace/session-list-limit.ts`.
+   */
+  sidebarSessionLimit: number;
+  /**
    * How the DESKTOP left panel column is navigated (`rail` | `tabs`).
    *
    * A PRESENTATION choice over one catalog: both styles draw the same views and

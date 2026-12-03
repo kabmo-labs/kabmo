@@ -23,6 +23,7 @@ import { Window } from 'happy-dom';
 import { applySettingsSideEffects } from '@/client/components/settings/apply-side-effects';
 import { DEFAULT_SETTINGS } from '@/shared/lib/settings/defaults';
 import { SIDEBAR_STYLE_CHANGED_EVENT } from '@/client/hooks/workspace/sidebar-style';
+import { SESSION_LIST_LIMIT_CHANGED_EVENT } from '@/client/hooks/workspace/session-list-limit';
 import { CHANGED_FILES_CHANGED_EVENT } from '@/client/hooks/chat/timeline/changed-files-setting';
 import { EDITOR_FONT_CHANGED_EVENT } from '@/client/hooks/editor/font';
 import { RIGHT_SIDE_HIDDEN_SCOPE_CHANGED_EVENT } from '@/client/hooks/workspace/right-side';
@@ -77,6 +78,36 @@ describe('applySettingsSideEffects', () => {
     win.addEventListener(SIDEBAR_STYLE_CHANGED_EVENT, (event) => seen.push((event as unknown as CustomEvent).detail));
 
     applySettingsSideEffects(state({ sidebarStyle: 'modern' }), state({ sidebarStyle: 'modern' }));
+
+    expect(seen).toEqual([]);
+  });
+
+  test('announces the session list page size so the open list repaginates', () => {
+    const win = installDom();
+    const seen: unknown[] = [];
+    win.addEventListener(SESSION_LIST_LIMIT_CHANGED_EVENT, (event) =>
+      seen.push((event as unknown as CustomEvent).detail),
+    );
+
+    applySettingsSideEffects(
+      state({ sidebarSessionLimit: 5 }),
+      state({ sidebarSessionLimit: 25 }),
+    );
+
+    expect(seen).toEqual([25]);
+  });
+
+  test('does not announce a page size that did not move', () => {
+    const win = installDom();
+    const seen: unknown[] = [];
+    win.addEventListener(SESSION_LIST_LIMIT_CHANGED_EVENT, (event) =>
+      seen.push((event as unknown as CustomEvent).detail),
+    );
+
+    applySettingsSideEffects(
+      state({ sidebarSessionLimit: 10 }),
+      state({ sidebarSessionLimit: 10 }),
+    );
 
     expect(seen).toEqual([]);
   });

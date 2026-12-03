@@ -6,15 +6,16 @@
 /**
  * A SEARCH keeps the reveal control.
  *
- * The reported defect: typing a query that matched dozens of sessions drew five
- * rows and no "Show more" control. The cause was two rules that were each
+ * The reported defect: typing a query that matched dozens of sessions drew the
+ * first page and no "Show more" control. The cause was two rules that were each
  * reasonable alone — the search force-expands the folder (so the reveal row was
- * hidden) and the list is windowed to five for height — and together they made
- * the rest of the matches unreachable.
+ * hidden) and the list is windowed for height — and together they made the
+ * rest of the matches unreachable.
  *
  * The window stays (a 451-row result must not be one wall of rows), and the
  * reveal row is now drawn in search mode too: `N more` reveals the next page,
- * `Less` collapses back to the first five.
+ * `Less` collapses back to the first page. The page size is the setting now,
+ * primed here to its shipped value.
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
@@ -22,6 +23,8 @@ import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 
 import { Category } from '@/client/components/layout/session-sidebar/CategoryItem';
+import { primeKabmoSettings } from '@/shared/lib/settings/client';
+import { DEFAULT_SESSION_LIST_LIMIT } from '@/shared/lib/workspace/session-list-limit';
 import type { SessionItemData, WorkspaceFolderData } from '@/shared/types';
 
 const DOM_GLOBALS = [
@@ -45,6 +48,7 @@ beforeAll(() => {
     nativeGlobals[key] = target[key];
     target[key] = (win as unknown as Record<string, unknown>)[key];
   }
+  primeKabmoSettings({ sidebarSessionLimit: DEFAULT_SESSION_LIST_LIMIT });
   container = document.createElement('div');
   document.body.appendChild(container);
 });
@@ -103,26 +107,34 @@ function button(label: string): HTMLButtonElement | undefined {
 
 describe('session search results', () => {
   test('a search windows its matches and offers the reveal control', () => {
-    mount(8, true);
-    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(5);
-    expect(button('Show more sessions (3)')).toBeDefined();
+    mount(DEFAULT_SESSION_LIST_LIMIT * 2, true);
+    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(
+      DEFAULT_SESSION_LIST_LIMIT,
+    );
+    expect(button(`Show more sessions (${DEFAULT_SESSION_LIST_LIMIT})`)).toBeDefined();
   });
 
-  test('revealing shows the rest, and Less collapses back to the first page', async () => {
-    mount(8, true);
-    button('Show more sessions (3)')!.click();
+  test('revealing adds one page of the same size, and Less collapses back', async () => {
+    mount(DEFAULT_SESSION_LIST_LIMIT * 2, true);
+    button(`Show more sessions (${DEFAULT_SESSION_LIST_LIMIT})`)!.click();
     await Bun.sleep(0);
-    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(8);
+    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(
+      DEFAULT_SESSION_LIST_LIMIT * 2,
+    );
     expect(button('Show more sessions')).toBeUndefined();
 
     button('Show less')!.click();
     await Bun.sleep(0);
-    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(
+      DEFAULT_SESSION_LIST_LIMIT,
+    );
   });
 
   test('the ordinary list paginates the same way', () => {
-    mount(8, false);
-    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(5);
-    expect(button('Show more sessions (3)')).toBeDefined();
+    mount(DEFAULT_SESSION_LIST_LIMIT * 2, false);
+    expect(container.querySelectorAll('[data-testid="session-item"]')).toHaveLength(
+      DEFAULT_SESSION_LIST_LIMIT,
+    );
+    expect(button(`Show more sessions (${DEFAULT_SESSION_LIST_LIMIT})`)).toBeDefined();
   });
 });

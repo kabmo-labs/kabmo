@@ -11,7 +11,7 @@
  * folder — which rows the archive filter offers, what the header checkbox
  * reports, which window of rows is shown, what a rename or a delete issues — is
  * the same hook the classic category calls (`folderBatchState`,
- * `useWorkspaceFolderActions`, `useSessionDelete`, `useShowMore`,
+ * `useWorkspaceFolderActions`, `useSessionDelete`, `useSessionListShowMore`,
  * `useExpandedSessions`). Only the markup differs. That is what makes the style
  * setting safe: a fix to a folder action lands in one place and appears in both.
  *
@@ -27,7 +27,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { useFetcher } from '@/client/lib/router/fetcher';
-import { useShowMore } from '@/client/hooks/ui/show-more';
+import { useSessionListShowMore } from '@/client/hooks/workspace/session-list-limit';
 import { useWorkspaceFolderActions } from '@/client/hooks/workspace/workspace-folder-actions';
 import { useSessionDelete } from '@/client/hooks/workspace/session-delete';
 import { useExpandedSessions } from '@/client/hooks/workspace/expanded-sessions';
@@ -89,7 +89,7 @@ export function WorkspaceSection({
   const [isOpen, setIsOpen] = useState(folder.isExpanded || false);
   const [showMenu, setShowMenu] = useState(false);
   const [worktreeOpen, setWorktreeOpen] = useState(false);
-  const { visibleCount, showMore, showLess, canShowLess } = useShowMore();
+  const { visibleCount, showMore, showLess, canShowLess } = useSessionListShowMore();
   const [searchParams] = useSearchParams();
   const urlSubagentId = searchParams.get('subagent');
   const urlSessionId = searchParams.get('sessionId');

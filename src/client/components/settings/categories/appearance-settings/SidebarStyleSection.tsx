@@ -27,6 +27,11 @@ import {
   resolveSidebarStyle,
   type SidebarStyle,
 } from '@/shared/lib/workspace/sidebar-style';
+import {
+  MAX_SESSION_LIST_LIMIT,
+  MIN_SESSION_LIST_LIMIT,
+  resolveSessionListLimit,
+} from '@/shared/lib/workspace/session-list-limit';
 
 interface SidebarStyleSectionProps {
   settings: SettingsState;
@@ -105,6 +110,15 @@ const MINIATURES: Record<SidebarStyle, ComponentType> = {
 
 export function SidebarStyleSection({ settings, onUpdate }: SidebarStyleSectionProps) {
   const selected = resolveSidebarStyle(settings.sidebarStyle);
+  const sessionLimit = resolveSessionListLimit(settings.sidebarSessionLimit);
+
+  const changeSessionLimit = (raw: string) => {
+    if (raw.trim() === '') return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    const next = resolveSessionListLimit(parsed);
+    if (next !== sessionLimit) onUpdate({ sidebarSessionLimit: next });
+  };
 
   return (
     <section className="space-y-3">
@@ -152,6 +166,27 @@ export function SidebarStyleSection({ settings, onUpdate }: SidebarStyleSectionP
           );
         })}
       </div>
+
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-ink/15 bg-paper p-2.5">
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold text-ink">Sessions per workspace</span>
+          <span className="mt-0.5 block text-[11px] leading-relaxed text-ink/60">
+            How many sessions each workspace lists first; the current sort decides which ones.
+            “Show more” reveals another {sessionLimit}. {MIN_SESSION_LIST_LIMIT}–
+            {MAX_SESSION_LIST_LIMIT}.
+          </span>
+        </span>
+        <input
+          type="number"
+          min={MIN_SESSION_LIST_LIMIT}
+          max={MAX_SESSION_LIST_LIMIT}
+          step={1}
+          value={sessionLimit}
+          onInput={(event) => changeSessionLimit(event.currentTarget.value)}
+          aria-label="Sessions shown per workspace"
+          className="h-8 w-16 shrink-0 rounded-md border border-ink/20 bg-paper px-2 text-right font-mono text-xs text-ink focus:border-ink/40 focus:outline-none"
+        />
+      </label>
     </section>
   );
 }

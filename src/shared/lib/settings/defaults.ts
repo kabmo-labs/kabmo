@@ -23,6 +23,7 @@ import { DEFAULT_THEME_ID } from '@/shared/lib/theme/catalog';
 import { DEFAULT_CHAT_WIDTH_MODE, DEFAULT_CUSTOM_CHAT_COLUMN_WIDTH } from '@/shared/lib/chat/timeline/width-mode';
 import { DEFAULT_TOOL_RENDER_MODE } from '@/shared/lib/chat/timeline/tool-render-mode';
 import { DEFAULT_SIDEBAR_STYLE } from '@/shared/lib/workspace/sidebar-style';
+import { DEFAULT_SESSION_LIST_LIMIT } from '@/shared/lib/workspace/session-list-limit';
 import { DEFAULT_MOBILE_PANEL_NAV, DEFAULT_PANEL_NAV } from '@/shared/lib/workspace/panel-nav';
 import { DEFAULT_RIGHT_SIDE_HIDDEN_SCOPE } from '@/shared/lib/workspace/right-side-hidden';
 import { DEFAULT_COMPOSER_STYLE } from '@/shared/lib/chat/composer/style';
@@ -61,6 +62,7 @@ export const DEFAULT_SETTINGS = {
   toolRenderStyle: DEFAULT_TOOL_RENDER_MODE,
   showChangedFiles: true,
   sidebarStyle: DEFAULT_SIDEBAR_STYLE,
+  sidebarSessionLimit: DEFAULT_SESSION_LIST_LIMIT,
   leftPanelNav: DEFAULT_PANEL_NAV,
   rightPanelNav: DEFAULT_PANEL_NAV,
   rightSideHiddenScope: DEFAULT_RIGHT_SIDE_HIDDEN_SCOPE,

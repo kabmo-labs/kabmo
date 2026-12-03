@@ -17,7 +17,7 @@
  * keep going AND to start over.
  */
 
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
 export interface ShowMore {
   visibleCount: number;
@@ -29,6 +29,16 @@ export interface ShowMore {
 
 export function useShowMore(initial = 5, step = 7): ShowMore {
   const [visibleCount, setVisibleCount] = useState(initial);
+  const previousInitial = useRef(initial);
+  // A page size that comes from a setting can change while the list is mounted
+  // (Settings is drawn over the open sidebar). Reset to the new window rather
+  // than keep a count the user never chose — but not on mount, where the state
+  // already starts at `initial` and a late effect would overwrite a click.
+  useEffect(() => {
+    if (previousInitial.current === initial) return;
+    previousInitial.current = initial;
+    setVisibleCount(initial);
+  }, [initial]);
   const showMore = useCallback(() => setVisibleCount((c) => c + step), [step]);
   const showLess = useCallback(() => setVisibleCount(initial), [initial]);
   return { visibleCount, showMore, showLess, canShowLess: visibleCount > initial };

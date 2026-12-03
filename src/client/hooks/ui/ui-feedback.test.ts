@@ -180,6 +180,17 @@ describe('useShowMore', () => {
     expect(seen.current!.visibleCount).toBe(13);
   });
 
+  test('a new initial resets the window, so a saved page size applies immediately', () => {
+    const seen: { current: ShowMore | null } = { current: null };
+    mount(h(ShowMoreProbe, { initial: 5, seen }));
+    act(() => seen.current!.showMore());
+    expect(seen.current!.visibleCount).toBe(12);
+
+    mount(h(ShowMoreProbe, { initial: 10, seen }));
+    expect(seen.current!.visibleCount).toBe(10);
+    expect(seen.current!.canShowLess).toBe(false);
+  });
+
   test('canShowLess is false until the window grows, and showLess collapses to the initial size', () => {
     const seen: { current: ShowMore | null } = { current: null };
     mount(h(ShowMoreProbe, { seen }));

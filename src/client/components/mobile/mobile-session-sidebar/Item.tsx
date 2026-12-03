@@ -7,7 +7,7 @@ import type { BranchControl } from '@/client/components/common/session-branch';
 import type { ToastTone } from '@/shared/lib/ui/toast-duration';
 import { buildSessionTree } from '@/shared/lib/workspace/session-tree';
 import { useWorktreeDialog } from '@/client/components/mobile/mobile-session-sidebar/WorktreeDialog';
-import { useShowMore } from '@/client/hooks/ui/show-more';
+import { useSessionListShowMore } from '@/client/hooks/workspace/session-list-limit';
 import { useExpandedSessions } from '@/client/hooks/workspace/expanded-sessions';
 import { useWorkspaceFolderActions } from '@/client/hooks/workspace/workspace-folder-actions';
 import { useSessionDelete } from '@/client/hooks/workspace/session-delete';
@@ -63,7 +63,7 @@ export function MobileSessionCategory({
   onStartSessionSelection,
   onCancelWait,
 }: MobileSessionCategoryProps) {
-  const { visibleCount, showMore, showLess, canShowLess } = useShowMore();
+  const { visibleCount, showMore, showLess, canShowLess } = useSessionListShowMore();
   // The phone's folder row opens the same dialog the desktop one does. Its state
   // lives in a hook so this row stays under the size ceiling.
   const worktreeDialog = useWorktreeDialog(folder, (worktreePath) =>
