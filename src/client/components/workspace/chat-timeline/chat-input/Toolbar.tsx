@@ -5,7 +5,7 @@ import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat
 import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-input/ModeToggles';
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
 import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
-import { ACTION_BASE } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
+import { ACTION_BASE, actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { harnessRaisesApprovals } from '@kabmo-labs/kabmo-harness/catalog';
@@ -115,7 +115,7 @@ export function ComposerToolbar({
   // The pair's box, and its glyph, from the one layout flag: 32px on a phone
   // (the touch floor's real geometry) and 28px on the desktop toolbar the
   // comment above measured.
-  const actionSize = isMobile ? 'w-8 h-8' : 'w-7 h-7';
+  const actionSize = actionBox(isMobile);
   const iconSize = isMobile ? 14 : 12;
   // An agent that never sends `session/request_permission` (measured: jcode,
   // pi-acp behind `pi`/`omo`) has nothing for the three tiers to answer, so the

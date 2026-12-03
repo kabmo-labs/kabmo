@@ -1,5 +1,5 @@
 import { Loader2, Mic, MicOff } from 'lucide-preact';
-import { ACTION_BASE } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
+import { ACTION_BASE, actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 
 export interface VoiceButtonProps {
   /** The browser can capture audio. False renders nothing. */
@@ -23,7 +23,7 @@ export interface VoiceButtonProps {
  */
 export function VoiceButton({ supported, listening, busy, hint, onToggle, isMobile, className = '' }: VoiceButtonProps) {
   if (!supported) return null;
-  const size = isMobile ? 'w-8 h-8' : 'w-7 h-7';
+  const size = actionBox(isMobile);
   const iconSize = isMobile ? 14 : 12;
 
   return (

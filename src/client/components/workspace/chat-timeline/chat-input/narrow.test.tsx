@@ -148,6 +148,7 @@ async function mountPhone(): Promise<HTMLElement> {
         accessMode: 'yolo',
         onAccessModeChange: () => {},
         modes: modes(),
+        expandable: true,
       }),
       host,
     );
@@ -207,6 +208,33 @@ describe('composer narrow mode', () => {
       expect(draft.compareDocumentPosition(mic) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // Send stays in the toolbar below.
       expect(toolbar(host).contains(send)).toBe(true);
+    } finally {
+      if (media) Object.defineProperty(navigator, 'mediaDevices', media);
+      else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    }
+  });
+
+  test('the stretch, send and mic controls share one box', async () => {
+    const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => { throw new Error('unused'); } },
+    });
+    try {
+      const host = await mountPhone();
+      // happy-dom has no layout, so the assertion is on the box the three
+      // controls take from `actionBox`: the defect was the stretch control's
+      // 22px `p-1` box sitting 5px inside the 32px Send/mic column.
+      const boxOf = (selector: string) => {
+        const el = host.querySelector(selector) as HTMLElement;
+        return ['w-7', 'w-8', 'h-7', 'h-8'].filter((cls) => el.classList.contains(cls)).sort().join(' ');
+      };
+      const expand = boxOf('[aria-label="Maximize composer"]');
+      const send = boxOf('[aria-label="Send message"]');
+      const mic = boxOf('button[title^="Voice input"]');
+      expect(expand).toBe('h-8 w-8');
+      expect(mic).toBe(expand);
+      expect(send).toBe(expand);
     } finally {
       if (media) Object.defineProperty(navigator, 'mediaDevices', media);
       else delete (navigator as unknown as Record<string, unknown>).mediaDevices;

@@ -4,6 +4,7 @@ import { File as FileIcon, Maximize2, Minimize2, Paperclip, X } from 'lucide-pre
 import type { Attachment } from '@/shared/types';
 import { attachmentName } from '@/shared/lib/chat/attachments';
 import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-input/ModeToggles';
+import { actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 import { WaitingDependencyPicker, type WaitingCandidate } from '@/client/components/workspace/chat-timeline/chat-input/WaitingDependencyPicker';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 
@@ -176,7 +177,9 @@ export function AttachmentToolbar({ attachments, onFilesSelected, onRemove, mode
 
         {/* The stretch control, always last on the row. `ml-auto` unless a
             trailing group already took it, so the groups stay apart from the
-            paperclip and the attachment chips. */}
+            paperclip and the attachment chips. Its box comes from the action
+            cluster's own pair, so its glyph sits on the Send/mic column below
+            even where the row's `px-3` matches but the old `p-1` box did not. */}
         {onToggleExpand && (
           <button
             type="button"
@@ -188,7 +191,7 @@ export function AttachmentToolbar({ attachments, onFilesSelected, onRemove, mode
             // as a tool card whose title is "composer".
             aria-label={expanded ? 'Restore composer' : 'Maximize composer'}
             title={expanded ? 'Restore composer' : 'Maximize composer'}
-            className={`tap-target ${modesTrailing || showWaiting ? '' : 'ml-auto '}flex items-center justify-center p-1 rounded transition-colors shrink-0 ${
+            className={`tap-target ${modesTrailing || showWaiting ? '' : 'ml-auto '}${actionBox(iconOnly)} flex items-center justify-center rounded transition-colors shrink-0 ${
               expanded ? 'bg-ink/10 text-ink' : 'text-ink/60 hover:bg-ink/5 hover:text-ink'
             }`}
           >

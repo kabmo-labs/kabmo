@@ -30,3 +30,13 @@ export const ACTION_BASE =
   'transition duration-150 ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/50 ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-paper';
+
+/**
+ * The box every control in that cluster occupies: 32px on a phone (the touch
+ * floor's real geometry) and 28px on the desktop toolbar. Callers take the
+ * pair from here rather than restating a ternary, so the stretch control in
+ * the row above cannot drift off the Send/mic column it sits over.
+ */
+export function actionBox(isMobile: boolean): string {
+  return isMobile ? 'w-8 h-8' : 'w-7 h-7';
+}

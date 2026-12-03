@@ -4,14 +4,15 @@
  */
 
 /**
- * The composer's two rows share ONE left gutter.
+ * The composer's chrome and its draft share ONE left gutter.
  *
- * The paperclip in the attachment row and the harness mark at the start of the
- * model chip below it are the card's only two left-hand marks, so they read as
- * a column. They did not: the attach button carried `p-1` while the chip
- * carried `px-2`, and the paperclip's own path starts 1.75px inside its box —
- * measured at 1400x900 on a 684px card, ink began at 18.75px against the
- * harness mark's 21.6px, a 3px staircase that grows with every row added.
+ * The paperclip in the attachment row, the harness mark at the start of the
+ * model chip, and the draft's first character are the card's left-hand marks,
+ * so they read as a column. They did not: the attach button carried `p-1` while
+ * the chip carried `px-2`, the paperclip's own path starts 1.75px inside its
+ * box, and the draft's `px-3` put its text 8px left of both — measured at
+ * 1400x900 on a 684px card, ink began at 18.75px against the harness mark's
+ * 21.6px, a 3px staircase that grows with every row added.
  *
  * A unit test cannot see this: happy-dom does no layout, so the assertion would
  * be on a class string rather than on the column the reader sees. Both facts
@@ -30,6 +31,8 @@ interface Gutter {
   paperclip: number;
   /** Painted left edge of the harness mark, same origin. */
   harness: number;
+  /** Where the draft's first character starts, same origin. */
+  text: number;
   /** How far each glyph sits inside its own control's leading edge. */
   paperclipInset: number;
   harnessInset: number;
@@ -61,10 +64,19 @@ function measureGutter(page: Page): Promise<Gutter | null> {
       return rect.x - origin + (box.x - viewBox.x) * scale;
     };
     const controlLeft = (svg: SVGSVGElement) => (svg.closest('button') as HTMLElement).getBoundingClientRect().x - origin;
+    // The draft's content box is where its first character starts; the glyph's
+    // own side bearing is sub-pixel and shared by every line of the draft.
+    const draft = card.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement | null;
+    if (!draft) return null;
+    const style = getComputedStyle(draft);
+    const text = draft.getBoundingClientRect().x - origin
+      + parseFloat(style.paddingLeft)
+      + parseFloat(style.borderLeftWidth);
 
     return {
       paperclip: inkLeft(paperclip as SVGSVGElement),
       harness: inkLeft(harness as SVGSVGElement),
+      text,
       paperclipInset: inkLeft(paperclip as SVGSVGElement) - controlLeft(paperclip as SVGSVGElement),
       harnessInset: inkLeft(harness as SVGSVGElement) - controlLeft(harness as SVGSVGElement),
     };
@@ -81,6 +93,28 @@ function expectOneColumn(gutter: Gutter | null) {
   // The column has to survive the touch floor: the glyph stays at its control's
   // leading inset instead of floating to the middle of a widened hit area.
   expect(Math.abs(measured.paperclipInset - measured.harnessInset)).toBeLessThanOrEqual(1);
+  // The draft's text starts on the same column as the two marks, not 8px to
+  // their left as `px-3` left it.
+  expect(Math.abs(measured.text - measured.paperclip)).toBeLessThanOrEqual(1);
+}
+
+/** The card-relative x centre of each trailing control, or null if one is absent. */
+function measureTrailingColumn(page: Page): Promise<number[] | null> {
+  return page.evaluate(() => {
+    const card = document.querySelector('[data-composer-style]');
+    if (!card) return null;
+    const origin = card.getBoundingClientRect().x;
+    const center = (el: Element | null) => {
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return rect.x + rect.width / 2 - origin;
+    };
+    const expand = center(document.querySelector('[aria-label="Maximize composer"]'));
+    const send = center(document.querySelector('[aria-label="Send message"]'));
+    const mic = center(document.querySelector('[title^="Voice input"]'));
+    if (expand === null || send === null || mic === null) return null;
+    return [expand, send, mic];
+  });
 }
 
 test.describe('composer gutter', () => {
@@ -118,6 +152,32 @@ test.describe('composer gutter', () => {
       expect(width).toBeGreaterThanOrEqual(44);
     } finally {
       await phone.close();
+    }
+  });
+
+  test('the stretch, send and mic controls stay on one column', async ({ harness, page }) => {
+    const server = await harness('mock');
+    const workspace = await seedWorkspace(server, 'e2e-composer-trailing-column');
+
+    // A fine pointer reproduces the defect: the phone arrangement still runs
+    // (the window is 390px), but `.tap-target`'s 44px floor does not, so the
+    // stretch control's old `p-1` box was 22px wide against Send's and the
+    // mic's 32px — its glyph sat 5px right of the column they share.
+    const browser = page.context().browser();
+    expect(browser).not.toBeNull();
+    const narrow = await browser!.newContext({ viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: false });
+    try {
+      const p = await narrow.newPage();
+      await openApp(p, `${server.baseURL}/?folderId=${workspace.id}`);
+      await expect(p.locator(`[data-testid="${TESTID.composerInput}"]`)).toBeVisible();
+
+      const centers = await measureTrailingColumn(p);
+      expect(centers).not.toBeNull();
+      const [expand, send, mic] = centers as number[];
+      expect(Math.abs(expand - send)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(mic - send)).toBeLessThanOrEqual(0.5);
+    } finally {
+      await narrow.close();
     }
   });
 });

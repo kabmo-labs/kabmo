@@ -833,6 +833,22 @@
   padding-block: 0.875rem;
 }
 
+/* The draft's first character shares the column the paperclip and the model
+ * chip's harness mark paint on. Those two marks land at 20.75 / 21 CSS px from
+ * the card's edge (their controls start at the row's `px-3` and carry their own
+ * insets), while the textarea's `px-3` put the first character 8px left of
+ * them — a staircase the eye reads as the draft not belonging to the chrome.
+ *
+ * One plain-CSS left padding, stated AFTER every style rule, wins over the
+ * styles' own `padding-inline` (calm 14px, glass 16px, stage's hero 16px) and
+ * over the utility on the markup, so all five styles share the column. The
+ * right inset stays each style's own: the phone's mic column lives there.
+ * Measured on the desktop and the narrow mobile shell (e2e `composer-gutter`).
+ */
+[data-composer-style] .composer-draft {
+  padding-left: 1.25rem;
+}
+
 /* A card that FILLS the viewport has no corners. The style rules above set a
  * radius as plain CSS, so they beat the expansion frame's own `rounded-none`
  * (measured: a stretched `glass` card kept 20px over a `fixed inset-0` surface,
