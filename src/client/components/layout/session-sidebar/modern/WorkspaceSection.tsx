@@ -305,6 +305,7 @@ export function WorkspaceSection({
               canShowLess={canShowLess}
               onShowMore={showMore}
               onShowLess={showLess}
+              touch={density === 'touch'}
             />
           )}
 

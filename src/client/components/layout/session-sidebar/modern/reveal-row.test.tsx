@@ -48,7 +48,7 @@ afterEach(() => {
   container?.remove();
 });
 
-function mount(props: { hiddenCount: number; canShowLess: boolean; onShowMore?: () => void; onShowLess?: () => void }) {
+function mount(props: { hiddenCount: number; canShowLess: boolean; touch?: boolean; onShowMore?: () => void; onShowLess?: () => void }) {
   if (container) {
     render(null, container);
     container.remove();
@@ -100,5 +100,32 @@ describe('modern workspace reveal row', () => {
     expect(calls).toEqual(['more']);
     less!.click();
     expect(calls).toEqual(['more', 'less']);
+  });
+
+  test('the chevron takes the harness mark column at the compact row size', () => {
+    mount({ hiddenCount: 4, canShowLess: false });
+    const button = buttons()[0]!;
+    const [slot, gap, mark, labelGap] = Array.from(button.children) as HTMLElement[];
+    // The session row's geometry: inset (button padding) · 16px status slot ·
+    // 8px gap · the 12px harness mark · its 6px trailing gap. A chevron drawn
+    // with its own inline width drifted off this column.
+    expect(slot.style.width).toBe('16px');
+    expect(gap.style.width).toBe('8px');
+    expect(mark.style.width).toBe('12px');
+    expect(mark.style.height).toBe('12px');
+    expect(mark.querySelector('svg')?.getAttribute('width')).toBe('12');
+    expect(labelGap.className).toContain('w-1.5');
+    expect(button.textContent).toContain('4 more');
+  });
+
+  test('the touch row keeps the same columns one step larger', () => {
+    mount({ hiddenCount: 2, canShowLess: false, touch: true });
+    const button = buttons()[0]!;
+    const [slot, gap, mark, labelGap] = Array.from(button.children) as HTMLElement[];
+    expect(slot.style.width).toBe('18px');
+    expect(gap.style.width).toBe('8px');
+    expect(mark.style.width).toBe('13px');
+    expect(mark.querySelector('svg')?.getAttribute('width')).toBe('13');
+    expect(labelGap.className).toContain('w-1.5');
   });
 });
