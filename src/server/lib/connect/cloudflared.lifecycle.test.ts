@@ -87,18 +87,34 @@ function fakeCloudflared(): { binary: string; argsFile: string; configFile: stri
   return { binary, argsFile, configFile };
 }
 
+/**
+ * Wait for the stand-in to finish recording its argv.
+ *
+ * `fs.watch` registers synchronously, but the pre-check and the registration
+ * are two steps: a file created between them emits no event, so the watcher
+ * then waits for the NEXT change. Measured on the Linux gate: `args.txt`
+ * existed while the 2 s watch timed out. Re-check after registration closes
+ * that gap, and the budget covers a loaded runner where the spawn itself can
+ * take longer than two seconds.
+ */
 async function waitForFile(file: string): Promise<void> {
   if (fs.existsSync(file)) return;
-  const signal = AbortSignal.timeout(2_000);
-  try {
-    for await (const event of fs.promises.watch(path.dirname(file), { signal })) {
-      void event;
-      if (fs.existsSync(file)) return;
-    }
-  } catch (error) {
-    if (signal.aborted) throw new Error(`Timed out waiting for ${file}`);
-    throw error;
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  const signal = AbortSignal.timeout(10_000);
+  const watcher = fs.watch(path.dirname(file), () => {
+    if (!fs.existsSync(file)) return;
+    watcher.close();
+    resolve();
+  });
+  signal.addEventListener('abort', () => {
+    watcher.close();
+    reject(new Error(`Timed out waiting for ${file}`));
+  }, { once: true });
+  if (fs.existsSync(file)) {
+    watcher.close();
+    resolve();
   }
+  return promise;
 }
 
 afterEach(() => {
