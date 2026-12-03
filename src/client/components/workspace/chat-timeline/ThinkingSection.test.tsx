@@ -150,4 +150,21 @@ describe('thinking open state', () => {
       expect(toggle().getAttribute('aria-expanded')).toBe('true');
     }
   });
+
+  /**
+   * The reported "double star on every word": the model wrote
+   * `**It **is **a **public`, which CommonMark cannot pair, and the literal
+   * asterisks reached the reader. Mounted through the real renderer so the
+   * assertion is about what the block shows, not about a helper's string.
+   */
+  test('a per-word decorated thought renders without literal asterisks', async () => {
+    await mount('m-stars', {
+      thought: '**It **is **a **public **competitor **entry; **we **must **not **copy.',
+      duration: '1.2s',
+    });
+    await click();
+    const shown = container.textContent ?? '';
+    expect(shown).toContain('It is a public competitor entry; we must not copy.');
+    expect(shown).not.toContain('**');
+  });
 });

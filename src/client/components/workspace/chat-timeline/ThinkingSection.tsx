@@ -28,6 +28,7 @@ import { BrainCircuit, ChevronDown, Sparkles } from 'lucide-preact';
 import type { ThinkingData } from '@/shared/types';
 import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 import { CopyButton } from '@/client/components/common/CopyButton';
+import { healDegenerateEmphasis } from '@/shared/lib/markdown/degenerate-emphasis';
 import { transcriptGutter } from '@/shared/lib/chat/timeline/gutter';
 import { blockChrome, traceInset } from '@/shared/lib/chat/timeline/block-chrome';
 import { useToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
@@ -81,9 +82,14 @@ export function ThinkingSection({
   const noticeText = noticeMatch?.[1]?.trim() ?? '';
   const cleanThought = thoughtText.replace(/<system-notice[^>]*>[\s\S]*?<\/system-notice>/g, '').trim();
   const duration = typeof thinking === 'object' ? thinking.duration : undefined;
-  const summary = typeof thinking === 'object' && thinking.summary
-    ? thinking.summary
-    : cleanThought.slice(0, 100) + (cleanThought.length > 100 ? '...' : '');
+  // The collapsed row shows the thought as TEXT, so the per-word `**` a model
+  // decorates its reasoning with would leak here even though the body heals it
+  // (see `healDegenerateEmphasis`).
+  const providedSummary = typeof thinking === 'object' ? thinking.summary : undefined;
+  const summaryText = healDegenerateEmphasis(providedSummary || cleanThought);
+  const summary = providedSummary
+    ? summaryText
+    : summaryText.slice(0, 100) + (summaryText.length > 100 ? '...' : '');
 
   useEffect(() => {
     if (!isOpen || !isGenerating) return;

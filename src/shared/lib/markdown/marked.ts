@@ -30,6 +30,7 @@
 import { Marked, Renderer, type Tokens } from 'marked';
 import { codeSafeAutolink } from '@/shared/lib/markdown/autolink';
 import { healAsciiBoxes } from '@/shared/lib/markdown/ascii-art';
+import { healDegenerateEmphasis } from '@/shared/lib/markdown/degenerate-emphasis';
 import remend from 'remend';
 import { highlightCode } from '@/shared/lib/code/syntax-highlight';
 import { directiveBlockHtml, isDirectiveLanguage, parseDirectiveAttributes } from '@/shared/lib/markdown/directives';
@@ -211,7 +212,10 @@ export interface RenderMarkdownOptions {
  * says.
  */
 function heal(markdown: string, allowHtml: boolean): string {
-  const source = allowHtml ? markdown : escapeHtmlOutsideCode(markdown);
+  // Agent output only: a model that writes `**Before **every **word` has no
+  // valid closers, and the literal asterisks are what the reader sees. The
+  // per-word decoration is dropped before parsing (see degenerate-emphasis).
+  const source = allowHtml ? markdown : healDegenerateEmphasis(escapeHtmlOutsideCode(markdown));
   return remend(source, { katex: true, inlineKatex: false })
     .replace(INCOMPLETE_LINK_RE, (_, text: string) => `<span class="md-incomplete-link">${text}</span>`);
 }
