@@ -34,11 +34,14 @@
  * row's sort trigger is a 28px box (36px on touch); a row's `⋯` box is 22px
  * (28px). The list's content edge is the action row's content edge (see
  * `.session-list-gutter`), so centring the narrower box needs only that half
- * difference — the reported "titik tiga tidak lurus dengan sort". The age keeps
- * its 4px inset inside the box, which is the glyph's own inset, so at rest the
- * age ends on the sort icon's right edge and on hover the dots take its place
- * on that line. `WorkspaceHeader` states the same inset; the row and the header
- * move together.
+ * difference — the reported "titik tiga tidak lurus dengan sort".
+ *
+ * To the LEFT of that `⋯` box, the age cell is the workspace header's `＋`
+ * column: a 22px (28px on touch) right-aligned cell, then the header's 2px
+ * cluster gap. Its right edge therefore lands on the plus button's right edge,
+ * and a long age — `12 Sep`, or a live clock reading `1m 23s` — grows leftward
+ * without moving either column. `TrailingSlot` owns that pair; the header's
+ * cluster and this rail state the same numbers.
  *
  * ## The touch row is exactly as tall as the folder header
  *

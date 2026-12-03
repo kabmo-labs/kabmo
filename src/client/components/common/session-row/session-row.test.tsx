@@ -218,17 +218,36 @@ describe('modern session row', () => {
     expect(age?.textContent).toBe('3w');
   });
 
-  test('a dated age stays on one line and the column grows to fit it', async () => {
+  test('a dated age stays on one line and grows leftward from its right edge', async () => {
     // `12 Sep` is 36px at 10px mono. The old fixed `w-8` box (32px) wrapped it
-    // into `12` / `Sep`; the age must never wrap, and the box must be able to
-    // grow past the trigger's 22px while still reserving it.
+    // into `12` / `Sep`; the age must never wrap, and it must grow past the
+    // 22px `＋` column without moving the trigger after it.
     const el = await mount({ timeAgo: '12 Sep', onRename: () => {} });
-    const age = el.querySelector('span.font-mono');
-    expect(age?.textContent).toBe('12 Sep');
-    expect(age?.className ?? '').toContain('whitespace-nowrap');
-    const box = age?.parentElement;
-    expect(box?.className ?? '').toContain('min-w-8');
-    expect(box?.className.split(/\s+/)).not.toContain('w-8');
+    const age = el.querySelector('span.font-mono') as HTMLElement;
+    expect(age.textContent).toBe('12 Sep');
+    expect(age.className).toContain('whitespace-nowrap');
+    expect(age.className).toContain('min-w-[22px]');
+    expect(age.className).toContain('text-right');
+    const rail = age.parentElement as HTMLElement;
+    expect(rail.className.split(/\s+/)).not.toContain('w-8');
+  });
+
+  test('the age ends on the folder header\'s plus column, the dots on its options column', async () => {
+    // The row's trailing rail mirrors `WorkspaceHeader`'s `＋ · ⋯` pair: the age
+    // cell is the 22px plus box, the 2px cluster gap follows, then the trigger
+    // box that shares the header `⋯` column. Registering the wrong order (or
+    // right-aligning the age inside the trigger's own box) puts the age 20px
+    // past the plus on a 400px panel — the reported misalignment.
+    const el = await mount({ timeAgo: '1m 23s', onRename: () => {} });
+    const age = el.querySelector('span.font-mono') as HTMLElement;
+    const trigger = el.querySelector('[aria-label="Session actions"]') as HTMLElement;
+    const rail = age.parentElement as HTMLElement;
+    expect(rail.className).toContain('gap-0.5');
+    expect(rail.className).toContain('h-4');
+    expect(age.nextElementSibling).toBe(trigger);
+    expect(rail.lastElementChild).toBe(trigger);
+    // The 22px hit area stays out of the row's 30px height.
+    expect(trigger.className).toContain('-my-1');
   });
 
   test('batch mode swaps the status slot for the checkbox', async () => {
