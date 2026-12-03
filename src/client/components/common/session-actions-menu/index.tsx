@@ -29,10 +29,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preac
 import type { TargetedMouseEvent } from 'preact';
 import { createPortal } from 'preact/compat';
 import { placeMenu, type MenuPlacement } from '@/shared/lib/ui/menu-anchor';
-import { Archive, ArchiveRestore, Copy, Download, GitBranch, GitFork, Hourglass, Pencil, Trash2, WandSparkles } from 'lucide-preact';
+import { Archive, ArchiveRestore, Copy, Download, GitBranch, GitFork, Hourglass, Pencil, Pin, PinOff, Trash2, WandSparkles } from 'lucide-preact';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { clearBranchParams } from '@/client/lib/router/branch-params';
 import { startPendingSession } from '@/client/hooks/chat/omp/pending-sessions';
+import { useSessionPin } from '@/client/hooks/workspace/session-pin';
 import { expandSessionBranch } from '@/client/hooks/workspace/expanded-sessions';
 import { setHarnessPick } from '@/client/hooks/chat/timeline/session-harness';
 import { formatNewSessionTitle } from '@kabmo-labs/kabmo-omp/session-core/default-title';
@@ -138,6 +139,7 @@ export function SessionActionsMenu({
   const [, setSearchParams] = useSearchParams();
   const { harnesses } = useHarnesses();
   const { pushToast } = useToasts();
+  const pin = useSessionPin(sessionId);
   const canSpawnChild =
     sessionId !== undefined &&
     !String(sessionId).startsWith('new-') &&
@@ -319,6 +321,9 @@ export function SessionActionsMenu({
         )}
         {canExport && (
           <MenuItem icon={Download} label="Export markdown" onClick={run(exportMarkdown)} />
+        )}
+        {pin.canPin && (
+          <MenuItem icon={pin.isPinned ? PinOff : Pin} label={pin.isPinned ? 'Unpin this session' : 'Pin this session'} onClick={run(pin.toggle)} />
         )}
         {/* A held prompt is the row's whole content, so dropping it belongs in
             the same menu as the row's other verbs rather than on the row face. */}

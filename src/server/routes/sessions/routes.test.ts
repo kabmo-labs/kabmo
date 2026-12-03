@@ -36,6 +36,7 @@ import {
   archiveSession,
   getSessionModes,
   markSeen,
+  pinSession,
   renameSession,
 } from '@/server/routes/sessions/session';
 
@@ -254,6 +255,34 @@ describe('archiveSession', () => {
     expect(await db.get('SELECT session_id FROM archived_sessions WHERE session_id = ?', [SESSION_ID])).toBeTruthy();
     expect(await (await archive(false)).json()).toMatchObject({ success: true, archived: false });
     expect(await db.get('SELECT session_id FROM archived_sessions WHERE session_id = ?', [SESSION_ID])).toBeNull();
+  });
+});
+
+describe('pinSession', () => {
+  test('a wrong verb is a 405', async () => {
+    const res = (await pinSession({ request: new Request('http://localhost/api/x', { method: 'GET' }), params: { sessionId: SESSION_ID } } as unknown as ActionFunctionArgs) as unknown as Response);
+    expect(res.status).toBe(405);
+  });
+
+  test('a missing id is a 400', async () => {
+    const res = (await pinSession({ request: formPost({ pinned: 'true' }), params: {} } as unknown as ActionFunctionArgs) as unknown as Response);
+    expect(res.status).toBe(400);
+  });
+
+  test('pinning inserts the row and unpinning removes it', async () => {
+    const pin = async (pinned: boolean): Promise<Response> =>
+      pinSession({ request: formPost({ pinned: String(pinned) }), params: { sessionId: SESSION_ID } } as unknown as ActionFunctionArgs) as unknown as Response;
+
+    expect(await (await pin(true)).json()).toMatchObject({ success: true, sessionId: SESSION_ID, pinned: true });
+    expect(await db.get('SELECT session_id FROM pinned_sessions WHERE session_id = ?', [SESSION_ID])).toBeTruthy();
+    expect(await (await pin(false)).json()).toMatchObject({ success: true, sessionId: SESSION_ID, pinned: false });
+    expect(await db.get('SELECT session_id FROM pinned_sessions WHERE session_id = ?', [SESSION_ID])).toBeNull();
+  });
+
+  test('a pending chat cannot be pinned', async () => {
+    const res = (await pinSession({ request: formPost({ pinned: 'true' }), params: { sessionId: 'new-123' } } as unknown as ActionFunctionArgs) as unknown as Response);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'session_pending' });
   });
 });
 

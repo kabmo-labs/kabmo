@@ -16,6 +16,7 @@
 
 import type { WorkspaceFolderData } from '@/shared/types';
 import type { SidebarActivityPayload, SidebarStatusPayload } from '@kabmo-labs/kabmo-app-contracts/realtime';
+import { compareSessions } from '@kabmo-labs/kabmo-workspace/sidebar/sidebar-sort';
 
 /** Merge a structure payload with the volatile map, by session id. */
 export function mergeStatus(
@@ -76,8 +77,9 @@ export function mergeActivity(
     });
     if (!folderChanged) return folder;
     changed = true;
-    // The same key the server's own sequence uses, so the two orders agree.
-    sessions.sort((a, b) => (b.updated_at ?? b.created_at ?? '').localeCompare(a.updated_at ?? a.created_at ?? ''));
+    // The shared comparator is the server's own rule, including pins: an
+    // activity frame must not push a pinned row back down.
+    sessions.sort(compareSessions);
     return { ...folder, sessions };
   });
   // A stable identity matters: the sidebar's own `useMemo` chain (filter, sort,

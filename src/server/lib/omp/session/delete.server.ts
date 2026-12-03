@@ -16,8 +16,9 @@
  *     left beside it (a full copy of the same transcript: leaving it behind
  *     would mean the conversation was not actually deleted);
  *   - its sibling artifacts directory, which holds the subagent transcripts;
- *   - the `archived_sessions`, `session_ui_state`, `session_stream_state`,
- *     `queued_messages` and `chat_sessions` rows for that id;
+ *   - the `archived_sessions`, `pinned_sessions`, `session_ui_state`,
+ *     `session_stream_state`, `queued_messages` and `chat_sessions` rows for
+ *     that id;
  *   - the `harness_sessions`, `harness_goal_state` and `harness_usage_state`
  *     rows, which are the WHOLE record of a chat that ran on an ACP agent (its
  *     transcript is written by nobody Kabmo can read) and its resume id, goal
@@ -65,6 +66,7 @@ export interface SessionPurgeResult {
  */
 const SESSION_ROW_DELETES: readonly (readonly [string, string])[] = [
   ['archived_sessions', 'session_id'],
+  ['pinned_sessions', 'session_id'],
   ['session_ui_state', 'session_id'],
   ['session_stream_state', 'session_id'],
   ['queued_messages', 'session_id'],

@@ -109,6 +109,33 @@ export function compareFolders(
   }
 }
 
+/** The fields a session row needs to be ranked inside its folder. */
+export interface SortableSession {
+  isPinned?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/**
+ * Session order inside one folder: pinned rows first, then newest activity.
+ *
+ * Pinning is a deliberate override of the activity order, so it must be applied
+ * by every path that reorders a folder's rows — the server's structure scan and
+ * the client's activity merge alike. Two comparators would let a run in flight
+ * push a pinned row back down.
+ */
+export function compareSessions(a: SortableSession, b: SortableSession): number {
+  const pinA = a.isPinned === true ? 1 : 0;
+  const pinB = b.isPinned === true ? 1 : 0;
+  if (pinA !== pinB) return pinB - pinA;
+  return (b.updated_at ?? b.created_at ?? '').localeCompare(a.updated_at ?? a.created_at ?? '');
+}
+
+/** Non-mutating session sort — returns a new array, never reorders in place. */
+export function sortSessionsPinnedFirst<T extends SortableSession>(sessions: readonly T[]): T[] {
+  return [...sessions].sort(compareSessions);
+}
+
 /** Non-mutating workspace sort — returns a new array, never reorders in place. */
 export function sortFolders(
   folders: WorkspaceFolderData[],

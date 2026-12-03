@@ -8,6 +8,7 @@ import {
   markSeen,
   renameSession,
   renameWithAi,
+  pinSession,
 } from '@/server/routes/sessions/session';
 import { getSessionState, putSessionState } from '@/server/routes/sessions/state';
 import { listSubagents, readSubagentTranscript } from '@/server/routes/sessions/subagents';
@@ -76,6 +77,7 @@ export const sessionsBindings: HandlerBinding[] = [
   // applies after the loader, replacing the workspace listing with it.
   { method: 'DELETE', path: '/api/sessions/:sessionId', handler: deleteSession },
   ...actionBindings(archiveSession, '/api/sessions/:sessionId/archive'),
+  ...actionBindings(pinSession, '/api/sessions/:sessionId/pin'),
   // Per-item queue routes. `actionBindings` mounts ALL four mutating verbs on
   // one path, and Elysia lets a later registration override an earlier one —
   // mounting reorder on the same `/queue` path that way would clobber the

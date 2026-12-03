@@ -12,6 +12,9 @@ export interface SessionItemData {
   created_at?: string;
   updated_at?: string;
   is_archived?: number;
+  /** Pinned sessions lead their folder regardless of activity. Persisted in
+   *  `pinned_sessions` so it survives a reload, a closed tab and a restart. */
+  isPinned?: boolean;
   /** MOCK's `sessions` table column, carried through by the sidebar loader. Real
    *  mode writes `0` for every row (the opened session is the URL's), so the
    *  rows and the pagination read it only as a fallback for a mock install. */

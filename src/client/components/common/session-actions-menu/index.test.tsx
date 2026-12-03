@@ -184,6 +184,51 @@ describe('session menu export markdown', () => {
   });
 });
 
+describe('session menu pin', () => {
+  test('a real session offers Pin this session and posts the toggle', async () => {
+    stubHarnesses([]);
+    const el = await mount('claude');
+    const item = [...el.querySelectorAll('[role="menuitem"]')]
+      .find((node) => node.textContent?.trim() === 'Pin this session') as HTMLElement | undefined;
+    expect(item).toBeDefined();
+
+    const calls: { url: string; body: unknown }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), body: init?.body });
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }) as typeof fetch;
+
+    await act(async () => {
+      item!.click();
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    });
+
+    expect(calls[0]?.url).toBe('/api/sessions/s1/pin');
+    expect(calls[0]?.body).toBeInstanceOf(FormData);
+    expect((calls[0]?.body as FormData).get('pinned')).toBe('true');
+  });
+
+  test('a pending chat offers no pin', async () => {
+    stubHarnesses([]);
+    render(null, container);
+    await act(async () => {
+      render(
+        h(SessionActionsMenu, {
+          anchor,
+          sessionId: 'new-123',
+          harness: 'claude',
+          folderId: 1,
+          onClose: () => {},
+        }),
+        container,
+      );
+    });
+    const labels = [...document.body.querySelectorAll('[role="menuitem"]')]
+      .map((node) => node.textContent?.trim());
+    expect(labels).not.toContain('Pin this session');
+  });
+});
+
 describe('session menu placement', () => {
   test('the panel hangs below the trigger it was opened from', async () => {
     // A trailing `⋯` in the middle of a phone drawer: below it is where the

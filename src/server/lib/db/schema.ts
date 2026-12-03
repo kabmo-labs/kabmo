@@ -86,6 +86,13 @@ export async function initSchema(db: DbClient): Promise<void> {
       archived_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- A pinned session leads its folder's list regardless of activity. Keyed
+    -- like archived_sessions so it works for mock numeric ids and omp UUIDs.
+    CREATE TABLE IF NOT EXISTS pinned_sessions (
+      session_id TEXT PRIMARY KEY,
+      pinned_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS session_ui_state (
       session_id TEXT PRIMARY KEY,
       state TEXT NOT NULL DEFAULT '{}',

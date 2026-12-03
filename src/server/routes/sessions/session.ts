@@ -158,6 +158,46 @@ export async function archiveSession({ request, params }: ActionFunctionArgs) {
   return json({ success: true, sessionId, archived });
 }
 
+/**
+ * POST /api/sessions/:sessionId/pin — toggle whether a session leads its
+ * folder's list.
+ *
+ * The row itself is never touched: this is an order preference, keyed by the
+ * session id in `pinned_sessions` (numeric in mock mode, omp UUID in real
+ * mode). Persisting it here is what makes the pin survive a reload, a closed
+ * tab and a second Kabmo instance — a client-side flag would not.
+ */
+export async function pinSession({ request, params }: ActionFunctionArgs) {
+  if (request.method !== 'POST') {
+    return methodNotAllowed({ request, params });
+  }
+
+  const db = await getDb();
+  const sessionId = params.sessionId;
+  if (!sessionId) {
+    return json({ error: 'Missing session id' }, { status: 400 });
+  }
+  // A pending `new-…` chat has no row on any future scan; pinning the
+  // placeholder id would store a preference that can never apply.
+  if (sessionId.startsWith('new-')) {
+    return json({ error: 'This chat has not been created yet.', code: 'session_pending' }, { status: 400 });
+  }
+
+  const formData = await request.formData();
+  const pinned = formData.get('pinned') === 'true';
+
+  if (pinned) {
+    await db.run('INSERT OR IGNORE INTO pinned_sessions (session_id) VALUES (?)', [sessionId]);
+  } else {
+    await db.run('DELETE FROM pinned_sessions WHERE session_id = ?', [sessionId]);
+  }
+
+  // The row moved inside its folder, so the structure the sidebar renders
+  // changed.
+  emitRealtimeSignal('sidebar-structure');
+  return json({ success: true, sessionId, pinned });
+}
+
 const MAX_SESSION_NAME_LENGTH = 200;
 
 /**

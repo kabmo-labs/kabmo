@@ -10,6 +10,7 @@ import {
   DEFAULT_SESSION_SORT_OPTION,
   isValidSessionSortOption,
   sortFolders,
+  sortSessionsPinnedFirst,
 } from '@kabmo-labs/kabmo-workspace/sidebar/sidebar-sort';
 import type { SessionItemData, SessionSortOption, WorkspaceFolderData } from '@/shared/types';
 
@@ -164,6 +165,26 @@ describe('sidebar-sort', () => {
     const kept = sorted.find((f) => f.name === 'keep');
     expect(kept?.sessions).toBe(sessions);
     expect(kept?.sessions.map((s) => s.id)).toEqual(['ses_one', 'ses_two']);
+  });
+});
+
+describe('sortSessionsPinnedFirst', () => {
+  test('a pinned row leads rows with newer activity', () => {
+    const older = { ...makeSession('ses_old', undefined, '2024-01-01T00:00:00.000Z'), isPinned: true };
+    const newer = makeSession('ses_new', undefined, '2024-06-01T00:00:00.000Z');
+    const sorted = sortSessionsPinnedFirst([newer, older]);
+    expect(sorted.map((session) => session.id)).toEqual(['ses_old', 'ses_new']);
+  });
+
+  test('unpinned rows keep newest-activity order and the input is untouched', () => {
+    const sessions = [
+      makeSession('ses_old', undefined, '2024-01-01T00:00:00.000Z'),
+      makeSession('ses_new', undefined, '2024-06-01T00:00:00.000Z'),
+    ];
+    const before = sessions.map((session) => session.id);
+    const sorted = sortSessionsPinnedFirst(sessions);
+    expect(sorted.map((session) => session.id)).toEqual(['ses_new', 'ses_old']);
+    expect(sessions.map((session) => session.id)).toEqual(before);
   });
 });
 

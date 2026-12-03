@@ -20,7 +20,7 @@
 
 import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
-import { DEFAULT_SESSION_SORT_OPTION, isValidSessionSortOption, sortFolders } from '@kabmo-labs/kabmo-workspace/sidebar/sidebar-sort';
+import { DEFAULT_SESSION_SORT_OPTION, isValidSessionSortOption, sortFolders, sortSessionsPinnedFirst } from '@kabmo-labs/kabmo-workspace/sidebar/sidebar-sort';
 import { groupSessionsByRoot, sessionTitleFor } from '@kabmo-labs/kabmo-omp/session-sidebar';
 import { loadOmpSidebarData } from '@kabmo-labs/kabmo-omp/session-reader';
 import { sessionHasSubagents } from '@kabmo-labs/kabmo-omp/subagent-presence';
@@ -86,6 +86,10 @@ export async function loadSidebarStructure(): Promise<SessionListPayload> {
   // for both numeric mock ids and omp session UUIDs in real mode.
   const archivedRows = (await db.all('SELECT session_id FROM archived_sessions')) as ArchivedRow[];
   const archivedIds = new Set(archivedRows.map((r) => String(r.session_id)));
+  // Pinning is a per-session preference, persisted by id exactly like the
+  // archive flag — so it outlives the scan, a reload and a second instance.
+  const pinnedRows = (await db.all('SELECT session_id FROM pinned_sessions')) as ArchivedRow[];
+  const pinnedIds = new Set(pinnedRows.map((r) => String(r.session_id)));
   if (mock) {
     // Dynamic on purpose: this is demo data that lives under `client/`, and a
     // static import would pull it into the server graph (and every real-mode
@@ -124,6 +128,18 @@ export async function loadSidebarStructure(): Promise<SessionListPayload> {
     // Real mode: workspace folders are bound to omp projects via project_path;
     // the session items under each folder come from the omp JSONL discovery.
     groupedFolders.push(...(await buildRealFolders(folderRows, archivedIds)));
+  }
+
+  // Pinned rows lead their folder. Applying it here — after both producers
+  // have built their lists — keeps the rule in one place instead of a
+  // comparator each producer would have to remember.
+  for (const folder of groupedFolders) {
+    folder.sessions = sortSessionsPinnedFirst(
+      (folder.sessions ?? []).map((session) => ({
+        ...session,
+        isPinned: pinnedIds.has(String(session.id)),
+      })),
+    );
   }
 
   // Sidebar ordering is a server concern: the endpoint applies the persisted

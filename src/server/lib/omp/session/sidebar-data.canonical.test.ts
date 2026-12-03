@@ -169,6 +169,20 @@ describe('sidebar folders resolve sessions through a canonical path', () => {
     expect(folder?.sessions.map((session) => session.id)).toEqual(['canonical-plain']);
   });
 
+  test('a pinned session leads its folder regardless of activity', async () => {
+    await writeSession('pin-old', realProject);
+    await writeSession('pin-new', realProject);
+    const db = await getDb();
+    await db.run('INSERT INTO pinned_sessions (session_id) VALUES (?)', ['pin-old']);
+    const folderId = await registerFolder(realProject);
+
+    const payload = await loadSidebarStructure();
+    const folder = payload.folders.find((entry) => Number(entry.id) === folderId);
+
+    expect(folder?.sessions).toHaveLength(2);
+    expect(folder?.sessions[0]).toMatchObject({ id: 'pin-old', isPinned: true });
+  });
+
   testPosix('a session in an unrelated directory stays out of the folder', async () => {
     const other = join(root, 'other-project');
     await fs.promises.mkdir(other, { recursive: true });

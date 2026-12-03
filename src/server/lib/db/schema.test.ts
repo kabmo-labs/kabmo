@@ -192,7 +192,7 @@ describe('schema bootstrap', () => {
     const first = await tableNames();
     for (const expected of [
       'workspace_folders', 'sessions', 'app_settings', 'chat_sessions', 'deleted_workspaces',
-      'archived_sessions', 'session_ui_state', 'workspace_ui_state', 'queued_messages', 'session_stream_state',
+      'archived_sessions', 'pinned_sessions', 'session_ui_state', 'workspace_ui_state', 'queued_messages', 'session_stream_state',
       'files', 'btw_topics', 'btw_turns', 'scheduled_tasks', 'scheduled_task_runs',
       'waiting_prompts',
     ]) {
