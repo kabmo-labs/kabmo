@@ -27,6 +27,7 @@
  */
 
 import type { ToolRenderMode } from '@/shared/lib/chat/timeline/tool-render-mode';
+import { transcriptGutter } from '@/shared/lib/chat/timeline/gutter';
 
 export interface BlockChrome {
   /** Outer wrapper. Empty for the frameless styles. */
@@ -145,4 +146,24 @@ export function blockChrome(mode: ToolRenderMode): BlockChrome {
 export function traceInset(mode: ToolRenderMode, isMobile: boolean, boxed = false): string {
   if (mode !== 'trace' || isMobile) return '';
   return boxed ? 'ml-5' : 'ml-4';
+}
+
+/**
+ * The horizontal padding of non-block PROSE: the assistant's own answer and the
+ * standalone intent line.
+ *
+ * `tui` draws a call as a status LINE, where the glyph is the row's margin
+ * marker — omp's terminal starts the call and the answer in the same column.
+ * So the answer takes the row's own edge: the section's gutter plus the row's
+ * `px-1`. The old `px-3` was 8px right of that glyph on a phone (container
+ * `pl-4` 16 + `px-3` 12 = 28, glyph at 16 + 4 = 20) and 4px LEFT of it on the
+ * desktop (container `p-4` 16 + `px-3` 12 = 28, section `mx-3` 12 + row
+ * `px-1` 4 = 32) — two different misalignments from one class.
+ *
+ * Every framed style keeps `px-3`: there the row's edge IS its frame, and the
+ * answer already shares the card content's column.
+ */
+export function proseInset(mode: ToolRenderMode, isMobile: boolean): string {
+  if (mode !== 'tui') return 'px-3';
+  return `${transcriptGutter(isMobile)} px-1`.trim();
 }

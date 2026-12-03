@@ -12,7 +12,7 @@ import { UserTurn } from '@/client/components/workspace/chat-timeline/UserTurn';
 import { capitalizeFirstLetter } from '@/shared/lib/chat/capitalize';
 import { isNoticeRow, messageAnswerText } from '@kabmo-labs/kabmo-chat/notices/notice-row';
 import { transcriptGutter } from '@/shared/lib/chat/timeline/gutter';
-import { traceInset } from '@/shared/lib/chat/timeline/block-chrome';
+import { proseInset, traceInset } from '@/shared/lib/chat/timeline/block-chrome';
 import { useToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
 
 interface ChatMessageItemProps {
@@ -120,6 +120,9 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const mode = useToolRenderMode();
   const textInset = traceInset(mode, isMobile);
   const boxInset = traceInset(mode, isMobile, true);
+  // The answer shares the tool row's left edge in `tui`; every framed style
+  // keeps its own `px-3` column — see `proseInset`.
+  const answerPad = proseInset(mode, isMobile);
 
   return (
     <div 
@@ -182,14 +185,14 @@ export const ChatMessageItem = memo(function ChatMessageItem({
 
         {/* Main AI Response Content (Rich Markdown with code blocks, tables, lists) rendered before tool calls */}
         {hasRenderableContent && (
-          <div className={`text-[13px] text-ink leading-relaxed font-sans bg-transparent px-3 py-1 select-text ${textInset}`}>
+          <div className={`text-[13px] text-ink leading-relaxed font-sans bg-transparent ${answerPad} py-1 select-text ${textInset}`}>
             <MarkdownRenderer content={assistantContent} sessionId={sessionId} />
           </div>
         )}
 
         {/* Tool Call Intent (rendered standalone only when there are no tool calls to absorb it as title) */}
         {cleanIntent && !hasToolCalls && (!hasRenderableContent || !msg.content.toLowerCase().includes(msg.intent.toLowerCase().trim())) && (
-          <div className={`leading-relaxed font-sans px-3 select-text ${textInset} ${
+          <div className={`leading-relaxed font-sans ${answerPad} select-text ${textInset} ${
             hasRenderableContent
               ? 'text-[12px] text-ink/70 py-0.5'
               : 'text-[13px] text-ink py-1'

@@ -22,6 +22,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { ChatMessageItem } from '@/client/components/workspace/chat-timeline/MessageItem';
 import { SessionStateProvider } from '@/client/components/common/session-state-provider';
+import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import type { ChatMessageData } from '@/shared/types';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'Event', 'MouseEvent', 'KeyboardEvent'] as const;
@@ -53,6 +54,8 @@ beforeEach(() => {
   if (container) render(null, container);
   container?.remove();
   container = null;
+  // A suite that primes `tui` must not leave the next file drawing that style.
+  primeKabmoSettings({});
 });
 
 /** A user row, and an AI row carrying one tool call — the two framed blocks. */
@@ -118,5 +121,28 @@ describe('transcript block gutter', () => {
     const desktop = await mount(toolRow, false);
     const desktopSection = desktop.querySelector('[data-tool-section]') as HTMLElement;
     expect(desktopSection.className).toContain('mx-3');
+  });
+
+  test('in tui the answer shares the tool row’s edge, on the phone and on desktop', async () => {
+    primeKabmoSettings({ kabmo_settings: { toolRenderStyle: 'tui' } });
+
+    const phone = await mount(toolRow, true);
+    const phoneAnswer = phone.querySelector('div.bg-transparent') as HTMLElement;
+    // The section adds no gutter on a phone; the TUI row itself starts at
+    // `px-1`, so the answer must carry exactly that.
+    expect(phone.querySelector('[data-tool-section]')?.className).not.toContain('mx-3');
+    expect(phoneAnswer.className).toContain('px-1');
+    expect(phoneAnswer.className).not.toContain('px-3');
+    render(null, phone);
+    phone.remove();
+
+    const desktop = await mount(toolRow, false);
+    const desktopAnswer = desktop.querySelector('div.bg-transparent') as HTMLElement;
+    // Desktop insets the section by `mx-3`, so the answer takes the same inset
+    // plus the row's `px-1` — the row's visible left edge, not the prose column.
+    expect(desktop.querySelector('[data-tool-section]')?.className).toContain('mx-3');
+    expect(desktopAnswer.className).toContain('mx-3');
+    expect(desktopAnswer.className).toContain('px-1');
+    expect(desktopAnswer.className).not.toContain('px-3');
   });
 });
