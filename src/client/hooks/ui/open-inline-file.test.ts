@@ -15,6 +15,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { closePalette, paletteState } from '@/client/lib/commands/overlays';
+import { forgetQuickOpenIndex, loadQuickOpenIndex } from '@/client/hooks/editor/quick-open';
 import { setPluginContext } from '@/client/lib/plugins/context';
 import { getLineReveal, setLineReveal } from '@/client/lib/line-reveal';
 import {
@@ -62,6 +63,7 @@ afterEach(() => {
   closePalette();
   setLineReveal(null);
   setPluginContext(null, null);
+  forgetQuickOpenIndex();
   files = [];
   fetchCalls = [];
   opened = [];
@@ -86,6 +88,20 @@ describe('openInlineFileReference', () => {
     expect(fetchCalls).toHaveLength(1);
     expect(fetchCalls[0]).toContain('/api/fs/list');
     expect(fetchCalls[0]).toContain(encodeURIComponent(ROOT));
+    expect(getLineReveal()).toEqual({ path: 'src/client/App.tsx', line: 3 });
+    expect(opened.map((file) => file.path)).toEqual(['src/client/App.tsx']);
+  });
+
+  test('a click reuses the index the chip verification already fetched', async () => {
+    setPluginContext(null, ROOT);
+    files = [{ path: 'src/client/App.tsx' }, { path: 'src/server/read.ts' }];
+    // The verification pass for the chip, before any click.
+    await loadQuickOpenIndex(ROOT);
+    fetchCalls = [];
+
+    await openInlineFileReference({ path: 'App.tsx', line: 3 });
+
+    expect(fetchCalls).toEqual([]);
     expect(getLineReveal()).toEqual({ path: 'src/client/App.tsx', line: 3 });
     expect(opened.map((file) => file.path)).toEqual(['src/client/App.tsx']);
   });

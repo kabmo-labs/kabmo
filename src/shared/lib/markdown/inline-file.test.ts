@@ -13,7 +13,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { inlineFileReference, markInlineFilePaths } from '@/shared/lib/markdown/inline-file';
+import { Window } from 'happy-dom';
+import { inlineFileCandidates, inlineFileReference, markInlineFileChips } from '@/shared/lib/markdown/inline-file';
 
 describe('inlineFileReference', () => {
   test('a workspace path with a directory is a file', () => {
@@ -65,36 +66,92 @@ describe('inlineFileReference', () => {
   });
 });
 
-describe('markInlineFilePaths', () => {
-  test('a file chip becomes a focusable button with its line', () => {
-    const html = markInlineFilePaths('<p>see <code class="inline-code">src/a.ts:12</code></p>');
-    expect(html).toContain('data-file-path="src/a.ts"');
-    expect(html).toContain('data-file-line="12"');
-    expect(html).toContain('role="button"');
-    expect(html).toContain('tabindex="0"');
-    expect(html).toContain('aria-label="Open src/a.ts in the editor"');
+describe('inlineFileCandidates', () => {
+  test('collects each referenced path once, with its first line', () => {
+    const html = [
+      '<p><code class="inline-code">src/a.ts:12</code>',
+      '<code class="inline-code">src/a.ts</code>',
+      '<code class="inline-code">bun test</code>',
+      '<code class="inline-code">docs/hero.png</code></p>',
+    ].join(' ');
+    expect(inlineFileCandidates(html)).toEqual([
+      { path: 'src/a.ts', line: 12 },
+      { path: 'docs/hero.png' },
+    ]);
   });
 
-  test('ordinary inline code is byte-identical', () => {
-    const html = '<p><code class="inline-code">bun test</code></p>';
-    expect(markInlineFilePaths(html)).toBe(html);
+  test('an entity is decoded before detection', () => {
+    expect(inlineFileCandidates('<code class="inline-code">a&amp;b.ts</code>')).toEqual([
+      { path: 'a&b.ts' },
+    ]);
   });
 
-  test('a fenced block that prints the chip markup is not a chip', () => {
-    // What `marked` emits for a fence whose text is that markup: the tags are
-    // escaped, so the marker cannot see a chip and must not invent one.
+  test('a fenced block that prints the chip markup has no candidates', () => {
     const html = '<pre><code class="language-text">&lt;code class=&quot;inline-code&quot;&gt;src/a.ts&lt;/code&gt;</code></pre>';
-    expect(markInlineFilePaths(html)).toBe(html);
+    expect(inlineFileCandidates(html)).toEqual([]);
+  });
+});
+
+describe('markInlineFileChips', () => {
+  function chip(html: string): HTMLElement {
+    const container = new Window({ url: 'http://localhost' }).document.createElement('div');
+    container.innerHTML = html;
+    return container as unknown as HTMLElement;
+  }
+
+  test('a verified file chip becomes a focusable button with its line', () => {
+    const container = chip('<p>see <code class="inline-code">src/a.ts:12</code></p>');
+    markInlineFileChips(container, new Set(['src/a.ts']));
+    const span = container.querySelector<HTMLElement>('code.inline-code')!;
+    expect(span.getAttribute('data-file-path')).toBe('src/a.ts');
+    expect(span.getAttribute('data-file-line')).toBe('12');
+    expect(span.getAttribute('role')).toBe('button');
+    expect(span.getAttribute('tabindex')).toBe('0');
+    expect(span.getAttribute('aria-label')).toBe('Open src/a.ts in the editor');
   });
 
-  test('an entity in a filename is decoded for detection and re-escaped for the attribute', () => {
-    const html = markInlineFilePaths('<p><code class="inline-code">a&amp;b.ts</code></p>');
-    expect(html).toContain('data-file-path="a&amp;b.ts"');
-    expect(html).toContain('>a&amp;b.ts</code>');
+  test('a path the workspace did not verify stays plain text', () => {
+    const container = chip('<p><code class="inline-code">src/gone.ts</code></p>');
+    markInlineFileChips(container, new Set(['src/a.ts']));
+    const span = container.querySelector<HTMLElement>('code.inline-code')!;
+    expect(span.hasAttribute('data-file-path')).toBe(false);
+    expect(span.hasAttribute('role')).toBe(false);
+  });
+
+  test('a chip that was clickable loses the attributes when it no longer verifies', () => {
+    const container = chip('<code class="inline-code">src/a.ts</code>');
+    markInlineFileChips(container, new Set(['src/a.ts']));
+    markInlineFileChips(container, new Set());
+    const span = container.querySelector<HTMLElement>('code.inline-code')!;
+    expect(span.hasAttribute('data-file-path')).toBe(false);
+    expect(span.hasAttribute('data-file-line')).toBe(false);
+    expect(span.hasAttribute('role')).toBe(false);
+    expect(span.hasAttribute('tabindex')).toBe(false);
+    expect(span.hasAttribute('aria-label')).toBe(false);
+  });
+
+  test('an entity in a filename is carried decoded', () => {
+    const container = chip('<code class="inline-code">a&amp;b.ts</code>');
+    markInlineFileChips(container, new Set(['a&b.ts']));
+    expect(container.querySelector<HTMLElement>('code.inline-code')?.getAttribute('data-file-path')).toBe('a&b.ts');
+  });
+
+  test('ordinary inline code and a fence are not chips', () => {
+    const container = chip(
+      '<code class="inline-code">bun test</code><pre><code class="language-text">src/a.ts</code></pre>',
+    );
+    markInlineFileChips(container, new Set(['bun test', 'src/a.ts']));
+    for (const span of container.querySelectorAll('code')) {
+      expect(span.hasAttribute('data-file-path')).toBe(false);
+    }
   });
 
   test('marking twice is the same as marking once', () => {
-    const once = markInlineFilePaths('<code class="inline-code">src/a.ts</code>');
-    expect(markInlineFilePaths(once)).toBe(once);
+    const container = chip('<code class="inline-code">src/a.ts</code>');
+    const verified = new Set(['src/a.ts']);
+    markInlineFileChips(container, verified);
+    const once = container.innerHTML;
+    markInlineFileChips(container, verified);
+    expect(container.innerHTML).toBe(once);
   });
 });

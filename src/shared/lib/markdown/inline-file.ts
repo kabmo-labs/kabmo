@@ -177,37 +177,69 @@ function decodeEntities(value: string): string {
     .replace(/&amp;/g, '&');
 }
 
-/** Attribute values are injected as HTML, so `&` and `"` must be entities. */
-function escapeAttribute(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+/**
+ * Put the file identity on every inline code span whose file `verifiedPaths`
+ * says exists in the workspace.
+ *
+ * An imperative pass on the rendered DOM, like the review verdicts: the chips
+ * are in the markup the hydrators already own, and rewriting the container's
+ * `innerHTML` after a verdict arrives would throw away hydrated KaTeX, mermaid
+ * SVGs and plugin directive trees. Setting attributes on the existing nodes
+ * changes nothing else.
+ *
+ * A path the caller could not verify (a partial path, a file outside the
+ * workspace, a failed probe) is deliberately NOT marked — and any stale
+ * attributes from a previous workspace are removed.
+ */
+export function markInlineFileChips(container: HTMLElement, verifiedPaths: ReadonlySet<string>): void {
+  for (const chip of container.querySelectorAll<HTMLElement>('code.inline-code')) {
+    const reference = inlineFileReference(chip.textContent ?? '');
+    if (!reference || !verifiedPaths.has(reference.path)) {
+      chip.removeAttribute(INLINE_FILE_ATTRIBUTE);
+      chip.removeAttribute(INLINE_FILE_LINE_ATTRIBUTE);
+      chip.removeAttribute('role');
+      chip.removeAttribute('tabindex');
+      chip.removeAttribute('title');
+      chip.removeAttribute('aria-label');
+      continue;
+    }
+    const title = `Open ${reference.path} in the editor`;
+    chip.setAttribute(INLINE_FILE_ATTRIBUTE, reference.path);
+    if (reference.line !== undefined) {
+      chip.setAttribute(INLINE_FILE_LINE_ATTRIBUTE, String(reference.line));
+    } else {
+      chip.removeAttribute(INLINE_FILE_LINE_ATTRIBUTE);
+    }
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.setAttribute('title', title);
+    chip.setAttribute('aria-label', title);
+  }
 }
 
 /** Exactly the chip `marked.ts` emits for inline code; a fence has a language class. */
 const INLINE_CODE_RE = /<code class="inline-code">([^<]*)<\/code>/g;
 
 /**
- * Put the file identity on every inline code span that names one.
+ * Every file reference the rendered HTML names, once per path.
  *
- * Runs after sanitization (see `useRenderedMarkdown`), so the attributes never
- * pass through DOMPurify. The regex is safe for the same reason the local-image
- * marker is: the renderer escapes `<` inside a code span, so a fenced block
- * that PRINTS this markup arrives as `&lt;code …` and cannot match.
+ * The chat renderer asks this BEFORE marking, so the answer can be checked
+ * against the workspace: a reference whose file does not exist must stay plain
+ * text. Detection is the same function the marker uses — one rule for both
+ * halves, or a span could be a candidate without ever being markable.
  */
-export function markInlineFilePaths(html: string): string {
-  if (!html.includes('class="inline-code"')) return html;
-  return html.replace(INLINE_CODE_RE, (match, escaped: string) => {
-    const reference = inlineFileReference(decodeEntities(escaped));
-    if (!reference) return match;
-    const path = escapeAttribute(reference.path);
-    const title = `Open ${path} in the editor`;
-    const attributes = [
-      `${INLINE_FILE_ATTRIBUTE}="${path}"`,
-      ...(reference.line !== undefined ? [`${INLINE_FILE_LINE_ATTRIBUTE}="${reference.line}"`] : []),
-      'role="button"',
-      'tabindex="0"',
-      `title="${title}"`,
-      `aria-label="${title}"`,
-    ];
-    return `<code class="inline-code" ${attributes.join(' ')}>${escaped}</code>`;
-  });
+export function inlineFileCandidates(html: string): InlineFileReference[] {
+  if (!html.includes('class="inline-code"')) return [];
+  const seen = new Set<string>();
+  const references: InlineFileReference[] = [];
+  // `matchAll` reads `lastIndex`; a previous `replace` left it at 0, but the
+  // reset makes that independent of call order.
+  INLINE_CODE_RE.lastIndex = 0;
+  for (const match of html.matchAll(INLINE_CODE_RE)) {
+    const reference = inlineFileReference(decodeEntities(match[1]));
+    if (!reference || seen.has(reference.path)) continue;
+    seen.add(reference.path);
+    references.push(reference);
+  }
+  return references;
 }

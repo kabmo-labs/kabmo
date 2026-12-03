@@ -21,7 +21,7 @@
  * jump that was already served).
  */
 
-import { fetchQuickOpenIndex } from '@/client/hooks/editor/quick-open';
+import { loadQuickOpenIndex } from '@/client/hooks/editor/quick-open';
 import { openFileInEditor } from '@/client/hooks/ui/open-file';
 import { openPalette } from '@/client/lib/commands/overlays';
 import { setLineReveal } from '@/client/lib/line-reveal';
@@ -45,7 +45,9 @@ export async function openInlineFileReference(reference: InlineFileTarget): Prom
   const root = pluginContext().workspacePath ?? undefined;
 
   if (root && !reference.path.includes('/')) {
-    const entries = await fetchQuickOpenIndex(root);
+    // The same loader the chip verification used, so a click does not repeat
+    // the walk the chip already paid for.
+    const entries = await loadQuickOpenIndex(root);
     const target = chooseFileTarget(reference, entries);
     if (target.kind === 'pick') {
       openPalette('files', { query: target.query });

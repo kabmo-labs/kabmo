@@ -29,12 +29,18 @@ import { rewriteWikiReferences } from '@/shared/lib/wiki/document-urls';
 import { expandGollumLinks } from '@/shared/lib/wiki/pages';
 import { MATH_PENDING_CLASS, preloadKatex } from '@/shared/lib/markdown/katex';
 import { sanitizeHtml } from '@/shared/lib/markdown/sanitize';
-import { markInlineFilePaths } from '@/shared/lib/markdown/inline-file';
+import { inlineFileCandidates, type InlineFileReference as MarkdownFileReference } from '@/shared/lib/markdown/inline-file';
 import { localizeFileImageSources, markLocalImageSources } from '@/shared/lib/chat/timeline/local-image';
 
 export interface RenderedMarkdown {
   html: string;
   blocks: MdBlock[];
+  /**
+   * The inline file references the HTML names, for the caller to verify
+   * against the workspace before marking any of them clickable. Document and
+   * wiki renders resolve their own references and leave this empty.
+   */
+  references: MarkdownFileReference[];
 }
 
 /** Everything the render depends on, as PRIMITIVES. A new object per render is
@@ -73,7 +79,7 @@ export function useRenderedMarkdown(options: MarkdownRenderOptions): RenderedMar
   } = options;
 
   return useMemo(() => {
-    if (!content) return { html: '', blocks: [] as MdBlock[] };
+    if (!content) return { html: '', blocks: [] as MdBlock[], references: [] as MarkdownFileReference[] };
     // Gollum's `[[Page]]` is invisible to a markdown parser, so it is expanded
     // before parsing rather than patched afterwards.
     const source = wikiPath ? expandGollumLinks(content) : content;
@@ -97,13 +103,12 @@ export function useRenderedMarkdown(options: MarkdownRenderOptions): RenderedMar
     // Agent output is the one place an inline `` `path` `` is a file the reader
     // can open. A document preview and a wiki page resolve their OWN references
     // through the scope above, so marking them here would be a second rule for
-    // the same job. The marker runs after sanitization: the attributes never
-    // need a DOMPurify allow-list entry (same contract as local images).
+    // the same job. The caller marks only the ones the workspace confirms.
     const agentOutput = !isDocument && !isWiki;
-    const withFiles = agentOutput ? markInlineFilePaths(sanitized) : sanitized;
     return {
-      html: chat ? markLocalImageSources(withFiles) : withFiles,
+      html: chat ? markLocalImageSources(sanitized) : sanitized,
       blocks: mapped?.blocks ?? [],
+      references: agentOutput ? inlineFileCandidates(sanitized) : [],
     };
     // Primitive deps: the caller may build `scope`/`wikiScope` inline, and a
     // new object identity would re-parse the whole document every render.

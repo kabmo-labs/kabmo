@@ -36,6 +36,8 @@ import { DIRECTIVE_BLOCK_CLASS } from '@/shared/lib/markdown/directives';
 import { hydrateDirectiveBlocks, unmountDirectiveBlocks } from '@/client/lib/plugins/directives';
 import { useLocalImageSources, useMathHydration, useMermaidHydration } from '@/client/hooks/ui/markdown-hydration';
 import { useRenderedMarkdown } from '@/client/hooks/ui/markdown-render';
+import { markInlineFileChips } from '@/shared/lib/markdown/inline-file';
+import { useVerifiedInlineFiles } from '@/client/hooks/ui/verified-inline-files';
 import { useDirectiveContext, useDirectiveRenderer } from '@/client/hooks/workspace/directives';
 import { copyFromButton } from '@/client/hooks/ui/clipboard';
 import { activateInlineFileChip } from '@/client/hooks/ui/open-inline-file';
@@ -154,7 +156,14 @@ export function MarkdownRenderer({
     sessionId,
   });
 
-  const { html, blocks } = rendered;
+  const { html, blocks, references } = rendered;
+  const verifiedFiles = useVerifiedInlineFiles(references);
+  // Attributes on the existing nodes, never a second `innerHTML`: replacing it
+  // after hydration would discard KaTeX, mermaid SVGs and directive trees.
+  useIsomorphicLayoutEffect(() => {
+    const container = containerRef.current;
+    if (container) markInlineFileChips(container, verifiedFiles);
+  }, [html, verifiedFiles]);
 
   // The caller stores judgements against these, so it has to know what the
   // render actually produced — never what the file contains (a healed or
@@ -283,7 +292,7 @@ export function MarkdownRenderer({
       return;
     }
 
-    // Inline code that names a file. The marker (`markInlineFilePaths`) put
+    // Inline code that names a file. The marker (`markInlineFileChips`) put
     // `data-file-path` on the span; a drag that ends on a chip is a selection
     // being finished, not a click, and opening a tab then would destroy it.
     const chip = (e.target as HTMLElement).closest<HTMLElement>('code[data-file-path]');

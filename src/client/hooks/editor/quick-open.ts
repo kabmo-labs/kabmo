@@ -125,3 +125,44 @@ export async function fetchQuickOpenIndex(root?: string | null, repo?: string | 
     return [];
   }
 }
+
+/**
+ * How long a resolved index is reused.
+ *
+ * Every message in the timeline that names a bare file asks the same question in
+ * the same commit, and a fresh `/api/fs/list` walk per message would be a burst
+ * of identical 3 000-row walks. The window is short on purpose: the index is
+ * only used to decide whether an inline chip is clickable, and a file created
+ * after a stale walk must become clickable soon.
+ */
+const INDEX_REUSE_MS = 5_000;
+
+interface CachedIndex {
+  startedAt: number;
+  result: Promise<QuickOpenEntry[]>;
+}
+
+const indexCache = new Map<string, CachedIndex>();
+
+/**
+ * The index shared by every concurrent and near-simultaneous caller.
+ *
+ * Same answer as `fetchQuickOpenIndex`, but one request per scope per
+ * `INDEX_REUSE_MS` window instead of one per chat message. A refusal is cached
+ * like any other answer: two callers must see the SAME result, and the retry
+ * after the window is the honest recovery.
+ */
+export function loadQuickOpenIndex(root?: string | null, repo?: string | null): Promise<QuickOpenEntry[]> {
+  const key = `${root ?? ''}\u0000${repo ?? ''}`;
+  const now = Date.now();
+  const cached = indexCache.get(key);
+  if (cached && now - cached.startedAt < INDEX_REUSE_MS) return cached.result;
+  const result = fetchQuickOpenIndex(root, repo);
+  indexCache.set(key, { startedAt: now, result });
+  return result;
+}
+
+/** Drop the shared index. Tests that change a scope's listing call this. */
+export function forgetQuickOpenIndex(): void {
+  indexCache.clear();
+}
