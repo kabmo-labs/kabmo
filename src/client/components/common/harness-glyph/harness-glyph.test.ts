@@ -96,10 +96,6 @@ describe('harness glyph', () => {
     const svg = el.querySelector('svg');
     expect(svg?.getAttribute('width')).toBe(String(HARNESS_GLYPH_SIZE.touch));
     expect(HARNESS_GLYPH_SIZE.compact).toBeLessThan(HARNESS_GLYPH_SIZE.touch);
-    // The composer's tab strip is a PRIMARY control: its mark is larger than a
-    // session row's, and its own size rather than a reuse of `touch`, so growing
-    // the sidebar can never silently shrink the tabs.
-    expect(HARNESS_GLYPH_SIZE.tab).toBeGreaterThan(HARNESS_GLYPH_SIZE.touch);
   });
 });
 

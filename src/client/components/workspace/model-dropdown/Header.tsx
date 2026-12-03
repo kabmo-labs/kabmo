@@ -1,5 +1,6 @@
 import { Plus, Search, X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
+import { PICKER_BAND_HEIGHT } from '@/client/components/workspace/model-dropdown/bands';
 
 interface ModelDropdownHeaderProps {
   search: string;
@@ -20,22 +21,29 @@ export function ModelDropdownHeader({
   actions,
 }: ModelDropdownHeaderProps) {
   return (
-    <div className="flex flex-col border-b border-ink/10 bg-canvas/40">
+    <div className="flex shrink-0 flex-col bg-canvas/40">
       {/* Top Add New Provider Action Button */}
       <button
         type="button"
         onClick={onAddProvider}
-        className="w-full flex items-center space-x-2 px-3 py-2 text-xs text-ink/70 hover:text-ink hover:bg-ink/5 transition-colors text-left font-medium cursor-pointer border-b border-ink/5"
+        className={`w-full ${PICKER_BAND_HEIGHT} flex items-center gap-2 pl-2.5 pr-3 text-xs text-ink/70 hover:text-ink hover:bg-ink/5 transition-colors text-left font-medium cursor-pointer border-b border-ink/5`}
       >
-        <Plus size={14} className="text-ink/60" />
+        {/* The 18px slot is the picker's icon rail: every band's leading mark
+            centres in it (the section heading, the row's grip, the thinking
+            strip and the search field), so the marks read as one column. */}
+        <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+          <Plus size={14} className="text-ink/60" />
+        </span>
         <span>Add new provider</span>
       </button>
 
       {/* Search Input. The trailing slot holds the picker's close control when
           this row is the frame's first band. */}
-      <div className="flex items-center gap-1 p-2 bg-canvas/60">
+      <div className={`flex ${PICKER_BAND_HEIGHT} items-center gap-1 pl-2.5 pr-2 border-b border-ink/10 bg-canvas/60`}>
         <div className="flex min-w-0 flex-1 items-center">
-          <Search size={13} className="text-ink/40 mr-2 flex-shrink-0" />
+          <span className="mr-2 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+            <Search size={13} className="text-ink/40" />
+          </span>
           <input
             type="text"
             value={search}

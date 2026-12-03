@@ -1,4 +1,5 @@
 import { Brain } from 'lucide-preact';
+import { PICKER_BAND_HEIGHT } from '@/client/components/workspace/model-dropdown/bands';
 
 interface ModelThinkingLevelsProps {
   levels: string[];
@@ -21,10 +22,13 @@ export function ModelThinkingLevels({ levels, current, onSelect }: ModelThinking
     <div
       role="group"
       aria-label="Thinking level"
-      className="flex flex-wrap items-center gap-1 border-b border-ink/10 bg-canvas/30 px-2 py-1.5"
+      className={`flex ${PICKER_BAND_HEIGHT} flex-wrap items-center gap-1 border-b border-ink/10 bg-canvas/30 pl-2.5 pr-2`}
     >
       <span className="inline-flex items-center gap-1 pr-1 text-[10px] font-semibold uppercase tracking-wider text-ink/40">
-        <Brain size={11} />
+        {/* The same 18px rail the header and the section headings use. */}
+        <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+          <Brain size={11} />
+        </span>
         Thinking
       </span>
       {levels.map((level) => (

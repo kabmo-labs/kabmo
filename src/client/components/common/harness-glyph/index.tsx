@@ -138,10 +138,9 @@ export function HarnessGlyph({ harness, size = 12, className = '', inherit = fal
  *
  *  - `compact` — a desktop session row, where the mark sits in a 12px slot
  *    beside a 12px name and the row's height is already fixed by its density.
+ *    The composer's harness tabs use this SAME size: a tab's mark sits in the
+ *    model list it selects, so a larger tab mark read as a different glyph
+ *    between two surfaces.
  *  - `touch` — a phone session row, one pixel larger for a finger.
- *  - `tab` — the composer's harness tab strip. Deliberately its OWN size: the
- *    strip is a primary control with three to five visible tabs, and the tab is
- *    the mark ALONE — no label beside it to carry the identity — so the mark is
- *    sized as a standalone control glyph rather than as a supplement to text.
  */
-export const HARNESS_GLYPH_SIZE = { compact: 12, touch: 13, tab: 18 } as const;
+export const HARNESS_GLYPH_SIZE = { compact: 12, touch: 13 } as const;

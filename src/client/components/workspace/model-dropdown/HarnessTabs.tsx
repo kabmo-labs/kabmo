@@ -31,6 +31,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { HarnessGlyph, HARNESS_GLYPH_SIZE } from '@/client/components/common/harness-glyph';
+import { PICKER_BAND_HEIGHT, PICKER_STRIP_INSET, PICKER_STRIP_SHIFT } from '@/client/components/workspace/model-dropdown/bands';
 import type { HarnessSummary } from '@kabmo-labs/kabmo-app-contracts/harness';
 
 interface HarnessTabsProps {
@@ -134,9 +135,17 @@ export function harnessTabReason(summary: HarnessSummary, title: string): string
  * is fixed), the current one is already selected, and the rest switch the pick.
  * `cursor-help` (an earlier value) is drawn on macOS as a question mark, which
  * read as a stray icon over an icon-only tab.
+ *
+ * The active fill is the app's selected-chip tint (`bg-ink/10`, the same family
+ * `TabChip` uses), NOT `bg-paper`: the strip is a translucent band over the
+ * popover, so a paper fill and the popover behind it differ by ~2% in the light
+ * theme and the selected tab read as an unselected one. The bar is drawn as a
+ * real element rather than `shadow-[inset_…]` because the arbitrary shadow
+ * resolved to the transparent default in a WebKit build (measured: `--tw-shadow`
+ * stayed `0 0 #0000`), leaving no indicator at all.
  */
 function tabTone(isActive: boolean, blocked: boolean): string {
-  if (isActive) return 'bg-paper text-ink shadow-[inset_0_-2px_0_0_currentColor] cursor-pointer';
+  if (isActive) return 'bg-ink/10 text-ink cursor-pointer';
   return blocked
     ? 'text-ink/35 cursor-pointer'
     : 'text-ink/65 hover:bg-ink/5 hover:text-ink cursor-pointer';
@@ -151,10 +160,10 @@ export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: Har
       // collapsed to 5px — the tabs were in the DOM and painted 1px tall
       // (measured: `elementFromPoint` on the first tab answered the row BELOW
       // it). The list scrolls inside itself; the strip must not.
-      className="flex-none flex items-stretch border-b border-ink/10 bg-canvas/40"
+      className={`relative flex-none ${PICKER_BAND_HEIGHT} ${PICKER_STRIP_SHIFT} flex items-stretch bg-canvas/40`}
     >
       <div
-        className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto px-1 pt-1 scrollbar-overlay-container"
+        className={`flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto ${PICKER_STRIP_INSET} pr-1 scrollbar-overlay-container`}
         role="tablist"
         aria-label="Harness"
         // The one surface where a harness HUE is not decoration: with no label in
@@ -211,13 +220,17 @@ export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: Har
               }
               onSelect(summary.id);
             }}
-            // `relative` for the ⚠ badge, `p-1.5` so the strip stays compact at
-            // the larger mark: the label that used to supply the tab's width and
-            // its lead-in is gone, so the padding is the whole frame. `tap-chip`
-            // still raises it to 44px on a coarse pointer, which is what keeps an
-            // icon-only tab pressable on a phone.
+            // `relative` for the active bar and the ⚠ badge, `p-1.5` so the
+            // strip stays compact: the tab is the mark ALONE, so the padding is
+            // the whole frame. `tap-chip` still raises it to 44px on a coarse
+            // pointer, which is what keeps an icon-only tab pressable on a phone.
             className={`tap-chip relative flex shrink-0 items-center justify-center rounded-t p-1.5 transition-colors ${tabTone(isActive, Boolean(block))}`}
           >
+            {/* The selected tab's bar. A real element, not a box-shadow: see
+                `tabTone` for the measured reason the shadow never painted. */}
+            {isActive && (
+              <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-[2px] rounded-full bg-ink" />
+            )}
             {/* `inherit`, because the button's colour is now the only thing that
                 says active / muted: the mark used to be one of two children and
                 its own `text-ink/55` was the default it shared with every row.
@@ -234,7 +247,7 @@ export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: Har
                 one level up. */}
             <HarnessGlyph
               harness={summary.id}
-              size={HARNESS_GLYPH_SIZE.tab}
+              size={HARNESS_GLYPH_SIZE.compact}
               inherit
               decorative
               className={block ? 'opacity-40' : ''}
@@ -257,10 +270,18 @@ export function HarnessTabs({ harnesses, active, onSelect, onFix, actions }: Har
           `titlebar-no-drag` because the row above it is the window's handle in a
           native shell. */}
       {actions ? (
-        <div className="flex flex-none items-center gap-0.5 px-1.5 pb-1 titlebar-no-drag">
+        <div className="flex flex-none items-center gap-0.5 px-1.5 titlebar-no-drag">
           {actions}
         </div>
       ) : null}
+      {/* The strip's bottom rule is DRAWN, not a border: the phone's 36px close
+          plate must fit the band's content box exactly, and `border-b` inside
+          `h-9` leaves it 35px and pushes the control half a pixel off the
+          frame's top edge (measured y = -0.5). */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
+      />
     </div>
   );
 }

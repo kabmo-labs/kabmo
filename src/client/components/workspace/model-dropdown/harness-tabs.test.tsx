@@ -93,6 +93,23 @@ describe('harness tabs', () => {
     expect(picked).toEqual(['claude']);
   });
 
+  test('the selected tab is filled and barred, the others are neither', async () => {
+    const el = await mount(h(HarnessTabs, {
+      harnesses: [summary('omp-rpc'), summary('claude')],
+      active: 'omp-rpc',
+      onSelect: () => {},
+    }));
+    const [active, idle] = Array.from(el.querySelectorAll('[role="tab"]')) as HTMLElement[];
+    // The tint, not `bg-paper`: the strip sits on a translucent popover, so a
+    // paper fill was ~2% off it on the light palettes and selection vanished.
+    expect(active.className).toContain('bg-ink/10');
+    expect(idle.className).not.toContain('bg-ink/10');
+    // The indicator is a real element; the arbitrary inset shadow it replaced
+    // computed to the transparent default and painted nothing.
+    expect(active.querySelector('span.bg-ink')).not.toBeNull();
+    expect(idle.querySelector('span.bg-ink')).toBeNull();
+  });
+
   test('an uninstalled harness is marked unusable, keeps its reason, and opens the fix', async () => {
     const fixes: string[] = [];
     const el = await mount(h(HarnessTabs, {
@@ -202,16 +219,15 @@ describe('harness tabs', () => {
     expect(el.querySelector('[data-harness="codex"]')).not.toBeNull();
   });
 
-  test('the tab mark is sized as a control, not as a row ornament', async () => {
+  test('the tab mark is the SAME size as the harness mark in the model list', async () => {
     const el = await mount(h(HarnessTabs, {
       harnesses: [summary('codex')],
       active: 'codex',
       onSelect: () => {},
     }));
-    // The tab is the only control whose mark is the WHOLE target, so it is drawn
-    // larger than the dense-list sizes it shares a component with.
-    expect(el.querySelector('svg')?.getAttribute('width')).toBe(String(HARNESS_GLYPH_SIZE.tab));
-    expect(HARNESS_GLYPH_SIZE.tab).toBeGreaterThan(HARNESS_GLYPH_SIZE.touch);
+    // The tab selects a list whose rows carry a 12px mark; a larger tab mark
+    // drew the same agent at two sizes on one surface.
+    expect(el.querySelector('svg')?.getAttribute('width')).toBe(String(HARNESS_GLYPH_SIZE.compact));
   });
 
   test('the mark inside a tab is DECORATION, so the tab keeps its own tooltip', async () => {
