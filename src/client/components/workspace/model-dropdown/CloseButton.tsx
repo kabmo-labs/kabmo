@@ -11,8 +11,8 @@
  * strip, so the phone spent TWO chrome rows (85px of an 844px screen) on a
  * surface whose whole job is to list models, and the word named the thing the
  * user had just tapped. The control now rides the strip's trailing edge (or the
- * search row when the picker offers no harness tabs), and the frame draws no
- * header at all.
+ * Add new provider row when the picker offers no harness tabs), and the frame
+ * draws no header at all.
  *
  * One component for both rows, because the button has to look the same wherever
  * the first band lands — a second `X` written inline is how the two would pick

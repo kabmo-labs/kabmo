@@ -179,7 +179,7 @@ export function ModelDropdownPanel({
 
             In the full-screen placement the strip is the FRAME's first row, so
             it carries the close control when it exists; otherwise the control
-            rides the search row. */}
+            rides the Add new provider row. */}
         {showTabs && (
           <HarnessTabs
             harnesses={harnesses}

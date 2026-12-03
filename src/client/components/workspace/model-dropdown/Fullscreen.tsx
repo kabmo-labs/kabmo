@@ -17,8 +17,8 @@
  * content was the word "Model" and a 28px `X`, sitting above a 49px harness tab
  * strip — two chrome rows where every other phone surface has one, and a label
  * that named the thing the user had just tapped. The close control now rides the
- * picker's own first row (the harness tabs, or the search field when the picker
- * offers no tabs), which is what removes the second band without leaving the
+ * picker's own first row (the harness tabs, or the Add new provider row when the
+ * picker offers no tabs), which is what removes the second band without leaving
  * dialog undismissable: `ModelDropdownPanel` renders it into `headerActions`.
  *
  * PORTALLED to `<body>`, not rendered in place. The composer card can become a

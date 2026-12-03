@@ -64,13 +64,18 @@ function harness(id: string): HarnessSummary {
   };
 }
 
-function mount(harnesses: HarnessSummary[], onClose: () => void, editable = true): void {
+function mount(
+  harnesses: HarnessSummary[],
+  onClose: () => void,
+  editable = true,
+  onAddProvider: () => void = () => {},
+): void {
   act(() =>
     render(
       h(ModelDropdownPanel, {
         search: '',
         onSearchChange: () => {},
-        onAddProvider: () => {},
+        onAddProvider,
         isLoading: false,
         filteredModels: [],
         favoriteModels: [],
@@ -115,12 +120,18 @@ describe('the full-screen picker close control', () => {
     expect(dialog.querySelector('header')).toBeNull();
   });
 
-  test('a picker with no harness tabs puts the control on the search row', () => {
+  test('a picker with no harness tabs puts the control on the Add new provider row', () => {
     mount([], () => {});
     const dialog = document.querySelector('[role="dialog"][aria-label="Select model"]') as HTMLElement;
     const close = dialog.querySelector('button[aria-label="Close"]') as HTMLElement;
     expect(close).not.toBeNull();
     expect(dialog.querySelector('[role="tablist"]')).toBeNull();
+    const addButton = [...dialog.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Add new provider')) as HTMLElement | undefined;
+    expect(addButton).not.toBeUndefined();
+    // The control's slot (actions div) is a SIBLING of the Add button inside
+    // that row — not nested in it, and not on the search row.
+    expect(close.parentElement?.parentElement).toBe(addButton?.parentElement);
     expect(dialog.querySelector('input[placeholder="Search models"]')).not.toBeNull();
   });
 
@@ -132,9 +143,12 @@ describe('the full-screen picker close control', () => {
     const dialog = document.querySelector('[role="dialog"][aria-label="Select model"]') as HTMLElement;
     expect(dialog.querySelector('[role="tablist"]')).toBeNull();
     expect(dialog.querySelectorAll('[role="tab"]')).toHaveLength(0);
-    // The close control still rides the picker's first row.
+    // The close control still rides the picker's first row: Add new provider.
     const close = dialog.querySelector('button[aria-label="Close"]') as HTMLElement;
     expect(close).not.toBeNull();
+    const addButton = [...dialog.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Add new provider')) as HTMLElement | undefined;
+    expect(close.parentElement?.parentElement).toBe(addButton?.parentElement);
     expect(dialog.querySelector('input[placeholder="Search models"]')).not.toBeNull();
   });
 
@@ -149,5 +163,21 @@ describe('the full-screen picker close control', () => {
     expect(close).not.toBeNull();
     act(() => close?.click());
     expect(closed).toBe(1);
+  });
+
+  test('pressing it never adds a provider', () => {
+    // The row is a button plus a trailing slot, so the close control is not a
+    // button nested in a button and a press on it cannot bubble into
+    // `onAddProvider`.
+    let closed = 0;
+    let added = 0;
+    mount([], () => { closed += 1; }, true, () => { added += 1; });
+    const close = document.querySelector<HTMLButtonElement>(
+      '[role="dialog"] button[aria-label="Close"]',
+    );
+    expect(close).not.toBeNull();
+    act(() => close?.click());
+    expect(closed).toBe(1);
+    expect(added).toBe(0);
   });
 });
