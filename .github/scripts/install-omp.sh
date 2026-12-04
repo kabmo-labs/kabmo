@@ -1082,7 +1082,44 @@ fi
 # the RPC backpressure delta merge, the ACP first-update disconnect fix and the
 # Windows bash path work (bug fixes in omp's own process), and the
 # `mcp.acpServers` setting (ACP sessions are other harnesses, not omp).
-OMP_VERSION="${OMP_VERSION:-19.4.3}"
+#
+# 19.4.4 (2026-12-04) is a fixes-only PATCH: no settings entry, RPC command or
+# definition is added, removed or renamed. `rpc-wire.schema.json`,
+# `builtin-names.ts`, `model-roles.ts`, `config/settings-defs.ts` and
+# `config/all-settings.ts` are byte-identical to 19.4.3, and the slash registry
+# and `MODEL_ROLES` did not move, so `tui-only.ts` needs no row. The schema's
+# `source` line stays at 686 settings / 518 panel entries; the regenerated file
+# changes only two descriptions — the Todo rows (`todo.reminders`,
+# `todo.midRunNudges`) now say that turning reminders off also disables the
+# mid-run nudges. The third upstream description edit (`tui.maxInlineImages`)
+# reaches neither omp's panel nor this schema, because that row carries no `ui`
+# block.
+#
+# The provider IDs are unchanged; only two `/login` display names moved
+# (`opencode-zen` is "OpenCode Console", `umans` is "Umans AI"), and Kabmo
+# renders the names omp reports, so the census and glyphs do not change.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - The RPC output spool now caps undelivered output at 128 MiB (segments
+#     rotate at 16 MiB) and a closing writer fails after 30 s without progress,
+#     so a client that stops reading stdout cannot fill the disk or wedge the
+#     process. Kabmo always drains the child, and a failure arrives as a stderr
+#     line plus exit code 1, which the harness already reports.
+#   - A denied daemon socket (`EACCES`/`EPERM`) no longer makes bash/eval wait
+#     for a daemon that cannot start.
+#   - The Antigravity login refusal on RPC now points at the terminal UI for a
+#     masked code instead of telling the user to retry; Kabmo runs logins in a
+#     throwaway `--no-session` child and renders the message as it arrives.
+#   - Parallel web search/read use the GA endpoints, model discovery sends the
+#     model's own `reasoning_effort`, and the hashline/todo/find/ask messages
+#     and prompts were corrected — all model-facing or omp-TUI text.
+#
+# Not adopted, deliberately: the browser relay heartbeat and native-host
+# repair, the `/debug` artifact-cache scope, the prompt-history quarantine,
+# the OSC 7577 launcher label, IRC folding in Tern, the notebook/edit and
+# selective-commit fixes, the memory/cache and MCP notification repairs, and
+# the model-hub chart — host-side, TUI or model-facing.
+OMP_VERSION="${OMP_VERSION:-19.4.4}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
