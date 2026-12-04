@@ -12,19 +12,19 @@
  *     (`globalThis`), so an in-process "owner" would share it with the relay
  *     under test and could exercise nothing; a raw socket is the only way to be
  *     genuinely other.
- *   - a lease holder in a SEPARATE, reparented process. The ownership guard
- *     treats a lease held by this very process — and a child this process
- *     spawned — as "our own", so a foreign holder has to be detached.
+ *   - a lease holder in a SEPARATE process, parented by a wrapper that stays
+ *     alive. The ownership guard treats a lease held by this very process —
+ *     and a child this process spawned — as "our own", so a foreign holder has
+ *     to be one generation further down.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { RealtimeConnection } from '@/server/lib/realtime/hub.server';
 import { sessionLeasePath } from '@/server/lib/omp/session/ownership.server';
 import { leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
-import { isProcessAlive, processParentPid } from '@kabmo-labs/kabmo-process/probe/identity';
 import type { RealtimeServerFrame } from '@/shared/lib/realtime/protocol';
 
 /** Spin the event loop until `condition` holds, up to `timeoutMs`. */
@@ -186,22 +186,19 @@ export interface ForeignLease {
 }
 
 /**
- * Hold `sessionId`'s lease from a SEPARATE, REPARENTED process — the shape a
- * real second Kabmo instance's omp child has.
+ * Hold `sessionId`'s lease from a SEPARATE process — the shape a real second
+ * Kabmo instance's omp child has.
  *
  * A lease held by this very process is deliberately NOT a conflict (the local
  * registry already answers for it), and a directly-spawned child is "our own
- * child" by the guard's parent rule — so the holder must be detached. The
- * `sh -c '… &'` wrapper exits at once and leaves `bun` under init, which is the
- * portable way to get a foreign holder (macOS ships no `setsid`).
+ * child" by the guard's parent rule — so the holder is spawned as the wrapper
+ * shell's child, one generation down.
  *
- * The returned `parentPid` is read AFTER the wrapper is gone, and callers write
- * an instance record naming it: the guard matches the holder's PARENT against a
- * record, and the reparenting is an asynchronous side effect of the wrapper
- * exiting. Writing `pid: 1` and hoping was a race — measured on the Linux gate
- * (`43568904108`), where the holder was still parented by the wrapper when the
- * one-shot `resolve` ran, so no record matched and the topic answered locally
- * instead of forwarding to the owner (`ownerCalls` was `[]`).
+ * The wrapper STAYS ALIVE (`wait`) for as long as the holder runs, so
+ * `parentPid` is a stable, live pid the instance record can name. The previous
+ * wrapper exited at once and left `bun` under the kernel's reaper — on the Linux
+ * gate that was pid 1, and a record naming init did not match (`ownerCalls` was
+ * `[]`, measured on `43568904108` and again on `47286715621`).
  */
 export async function holdLeaseInForeignProcess(sessionId: string): Promise<ForeignLease> {
   const lease = sessionLeasePath(sessionId);
@@ -212,28 +209,33 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
     await Promise.withResolvers().promise;
   `;
   const inner = `exec ${JSON.stringify(process.execPath)} -e '${script.replace(/'/g, `'\\''`)}' '${lease}'`;
-  const child = Bun.spawn(['sh', '-c', `{ ${inner} >/dev/null 2>&1 & } ; echo $!`], {
-    stdout: 'pipe',
+  // The wrapper STAYS ALIVE (`wait`) so the holder's parent is a known, live
+  // process for as long as the lease is held. The old `{ … & }` wrapper exited
+  // at once and the kernel reparented the holder — to init (pid 1) on the Linux
+  // gate, which no instance record could address reliably.
+  //
+  // The child pid arrives through a FILE, not stdout: a live wrapper never
+  // closes its stdout pipe, so reading it to EOF would hang until the holder
+  // died.
+  const pidFile = join(tmpdir(), `kabmo-holder-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.pid`);
+  const child = Bun.spawn(['sh', '-c', `{ ${inner} >/dev/null 2>&1 & } ; echo $! > '${pidFile}' ; wait`], {
+    stdout: 'ignore',
     stderr: 'ignore',
     env: { ...Bun.env },
   });
-  const pid = Number((await new Response(child.stdout).text()).trim());
-  await waitUntil(() => leaseHeldByAnother(lease) === true);
-  // Held AND reparented: until the wrapper exits, the holder's parent is the
-  // wrapper itself, which no instance record can name.
-  //
-  // "Reparented" means the parent ALIVE and UNCHANGED across two polls, not
-  // merely different from the wrapper: a caller writes an instance record naming
-  // this pid, and the guard drops a record whose pid is dead — so reading a
-  // parent that is about to be replaced is the difference between a forwarded
-  // resolve and a local answer.
-  let settled: number | null = null;
+  let pid = 0;
   await waitUntil(() => {
-    const parent = processParentPid(pid);
-    const stable = parent !== null && parent !== child.pid && isProcessAlive(parent) && parent === settled;
-    settled = parent;
-    return stable;
+    try {
+      pid = Number(readFileSync(pidFile, 'utf8').trim());
+    } catch {
+      return false;
+    }
+    return Number.isInteger(pid) && pid > 0;
   });
-  if (settled === null) throw new Error('the foreign holder vanished before it was reparented');
-  return { pid, parentPid: settled };
+  rmSync(pidFile, { force: true });
+  await waitUntil(() => leaseHeldByAnother(lease) === true);
+  // The holder is our GRANDCHILD (the wrapper is its parent), so the guard's
+  // "parented by this process" rule does not fire, and the record names a pid
+  // that stays alive until the holder exits.
+  return { pid, parentPid: child.pid };
 }

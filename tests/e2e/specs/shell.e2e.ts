@@ -62,49 +62,48 @@ test.describe('shell', () => {
   });
 
   /**
-   * The navbar's last control sits a base padding from the window's right edge.
+   * The floating chrome clears the native window controls on the LEFT, and its
+   * last control sits on the activity rail's axis.
    *
-   * In a PWA with `display_override: window-controls-overlay` the header also
-   * reserves the window controls, and WHICH EDGE they occupy is the platform's
-   * choice: `titlebar-area-x` is ~76px on macOS (traffic lights on the left) and
-   * 0 on Windows (controls on the right). The header used to derive its right
-   * inset as `100vw - titlebar-area-width`, which on macOS charges the traffic
-   * lights' width to the WRONG edge — a measured 76px of dead space between the
-   * last control and the window edge, with nothing in it.
+   * The single flat navbar this spec used to measure is gone: the floating
+   * chrome draws one card per column. A native shell floats its window controls
+   * over the page's left edge (`titlebar-area-x`), and a floating card cannot
+   * paint its paper and border behind them — so `floating.css` moves the
+   * app-name card by the width `hooks/ui/titlebar-inset.ts` publishes as
+   * `--titlebar-inset-left`. That property is the half a browser tab can still
+   * prove, because it is written from the same expression the shell uses.
    *
-   * A browser tab cannot activate the overlay, so the env variables take their
-   * fallbacks and this spec measures the geometry a tab does produce (the base
-   * padding). What it can also prove is that the live header reads the CORRECT
-   * expression — `titlebar-area-x` subtracted alongside the width — because that
-   * is the half that only differs on macOS. `titlebar.test.ts` evaluates both
-   * platform geometries.
+   * The right edge needs no overlay arithmetic any more: Windows and Linux draw
+   * their caption buttons in the page itself, and macOS owns them on the left.
+   * What remains testable is the rail alignment — the last control's right edge
+   * must clear `(44 - 28) / 2 = 8px` from its card.
    */
-  test('the navbar reserves the window controls on the correct edge', async ({ app }) => {
-    const header = app.locator('header').first();
-    await expect(header).toBeVisible();
+  test('the floating chrome clears the window controls and keeps the last control on the rail axis', async ({ app }) => {
+    const inset = await app.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--titlebar-inset-left').trim(),
+    );
+    expect(inset).toBe('env(titlebar-area-x, 0px)');
 
-    const geometry = await header.evaluate((element) => {
-      const inline = (element as HTMLElement).style.paddingRight;
+    await expect(app.locator('[data-float-bar="app"][data-app-name]')).toBeVisible();
+
+    const bar = app.locator('[data-float-bar="controls"]').first();
+    await expect(bar).toBeVisible();
+    const geometry = await bar.evaluate((element) => {
+      const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       const controls = [...element.querySelectorAll('button')];
       const last = controls[controls.length - 1]?.getBoundingClientRect() ?? null;
       return {
-        inline,
-        computed: getComputedStyle(element).paddingRight,
+        computed: style.paddingRight,
+        // The card is a floating surface: its 1px hairline sits OUTSIDE the
+        // padding box, so the visible gap is the inset plus that border.
+        border: Math.round(parseFloat(style.borderRightWidth)),
         gap: last ? Math.round(rect.right - last.right) : null,
       };
     });
 
-    // The overlay's width is what remains AFTER the title bar area, so both
-    // coordinates are subtracted. The old form omitted `titlebar-area-x`.
-    expect(geometry.inline).toContain('env(titlebar-area-x');
-    expect(geometry.inline).toContain('env(titlebar-area-width');
-
-    // A tab has no overlay, so only the rail-aligned inset is left: the last
-    // control is centred on the 44px activity rail's axis, so its right edge
-    // clears `(44 - 28) / 2 = 8px`. A flat `1rem` is what put the toggle's
-    // centre 8px off that axis, and that is the mistake this pins against.
+    // A flat `1rem` put the toggle's centre 8px off the rail's axis.
     expect(geometry.computed).toBe('8px');
-    expect(geometry.gap).toBe(8);
+    expect(geometry.gap).toBe(8 + geometry.border);
   });
 });

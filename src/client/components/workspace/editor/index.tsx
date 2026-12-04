@@ -51,6 +51,7 @@ export function Editor({
   forcedActiveFileId = null,
   asSplitPane = false,
   onHidePanel,
+  onExpandSidebar,
 }: EditorProps) {
   // A split pane renders the tab it was given; the left pane follows the strip's active id.
   const resolvedActiveFileId = asSplitPane ? forcedActiveFileId : activeFileId;
@@ -302,6 +303,7 @@ export function Editor({
       // The column's own switch, in its top-right corner. Absent in a split
       // pane: the split's right pane draws no strip, and the column is one panel.
       onHide={onHidePanel}
+      onExpandSidebar={onExpandSidebar}
     />
   );
 

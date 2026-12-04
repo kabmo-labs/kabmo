@@ -117,12 +117,18 @@ export function LeftDockView({
   };
 
   return (
-    <DockSuspense>
-      {/* `aside`, not a `div`: this IS the sidebar landmark — the session list
-          lives here — and the browser specs address it as one (`aside` scopes a
-          query to the sidebar rather than to the whole page). The dock body was
-          a `div` for one revision and two specs went red on it. */}
-      <aside className={`relative h-full ${className}`}>
+    // `aside`, not a `div`: this IS the sidebar landmark — the session list
+    // lives here — and the browser specs address it as one (`aside` scopes a
+    // query to the sidebar rather than to the whole page). The dock body was a
+    // `div` for one revision and two specs went red on it.
+    //
+    // It sits OUTSIDE the Suspense boundary on purpose: the boundary replaces
+    // its children with a loading state, so an aside inside it vanished for as
+    // long as the session list's chunk took to load — the column lost its
+    // landmark (and its open/closed class) on every cold mount. The fallback is
+    // the body's content, never the body itself.
+    <aside className={`relative h-full ${className}`}>
+      <DockSuspense>
         {catalog.map((panel) => {
           const isActive = panel.id === activeView;
           const isDrawn = panel.id === drawnView;
@@ -159,7 +165,7 @@ export function LeftDockView({
             <PluginPanelBody panelKey={drawnView} />
           </div>
         ) : null}
-      </aside>
-    </DockSuspense>
+      </DockSuspense>
+    </aside>
   );
 }

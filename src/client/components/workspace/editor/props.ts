@@ -70,4 +70,10 @@ export interface EditorProps {
    * own, and the column is one panel.
    */
   onHidePanel?: () => void;
+  /**
+   * Bring the sidebar back. The session title bar normally carries this
+   * toggle, but full view collapses the chat column (and with it the title
+   * bar), so the visible column offers the way back. Absent outside full view.
+   */
+  onExpandSidebar?: () => void;
 }

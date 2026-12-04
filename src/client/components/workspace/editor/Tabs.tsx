@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FileIcon } from '@/client/components/common/file-icon';
-import { ChevronDown, GitCompare } from 'lucide-preact';
+import { ChevronDown, GitCompare, PanelLeft } from 'lucide-preact';
+import { withChord } from '@/client/lib/ui/with-chord';
 import { useDirtyTabs } from '@/client/lib/editor-dirty-tabs';
 import { TabContextMenu } from '@/client/components/workspace/editor/TabContextMenu';
 import { buildTabMenuRows, type TabMenuAction } from '@/client/lib/editor/tab-menu';
@@ -42,6 +43,12 @@ interface EditorTabsProps {
    * switch for a panel belongs on the panel, not in the top navbar.
    */
   onHide?: () => void;
+  /**
+   * Bring the sidebar back, drawn as the strip's leading control. Only full
+   * view passes it: that mode collapses the chat column, and the session title
+   * bar (the usual way back) goes with it.
+   */
+  onExpandSidebar?: () => void;
 }
 
 export function EditorTabs({
@@ -58,6 +65,7 @@ export function EditorTabs({
   onUnsplit,
   splitRightFileId = null,
   onHide,
+  onExpandSidebar,
 }: EditorTabsProps) {
   // Which tabs hold edits that are not on disk. The dot replaces the close `×`
   // while the tab is dirty — the VS Code convention, and the reason it costs no
@@ -126,6 +134,17 @@ export function EditorTabs({
         data-editor-strip-rule=""
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
       />
+      {onExpandSidebar ? (
+        <button
+          type="button"
+          onClick={onExpandSidebar}
+          className="relative z-10 mx-1 self-center rounded p-1.5 text-ink/60 transition-colors hover:bg-ink/10 hover:text-ink"
+          title={withChord('toggleSidebar', 'Expand Sidebar')}
+          aria-label={withChord('toggleSidebar', 'Expand Sidebar')}
+        >
+          <PanelLeft size={14} />
+        </button>
+      ) : null}
       <div className="relative z-10 flex min-w-0 flex-1 items-stretch gap-0.5 overflow-hidden">
         {visibleTabs.map(file => (
           <EditorTab

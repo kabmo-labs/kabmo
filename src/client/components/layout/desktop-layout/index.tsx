@@ -313,18 +313,18 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                 onChangeRightPanel={handleChangeRightPanel}
                 onCloseRightPanel={rightSide.closeRightPanel}
                 onHideEditor={rightSide.hideEditor}
+                onExpandSidebar={editorView.sidebarHidden ? () => handleToggleLeftPanel(true) : undefined}
                 onSessionTitle={setSessionTitle}
                 onPanelWidths={commitWidths}
                 onRightPanelSuppressed={rightPanel.report}
                 chatTopBar={
                   <SessionTitleBar
-                    sessionTitle={sessionTitle}
-                    folder={activeFolder}
+                    sessionTitle={sessionTitle} folder={activeFolder}
                     sessionId={sessionId}
                     sessionActions={sessionActions}
                     streamStatus={streamStatus}
                     sidebarOpen={sidebarOpen}
-                    leftBarVisible={sidebarOpen || (dock.enabled && leftNav === 'rail')}
+                    leftBarVisible={sidebarOpen || /* the bar is collapsed with the chat */ editorView.chatHidden || (dock.enabled && leftNav === 'rail')}
                     onExpandSidebar={() => handleToggleLeftPanel(true)}
                     rightSideHidden={!rightSideShown}
                     onToggleRightSide={rightPanel.toggle}

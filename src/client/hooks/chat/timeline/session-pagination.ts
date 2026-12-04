@@ -117,7 +117,14 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
 
   const applyWindow = useCallback((hasMoreFromLoad: unknown, oldestIndexFromLoad: unknown) => {
     if (typeof hasMoreFromLoad === 'boolean') setHasMore(hasMoreFromLoad);
-    if (typeof oldestIndexFromLoad === 'number') setOldestIndex(oldestIndexFromLoad);
+    if (typeof oldestIndexFromLoad === 'number') {
+      // The LIVE cursor follows the fetched window immediately. `state` only
+      // reflects it after a render, and a jump that waited on this window's
+      // promise would otherwise read the previous session's cursor and page an
+      // overlapping slice (measured: `fetchCount` 2 in the pagination gate).
+      oldestIndexRef.current = oldestIndexFromLoad;
+      setOldestIndex(oldestIndexFromLoad);
+    }
   }, []);
 
   /** One older window ending just before `before`. `limit` of null leaves the

@@ -86,6 +86,8 @@ interface WorkspacePanelsProps {
   rightOpenRequest?: { panelKey: string; nonce: number } | null;
   /** The editor panel's corner control: put the editor column away. */
   onHideEditor: () => void;
+  /** Bring the sidebar back from full view (the chat title bar is collapsed there). */
+  onExpandSidebar?: () => void;
   onSessionTitle: (title: string | null) => void;
   onPanelWidths: (patch: PanelWidths) => void;
   /**
@@ -137,6 +139,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
     rightNav,
     rightOpenRequest,
     onHideEditor,
+    onExpandSidebar,
     onSessionTitle,
     onPanelWidths,
     onRightPanelSuppressed,
@@ -232,8 +235,8 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
                 The bar's SIBLING is the right side's controls card, drawn only while
                 the floating chrome has that side hidden: the title is the flex column
                 that gives way, so a long session name truncates before the card
-                instead of running under it. */}
-            <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-10 flex">
+                instead of running under it. `z-30` beats the later grip (`z-10`) and rail (`z-20`). */}
+            <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-30 flex">
               <div className="min-w-0 flex-1">{chatTopBar}</div>
               {floatingChrome && !showRightSide && !rightSideLeaving ? (
                 <div data-float-right-bar="" className="presence-fade">
@@ -241,7 +244,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
                 </div>
               ) : null}
             </div>
-            <div className="relative h-full min-h-0" {...drop.dropProps} {...drop.captureDropProps} inert={chatHidden}>
+            <div data-editor-drop="" className="relative h-full min-h-0" {...drop.dropProps} {...drop.captureDropProps} inert={chatHidden}>
               <EditorDropOverlay visible={drop.isDragging} />
               <ChatTimeline className="float-chat w-full h-full" appSettings={appSettings} onSessionTitle={onSessionTitle} />
             </div>
@@ -294,6 +297,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
               onCopyPath={onCopyPath}
               onRevealInFiles={onRevealInFiles}
               onHidePanel={onHideEditor}
+              onExpandSidebar={onExpandSidebar}
             />
             </PanelSuspense>
             </div>

@@ -78,11 +78,13 @@ async function openAsMacShell(page: Page, url: string, droppedPath: string): Pro
  * target.
  *
  * The handlers sit on the chat column's OWN box (`WorkspacePanels` spreads
- * `dropProps` there), not on the panel wrapper — a `drop` dispatched on the
- * wrapper bubbles UP, away from them, and nothing runs. Measured: the first
- * version of this spec asserted `false` for a drop the app would have accepted,
- * and the second addressed a timeline scroller that is not drawn on a fresh
- * session (the empty-workspace prompt is). `> div` is that box.
+ * `dropProps` there and tags it `data-editor-drop`), not on the panel wrapper —
+ * a `drop` dispatched on the wrapper bubbles UP, away from them, and nothing
+ * runs. Measured: the first version of this spec asserted `false` for a drop the
+ * app would have accepted, and the second addressed a timeline scroller that is
+ * not drawn on a fresh session (the empty-workspace prompt is). The floating
+ * chrome wrapped that box in `data-float-stack`, so the old `> div` selector
+ * named the stack (which has no handlers) and the drop silently did nothing.
  *
  * The payload is the MEASURED one: `types ["Files"]` with a `File` and no
  * readable path. A spec that also set `text/uri-list` would pass on the old
@@ -126,7 +128,7 @@ test.describe('a Finder drop on the macOS shell', () => {
     await page.getByText('dropped-on-shell.ts', { exact: false }).first().waitFor({ timeout: 15_000 }).catch(() => {});
     await expect(page.getByTestId('app-root')).toBeVisible({ timeout: 15_000 });
 
-    const claimed = await dropOnEditor(page, '[data-panel-id="center-panel"] > div');
+    const claimed = await dropOnEditor(page, '[data-panel-id="center-panel"] [data-editor-drop]');
     expect(claimed).toBe(true);
 
     // The tab, and the file's own text in the buffer — the outcome the user
