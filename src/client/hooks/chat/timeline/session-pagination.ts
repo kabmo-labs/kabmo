@@ -71,7 +71,6 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
   const { sessionId, sessionIdRef, setLocalMessages, scrollRef, jumpActiveRef: bottomJumpActiveRef, jumpCountRef } = deps;
 
   const [hasMore, setHasMore] = useState(false);
-  const [oldestIndex, setOldestIndex] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadOlderError, setLoadOlderError] = useState(false);
   // Bumped on every successful older-window prepend; the scroll-anchor layout
@@ -85,10 +84,12 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
   // window nobody asked for — and that window's own scroll anchor would fight
   // the jump's.
   const railJumpActiveRef = useRef(false);
-  // Live cursor: a jump walks it across several requests, and state does not
-  // update between iterations of that loop.
+  // The live cursor, and its ONLY home. A state mirror was a second owner: it
+  // was re-assigned from state on every render, so a render with the previous
+  // value could overwrite a freshly landed window's cursor before the next
+  // commit (`fetchCount` 2 on the gate). Nothing renders this value, so state
+  // bought nothing and cost determinism.
   const oldestIndexRef = useRef(0);
-  oldestIndexRef.current = oldestIndex;
   // Set while prepending older rows; the layout effect below re-anchors the
   // viewport to the content the user was reading instead of jumping.
   const pendingScrollAnchorRef = useRef<{
@@ -102,9 +103,8 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
 
   const resetPages = useCallback(() => {
     setHasMore(false);
-    setOldestIndex(0);
     // The live cursor too: a jump could otherwise read the previous session's
-    // window start before the state change has re-rendered.
+    // window start.
     oldestIndexRef.current = 0;
     loadingOlderRef.current = false;
     setLoadingOlder(false);
@@ -117,14 +117,11 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
 
   const applyWindow = useCallback((hasMoreFromLoad: unknown, oldestIndexFromLoad: unknown) => {
     if (typeof hasMoreFromLoad === 'boolean') setHasMore(hasMoreFromLoad);
-    if (typeof oldestIndexFromLoad === 'number') {
-      // The LIVE cursor follows the fetched window immediately. `state` only
-      // reflects it after a render, and a jump that waited on this window's
-      // promise would otherwise read the previous session's cursor and page an
-      // overlapping slice (measured: `fetchCount` 2 in the pagination gate).
-      oldestIndexRef.current = oldestIndexFromLoad;
-      setOldestIndex(oldestIndexFromLoad);
-    }
+    // Synchronous on purpose: `walkToTurn` waits for a window already in
+    // flight and then checks whether it carried the target. A state update
+    // would only be readable after a render, and a jump that woke before that
+    // commit paged an overlapping slice (measured: 2 fetches).
+    if (typeof oldestIndexFromLoad === 'number') oldestIndexRef.current = oldestIndexFromLoad;
   }, []);
 
   /** One older window ending just before `before`. `limit` of null leaves the
@@ -220,7 +217,7 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
     // session into the freshly-switched timeline is worse than dropping the
     // page, so the response is discarded if the user switched mid-flight.
     const requestedSessionId = sessionId;
-    fetchWindow(oldestIndex, null)
+    fetchWindow(oldestIndexRef.current, null)
       .then((page) => {
         // The main load effect may have cleared/repurposed localMessages for a
         // new session while this fetch was in flight.
@@ -253,7 +250,7 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
         loadingOlderRef.current = false;
         setLoadingOlder(false);
       });
-  }, [sessionId, sessionIdRef, hasMore, oldestIndex, fetchWindow, anchorViewport, setLocalMessages, applyWindow, bottomJumpActiveRef]);
+  }, [sessionId, sessionIdRef, hasMore, fetchWindow, anchorViewport, setLocalMessages, applyWindow, bottomJumpActiveRef]);
 
   /** Reach a turn by paging history until its row is mounted (`session-jump.ts`). */
   const jumpToTurn = useCallback(async (id: string, index: number): Promise<boolean> => {

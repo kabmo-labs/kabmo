@@ -114,7 +114,26 @@ async function showSourceControl(page: Page): Promise<void> {
     // Wait for the panel to actually take space, not for a duration.
     await expect.poll(async () => (await rightPanel.boundingBox())?.width ?? 0).toBeGreaterThan(0);
   }
-  await page.getByRole('button', { name: 'Source Control' }).click();
+  // The view is a TOGGLE: clicking Source Control while it is already the view
+  // collapses the column. The rail's active cap says which view is selected —
+  // never a content control, because several views have a "Refresh".
+  const active = () => page.locator('[data-panel-row="git"] [data-panel-rail-cap]');
+  // A column CLOSED to its rail still has a box (~44px + gutter); only the
+  // open body is wider than that. `> 0` called the rail "open" and skipped the
+  // click that would have opened the panel.
+  const open = ((await rightPanel.boundingBox())?.width ?? 0) > 100;
+  if (!open || (await active().count()) === 0) {
+    await page.getByRole('button', { name: 'Source Control' }).click();
+  }
+  // The active row draws TWO caps (top and bottom), not one.
+  //
+  // The click can land before the rail's handlers are live — the page has
+  // mounted, the button is there, and the selection is ignored. A user clicks
+  // again, so does this: retry only while Source Control is NOT the selection.
+  await expect(async () => {
+    if ((await active().count()) === 0) await page.getByRole('button', { name: 'Source Control' }).click();
+    await expect(active().first()).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   // The panel's own Refresh control, NOT the commit-message box: while a merge
   // is stopped on a conflict the box is replaced by the operation bar, so
   // anchoring on it failed exactly on the specs that had a conflict to show
@@ -495,8 +514,14 @@ test.describe('Source Control — stash and commit', () => {
     // "clicked the section row" got nothing. A click on the label would pass
     // even with that bug, so the label is deliberately NOT the target.
     const labelBox = await toggle.locator('span', { hasText: 'Stash' }).boundingBox();
-    const midRowX = labelBox!.x + 160;
-    expect(midRowX).toBeLessThan(toggleBox!.x + toggleBox!.width);
+    const labelRight = labelBox!.x + labelBox!.width;
+    const rowRight = toggleBox!.x + toggleBox!.width;
+    // 160px right of the label is the dead strip this gesture pins, but the
+    // floating card's gutters can make the row narrower than that. Clamp to
+    // the row so the click stays inside the toggle either way.
+    const midRowX = Math.round(Math.min(labelBox!.x + 160, rowRight - 8));
+    expect(midRowX).toBeGreaterThan(labelRight);
+    expect(midRowX).toBeLessThan(rowRight);
     await page.mouse.click(midRowX, toggleBox!.y + toggleBox!.height / 2);
 
     // The list is fetched when the section opens, and the row carries the

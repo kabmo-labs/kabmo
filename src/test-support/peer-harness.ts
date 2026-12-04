@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import type { RealtimeConnection } from '@/server/lib/realtime/hub.server';
 import { sessionLeasePath } from '@/server/lib/omp/session/ownership.server';
 import { leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
+import { processParentPid } from '@kabmo-labs/kabmo-process/probe/identity';
 import type { RealtimeServerFrame } from '@/shared/lib/realtime/protocol';
 
 /** Spin the event loop until `condition` holds, up to `timeoutMs`. */
@@ -209,16 +210,18 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
     await Promise.withResolvers().promise;
   `;
   const inner = `exec ${JSON.stringify(process.execPath)} -e '${script.replace(/'/g, `'\\''`)}' '${lease}'`;
-  // The wrapper STAYS ALIVE (`wait`) so the holder's parent is a known, live
-  // process for as long as the lease is held. The old `{ … & }` wrapper exited
-  // at once and the kernel reparented the holder — to init (pid 1) on the Linux
-  // gate, which no instance record could address reliably.
+  // The wrapper STAYS ALIVE as the holder's parent, and it does so without
+  // `wait`: a shell's job table is not something this harness should bet the
+  // guard's parent lookup on (the Linux gate had the wrapper gone by resolve
+  // time, leaving the holder under init). `exec sleep` keeps the SAME pid —
+  // now sleeping — for the rest of the test; the callers kill it with the
+  // holder.
   //
   // The child pid arrives through a FILE, not stdout: a live wrapper never
   // closes its stdout pipe, so reading it to EOF would hang until the holder
   // died.
   const pidFile = join(tmpdir(), `kabmo-holder-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.pid`);
-  const child = Bun.spawn(['sh', '-c', `{ ${inner} >/dev/null 2>&1 & } ; echo $! > '${pidFile}' ; wait`], {
+  const child = Bun.spawn(['sh', '-c', `${inner} >/dev/null 2>&1 & echo $! > '${pidFile}' ; exec sleep 3600`], {
     stdout: 'ignore',
     stderr: 'ignore',
     env: { ...Bun.env },
@@ -234,8 +237,11 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
   });
   rmSync(pidFile, { force: true });
   await waitUntil(() => leaseHeldByAnother(lease) === true);
-  // The holder is our GRANDCHILD (the wrapper is its parent), so the guard's
-  // "parented by this process" rule does not fire, and the record names a pid
-  // that stays alive until the holder exits.
+  // The guard matches the holder's PARENT against an instance record, so the
+  // parent must really be this wrapper — a reparented holder would leave the
+  // record naming a pid nobody is running.
+  if (processParentPid(pid) !== child.pid) {
+    throw new Error(`the lease holder left its wrapper (parent ${processParentPid(pid)}, expected ${child.pid})`);
+  }
   return { pid, parentPid: child.pid };
 }

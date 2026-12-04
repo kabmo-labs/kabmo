@@ -92,16 +92,21 @@ async function waitForStable(locator: Locator): Promise<void> {
 async function openFiles(page: Page): Promise<void> {
   const view = filesPanel(page);
   const chip = page.getByRole('button', { name: 'Files' });
-  if (!(await view.search.isVisible())) await chip.click();
-  await expect(view.search).toBeVisible();
-  // The chip is a TOGGLE, and a view restored from the session blob can be
-  // selected while the column itself is collapsed — the search field is then
-  // still "visible" (it is laid out, just zero-wide). One more click opens it.
+  const width = async () => (await view.panel.boundingBox())?.width ?? 0;
+  // Decide AFTER the column is still. The chip is a TOGGLE: a body hidden by a
+  // running transition reads as "Files is not showing", so a click meant to
+  // open the view collapsed the active one instead — the first-attempt failure
+  // every spec here had, with the retry passing.
   await waitForStable(view.panel).catch(() => undefined);
-  if ((await view.panel.boundingBox())?.width === 0) {
+  if ((await width()) === 0 || !(await view.search.isVisible())) await chip.click();
+  await waitForStable(view.panel).catch(() => undefined);
+  // A closed column (no rail selection changed) shows zero width; one more
+  // click opens it.
+  if ((await width()) === 0) {
     await chip.click();
     await waitForStable(view.panel);
   }
+  await expect(view.search).toBeVisible();
 }
 
 test.describe('files panel create and rename', () => {

@@ -43,6 +43,35 @@ function picker(page: Page) {
   return page.locator('button[title="Switch git project"]:visible');
 }
 
+/**
+ * Put `label`'s view on screen, without toggling it shut.
+ *
+ * The activity-bar chip is a TOGGLE: clicking the view that is already open
+ * collapses the column. The default right column opens on Files, so the old
+ * unconditional `Files` click closed the very panel the spec then measured.
+ * The rail's active cap says which view is selected; the width says whether
+ * the column is open. Both are read only after the 200ms width transition has
+ * stopped, because a body mid-animation also reads as "not on screen".
+ */
+async function showPanel(page: Page, label: string, id: string): Promise<void> {
+  const panel = page.locator('[data-panel-id="right-panel"]');
+  let previous = '';
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox();
+      const current = box && box.width > 0 ? `${Math.round(box.x)}:${Math.round(box.width)}` : '';
+      const settled = current !== '' && current === previous;
+      previous = current;
+      return settled;
+    }, { timeout: 5_000 })
+    .toBe(true)
+    .catch(() => undefined);
+  const active = (await page.locator(`[data-panel-row="${id}"] [data-panel-rail-cap]`).count()) > 0;
+  // A closed rail column is ~44px wide, not zero; only the body exceeds 100.
+  const open = ((await panel.boundingBox())?.width ?? 0) > 100;
+  if (!active || !open) await page.getByRole('button', { name: label }).click();
+}
+
 test.describe('repo picker', () => {
   test('every browsing panel renders the kit picker', async ({ harness, page }) => {
     skipOnWindows('builds nested repositories with a shell fixture');
@@ -54,8 +83,8 @@ test.describe('repo picker', () => {
     // segment of the path rather than the folder's display name.
     const rootName = workspace.path.split(/[\\/]/).filter(Boolean).pop()!;
 
-    for (const panel of ['Files', 'Search', 'Source Control']) {
-      await page.getByRole('button', { name: panel }).click();
+    for (const [panel, id] of [['Files', 'files'], ['Search', 'search'], ['Source Control', 'git']] as const) {
+      await showPanel(page, panel, id);
       const visible = picker(page);
       await expect(visible).toHaveCount(1);
       // The kit component's contract: a trigger that announces a listbox.
@@ -76,7 +105,7 @@ test.describe('repo picker', () => {
     writeFileSync(join(nested, 'README.md'), '# alpha\n');
 
     await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
-    await page.getByRole('button', { name: 'Files' }).click();
+    await showPanel(page, 'Files', 'files');
 
     const trigger = picker(page);
     await trigger.focus();

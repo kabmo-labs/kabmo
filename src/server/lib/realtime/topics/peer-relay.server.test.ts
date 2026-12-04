@@ -33,6 +33,10 @@ import {
 } from '@/server/lib/realtime/hub.server';
 import { attachPeerSession } from '@/server/lib/realtime/topics/peer-relay.server';
 import { sessionDescriptor } from '@/server/lib/realtime/topics/session.server';
+import { listInstanceRecords } from '@/server/lib/lifecycle/instance';
+import { sessionLeasePath } from '@/server/lib/omp/session/ownership.server';
+import { fileHolderPid } from '@kabmo-labs/kabmo-omp/session-runtime/lease-holder.server';
+import { isProcessAlive, processParentPid } from '@kabmo-labs/kabmo-process/probe/identity';
 import { sessionTopic } from '@/shared/lib/realtime/protocol';
 import {
   holdLeaseInForeignProcess,
@@ -197,7 +201,7 @@ describe('peer session relay', () => {
     // matches the lease holder's PARENT against that record's pid — so the
     // record names the pid the harness reports, not a guessed `1`.
     const holder = await holdLeaseInForeignProcess(sessionId);
-    foreignChildren.push(holder.pid);
+    foreignChildren.push(holder.pid, holder.parentPid);
     mkdirSync(join(roots.dataRoot, 'run'), { recursive: true });
     writeFileSync(
       join(roots.dataRoot, 'run', `${ownerServer.port}.json`),
@@ -206,7 +210,19 @@ describe('peer session relay', () => {
 
     try {
       const value = (await sessionDescriptor(sessionId).resolve(topic)) as { running?: boolean };
-      expect(ownerCalls, JSON.stringify({ holder })).toEqual([`/api/agent/${sessionId}`]);
+      // The failure message carries every step the guard took: a passing
+      // resolve with an empty `ownerCalls` means the fetch, not the lookup.
+      const lease = sessionLeasePath(sessionId);
+      const holderPid = fileHolderPid(lease);
+      const parentPid = holderPid === null ? null : processParentPid(holderPid);
+      expect(ownerCalls, JSON.stringify({
+        holder,
+        self: process.pid,
+        holderPid,
+        parentPid,
+        parentAlive: parentPid === null ? null : isProcessAlive(parentPid),
+        records: listInstanceRecords().map((record) => ({ pid: record.pid, port: record.port })),
+      })).toEqual([`/api/agent/${sessionId}`]);
       expect(value.running).toBe(true);
     } finally {
       ownerServer.stop(true);
@@ -229,7 +245,7 @@ describe('peer session relay', () => {
       await waitUntil(() => peer !== null && peer.subscriptions.length === 0);
       // Only NOW does the owner appear — after the first lookup found nothing.
       const holder = await holdLeaseInForeignProcess(sessionId);
-      foreignChildren.push(holder.pid);
+      foreignChildren.push(holder.pid, holder.parentPid);
       // The owner must be placeable once it claims the session: the guard
       // matches the holder's PARENT against an instance record, so the record
       // names the pid the harness reported rather than a guessed `1`.
