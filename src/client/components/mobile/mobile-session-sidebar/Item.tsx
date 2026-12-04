@@ -13,6 +13,7 @@ import { useWorkspaceFolderActions } from '@/client/hooks/workspace/workspace-fo
 import { useSessionDelete } from '@/client/hooks/workspace/session-delete';
 import { SessionDeleteModal } from '@/client/components/common/session-delete-modal';
 import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
+import { projectAccentStyle } from '@/shared/lib/workspace/project-accent';
 import { formatFullDate, relativeTimeAgo } from '@/shared/lib/workspace/relative-time';
 import { isPendingSessionId } from '@kabmo-labs/kabmo-omp/session-core/default-title';
 import { workspaceSessionId } from '@/shared/lib/workspace/workspace-session';
@@ -102,6 +103,7 @@ export function MobileSessionCategory({
     showArchived ? s.is_archived === 1 : s.is_archived !== 1
   );
   const ProjectIcon = getProjectIcon(folder.icon);
+  const accentStyle = projectAccentStyle(folder.accentColor) as unknown as Record<string, string>;
 
   // Batch rules are shared with the desktop category (`folderBatchState`), so
   // the phone cannot offer a different scope, summary or pagination rule.
@@ -207,11 +209,7 @@ export function MobileSessionCategory({
             ) : folder.iconType === 'chat' ? (
               <MessageSquare size={15} className="text-ink/80" />
             ) : (
-              <ProjectIcon
-                size={15}
-                className="text-ink/80"
-                style={{ color: folder.accentColor || undefined }}
-              />
+              <ProjectIcon size={15} className="project-accent-mark text-ink/80" style={accentStyle} />
             )}
           </span>
           </>
@@ -252,7 +250,7 @@ export function MobileSessionCategory({
             aria-label={`Open workspace panels for ${folder.name}`}
             aria-pressed={String(activeSessionId) === workspaceSessionId(folder.id)}
           >
-            <FolderOpen size={15} />
+            <FolderOpen size={15} className="project-accent-mark" style={accentStyle} />
           </button>
 
           <button

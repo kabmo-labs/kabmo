@@ -83,6 +83,7 @@ export function CategoryHeader({
   onCancelDelete,
 }: CategoryHeaderProps) {
   const ProjectIcon = getProjectIcon(folder.icon);
+  const accentStyle = projectAccentStyle(folder.accentColor) as unknown as Record<string, string>;
   // The dialog lives here rather than in the page: the row that opens it is this
   // one, and the folder it belongs to is what the dialog needs.
   const [worktreeDialogOpen, setWorktreeDialogOpen] = useState(false);
@@ -131,7 +132,7 @@ export function CategoryHeader({
                   <ProjectIcon
                     size={15}
                     className="project-accent-mark text-ink/75"
-                    style={projectAccentStyle(folder.accentColor) as unknown as Record<string, string>}
+                    style={accentStyle}
                   />
                 )}
               </span>
@@ -166,7 +167,7 @@ export function CategoryHeader({
             }`}
             onClick={(e) => { e.stopPropagation(); onOpenWorkspacePanels(); }}
           >
-            <FolderOpen size={12} />
+            <FolderOpen size={12} className="project-accent-mark" style={accentStyle} />
           </button>
 
           {/* `aria-label` as well as `title`, like the phone's row: the button

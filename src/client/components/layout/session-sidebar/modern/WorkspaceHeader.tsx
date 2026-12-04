@@ -48,10 +48,12 @@
  *
  * The header must be opaque — rows scroll underneath it — and the colour it
  * paints has to be the one the list sits on, or every folder draws a band.
- * `--theme-paper` is the desktop column's surface and `--theme-canvas` the phone
- * drawer's (see `shared/lib/theme/chrome.ts`); a single `bg-paper` therefore
- * put a lighter stripe behind each folder in the phone drawer, where the rows
- * behind it are canvas.
+ * `--theme-paper` is the desktop column's and the phone tabs panel's surface;
+ * `--theme-canvas` is the phone's classic drawer (see `shared/lib/theme/chrome.ts`
+ * and `workspace/panel-tabs`). `touch` alone cannot tell those apart — the tabs
+ * body is paper while the classic drawer is canvas — so the caller states the
+ * surface and a single `bg-canvas` for every phone header painted a lighter
+ * stripe behind each folder inside the tabs panel.
  */
 
 import { useRef, useState } from 'preact/hooks';
@@ -88,6 +90,11 @@ export interface WorkspaceHeaderProps {
   menu?: ReactNode;
   /** Taller row and larger tap targets for the phone drawer. */
   touch?: boolean;
+  /**
+   * The surface the list sits on. The phone has two: the tabs panel is paper,
+   * the classic drawer is canvas. `touch` sets density only.
+   */
+  surface?: 'paper' | 'canvas';
 }
 
 export function WorkspaceHeader({
@@ -105,9 +112,11 @@ export function WorkspaceHeader({
   workspaceActive = false,
   menu,
   touch = false,
+  surface = 'paper',
 }: WorkspaceHeaderProps) {
   const ProjectIcon = getProjectIcon(folder.icon);
   const accent = folder.accentColor || undefined;
+  const accentStyle = projectAccentStyle(accent) as unknown as Record<string, string>;
   const triggerRef = useRef<HTMLButtonElement>(null);
   // Captured when the menu OPENS, not while it is open: the list scrolls under
   // it, so a rectangle read on every render would drag the panel along with the
@@ -123,9 +132,9 @@ export function WorkspaceHeader({
     <div
       ref={headerRef}
       data-stuck={stuck ? '' : undefined}
-      className={`group/ws sticky top-0 z-10 -mx-1 flex items-center gap-1 rounded-md px-1 text-xs font-semibold text-ink ${
-        touch ? 'h-8 bg-canvas glass-sticky' : 'h-[26px] bg-paper glass-sticky'
-      }`}
+      className={`group/ws sticky top-0 z-10 -mx-1 flex items-center gap-1 rounded-md px-1 text-xs font-semibold text-ink glass-sticky ${
+        touch ? 'h-8' : 'h-[26px]'
+      } ${surface === 'canvas' ? 'bg-canvas' : 'bg-paper'}`}
     >
       <button
         type="button"
@@ -152,7 +161,7 @@ export function WorkspaceHeader({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <ProjectIcon size={15} className="project-accent-mark text-ink/70" style={projectAccentStyle(accent) as unknown as Record<string, string>} />
+              <ProjectIcon size={15} className="project-accent-mark text-ink/70" style={accentStyle} />
             )}
           </span>
         )}
@@ -211,7 +220,11 @@ export function WorkspaceHeader({
               workspaceActive ? PRESSED_TOGGLE_CLASS : 'text-ink/40 hover:bg-ink/10 hover:text-ink'
             } ${touch ? 'h-7 w-7' : 'h-[22px] w-[22px]'}`}
           >
-            <FolderOpen size={touch ? 15 : 12} />
+            {/* The folder action names THIS workspace, so it carries the
+                workspace's own accent like the mark does. The generated hue
+                (330, pink) made it read as an unrelated folder — reported as
+                "folder workspace warnanya pink". */}
+            <FolderOpen size={touch ? 15 : 12} className="project-accent-mark" style={accentStyle} />
           </button>
 
           <button

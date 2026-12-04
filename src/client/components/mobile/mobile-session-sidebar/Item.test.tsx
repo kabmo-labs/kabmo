@@ -36,6 +36,7 @@ function mount(activeSessionId: string | null = null) {
     sessions: [],
     hasMore: false,
     totalSessions: 0,
+    accentColor: '#38bdf8',
   } as unknown as WorkspaceFolderData;
   render(
     h(MobileSessionCategory, {
@@ -68,6 +69,9 @@ describe('phone classic folder row', () => {
     expect(count.textContent?.trim()).toBe('0');
     expect(disclosure.querySelector('svg')).not.toBeNull();
     expect(workspace.getAttribute('aria-label')).toBe('Open workspace panels for kabmo');
+    const folderGlyph = workspace.querySelector('svg') as SVGElement;
+    expect(folderGlyph.getAttribute('class')).toContain('project-accent-mark');
+    expect(folderGlyph.getAttribute('style')).toContain('--project-accent');
     expect(newChat.getAttribute('aria-label')).toBe('New session in kabmo');
     expect(options.querySelector('[aria-label="Options for kabmo"]')).not.toBeNull();
   });

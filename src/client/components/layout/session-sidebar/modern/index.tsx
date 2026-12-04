@@ -70,7 +70,13 @@ export function ModernSidebarView({
   onSelectWorkspaces,
   onStartSessionSelection,
   touch = false,
-}: SessionSidebarVariantProps & { /** Phone drawer: taller targets and rows. */ touch?: boolean }) {
+  surface = 'paper',
+}: SessionSidebarVariantProps & {
+  /** Phone drawer: taller targets and rows. */
+  touch?: boolean;
+  /** The surface this chrome is drawn on; the sticky header paints the same. */
+  surface?: 'paper' | 'canvas';
+}) {
   const [focus, setFocus] = useState<SessionFocus>('all');
   const runningCount = useMemo(
     () => runningSessionCount(folders, (id) => sessionStatus[id]),
@@ -144,6 +150,7 @@ export function ModernSidebarView({
                 showArchived={showArchived}
                 forceExpanded={searchQuery.trim().length > 0}
                 density={touch ? 'touch' : 'compact'}
+                surface={surface}
                 batch={batch}
                 onSelectSession={onSelectSession}
                 onNewSessionForFolder={onNewSessionForFolder}

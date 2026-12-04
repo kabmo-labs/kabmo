@@ -147,7 +147,7 @@ export function DrawerBody({
     <>
       <div className={dock.showingSessions ? 'contents' : 'hidden'}>
         {sidebarStyle === 'modern' ? (
-          <ModernSidebarView {...modernProps} touch />
+          <ModernSidebarView {...modernProps} touch surface={dock.tabsMode ? 'paper' : 'canvas'} />
         ) : (
           <ClassicDrawer
             folders={processedFolders}

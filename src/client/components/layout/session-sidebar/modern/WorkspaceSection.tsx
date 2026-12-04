@@ -59,6 +59,8 @@ export interface WorkspaceSectionProps {
   forceExpanded?: boolean;
   /** Row density: `touch` on the phone drawer, `compact` on the desktop dock. */
   density?: SessionRowDensity;
+  /** The surface the rows sit on; the sticky header must paint the same one. */
+  surface?: 'paper' | 'canvas';
   batch?: BatchBinding;
   onSelectSession: (id: number | string) => void;
   onNewSessionForFolder: (folderId: number) => void;
@@ -77,6 +79,7 @@ export function WorkspaceSection({
   showArchived,
   forceExpanded = false,
   density = 'compact',
+  surface = 'paper',
   batch,
   onSelectSession,
   onNewSessionForFolder,
@@ -230,6 +233,7 @@ export function WorkspaceSection({
         onOpenWorkspacePanels={() => onOpenWorkspacePanels(folder.id)}
         workspaceActive={String(activeSessionId) === workspaceSessionId(folder.id)}
         touch={density === 'touch'}
+        surface={surface}
         menu={
           <WorkspaceOptionsMenu
             variant="desktop"

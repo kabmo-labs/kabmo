@@ -8,9 +8,10 @@
  *
  * The header is opaque because rows scroll under it, so the colour it paints is
  * visible as a band behind every folder. It must be the surface the list sits
- * on: `--theme-paper` in the desktop column, `--theme-canvas` in the phone
- * drawer (`shared/lib/theme/chrome.ts`). Shipping one `bg-paper` put a lighter
- * stripe behind each folder on the phone — the reported "belang" list.
+ * on: `--theme-paper` in the desktop column and the phone tabs panel,
+ * `--theme-canvas` in the phone classic drawer (`shared/lib/theme/chrome.ts`).
+ * Shipping one `bg-canvas` for every phone header put a lighter stripe behind
+ * each folder inside the tabs panel — the reported "belang" list.
  *
  * Rendered with `h()` against happy-dom, following
  * `common/session-row/session-row.test.tsx`.
@@ -94,8 +95,14 @@ describe('modern workspace header', () => {
     expect(header.className).not.toContain('bg-canvas');
   });
 
-  test('the phone header paints the drawer surface, so no folder band appears', () => {
+  test('the phone tabs panel paints paper, the surface its rows sit on', () => {
     const header = mount({ touch: true });
+    expect(header.className).toContain('bg-paper');
+    expect(header.className).not.toContain('bg-canvas');
+  });
+
+  test('the phone classic drawer paints canvas, the surface its rows sit on', () => {
+    const header = mount({ touch: true, surface: 'canvas' });
     expect(header.className).toContain('bg-canvas');
     expect(header.className).not.toContain('bg-paper');
   });
@@ -135,6 +142,20 @@ describe('modern workspace header', () => {
     expect(workspace.getAttribute('aria-pressed')).toBe('true');
     expect(workspace.className).toContain('bg-ink/15');
     expect(workspace.className).toContain('shadow-inner');
+  });
+
+  /**
+   * The folder action names THIS workspace, so it must carry the workspace's
+   * accent — not the generated hue for the `FolderOpen` glyph (330, pink). The
+   * accent is the custom property pair `projectAccentStyle` derives; the inline
+   * `--project-accent` is what `project-accent-mark` paints.
+   */
+  test('the folder action carries the workspace accent', () => {
+    const header = mount({ folder: { ...FOLDER, accentColor: '#38bdf8' } });
+    const workspace = (header.lastElementChild as HTMLElement).children[1] as HTMLElement;
+    const svg = workspace.querySelector('svg') as SVGElement;
+    expect(svg.getAttribute('class')).toContain('project-accent-mark');
+    expect(svg.getAttribute('style')).toContain('--project-accent');
   });
 
   test('the workspace button is its own control, not the disclosure', () => {
