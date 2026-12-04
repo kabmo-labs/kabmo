@@ -127,13 +127,10 @@ export function TabChip({
           layout === 'mobile' ? 'h-9' : 'h-7'
         } ${
           isActive
-            ? layout === 'mobile'
-              ? 'rounded-md bg-ink/[0.08] text-ink'
-              : // The desktop active chip is the BODY's surface: top and side
-                // hairlines, no bottom. The side borders are what carry the
-                // tab's shape into the neck below and so into the view; the
-                // chip is centred on the add control's 28px box.
-                'rounded-t-md border-x border-t border-ink/10 bg-paper text-ink'
+            ? // The active chip is the BODY's surface on BOTH layouts: top and
+              // side hairlines, no bottom. The side borders carry the tab's
+              // shape into the neck below and so into the view.
+              'rounded-t-md border-x border-t border-ink/10 bg-paper text-ink'
             : `rounded-md text-ink/60 ${
                 layout === 'mobile' ? 'hover:bg-ink/5' : ''
               } hover:text-ink`
@@ -183,17 +180,22 @@ export function TabChip({
           </button>
         ) : null}
       </div>
-      {/* The chip is 28px, centred on the `+`; the row is 40. This neck is a
-          SIBLING of the chip, anchored to the wrapper's full width (which is
-          exactly the chip's border box), so its left/right hairlines continue
-          the chip's without a 1px inset. `bottom-0 h-2` spans the last 2px of
-          the chip plus the row's empty floor, where the paper cuts the strip's
-          rule. No bottom border: the tab opens into the view. */}
-      {isActive && layout !== 'mobile' ? (
+      {/* The neck is a SIBLING of the chip, spanning the wrapper's full width
+          (the chip's border box), so its left/right hairlines continue the
+          chip's. Desktop: the wrapper is the 40px row, so `bottom-0 h-2`
+          reaches the floor from the chip's last 2px. Mobile: the wrapper is
+          only the chip's 36px box, so `top-full h-3` starts at the chip's
+          bottom and the strip's scroller clips it at the row floor — the
+          visible tail is 10px in the 56px title-bar drawer and 2px in the
+          40px interior one, without a per-row height. The paper covers the
+          strip's rule either way. No bottom border: the tab opens into view. */}
+      {isActive ? (
         <span
           aria-hidden="true"
           data-panel-tab-neck=""
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-2 border-x border-ink/10 bg-paper"
+          className={`pointer-events-none absolute inset-x-0 border-x border-ink/10 bg-paper ${
+            layout === 'mobile' ? 'top-full h-3' : 'bottom-0 h-2'
+          }`}
         />
       ) : null}
     </div>

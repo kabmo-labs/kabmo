@@ -117,14 +117,15 @@ describe('connected chip', () => {
     expect(neck.className).toContain('bg-paper');
   });
 
-  test('an inactive chip and a phone chip carry no neck', () => {
+  test('an inactive chip carries no neck on either layout', () => {
     mount();
     const chips = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
     expect(chips[1].parentElement?.querySelector('[data-panel-tab-neck]')).toBeNull();
     render(null, container);
     container.remove();
     mount('mobile');
-    expect(container.querySelector('[role="tab"] [data-panel-tab-neck]')).toBeNull();
+    const phoneChips = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    expect(phoneChips[1].parentElement?.querySelector('[data-panel-tab-neck]')).toBeNull();
   });
 
   test('the inactive chip hover plate is ONE surface the active tab height', () => {
@@ -154,10 +155,18 @@ describe('connected chip', () => {
     expect(rule.className).toContain('bottom-0');
   });
 
-  test('the phone chip stays a pill: the connected tab is a desktop column read', () => {
+  test('the phone chip is connected too, clipped by its row', () => {
     mount('mobile');
     const active = container.querySelector('[role="tab"]') as HTMLElement;
-    expect(active.className).not.toContain('rounded-t-md');
-    expect(active.className).toContain('bg-ink/[0.08]');
+    // Same surface language as the desktop column; only the neck's placement
+    // differs, because a phone wrapper is the chip's own box rather than the
+    // full 40px row.
+    expect(active.className).toContain('rounded-t-md');
+    expect(active.className).toContain('bg-paper');
+    expect(active.className).not.toContain('bg-ink/[0.08]');
+    const neck = active.parentElement?.querySelector('[data-panel-tab-neck]') as HTMLElement;
+    expect(neck).not.toBeNull();
+    expect(neck.className).toContain('top-full');
+    expect(neck.className).toContain('h-3');
   });
 });
