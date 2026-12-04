@@ -298,11 +298,11 @@ export function SearchPanelBody({
           </div>
         </div>
       ) : isSearching && results.length === 0 ? (
-        <div className="flex-1 text-ink/40 italic text-center py-4">Searching...</div>
+        <div className="flex-1 text-ink/40 italic text-center py-4 text-[11px]">Searching...</div>
       ) : query.trim().length <= 2 ? (
-        <div className="flex-1 text-ink/40 italic text-center py-4">Type at least 3 characters to search.</div>
+        <div className="flex-1 text-ink/40 italic text-center py-4 text-[11px]">Type at least 3 characters to search.</div>
       ) : results.length === 0 ? (
-        <div className="flex-1 text-ink/40 italic text-center py-4">No results found.</div>
+        <div className="flex-1 text-ink/40 italic text-center py-4 text-[11px]">No results found.</div>
       ) : (
         <>
           {error && (
