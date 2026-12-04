@@ -127,17 +127,20 @@ describe('connected chip', () => {
     expect(container.querySelector('[role="tab"] [data-panel-tab-neck]')).toBeNull();
   });
 
-  test('the inactive chip hover plate reaches the active tab height', () => {
+  test('the inactive chip hover plate is ONE surface the active tab height', () => {
     mount();
     const [active, inactive] = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    const hover = inactive.querySelector('[data-panel-tab-hover]') as HTMLElement;
+    const wrapper = inactive.parentElement as HTMLElement;
+    const hover = wrapper.querySelector('[data-panel-tab-hover]') as HTMLElement;
     expect(hover).not.toBeNull();
-    // 28px chip + the 6px the scroller shows of this 8px tail = the 34px
-    // silhouette of the active tab.
-    expect(hover.className).toContain('top-full');
-    expect(hover.className).toContain('h-2');
-    // The active chip uses its paper neck, never a second tinted tail.
-    expect(active.querySelector('[data-panel-tab-hover]')).toBeNull();
+    // A single plate from the chip's top to the row's floor: no chip tint plus
+    // a second tail, which is where the junction used to show a patahan.
+    expect(inactive.querySelector('[data-panel-tab-hover]')).toBeNull();
+    expect(hover.className).toContain('rounded-t-md');
+    expect(hover.style.top).toBe('6px');
+    expect(hover.style.bottom).toBe('0px');
+    // The active chip uses its paper neck, never the tinted hover plate.
+    expect(active.parentElement?.querySelector('[data-panel-tab-hover]')).toBeNull();
   });
 
   test('the strip hairline is an inner layer the chip can cover', () => {

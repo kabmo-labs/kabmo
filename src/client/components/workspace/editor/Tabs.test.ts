@@ -143,14 +143,20 @@ describe('EditorTabs panel-chip style', () => {
     expect(wrapper.querySelector('[data-editor-tab-hover]')).toBeNull();
   });
 
-  test('an inactive tab has no separator and a full-height hover plate', async () => {
+  test('an inactive tab has no separator and a single hover plate', async () => {
     await mount(new Set());
     const chip = nameNode('gone.ts')!.parentElement as HTMLElement;
     expect(chip.className).not.toContain('border-r');
-    expect(chip.className).toContain('hover:bg-ink/5');
+    // The tint is the PLATE's now, so chip + extension cannot show a seam.
+    expect(chip.className).not.toContain('hover:bg-ink/5');
     const wrapper = chip.parentElement as HTMLElement;
     expect(wrapper.querySelector('[data-editor-tab-neck]')).toBeNull();
-    expect(wrapper.querySelector('[data-editor-tab-hover]')).not.toBeNull();
+    const hover = wrapper.querySelector('[data-editor-tab-hover]') as HTMLElement;
+    expect(hover).not.toBeNull();
+    expect(chip.querySelector('[data-editor-tab-hover]')).toBeNull();
+    expect(hover.className).toContain('rounded-t-md');
+    expect(hover.style.top).toBe('6px');
+    expect(hover.style.bottom).toBe('0px');
   });
 
   test('the strip rule lives inside the row so the neck can cut it', async () => {
