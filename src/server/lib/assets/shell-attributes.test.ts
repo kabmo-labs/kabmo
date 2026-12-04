@@ -12,9 +12,9 @@
  * client's writers REMOVE the attribute for exactly those values, and a server
  * that emitted `data-surface="classic"` would leave a document the client thinks
  * is "explicitly classic" and a reload flipping between two spellings of the
- * same state. The shipped DEFAULTS (`classic` / `color` / `borderless` /
- * `floating`) therefore emit everything except the surface, so the first frame
- * already has its colour, its detached chrome and its rules off.
+ * same state. The shipped DEFAULTS (`classic` / `color` / `hairline` /
+ * `floating`) therefore emit only the icon tone and the floating chrome, so the
+ * first frame already has its colour and its cards.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -42,8 +42,8 @@ describe('styleAttributes', () => {
     expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic')).toBe('');
   });
 
-  test('the shipped defaults are emitted so the first frame is borderless and floating', () => {
-    const defaults = ' data-borders="borderless" data-chrome="floating" data-icon-style="color"';
+  test('the shipped defaults are emitted so the first frame is floating and coloured', () => {
+    const defaults = ' data-chrome="floating" data-icon-style="color"';
     expect(styleAttributes(undefined, undefined)).toBe(defaults);
     expect(styleAttributes('nonsense', 'nonsense')).toBe(defaults);
     expect(styleAttributes('classic', 'color')).toBe(defaults);
@@ -100,7 +100,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-borders="borderless" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
     expect(html).toContain('<meta name="theme-color" content="#123456" />');
   });
@@ -115,7 +115,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-borders="borderless" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
   });
 

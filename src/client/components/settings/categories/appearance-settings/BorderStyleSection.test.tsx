@@ -59,7 +59,7 @@ function mount(
 const cards = (el: HTMLElement) => [...el.querySelectorAll('button[aria-pressed]')] as HTMLButtonElement[];
 
 describe('border style section', () => {
-  test('both styles are offered, and a stored hairline presses its card', () => {
+  test('both styles are offered, with the shipped one selected by default', () => {
     const el = mount('hairline');
     const found = cards(el);
 
@@ -74,11 +74,10 @@ describe('border style section', () => {
     expect(found[1].getAttribute('aria-pressed')).toBe('true');
   });
 
-  test('an unknown stored value falls to borderless rather than leaving both unpressed', () => {
+  test('an unknown stored value falls to hairline rather than leaving both unpressed', () => {
     const found = cards(mount('naked'));
 
-    expect(found[0].getAttribute('aria-pressed')).toBe('false');
-    expect(found[1].getAttribute('aria-pressed')).toBe('true');
+    expect(found[0].getAttribute('aria-pressed')).toBe('true');
   });
 
   test('clicking a card asks for that style, even when it is already active', () => {

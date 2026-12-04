@@ -7,8 +7,9 @@
  * The border style's contract.
  *
  * The rule that matters is the FALLBACK and the ABSENT state: a stored value
- * this build cannot draw must resolve to `borderless` (the shipped default),
- * while `hairline` is exactly the state CSS paints with no attribute.
+ * this build cannot draw must resolve to `hairline` (an upgrade that silently
+ * removed every separator would be a regression wearing a new setting's name),
+ * and `hairline` is exactly the state CSS paints with no attribute.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -41,18 +42,19 @@ describe('resolveBorderStyle', () => {
     expect(resolveBorderStyle('borderless')).toBe('borderless');
   });
 
-  test('an unknown value lands on borderless, never on a rule set that does not exist', () => {
+  test('an unknown value lands on hairline, never on a rule set that does not exist', () => {
     expect(resolveBorderStyle('naked')).toBe(DEFAULT_BORDER_STYLE);
     expect(resolveBorderStyle(undefined)).toBe(DEFAULT_BORDER_STYLE);
     expect(resolveBorderStyle(null)).toBe(DEFAULT_BORDER_STYLE);
   });
 
-  test('a fresh install ships borderless, while the absent attribute stays hairline', () => {
-    // The shipped default is the look a fresh install gets; the ABSENT state is
-    // what CSS paints with no attribute. They diverge on purpose, so a writer
-    // that compared against the default would clear `borderless` and paint
-    // rules.
-    expect(DEFAULT_BORDER_STYLE).toBe('borderless');
+  test('an upgrade keeps its separators: the default IS the absent state', () => {
+    // The two constants coincide today, and that is the point rather than an
+    // accident: an install that never chose a style must keep the ruled look it
+    // shipped with. A later release may move the DEFAULT while leaving the
+    // ABSENT state at `hairline`; this test then fails and must be re-decided
+    // deliberately, not silently.
+    expect(DEFAULT_BORDER_STYLE).toBe('hairline');
     expect(BORDER_STYLE_WITHOUT_ATTRIBUTE).toBe('hairline');
   });
 });

@@ -36,8 +36,9 @@ import {
  * document carrying `hairline` and a document carrying nothing are the same
  * state — which is what makes the rule set in `tailwind.css` the single
  * statement of the ruled look. The comparison is against that ABSENT state, not
- * against `DEFAULT_BORDER_STYLE`: the default is `borderless`, and omitting the
- * attribute for it would paint rules while the setting says borderless.
+ * against `DEFAULT_BORDER_STYLE`: if a later release makes `borderless` the
+ * default, omitting the attribute for it would paint rules while the setting
+ * says borderless.
  */
 export function applyBorderStyle(style: unknown): void {
   if (typeof document === 'undefined') return;

@@ -65,10 +65,11 @@ describe('applyBorderStyle', () => {
     expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
   });
 
-  test('an unknown value resolves to borderless and writes the attribute', () => {
+  test('an unknown value resolves to hairline and therefore writes nothing', () => {
+    applyBorderStyle('borderless');
     applyBorderStyle('naked');
 
-    expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
+    expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
   });
 });
 
@@ -80,11 +81,11 @@ describe('the boot path', () => {
     expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
   });
 
-  test('an install with no stored preference boots borderless', () => {
+  test('an install with no stored preference boots the ruled look', () => {
     primeKabmoSettings({});
     initBorderStyle();
 
-    expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
+    expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
   });
 
   test('the settings key names a real field, so the write survives a reload', () => {

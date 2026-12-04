@@ -57,7 +57,7 @@
 export type BorderStyle = 'hairline' | 'borderless';
 
 /** The style a fresh install — or any stored value this build cannot draw — resolves to. */
-export const DEFAULT_BORDER_STYLE: BorderStyle = 'borderless';
+export const DEFAULT_BORDER_STYLE: BorderStyle = 'hairline';
 
 /**
  * The style CSS paints when `data-borders` is absent.
@@ -65,9 +65,9 @@ export const DEFAULT_BORDER_STYLE: BorderStyle = 'borderless';
  * `hairline` is what every rule in `tailwind.css` already states, so its writer
  * REMOVES the attribute rather than writing it: a document carrying
  * `data-borders="hairline"` and a document carrying nothing are the same state.
- * Kept as its own constant because it is deliberately NOT the shipped default
- * (`borderless` is): every writer must compare against the state CSS actually
- * paints, never against `DEFAULT_BORDER_STYLE`.
+ * Kept as its own constant because it is NOT the default in general — a later
+ * release may make `borderless` the shipped default, and every comparison must
+ * be against the state CSS actually paints.
  */
 export const BORDER_STYLE_WITHOUT_ATTRIBUTE: BorderStyle = 'hairline';
 
@@ -96,9 +96,9 @@ export function isBorderStyle(value: unknown): value is BorderStyle {
  * The style to APPLY for a stored value.
  *
  * Anything this build cannot draw — a value from a newer build, a corrupted
- * blob, `undefined` on a fresh install — resolves to `borderless`, the shipped
- * look. A stored `hairline` is still honoured: the fallback never rewrites a
- * preference this build can draw.
+ * blob, `undefined` on an upgrade — resolves to `hairline`, which is the look
+ * every existing install already has. An upgrade must not silently remove the
+ * separators a user has been reading.
  */
 export function resolveBorderStyle(value: unknown): BorderStyle {
   return isBorderStyle(value) ? value : DEFAULT_BORDER_STYLE;
