@@ -109,6 +109,10 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   // entry: without this row a typed `/schedule` reached the model as literal
   // text — the exact failure this table exists to prevent.
   schedule: true,
+  // omp 19.4.2 added `secrets` (`list | add | rm` over the user secret store),
+  // again `handleTui`-only, and it opens a hidden value prompt the RPC bridge
+  // has no way to render.
+  secrets: true,
   skills: true,
   live: true,
   record: true,

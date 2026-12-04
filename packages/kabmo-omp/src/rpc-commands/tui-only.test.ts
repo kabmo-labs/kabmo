@@ -48,6 +48,10 @@ describe('isTuiOnlySlashCommand', () => {
     // same failure would hit it without a row.
     expect(isTuiOnlySlashCommand('/schedule')).toBe(true);
     expect(isTuiOnlySlashCommand('/schedule list')).toBe(true);
+    // `secrets` joined in 19.4.2, `handleTui`-only: it opens a hidden value
+    // prompt, so a forward would hand the model the literal command.
+    expect(isTuiOnlySlashCommand('/secrets')).toBe(true);
+    expect(isTuiOnlySlashCommand('/secrets add token')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);

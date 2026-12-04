@@ -55,10 +55,41 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     }
 
     // The other two additions carry no `ui` block, so neither omp's panel nor
-    // this schema offers them — but they still move the source total, and a
-    // schema stuck at 662 is one release behind the binary.
+    // this schema offers them.
     expect(OMP_SCHEMA.entries['toolInterceptor.rules']).toBeUndefined();
     expect(OMP_SCHEMA.entries['hindsight.mentalModelMaxTokens']).toBeUndefined();
-    expect(OMP_SCHEMA.source).toContain('666 settings');
+  });
+
+  test("19.4.2's exit gate, prewalk timeout, web-access and image-size rows are offered", () => {
+    // Measured against `omp config list --json` on 19.4.2: 669 keys, the same
+    // 669 the panel enumerates (this release adds no config-only key). The
+    // image row is a RENAME with an inverted default — `images.autoResize`
+    // (true) is gone in favour of `images.noAutoResize` (false) — so an old
+    // row would write a key the binary no longer reads.
+    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
+      'images.noAutoResize': { type: 'boolean', tab: 'appearance', group: 'Images', default: false },
+      'input.confirmExit': { type: 'enum', tab: 'interaction', group: 'Input', default: 'off' },
+      'prewalk.escalateTimeoutMs': { type: 'number', tab: 'model', group: 'Prewalk', default: 1000 },
+      'providers.openaiExternalWebAccess': { type: 'boolean', tab: 'providers', group: 'Services', default: true },
+    };
+    for (const [key, want] of Object.entries(expected)) {
+      const entry = OMP_SCHEMA.entries[key];
+      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
+        key,
+        entry: want,
+      });
+    }
+    expect(OMP_SCHEMA.entries['input.confirmExit']?.values).toEqual(['off', 'double', 'confirm']);
+    expect(OMP_SCHEMA.entries['images.autoResize']).toBeUndefined();
+
+    // `secrets.enabled` moved from boolean/false to a three-value enum, and
+    // `auto` is now the default; the panel renders the schema's `values`.
+    const secrets = OMP_SCHEMA.entries['secrets.enabled'];
+    expect({ type: secrets?.type, default: secrets?.default, values: secrets?.values }).toEqual({
+      type: 'enum',
+      default: 'auto',
+      values: ['auto', 'on', 'off'],
+    });
+    expect(OMP_SCHEMA.source).toContain('669 settings');
   });
 });

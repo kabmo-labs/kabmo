@@ -991,7 +991,48 @@ fi
 # (model-facing), the 64 MiB / UTF-8 RPC stdin limits (unreachable frame
 # sizes), and the `tools.maxTimeout` clamp on an explicit `timeout: 0`
 # (model-facing; Kabmo forwards no timeout).
-OMP_VERSION="${OMP_VERSION:-19.4.1}"
+#
+# 19.4.2 (2026-12-03): the schema's `source` line moves to 669 settings and the
+# panel to 507 entries — 669 is also what `omp config list --json` answers, so
+# this release adds no config-only key. `images.autoResize` (boolean, true) is
+# RENAMED to `images.noAutoResize` (boolean, false) with an inverted meaning,
+# and `secrets.enabled` turns from boolean/false into an enum (auto | on | off,
+# default auto). Three rows are added: `input.confirmExit` (interaction/Input,
+# off | double | confirm), `prewalk.escalateTimeoutMs` (model/Prewalk, 1000) and
+# `providers.openaiExternalWebAccess` (providers/Services, true). One
+# description changes (`model.toolCallLoopGuard.toolCallReminder`).
+#
+# The RPC wire keeps its 78 commands and 312 definitions. Additive only: a
+# `richText` leaf on `RestoredQueuedMessage` and `sessionId` on
+# `NewSessionParams`/`OpenSessionParams`/`SwitchSessionParams`, whose `required`
+# list is relaxed accordingly. `BUILTIN_TOOL_NAMES` (30) and `MODEL_ROLES` are
+# byte-identical. The `/login` roster keeps the same 102 provider ids (only its
+# order and new `login-group` presentation change), so `VENDOR_PROVIDER_IDS`
+# does not move. The slash registry goes 91 → 93 specs: `sampling` carries a
+# text-mode `handle`, so Kabmo forwards it, while `secrets` is `handleTui`-only
+# and is added to the guard in `tui-only.ts`.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - RPC `switch_session` now resolves `sessionId` instead of `sessionPath`.
+#     Kabmo never sends that command; a session is reattached by spawning
+#     `omp --resume <file>`, and `--resume` still accepts a path, an id prefix
+#     or a picker.
+#   - `new_session`/`open_session` accept an optional caller-supplied
+#     `sessionId`; Kabmo mints ids by spawning and reading the reported id.
+#   - Background bash/eval jobs now get readable id stems (`cargo-build-2`).
+#     Kabmo treats every job id as an opaque string (it only compares them).
+#   - Images resize by default at 1568px; the old `autoResize: false` opt-out is
+#     not migrated by omp. Kabmo only serves the schema rows.
+#
+# Not adopted, deliberately: RichText chips (`$$IMG1$$`-style cites of images,
+# pastes, attachments and models in a reply), the named-secret store and its
+# `/secrets` prompt, the grouped `/login` picker (Kabmo renders the flat
+# `get_login_providers` list), the draft-editor redo chord, the browser
+# `select()` result shape and download/dialog helpers (Kabmo renders tool
+# results, never drives omp's browser), ACP `_meta.intent`, `/slow`'s new
+# `on|off` argument, `/sampling`, provider serving-engine detection and
+# thinking probes (model-facing), and the parallel-tool scheduling change.
+OMP_VERSION="${OMP_VERSION:-19.4.2}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
