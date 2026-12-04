@@ -257,15 +257,17 @@ export function MobileSessionSidebar({
           tabs={tabHandle}
           pinned={SESSIONS_VIEW_ID}
           homeTitle="Panel kiri"
-          // The strip is this drawer's title bar, so it carries the WINDOW
-          // contract the header used to: the drag region the shells hit-test,
-          // the notch as height AND padding, and the shell's traffic-light
-          // inset. The right drawer states the same thing through the same
-          // helper; without it here a narrowed shell window lost its drag
-          // handle and a phone put the chips under the status bar.
-          stripProps={drawerStripProps(panelMenu.surfaceProps)}
+          // The strip is an INTERIOR row here: the wordmark header above keeps
+          // the window contract (drag region, notch, close control), so the
+          // strip must not repeat the notch/56px title bar — that was the gap
+          // above the chips on a phone with a safe area.
+          stripProps={drawerStripProps(panelMenu.surfaceProps, { titleBar: false })}
         >
-            <div className="h-full w-full">{drawerBody}</div>
+            {/* A flex COLUMN, not a bare h-full box: the body is a list that
+                scrolls (`flex-1`) between a toolbar and the batch bar, and in a
+                block parent its `flex-1` is inert — it grew to its content and
+                painted over the drawer footer below. */}
+            <div className="flex h-full w-full min-h-0 flex-col">{drawerBody}</div>
           </PanelTabsColumn>
         </div>
       ) : null}

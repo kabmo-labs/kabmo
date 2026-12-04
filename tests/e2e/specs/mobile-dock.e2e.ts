@@ -343,4 +343,59 @@ test.describe('mobile left dock', () => {
 
     workspace.dispose();
   });
+
+  /**
+   * The tabbed drawer's BODY is bounded, and its strip is an interior row.
+   *
+   * Two defects this pins, both measured in Chromium on a Pixel-7 viewport:
+   * the tab body was a plain `h-full` block, so the list's `flex-1` was inert
+   * and its content grew over the footer; and the strip took the mobile
+   * title-bar density under a header that already owns the title bar, costing a
+   * second 56px band above the chips.
+   */
+  test('the tabs drawer keeps the list above the footer, under a compact strip', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-mobile-dock-tabs-layout');
+    // The defect is an OVERFLOW, so the list has to be taller than the drawer's
+    // body: the same fixture one workspace deep would pass with either layout.
+    for (let index = 0; index < 24; index += 1) {
+      await seedWorkspace(server, `e2e-mobile-dock-tabs-row-${index}`);
+    }
+    // Tabs style with the rail on and nothing placed: the pinned Sessions chip
+    // is the whole strip, which is enough to measure the chrome.
+    await fetch(`${server.baseURL}/api/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kabmo_settings: { mobileLeftPanelNav: 'tabs' },
+        omp_left_panels: { enabled: true, panels: [] },
+      }),
+    });
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await openSessions(page);
+
+    const strip = page.getByRole('tablist');
+    await expect(strip).toBeVisible();
+
+    // The strip is the column's 40px interior row, not a second title bar.
+    const stripBox = await strip.boundingBox();
+    expect(stripBox).not.toBeNull();
+    expect(stripBox!.height).toBeLessThanOrEqual(44);
+
+    // The list's scroller ends where the footer starts — it must not paint
+    // under it. `About` is the footer row's last control.
+    const list = page.locator('.scrollbar-overlay-container').first();
+    const listBox = await list.boundingBox();
+    // The list IS an overflow: without that, the bound below proves nothing.
+    expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight + 1)).toBe(true);
+    const about = page.getByRole('button', { name: 'About', exact: true });
+    const aboutBox = await about.boundingBox();
+    expect(listBox).not.toBeNull();
+    expect(aboutBox).not.toBeNull();
+    expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(aboutBox!.y + 1);
+    await expect(about).toBeInViewport();
+
+    workspace.dispose();
+  });
 });

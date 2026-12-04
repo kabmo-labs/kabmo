@@ -24,38 +24,61 @@ import { PanelLeft, PanelRight } from 'lucide-preact';
 import { dragRegionProps, titlebarInsetLeft } from '@/client/lib/desktop/titlebar';
 import type { VisibilityMenuSurfaceProps } from '@/client/hooks/ui/visibility-menu-trigger';
 import { titlebarPaddingLeft, titlebarPaddingRight } from '@/shared/lib/ui/titlebar';
-import { CONTROL_BOX, CONTROL_GLYPH_PX } from '@/client/lib/ui/control-plate';
+import { CONTROL_BOX, CONTROL_GLYPH_PX, type ControlLayout } from '@/client/lib/ui/control-plate';
 
 /**
  * The strip props a phone drawer passes to `PanelTabsColumn`.
  *
- * `layout: 'mobile'` is stated rather than inferred from `dragRegion`: this
- * drawer is the phone layout's own screen, and its row must match the phone
- * header above the chat. A desktop shell window narrowed past the layout
- * breakpoint can be a drag region while still being the desktop layout.
+ * The DENSITY and the ROW are two facts here, not one:
+ *
+ * - the RIGHT drawer has no header, so its strip IS the phone title bar
+ *   (`titleBar: true`): the 56px+notch row and the 36px touch chip.
+ * - the LEFT drawer keeps its wordmark header in both chromes, and that header
+ *   already carries the window contract. Its strip is the column's INTERIOR row
+ *   (`titleBar: false`): 40px and no notch, with the touch chip kept at 36px.
+ *   Applying the title-bar density there duplicated the safe-area inset and
+ *   added a second 56px band — the "tab strip sits too far down" gap — while
+ *   dropping to the desktop chip would have shrunk a phone target for no
+ *   reason.
  */
-export function drawerStripProps(menuProps: VisibilityMenuSurfaceProps): {
+export function drawerStripProps(
+  menuProps: VisibilityMenuSurfaceProps,
+  { titleBar = true }: { titleBar?: boolean } = {},
+): {
   dragRegion: boolean;
-  layout: 'mobile';
+  layout: ControlLayout;
   rootProps: Record<string, unknown>;
   style: CSSProperties;
 } {
+  const horizontal: CSSProperties = {
+    paddingLeft: titlebarInsetLeft(titlebarPaddingLeft('0.75rem', true)),
+    paddingRight: titlebarPaddingRight('0.75rem', true),
+  };
+  if (!titleBar) {
+    return {
+      dragRegion: false,
+      // Touch-sized chips; the row, not the chip, is what loses the title bar.
+      layout: 'mobile',
+      // Only the long-press menu: the header above is the drag handle.
+      rootProps: { ...menuProps } as unknown as Record<string, unknown>,
+      // `CONTROL_ROW_HEIGHT.mobile` is the 56px title-bar row plus the notch;
+      // an interior row is the desktop column's 40px, stated inline because the
+      // strip's class list is shared with the drawer that IS a title bar.
+      style: { ...horizontal, height: '2.5rem', paddingTop: 0 },
+    };
+  }
   return {
     dragRegion: true,
     layout: 'mobile',
     // The ATTRIBUTE the shells hit-test, plus the drawer's long-press menu
-    // handlers: this row is what the header used to be, so it inherits both
-    // jobs. `dragRegionProps` is empty in a browser tab, where nothing may be
-    // dragged.
+    // handlers. `dragRegionProps` is empty in a browser tab, where nothing may
+    // be dragged.
     rootProps: { ...dragRegionProps(), ...menuProps } as unknown as Record<string, unknown>,
     // The row's height and the notch live in the strip's own classes
     // (`TabStrip`): a `padding-top: env()` written here is dropped by
     // happy-dom, and the two values belong together with the height they
     // modify. Only the HORIZONTAL insets are this caller's business.
-    style: {
-      paddingLeft: titlebarInsetLeft(titlebarPaddingLeft('0.75rem', true)),
-      paddingRight: titlebarPaddingRight('0.75rem', true),
-    },
+    style: horizontal,
   };
 }
 

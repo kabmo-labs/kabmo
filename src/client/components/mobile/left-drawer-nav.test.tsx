@@ -25,147 +25,39 @@
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
-import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { MobileSessionSidebar } from '@/client/components/mobile/SessionSidebar';
-import { SessionStateProvider } from '@/client/components/common/session-state-provider/index';
-import { primeKabmoSettings } from '@/shared/lib/settings/client';
-import { resetSessionStateStore } from '@/shared/lib/workspace/session-state/store';
-import { writeLeftDock } from '@/shared/lib/workspace/left-dock';
-import { silenceRealtime, restoreRealtime } from '@/test-support/silent-socket';
+import {
+  dockChips as dockChipsIn,
+  disposeDrawerHarness,
+  installDrawerHarness,
+  mountDrawer,
+  refreshCalls,
+  resetDrawerHarness,
+  settleDrawer,
+  stripChips as stripChipsIn,
+  teardownDrawerHarness,
+} from '@/test-support/left-drawer-harness.test-util';
 
-const DOM_GLOBALS = [
-  'window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement',
-  'Event', 'MouseEvent', 'KeyboardEvent',
-] as const;
-const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
-const realFetch = globalThis.fetch;
-
-let win: Window;
 let container: HTMLElement;
 
-beforeAll(() => {
-  // Answers EVERY endpoint with an empty JSON object: the drawer reads the
-  // session blob, and opening its catalog triggers the update flow's own read.
-  // A single canned body is enough for both, and one stub keeps a missing
-  // endpoint from failing as an unrelated `undefined` deeper in a hook.
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ state: {}, kabmo: {}, omp: {} }), {
-      status: 200,
-    })) as unknown as typeof fetch;
-  win = new Window({ url: 'http://localhost' });
-  const target = globalThis as unknown as Record<string, unknown>;
-  for (const key of DOM_GLOBALS) {
-    if (!(key in nativeGlobals)) nativeGlobals[key] = target[key];
-    target[key] = (win as unknown as Record<string, unknown>)[key];
-  }
-});
-
-afterAll(async () => {
-  await act(async () => {
-    await Bun.sleep(60);
-  });
-  globalThis.fetch = realFetch;
-  const target = globalThis as unknown as Record<string, unknown>;
-  for (const key of DOM_GLOBALS) {
-    const value = nativeGlobals[key];
-    if (value === undefined) delete target[key];
-    else target[key] = value;
-  }
-});
-
+beforeAll(installDrawerHarness);
+afterAll(teardownDrawerHarness);
 beforeEach(() => {
-  silenceRealtime();
-  refreshCalls.count = 0;
-  // The store is a module singleton: a tab set left by one test would seed the
-  // next one's drawer.
-  resetSessionStateStore();
-  container = document.createElement('div');
-  document.body.appendChild(container);
-  primeKabmoSettings({});
+  container = resetDrawerHarness();
 });
-
-afterEach(async () => {
-  if (container) {
-    await act(() => {
-      render(null, container);
-    });
-    container.remove();
-  }
-  restoreRealtime();
-});
-
-/** A built-in view placed on the dock, so the catalog has something to open. */
-const PLACED = 'files';
-
-/** Counts the workspace-refresh requests the drawer makes. */
-const refreshCalls = { count: 0 };
+afterEach(disposeDrawerHarness);
 
 /** Mount the drawer with a given style and rail state. */
 async function mount(style: 'classic' | 'tabs', railEnabled = true) {
-  primeKabmoSettings({ mobileLeftPanelNav: style });
-  // The rail switch and the placement are ONE global setting
-  // (`omp_left_panels`), read through `useLeftDock`. Writing them before the
-  // mount is what the user's Settings click and a drop do. A placed panel is
-  // what gives the catalog a second card to open.
-  writeLeftDock({ enabled: railEnabled, panels: [PLACED] });
-  await act(async () => {
-    render(
-      h(SessionStateProvider, {
-        sessionId: 'session-left-drawer-nav',
-        children: h(MobileSessionSidebar, {
-          activeSessionId: null,
-          onSelectSession: () => {},
-          onNewSession: () => {},
-          onNewSessionForFolder: () => {},
-          onOpenWorkspacePanels: () => {},
-          onClose: () => {},
-          // The drawer's `onRefresh` is the WORKSPACE refresh the layout hands
-          // down (`LayoutWrapper` passes `handleWorkspaceChanged`), so counting
-          // it is how this test tells the two refreshes apart.
-          onRefresh: () => {
-            refreshCalls.count += 1;
-          },
-        }),
-      }),
-      container,
-    );
-  });
-  await settle();
+  await mountDrawer(container, style, railEnabled);
 }
 
-/** Deferred commit + provider load. Polls instead of a fixed 40ms sleep: the
- *  sleep made this suite order-dependent (the header was sometimes not drawn
- *  yet, failing "the strip draws no second close control" about once per two
- *  full runs). Waits for the row BOTH chromes draw. */
 async function settle() {
-  const deadline = Date.now() + 2000;
-  while (Date.now() < deadline) {
-    await act(async () => {
-      await Bun.sleep(10);
-    });
-    if (container.querySelector('button[aria-label="Close sidebar"]')) return;
-  }
+  await settleDrawer(container);
 }
 
-const stripChips = () =>
-  [...container.querySelectorAll('[role="tablist"] [role="tab"]')].map((chip) =>
-    chip.textContent?.trim(),
-  );
-
-/**
- * The dock's chip row, identified by what only it draws: a pressed chip that
- * names a VIEW. The session list's own filter chips ("All", "Running",
- * "Archived") are also `aria-pressed`, so a bare count would be measuring the
- * list rather than the chrome.
- */
-const dockChips = () =>
-  [...container.querySelectorAll('[aria-pressed][aria-label]')].filter((chip) =>
-    ['Sessions', 'Files', 'GIT', 'Search', 'Terminal'].some((name) =>
-      chip.getAttribute('aria-label')?.startsWith(name),
-    ),
-  );
+const stripChips = () => stripChipsIn(container);
+const dockChips = () => dockChipsIn(container);
 
 describe('the left drawer chrome follows the setting', () => {
   test('classic draws the chip row and no tab strip', async () => {
