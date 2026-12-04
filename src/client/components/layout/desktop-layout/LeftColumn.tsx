@@ -36,11 +36,11 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
-import { RefreshCw } from 'lucide-preact';
+import type { ReactNode } from 'preact/compat';
 import { Panel, type PanelImperativeHandle } from '@/client/components/layout/desktop-layout/resizer';
-import { ActivityBar } from '@/client/components/layout/ActivityBar';
+import { LeftRail } from '@/client/components/layout/desktop-layout/LeftRail';
+import { LeftTabsColumn } from '@/client/components/layout/desktop-layout/LeftTabsColumn';
 import { LeftDockView } from '@/client/components/layout/LeftDock';
-import { PanelTabsColumn } from '@/client/components/workspace/panel-tabs';
 import { usePanelCatalog } from '@/client/components/workspace/plugin-panel/catalog';
 import { usePanelTabs } from '@/client/hooks/workspace/panel-tabs';
 import { useRevealEdge, useRevealPanelTab } from '@/client/hooks/workspace/panel-tabs-reveal';
@@ -53,7 +53,6 @@ import { AboutModal } from '@/client/components/layout/session-sidebar/about-mod
 import { UpdatePopup } from '@/client/components/layout/update-popup';
 import { SettingsModal } from '@/client/components/settings/LazyModal';
 import { SessionSidebarFooter } from '@/client/components/layout/session-sidebar/Footer';
-import { SessionSidebarHeader } from '@/client/components/layout/session-sidebar/Header';
 import { useShellOffer } from '@/client/hooks/ui/updates/shell-download';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { useToasts } from '@/client/hooks/ui/toasts';
@@ -62,8 +61,10 @@ import { UPDATE_REQUEST_EVENT } from '@/shared/lib/updates/popup-state';
 import { useUpdateCheckRequest } from '@/client/hooks/ui/updates/check-request';
 import { openKeyBindingHelp } from '@/client/lib/commands/overlays';
 import { MAX_LEFT_PANEL_WIDTH, sidebarWidthForViewport } from '@/shared/lib/workspace/sidebar-width';
+import { FLOATING_CARD_INSET_PX } from '@/shared/lib/workspace/floating-chrome';
 import { useViewportWidth } from '@/client/hooks/ui/media-query';
 import { updateOutcomeTone } from '@/shared/lib/ui/toast-duration';
+import { resolveLeftPanelCard } from '@/client/hooks/workspace/panel-rail';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 
 interface LeftColumnProps {
@@ -97,6 +98,8 @@ interface LeftColumnProps {
   onOpenFile: (file: unknown) => void;
   /** Dev-only layout switch, drawn in the footer beside the phone's mirror. */
   onMobileToggle?: () => void;
+  /** The left bar above the dock: the sidebar toggle (see `LeftBar`). */
+  topBar: ReactNode;
 }
 
 export function LeftColumn({
@@ -118,6 +121,7 @@ export function LeftColumn({
   onRefresh,
   onOpenFile,
   onMobileToggle,
+  topBar,
 }: LeftColumnProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -151,6 +155,7 @@ export function LeftColumn({
   const known = useMemo(() => new Set(catalog.map((panel) => panel.id)), [catalog]);
   const tabsState = usePanelTabs('left', known, SESSIONS_VIEW_ID);
   const tabsMode = railEnabled && navStyle === 'tabs';
+  const railMode = railEnabled && navStyle === 'rail';
   // The same reveal rule as the right column: the sidebar's expand toggle (and
   // `⌘B`) brings the column back, so it must bring a VIEW back rather than the
   // catalog the strip shows on a fresh session. The session list is pinned, so
@@ -221,80 +226,75 @@ export function LeftColumn({
   // ceiling follows, or a drag would push straight back past the cap.
   const viewportWidth = useViewportWidth();
   const renderedWidth = sidebarWidthForViewport(width, viewportWidth);
+  const card = resolveLeftPanelCard({
+    open,
+    railMode,
+    width: renderedWidth,
+    minWidth: minWidth + FLOATING_CARD_INSET_PX,
+    maxWidth: Math.max(minWidth, sidebarWidthForViewport(MAX_LEFT_PANEL_WIDTH, viewportWidth)),
+  });
 
   return (
     <>
       <Panel
         panelRef={panelRef}
         id="left-panel"
-        defaultSize={renderedWidth}
-        minSize={minWidth}
-        maxSize={Math.max(minWidth, sidebarWidthForViewport(MAX_LEFT_PANEL_WIDTH, viewportWidth))}
-        collapsed={!open}
+        defaultSize={card.width}
+        minSize={card.minWidth}
+        maxSize={card.maxWidth}
+        // Closed in rail mode is the RAIL, not zero: the bar stays so a second
+        // click can open the column again. Tabs mode and a rail-less column
+        // still collapse to nothing.
+        collapsed={card.collapsed}
       >
-        {/* The column is three ROWS, and the order is what makes it read as one
-            column: a title row across the whole width, then the rail beside the
-            view, then the strip across the whole width again. The rail must not
-            start above the title — it would run under the app's own titlebar —
-            and the strip must not stop at the view's edge. */}
-        <div
-          className={`glass-chrome flex flex-col h-full w-full bg-paper ${
-            dropActive ? 'ring-1 ring-inset ring-ink/30' : ''
-          }`}
-          {...dropProps}
-        >
-          <SessionSidebarHeader streamStatus={streamStatus} onCollapse={onCollapse} />
+        <div data-float-stack className="flex h-full w-full flex-col">
+          {/* The toggle belongs to the COLUMN and stays above the dock even
+              when the panel is collapsed to its rail — it is the way back, so
+              hiding it with the panel would strand the user. A fully collapsed
+              column (no rail) is width 0 and takes the bar with it; the session
+              title bar carries the expand control for that state. */}
+          {topBar}
+          {/* The column body: the rail beside the view, then the strip across
+              the whole width. The left bar above it owns the window's title
+              area, so nothing here runs up under the traffic lights. Closed, the
+              body is hidden but stays MOUNTED — the session list's expansion,
+              scroll and batch selection survive a collapse. */}
+          <div
+            data-float-card="left"
+            className={`glass-chrome flex min-h-0 flex-1 flex-col w-full bg-paper ${
+              dropActive ? 'ring-1 ring-inset ring-ink/30' : ''
+            }`}
+            {...dropProps}
+          >
           <div className="flex flex-1 min-h-0 w-full">
-            {railEnabled && navStyle === 'rail' ? (
-              <ActivityBar
-                side="left"
-                activePanel={view}
-                onChangePanel={onSelectView}
-                isPanelOpen={open}
+            {railMode ? (
+              <LeftRail
+                view={view}
+                open={open}
+                onSelectView={onSelectView}
+                onCollapse={onCollapse}
                 hasActiveContext={hasActiveContext}
                 activeProjectPath={activeProjectPath}
               />
             ) : null}
             {tabsMode ? (
-              <PanelTabsColumn
+              <LeftTabsColumn
                 catalog={catalog}
                 tabs={tabsState}
-                pinned={SESSIONS_VIEW_ID}
-                homeTitle="Panel kiri"
-                actions={
-                  <button
-                    type="button"
-                    onClick={onRefresh}
-                    title="Muat ulang view"
-                    aria-label="Muat ulang view"
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink/50 transition-colors hover:bg-ink/5 hover:text-ink"
-                  >
-                    <RefreshCw size={13} />
-                  </button>
-                }
-              >
-                <LeftDockView
-                  className="w-full h-full"
-                  // The strip's own selection, not the stored one it syncs into:
-                  // reading `view` here would make the body lag the chip by one
-                  // render, which is visible as a chip that looks selected over
-                  // the previous view.
-                  activeView={tabsState.active ?? view}
-                  onClose={onCollapse}
-                  appSettings={appSettings}
-                  streamStatus={streamStatus}
-                  refreshKey={refreshKey}
-                  onRefresh={onRefresh}
-                  onOpenFile={onOpenFile}
-                  sessionId={sessionId ?? null}
-                  {...(activeProjectPath ? { rootPath: activeProjectPath } : {})}
-                  hasActiveContext={hasActiveContext}
-                  tabsMode
-                />
-              </PanelTabsColumn>
+                view={view}
+                onRefresh={onRefresh}
+                onClose={onCollapse}
+                appSettings={appSettings}
+                streamStatus={streamStatus}
+                refreshKey={refreshKey}
+                onOpenFile={onOpenFile}
+                sessionId={sessionId ?? null}
+                activeProjectPath={activeProjectPath}
+                hasActiveContext={hasActiveContext}
+              />
             ) : (
               <LeftDockView
-                className="flex-1 min-w-0 h-full"
+                className={open ? 'flex-1 min-w-0 h-full' : 'hidden'}
                 activeView={view}
                 onClose={onCollapse}
                 appSettings={appSettings}
@@ -308,18 +308,23 @@ export function LeftColumn({
               />
             )}
           </div>
-          <SessionSidebarFooter
-            onSettings={() => setSettingsOpen(true)}
-            onKeyBindings={openKeyBindingHelp}
-            onInfo={() => setInfoOpen(true)}
-            onMobileToggle={onMobileToggle}
-            shellDownload={shellDownload}
-            updateAvailable={updates.hasUpdate}
-            onUpdateClick={() => {
-              setInfoOpen(true);
-              void updates.check();
-            }}
-          />
+          </div>
+          {/* The footer is its own floating card, not a row inside the panel's
+              card: Settings · About act on Kabmo, not on the view above them. */}
+          <div data-float-card="footer" className={open ? 'shrink-0' : 'hidden'}>
+            <SessionSidebarFooter
+              onSettings={() => setSettingsOpen(true)}
+              onKeyBindings={openKeyBindingHelp}
+              onInfo={() => setInfoOpen(true)}
+              onMobileToggle={onMobileToggle}
+              shellDownload={shellDownload}
+              updateAvailable={updates.hasUpdate}
+              onUpdateClick={() => {
+                setInfoOpen(true);
+                void updates.check();
+              }}
+            />
+          </div>
         </div>
       </Panel>
 

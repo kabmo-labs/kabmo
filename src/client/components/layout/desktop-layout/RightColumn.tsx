@@ -33,6 +33,7 @@ import type { ReactNode } from 'preact/compat';
 import type { PanelImperativeHandle } from '@/client/components/layout/desktop-layout/resizer';
 import { Panel } from '@/client/components/layout/desktop-layout/resizer';
 import { PanelSuspense } from '@/client/components/layout/desktop-layout/PanelSuspense';
+import { BarSlot } from '@/client/components/layout/desktop-layout/BarSlot';
 import { PluginPanelBody } from '@/client/components/workspace/plugin-panel/resolve';
 import { PanelHostProvider } from '@kabmo-labs/kabmo-ui';
 import type { PanelBodyProps } from '@/client/components/workspace/plugin-panel/resolve';
@@ -86,6 +87,21 @@ export interface RightColumnProps {
   actions?: ReactNode;
   /** Width transition duration; 0 while the group itself is resizing. */
   transitionMs?: number;
+  /**
+   * The column's activity rail, rendered INSIDE this panel's card so the dock
+   * and the panel are one floating surface. Null in `tabs` mode, where the
+   * strip is the navigation; a closed panel still draws the rail, because the
+   * rail is the way back (the card collapses to the rail's own width instead of
+   * to zero in that state).
+   */
+  rail?: ReactNode;
+  /**
+   * The controls bar, spanning THIS panel's width. Null while the column is
+   * closed to the rail, where a full-width bar would have nothing to name; the
+   * bar's SLOT is still reserved (`BarSlot`) so the closed rail starts below
+   * the title row instead of filling it.
+   */
+  topBar?: ReactNode;
 }
 
 export function RightColumn({
@@ -109,6 +125,8 @@ export function RightColumn({
   openRequest,
   actions,
   transitionMs,
+  rail,
+  topBar,
 }: RightColumnProps) {
   // The right column is a destination too: a panel dragged from the left rail
   // must land where it was dropped, not bounce back because only the 44px rail
@@ -268,29 +286,35 @@ export function RightColumn({
   );
 
   return (
-    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open} transitionMs={transitionMs}>
-      <div
-        className={`w-full h-full ${rightDrop.active ? 'ring-1 ring-inset ring-ink/30' : ''}`}
-        {...rightDrop.dropProps}
-      >
-        {tabsMode ? (
-          <PanelTabsColumn
-            catalog={catalog}
-            /* The strip drives the HOOK, and the effect above mirrors the hook
-               into the stored selection. Overriding `select` with
-               `onSelectPanel` here — which is what the first version did — left
-               the hook believing the old tab was still current, so a keyboard
-               move focused the neighbour chip while the body stayed on the
-               previous view. */
-            tabs={tabsState}
-            homeTitle="Panel kanan"
-            {...(actions !== undefined ? { actions } : {})}
-          >
-            {renderStack()}
-          </PanelTabsColumn>
-        ) : (
-          renderStack()
-        )}
+    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open && !rail} transitionMs={transitionMs}>
+      <div data-float-stack className="flex h-full w-full flex-col">
+        {topBar ?? <BarSlot />}
+        <div data-float-card="right" className="flex min-h-0 w-full flex-1">
+        <div
+          className={`relative flex-1 min-w-0 h-full ${open ? '' : 'hidden'} ${rightDrop.active ? 'ring-1 ring-inset ring-ink/30' : ''}`}
+          {...rightDrop.dropProps}
+        >
+          {tabsMode ? (
+            <PanelTabsColumn
+              catalog={catalog}
+              /* The strip drives the HOOK, and the effect above mirrors the hook
+                 into the stored selection. Overriding `select` with
+                 `onSelectPanel` here — which is what the first version did — left
+                 the hook believing the old tab was still current, so a keyboard
+                 move focused the neighbour chip while the body stayed on the
+                 previous view. */
+              tabs={tabsState}
+              homeTitle="Panel kanan"
+              {...(actions !== undefined ? { actions } : {})}
+            >
+              {renderStack()}
+            </PanelTabsColumn>
+          ) : (
+            renderStack()
+          )}
+        </div>
+          {rail}
+        </div>
       </div>
     </Panel>
   );

@@ -65,6 +65,19 @@ export interface WorkspacePanelWidthsArgs {
   showRightPanel: boolean;
   /** The chat column is collapsed, so it holds no floor and no pair share. */
   chatHidden: boolean;
+  /**
+   * Pixels inside the right panel's outer box that are NOT the view body: the
+   * activity rail when it lives in the card, plus the floating card's two
+   * gutters. The view's own floor and default grow by this much so the BODY
+   * keeps the width the view declared.
+   */
+  rightChromeWidth?: number;
+  /**
+   * Pixels inside the editor panel's outer box that are NOT the document: the
+   * floating card's two gutters. The editor's floor grows by this much so the
+   * DOCUMENT keeps the 320px it declares.
+   */
+  editorChromeWidth?: number;
 }
 
 export interface WorkspacePanelWidths {
@@ -130,9 +143,23 @@ export function rightPanelFits(args: {
 }
 
 export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): WorkspacePanelWidths {
-  const { available, panelWidths, editorWidthMode, activeRightPanel, activePanel, showEditor, showRightPanel, chatHidden } = args;
+  const {
+    available,
+    panelWidths,
+    editorWidthMode,
+    activeRightPanel,
+    activePanel,
+    showEditor,
+    showRightPanel,
+    chatHidden,
+    rightChromeWidth = 0,
+    editorChromeWidth = 0,
+  } = args;
 
-  const rightMin = activePanel?.minWidth ?? MIN_EDITOR_PANEL_WIDTH;
+  // The rail and the floating card's gutters sit inside this panel, so the
+  // view's floor/default are lifted by them. The stored width is already an
+  // OUTER width; the body is the part that gives way when the mode changes.
+  const rightMin = (activePanel?.minWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth;
   // The fit question is asked with the handles the row WOULD have, because the
   // answer decides whether one of them exists.
   const requestedHandleCount = (showEditor && !chatHidden ? 1 : 0) + 1;
@@ -156,12 +183,12 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
     ? resolvePanelWidth({
         stored: panelWidths.right?.[activeRightPanel],
         defaultFraction: activePanel?.defaultFraction ?? DEFAULT_RIGHT_PANEL_FRACTION,
-        defaultPx: activePanel?.defaultWidth ?? MIN_EDITOR_PANEL_WIDTH,
+        defaultPx: (activePanel?.defaultWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth,
         available,
         min: rightMin,
         pairReservePx: showEditor ? editorReservePx : 0,
         // The editor has not been resolved yet, so only its floor can be reserved.
-        siblingWidth: showEditor ? MIN_EDITOR_PANEL_WIDTH : 0,
+        siblingWidth: showEditor ? MIN_EDITOR_PANEL_WIDTH + editorChromeWidth : 0,
         handleCount,
         chatHidden,
       })
@@ -171,9 +198,10 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
   // separators do not. Resolving from its remembered FRACTION would leave the
   // freed width as an empty gap, which is the opposite of what the mode
   // promises; the remembered width is untouched, so leaving restores it.
+  const editorFloor = MIN_EDITOR_PANEL_WIDTH + editorChromeWidth;
   const editor = chatHidden
     ? Math.max(
-        MIN_EDITOR_PANEL_WIDTH,
+        editorFloor,
         available != null && available > 0
           ? Math.floor(available - (showRight ? right : 0) - handleCount * HANDLE_WIDTH)
           : DEFAULT_EDITOR_WIDTHS[editorWidthMode],
@@ -183,7 +211,7 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
         defaultFraction: DEFAULT_EDITOR_FRACTIONS[editorWidthMode],
         defaultPx: DEFAULT_EDITOR_WIDTHS[editorWidthMode],
         available,
-        min: MIN_EDITOR_PANEL_WIDTH,
+        min: editorFloor,
         pairReservePx: showRight ? right : 0,
         siblingWidth: showRight ? right : 0,
         handleCount,
@@ -199,7 +227,7 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
     // only by their own `maxSize`. Each max is its own cap and the pair total
     // minus the sibling's FLOOR (it gives way down to its minimum mid-drag).
     editorMax: pairMaxSize({ available, siblingMin: rightMin, siblingOpen: showRight, chatHidden }),
-    rightMax: pairMaxSize({ available, siblingMin: MIN_EDITOR_PANEL_WIDTH, siblingOpen: showEditor, chatHidden }),
+    rightMax: pairMaxSize({ available, siblingMin: MIN_EDITOR_PANEL_WIDTH + editorChromeWidth, siblingOpen: showEditor, chatHidden }),
     handleCount,
     rightMin,
   };

@@ -108,7 +108,7 @@ afterEach(() => {
   resetPluginSlots();
 });
 
-async function mount(side: 'left' | 'right' = 'left') {
+async function mount(side: 'left' | 'right' = 'left', activePanel?: string) {
   // The registry is a realtime read: the bar draws plugins only once the
   // payload has been adopted, so the mount waits for the client's own value
   // rather than for a duration.
@@ -121,7 +121,7 @@ async function mount(side: 'left' | 'right' = 'left') {
         sessionId: SESSION,
         children: h(ActivityBar, {
           side,
-          activePanel: side === 'left' ? 'sessions' : 'files',
+          activePanel: activePanel ?? (side === 'left' ? 'sessions' : 'files'),
           onChangePanel: () => {},
           isPanelOpen: true,
           hasActiveContext: true,
@@ -190,6 +190,51 @@ describe('left activity bar', () => {
     await mount('right');
     expect(labels()).toContain('Files');
     expect(labels()).not.toContain('Source Control');
+  });
+
+  test('the active row opens the rail seam, every other row draws the edge', async () => {
+    primeKabmoSettings({ [LEFT_DOCK_SETTING_KEY]: { enabled: true, panels: ['git'] } });
+    await mount();
+    const nav = container!.querySelector('nav') as HTMLElement;
+    // The rail is CHROME, so it wears the tab strip's tint; the active row
+    // takes the panel surface instead, which is what makes it read as the view
+    // it names rather than another rail cell.
+    expect(nav.className).toContain('bg-canvas/60');
+    expect(nav.className).not.toContain('glass-chrome');
+    // The edge is per row now: one nav border would be a line the active row
+    // could never open.
+    expect(nav.className).not.toContain('border-r');
+    const row = (id: string) => container!.querySelector(`[data-panel-row="${id}"]`) as HTMLElement;
+    // mount() leaves Sessions active and the rail open. Sessions is the FIRST
+    // row, so there is no line above it to close: the top cap is omitted and
+    // only the bottom one draws.
+    const active = row('sessions');
+    expect(active.className).toContain('bg-paper');
+    expect(active.className).toContain('glass-chrome');
+    expect(active.querySelector('[data-panel-rail-edge]')).toBeNull();
+    expect(active.querySelector('[data-panel-rail-cap="top"]')).toBeNull();
+    expect(active.querySelector('[data-panel-rail-cap="bottom"]')).not.toBeNull();
+    const other = row('git');
+    const edge = other.querySelector('[data-panel-rail-edge]') as HTMLElement;
+    expect(edge).not.toBeNull();
+    expect(edge.className).toContain('right-0');
+    expect(edge.className).toContain('inset-y-0');
+    expect(other.querySelector('[data-panel-rail-cap]')).toBeNull();
+  });
+
+  test('the last row keeps its bottom cap because the rail tail continues below it', async () => {
+    primeKabmoSettings({ [LEFT_DOCK_SETTING_KEY]: { enabled: true, panels: ['git'] } });
+    await mount('left', 'git');
+    const active = container!.querySelector('[data-panel-row="git"]') as HTMLElement;
+    // Last in the LIST, not on the dock floor: the empty tail still runs below
+    // it, so the bracket needs both sides. The top cap sits ON the boundary
+    // (the row above's last pixel / the panel header's border), not one pixel
+    // into this row.
+    const topCap = active.querySelector('[data-panel-rail-cap="top"]') as HTMLElement;
+    expect(topCap).not.toBeNull();
+    expect(topCap.style.top).toBe('-1px');
+    expect(active.querySelector('[data-panel-rail-cap="bottom"]')).not.toBeNull();
+    expect(active.querySelector('[data-panel-rail-edge]')).toBeNull();
   });
 
   test('a placed built-in stays in the left rail menu, so it can be switched off and back on', async () => {

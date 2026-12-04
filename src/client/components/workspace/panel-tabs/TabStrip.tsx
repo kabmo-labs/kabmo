@@ -22,9 +22,6 @@
  *   strip uses.
  * - **The close button is absolutely positioned.** As a flex child it changed
  *   the chip's width on hover, so every name shifted under the pointer.
- * - **The active chip fades its neighbour's separator away.** The pair then
- *   reads as one block, which is what a browser strip does without drawing a
- *   border on the selection.
  * - **Roving tabindex.** `role="tablist"` + `role="tab"` with one tab stop and
  *   Arrow/Home/End, because a strip an assistive user cannot walk is a strip
  *   they cannot use — and the five existing `role="tablist"` surfaces in this
@@ -233,7 +230,7 @@ export function PanelTabStrip({
       // from that one module so the strip cannot drift to a third density —
       // measured misalignment before this: strip 40px against a 56px phone
       // header, controls 28px against 36px, `+` centre 26 against 30.
-      className={`flex flex-none items-center ${CONTROL_ROW_GAP} border-b border-ink/10 bg-canvas/60 select-none ${
+      className={`relative flex flex-none items-stretch ${CONTROL_ROW_GAP} bg-canvas/60 select-none ${
         CONTROL_ROW_HEIGHT[layout]
       } ${CONTROL_ROW_INSET[layout]} ${dragRegion ? 'titlebar-drag-region' : ''}`}
       style={style}
@@ -242,6 +239,18 @@ export function PanelTabStrip({
       onKeyDown={onKeyDown}
       {...rootProps}
     >
+      {/* The row's hairline lives INSIDE it as a dedicated layer, not as a
+          `border-b`: a border sits outside the content box, so the active chip's
+          neck (which reaches the row's floor) could never paint over it. With
+          the rule behind the scroller, the neck's own surface cuts the line and
+          the tab reads as one piece with the body below.
+          `data-panel-strip-rule` is the test's handle on that contract. */}
+      <span
+        aria-hidden="true"
+        data-panel-strip-rule=""
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
+      />
+
       {/* The add control and the trailing actions are OUTSIDE the scroller, so
           a strip full of chips can never scroll them away: the row is
           `[+] [ chips … → ] [actions]` and only the middle flexes. */}
@@ -250,7 +259,7 @@ export function PanelTabStrip({
         onClick={onAdd}
         title="Tambah tab"
         aria-label="Tambah tab"
-        className={`${CONTROL_BOX[layout]} flex-none cursor-pointer rounded-md text-ink/50 transition-colors hover:bg-ink/5 hover:text-ink ${
+        className={`relative z-10 self-center ${CONTROL_BOX[layout]} flex-none cursor-pointer rounded-md text-ink/50 transition-colors hover:bg-ink/5 hover:text-ink ${
           dragRegion ? 'titlebar-no-drag' : ''
         }`}
       >
@@ -259,7 +268,9 @@ export function PanelTabStrip({
 
       <div
         ref={stripRef}
-        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar"
+        className={`relative z-10 flex min-w-0 flex-1 gap-0.5 overflow-x-auto no-scrollbar ${
+          layout === 'mobile' ? 'items-center' : 'items-stretch'
+        }`}
       >
         {order.map((id) => {
           const panel = panels.get(id);
@@ -270,8 +281,6 @@ export function PanelTabStrip({
               key={id}
               panel={panel}
               isActive={isActive}
-              parentHome={home}
-              nextIsActive={!home && tabs[tabs.indexOf(id) + 1] === active}
               closable={id !== pinned}
               reorderable={reorderable}
               dragging={reorder.draggingId === id}
@@ -293,7 +302,7 @@ export function PanelTabStrip({
       </div>
 
       {actions ? (
-        <div className={`flex flex-none items-center gap-0.5 pl-1 ${dragRegion ? 'titlebar-no-drag' : ''}`}>
+        <div className={`relative z-10 flex flex-none items-center gap-0.5 self-center pl-1 ${dragRegion ? 'titlebar-no-drag' : ''}`}>
           {actions}
         </div>
       ) : null}

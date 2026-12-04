@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { lazy } from 'preact/compat';
-import type { RefObject } from 'preact/compat';
+import type { ReactNode, RefObject } from 'preact/compat';
 import { Group, Panel, type PanelImperativeHandle } from '@/client/components/layout/desktop-layout/resizer';
 import { PanelSuspense } from '@/client/components/layout/desktop-layout/PanelSuspense';
 import { ChatTimeline } from '@/client/components/workspace/chat-timeline/index';
@@ -21,7 +21,9 @@ import {
   type EditorWidthMode,
   type PanelWidths,
 } from '@/shared/lib/workspace/panel-widths';
-import { railShown, resolveWorkspacePanelWidths } from '@/shared/lib/workspace/workspace-panel-widths';
+import { FLOATING_CARD_INSET_PX } from '@/shared/lib/workspace/floating-chrome';
+import { resolveRightPanelCard, rightPanelChromeWidth } from '@/client/hooks/workspace/right-panel-card';
+import { resolveWorkspacePanelWidths } from '@/shared/lib/workspace/workspace-panel-widths';
 
 const Editor = lazy(() => import('@/client/components/workspace/editor/index').then((m) => ({ default: m.Editor })));
 
@@ -94,6 +96,10 @@ interface WorkspacePanelsProps {
    * owner of the flag is the one that has to explain the refusal.
    */
   onRightPanelSuppressed?: (suppressed: boolean | null) => void;
+  /** The session title bar, spanning the chat column's width. */
+  chatTopBar: ReactNode;
+  /** The controls bar, spanning the right panel's width. */
+  rightTopBar: ReactNode;
 }
 
 export function WorkspacePanels(props: WorkspacePanelsProps) {
@@ -133,57 +139,37 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
     onSessionTitle,
     onPanelWidths,
     onRightPanelSuppressed,
+    chatTopBar,
+    rightTopBar,
   } = props;
 
-  /**
-   * Dropping a file opens it — but only over the CHAT or the EDITOR.
-   *
-   * The handlers sit on those two panels' own boxes, so a drop over the sidebar
-   * or the right panel never reaches them: the event bubbles past to the window
-   * and is ignored. A layout-wide target was the previous shape and it accepted
-   * a drop over both of those, where "open this file" is not what the surface
-   * means.
-   *
-   * `enabled` is gated on a workspace being active: a path resolves through the
-   * server's allow-list, so a drop with no workspace can only be refused, and a
-   * target that lights up to refuse is worse than one that stays dark.
-   */
+  // Drops open a file over the CHAT or the EDITOR only; with no workspace they
+  // can only be refused.
+
   const drop = useEditorDrop({ enabled: hasActiveContext, onResult: onDropResult });
 
   // The group's own area: the base every stored fraction is a share of, and the
-  // budget the chat floor is subtracted from. Measured through the group's
-  // element, not a wrapper — the wrapper also spans the activity bar, which is
-  // not area any panel may take.
+  // budget the chat floor is subtracted from.
   const groupRef = useRef<HTMLDivElement>(null);
   const available = useAvailableWidth(groupRef);
   // A panel follows the group instantly while the area or the width mode is
   // moving, instead of re-targeting its 200ms transition on every tick.
   const snapResize = useSnapResize(available, chatHidden);
 
-  // ONE catalog for both kinds of panel. The list is memoised per render pass
-  // and the components inside it are `lazy()` at module scope, so switching the
-  // right panel toggles CSS visibility instead of unmounting: a view's state
-  // (tree expansion, search results, terminal buffer) survives switches and no
-  // panel re-fetches its data just because the user looked away.
+  // Every entry is `lazy()` at module scope, so a switch toggles CSS visibility.
   const catalog = usePanelCatalog();
-  // A stored selection can name a view the user has just placed on the LEFT
-  // rail — the right column then holds no such panel. Falling back to the first
-  // view it does hold is what the phone's drawer already does, and it keeps a
-  // move from leaving a "not available" notice in a column that has views. A
-  // PANEL THAT DOES NOT EXIST still gets the notice, which is a different fact.
+  // A view moved to the LEFT falls back to the first view this column holds.
   const allPanels = usePanelCatalog('all');
   const movedToLeft = allPanels.some((panel) => panel.id === activeRightPanel && panel.side === 'left');
   const activePanel = catalog.find((panel) => panel.id === activeRightPanel) ?? (movedToLeft ? catalog[0] : undefined);
   const shownRightPanel = activePanel?.id ?? activeRightPanel;
-  // The EDITOR column's plugin slot (`panel`): a takeover, so it has no tab in
-  // the strip and this rail is its only switch. Empty until a plugin registers
-  // one, which is why a Kabmo without one looks exactly as it did.
+  // The EDITOR column's plugin slot: a takeover, so this rail is its only switch.
   const editorPlugins = usePanelSlotPlugins();
 
-  // The active view's own floor and defaults are read here and handed to the
-  // resolver: a view that is switched off (or a plugin that has not loaded) has
-  // no entry, and the right panel falls back to the editor's own floor — it
-  // renders the notice, not a view.
+  // The rail lives INSIDE the right card, so its width is chrome the body does not get.
+  const rightChromeWidth = rightPanelChromeWidth(rightNav);
+
+  // A switched-off view has no entry, so the panel falls back to the notice.
   const {
     editor: editorWidth,
     right: rightWidth,
@@ -202,12 +188,21 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
       showEditor,
       showRightPanel,
       chatHidden,
+      rightChromeWidth,
+      editorChromeWidth: FLOATING_CARD_INSET_PX,
     });
 
-  // The owner of the flag is the navbar's toggle, so the refusal travels up:
-  // a click that changes nothing visible is the defect this exists to prevent.
-  // `null` before the group is measured, so the first suppression of a load can
-  // be told apart from a panel being taken away.
+  const rightCard = resolveRightPanelCard({
+    nav: rightNav,
+    sideShown: showRightSide,
+    suppressed: rightSuppressed,
+    shown: rightPanelShown,
+    width: rightWidth,
+    minWidth: rightPanelMin,
+    maxWidth: rightMaxSize,
+  });
+
+  // The refusal travels up to the toggle's owner; `null` before measurement.
   useEffect(() => {
     // `0` is the pre-measurement area as much as `null` is: the observer reports
     // it on the first frame, and the resolver answers "fits" for both.
@@ -215,7 +210,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
   }, [available, rightSuppressed, onRightPanelSuppressed]);
 
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div className="float-row float-row-inner flex flex-1 overflow-hidden">
       <Group
         orientation="horizontal"
         id="kabmo-layout"
@@ -226,7 +221,15 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           // recomputes would otherwise rewrite the saved widths with the
           // clamped sizes they just derived from them.
           onPanelWidths(
-            readPanelWidths({ editorPanelRef, rightPanelRef, available, chatHidden, editorWidthMode, shownRightPanel }),
+            readPanelWidths({
+              editorPanelRef,
+              rightPanelRef,
+              available,
+              chatHidden,
+              editorWidthMode,
+              shownRightPanel,
+              rightPanelOpen: rightPanelShown,
+            }),
           );
         }}
       >
@@ -240,13 +243,17 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
             available,
             reservedPx:
               (showEditor ? editorWidth : 0) +
-              (rightPanelShown ? rightWidth : 0) +
+              (rightPanelShown ? rightWidth : rightCard.railVisible ? rightCard.width : 0) +
               handleCount * HANDLE_WIDTH,
           })}
         >
-          <div className="relative w-full h-full" {...drop.dropProps} {...drop.captureDropProps} inert={chatHidden}>
-            <EditorDropOverlay visible={drop.isDragging} />
-            <ChatTimeline className="w-full h-full" appSettings={appSettings} onSessionTitle={onSessionTitle} />
+          <div data-float-stack className="relative flex h-full w-full flex-col">
+            {/* The title overlays the transcript; the timeline's top padding keeps messages below it. */}
+            <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-10">{chatTopBar}</div>
+            <div className="relative h-full min-h-0" {...drop.dropProps} {...drop.captureDropProps} inert={chatHidden}>
+              <EditorDropOverlay visible={drop.isDragging} />
+              <ChatTimeline className="float-chat w-full h-full" appSettings={appSettings} onSessionTitle={onSessionTitle} />
+            </div>
           </div>
         </Panel>
         {showEditor && !chatHidden && <ResizeHandle />}
@@ -254,7 +261,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           panelRef={editorPanelRef}
           id="editor-panel"
           defaultSize={editorWidth}
-          minSize={MIN_EDITOR_PANEL_WIDTH}
+          minSize={MIN_EDITOR_PANEL_WIDTH + FLOATING_CARD_INSET_PX}
           maxSize={editorMaxSize}
           collapsed={!showEditor}
           // With the chat collapsed the editor is the surface that takes the
@@ -268,7 +275,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           filler={chatHidden}
           transitionMs={snapResize ? 0 : undefined}
         >
-          <div className="flex w-full h-full" {...drop.dropProps} {...drop.captureDropProps}>
+          <div data-float-card="editor" className="flex w-full h-full" {...drop.dropProps} {...drop.captureDropProps}>
             <EditorDropOverlay visible={drop.isDragging} />
             <EditorPluginRail
               activeKey={activeEditorPanelKey}
@@ -307,9 +314,9 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           panelRef={rightPanelRef}
           transitionMs={snapResize ? 0 : undefined}
           open={rightPanelShown}
-          width={rightWidth}
-          minWidth={rightPanelMin}
-          maxWidth={rightMaxSize}
+          width={rightCard.width}
+          minWidth={rightCard.minWidth}
+          maxWidth={rightCard.maxWidth}
           catalog={catalog}
           shownPanel={shownRightPanel}
           selectedPanel={activeRightPanel}
@@ -323,18 +330,21 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           navStyle={rightNav}
           onSelectPanel={onChangeRightPanel}
           {...(rightOpenRequest ? { openRequest: rightOpenRequest } : {})}
+          topBar={rightPanelShown ? rightTopBar : null}
+          rail={
+            rightCard.railVisible ? (
+              <ActivityBar
+                side="right"
+                activePanel={shownRightPanel}
+                onChangePanel={onChangeRightPanel}
+                isPanelOpen={rightPanelShown}
+                hasActiveContext={hasActiveContext}
+                activeProjectPath={activeProjectPath}
+              />
+            ) : null
+          }
         />
       </Group>
-
-      {/* The rail is how a view is CHOSEN, so it goes only where choosing one
-          can still put something on screen: a rail beside a SUPPRESSED panel is
-          a column of marks that switches nothing (and 44px the chat cannot
-          spare). A panel closed by its own control is not suppressed — the rail
-          is then the way back, and hiding it with the column left the column
-          unreachable except through the navbar's chord. */}
-      {railShown({ sideShown: showRightSide, nav: rightNav, rightSuppressed }) && (
-        <ActivityBar side="right" activePanel={shownRightPanel} onChangePanel={onChangeRightPanel} isPanelOpen={rightPanelShown} hasActiveContext={hasActiveContext} activeProjectPath={activeProjectPath} />
-      )}
     </div>
   );
 }

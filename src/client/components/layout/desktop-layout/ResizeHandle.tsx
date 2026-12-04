@@ -22,6 +22,8 @@ export function ResizeHandle() {
       className="relative w-[3px] outline-none group flex justify-center cursor-col-resize z-10"
     >
       <div
+        data-handle-line=""
+        data-hovered={hovered ? '' : undefined}
         className={`h-full transition-all group-active:bg-ink/60 group-active:w-[3px] ${
           hovered ? 'w-[3px] bg-ink/40' : 'w-[1px] bg-ink/10'
         }`}

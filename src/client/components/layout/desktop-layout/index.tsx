@@ -4,7 +4,9 @@ import { LeftColumn } from '@/client/components/layout/desktop-layout/LeftColumn
 import { DesktopOverlays } from '@/client/components/layout/desktop-layout/DesktopOverlays';
 import { useFileTabs } from '@/client/hooks/workspace/file-tabs';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
-import { TopNavbar } from '@/client/components/layout/desktop-layout/TopNavbar';
+import { LeftBar } from '@/client/components/layout/left-bar';
+import { SessionTitleBar } from '@/client/components/layout/session-title-bar';
+import { ControlsBar } from '@/client/components/layout/controls-bar';
 import { WorkspacePanels } from '@/client/components/layout/desktop-layout/WorkspacePanels';
 import { WindowAura } from '@/client/components/layout/WindowAura';
 import { ShellNotice } from '@/client/components/layout/ShellNotice';
@@ -69,15 +71,13 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // column's own. Resolved through the width module so the resizer, the stored
   // width and the initial size cannot disagree.
   const leftDockMinWidth = resolveLeftDockMinWidth(leftView);
-
   const editorPanelRef = useRef<PanelImperativeHandle | null>(null);
   const rightPanelRef = useRef<PanelImperativeHandle | null>(null);
   const leftPanelRef = useRef<PanelImperativeHandle | null>(null);
-
   // The workspace the session belongs to, its root, and whether one exists —
   // one hook, because a worktree session reading its folder's path is how the
   // panels ended up on the wrong checkout.
-  const { folder: activeProjectFolder, path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
+  const { path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
 
   // Opening a file must show the column (and the side it lives on). The hook
   // that owns that flag is built below, after the tab list exists — a tab is
@@ -127,23 +127,15 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   });
   rightSideRef.current = rightSide;
   const { showRightPanel, showEditor } = rightSide;
-  const workspace = useWorkspacePanelsMode({ sessionId, revealPanel: rightSide.revealRightPanel, requestPanel: requestRightPanel });
+  useWorkspacePanelsMode({ sessionId, revealPanel: rightSide.revealRightPanel, requestPanel: requestRightPanel });
   // ONE flag for the whole side, read by the navbar's control AND by the rail:
   // a second "is anything visible" spelling would let the button read one state
   // while the rail draws another.
   const rightSideShown = !rightSide.hidden;
 
-  /**
-   * The editor's WIDTH mode (`compact` / `full`), entered from either toolbar.
-   *
-   * It collapses columns around the editor and is resolved here, not in the
-   * panels, because the sidebar is a sibling of the whole workspace group: a
-   * full view that left it standing would not be the width it promises.
-   *
-   * The mode is derived from `showEditor`, so closing the column returns the
-   * chat and the sidebar without writing anything — reopening it comes back to
-   * the width the user chose.
-   */
+  // The editor's WIDTH mode (`compact` / `full`), entered from either toolbar.
+  // Resolved here because the sidebar is a sibling of the whole group, and
+  // derived from `showEditor`, so closing the column restores the widths.
   const editorView = useEditorViewLayout(showEditor);
   const sidebarOpen = showLeftPanel && !editorView.sidebarHidden;
 
@@ -170,13 +162,8 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
     toggleSide: rightSide.toggleRightSide,
   });
 
-  /**
-   * Ask for the sidebar (or put it away).
-   *
-   * Full view hides the sidebar, so asking for it must leave that mode —
-   * otherwise the toggle flips a stored flag the layout is ignoring and the
-   * click does nothing. `compact` is the mode that keeps the wider editor.
-   */
+  // Ask for the sidebar (or put it away). Full view hides it, so asking for it
+  // must leave that mode first, or the click flips a flag the layout ignores.
   const handleToggleLeftPanel = (show: boolean) => {
     if (show) editorView.revealSidebar();
     setShowLeftPanel(show);
@@ -233,6 +220,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   return (
     <div
       data-testid="app-root"
+      data-desktop=""
       className="app-window relative flex flex-col h-screen w-screen overflow-hidden bg-canvas text-ink font-sans selection:bg-ink selection:text-canvas"
     >
       <WindowAura />
@@ -240,7 +228,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
 
       {/* Main Workspace: the resizable LEFT dock (rail + view, see
           `LeftColumn`) plus the right stack. */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="float-row flex flex-1 overflow-hidden">
         <Group
           orientation="horizontal"
           id="kabmo-main"
@@ -256,9 +244,10 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
             navStyle={leftNav}
             view={leftView}
             onSelectView={(panel) => {
-              // A rail click means "show this view" — never "toggle" it. A
-              // toggle would hide the rail the user is aiming at, and the dock
-              // has its own collapse control in the header.
+              // A programmatic selection (a drop, `omp:open-panel`) shows the
+              // view and opens the column. The RAIL's own toggle lives in
+              // `LeftColumn`: clicking the active mark collapsed the dock there,
+              // while a drop must not.
               setActiveLeftView(panel);
               if (!sidebarOpen) handleToggleLeftPanel(true);
             }}
@@ -274,26 +263,20 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
             onRefresh={handleRefreshWorkspace}
             onOpenFile={(file) => handleOpenFile(file as Parameters<typeof handleOpenFile>[0])}
             onMobileToggle={onMobileToggle}
+            topBar={
+              <LeftBar
+                showLeftPanel={sidebarOpen}
+                streamStatus={streamStatus}
+                onToggleLeftPanel={() => handleToggleLeftPanel(!sidebarOpen)}
+              />
+            }
           />
 
-          {/* Right stack: top navbar + resizable workspace (the group's filler).
-              The column IS the document's main content, so it carries the
-              landmark: a screen reader could otherwise jump only between the
-              sidebar's `aside` and the header's `nav`, with everything the app
-              exists for unreachable by landmark. */}
+          {/* Right stack: the group's filler and the document's `main` landmark,
+              so the chat is reachable by landmark rather than only `aside`/`nav`. */}
           <Panel id="main-right-stack" filler minSize={0}>
             <main className="flex flex-col h-full">
               <PluginBootstrap workspacePath={activeProjectPath} />
-              <TopNavbar
-                sessionTitle={workspace.active ? activeProjectFolder?.name ?? null : sessionTitle}
-                sessionId={sessionId}
-                showLeftPanel={sidebarOpen}
-                showRightSide={rightSideShown && rightPanel.sideVisible}
-                streamStatus={streamStatus}
-                onToggleRightSide={rightPanel.toggle}
-                onToggleLeftPanel={() => handleToggleLeftPanel(!sidebarOpen)}
-                sessionActions={workspace.active ? undefined : sessionActions}
-              />
 
               <WorkspacePanels
                 appSettings={appSettings}
@@ -335,6 +318,26 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                 onSessionTitle={setSessionTitle}
                 onPanelWidths={commitWidths}
                 onRightPanelSuppressed={rightPanel.report}
+                chatTopBar={
+                  <SessionTitleBar
+                    sessionTitle={sessionTitle}
+                    sessionId={sessionId}
+                    sessionActions={sessionActions}
+                    streamStatus={streamStatus}
+                    sidebarOpen={sidebarOpen}
+                    leftBarVisible={sidebarOpen || (dock.enabled && leftNav === 'rail')}
+                    onExpandSidebar={() => handleToggleLeftPanel(true)}
+                    rightSideHidden={!rightSideShown}
+                    onToggleRightSide={rightPanel.toggle}
+                  />
+                }
+                rightTopBar={
+                  <ControlsBar
+                    sessionId={sessionId}
+                    showRightSide={rightSideShown && rightPanel.sideVisible}
+                    onToggleRightSide={rightPanel.toggle}
+                  />
+                }
               />
             </main>
           </Panel>

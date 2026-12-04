@@ -29,10 +29,6 @@ import type { ControlLayout } from '@/client/lib/ui/control-plate';
 export interface TabChipProps {
   panel: ResolvedPanel;
   isActive: boolean;
-  /** The strip is on its home page, where no chip is selected. */
-  parentHome: boolean;
-  /** The chip AFTER this one is the active one, so this separator fades. */
-  nextIsActive: boolean;
   /** The pinned view leads the column and cannot be closed or dragged. */
   closable: boolean;
   /** The strip adopts a new order; omitted means this strip is read-only. */
@@ -60,8 +56,6 @@ export interface TabChipProps {
 export function TabChip({
   panel,
   isActive,
-  parentHome,
-  nextIsActive,
   closable,
   reorderable,
   dragging,
@@ -80,7 +74,9 @@ export function TabChip({
     // The wrapper is the strip's own flex cell AND the drag opt-out for
     // everything inside it: `app-region` inherits, so marking the chip's
     // controls one at a time is how a future control gets forgotten.
-    <div className={`flex flex-none items-center${noDrag ? ' titlebar-no-drag' : ''}`}>
+    <div
+      className={`relative flex flex-none items-center${noDrag ? ' titlebar-no-drag' : ''}`}
+    >
       <div
         role="tab"
         aria-selected={isActive}
@@ -107,10 +103,18 @@ export function TabChip({
           if (!reorderable) return;
           onDragEnd();
         }}
-        className={`group relative flex min-w-[80px] max-w-[170px] flex-none items-center rounded-md transition-colors ${
+        className={`group relative flex min-w-[80px] max-w-[170px] flex-none items-center transition-colors ${
           layout === 'mobile' ? 'h-9' : 'h-7'
         } ${
-          isActive ? 'bg-ink/[0.08] text-ink' : 'text-ink/60 hover:bg-ink/5 hover:text-ink'
+          isActive
+            ? layout === 'mobile'
+              ? 'rounded-md bg-ink/[0.08] text-ink'
+              : // The desktop active chip is the BODY's surface: top and side
+                // hairlines, no bottom. The side borders are what carry the
+                // tab's shape into the neck below and so into the view; the
+                // chip is centred on the add control's 28px box.
+                'rounded-t-md border-x border-t border-ink/10 bg-paper text-ink'
+            : 'rounded-md text-ink/60 hover:bg-ink/5 hover:text-ink'
         } ${reorderable && closable ? 'cursor-grab active:cursor-grabbing' : ''} ${
           dragging ? 'opacity-40' : ''
         }`}
@@ -156,18 +160,33 @@ export function TabChip({
             <X size={11} />
           </button>
         ) : null}
+        {/* The hover plate must be as TALL as the active tab, or the strip
+            jumps when the pointer moves between tabs. The chip's own tint ends
+            at 28px; this tail extends it to the row's floor, clipped by the
+            scroller exactly where the active tab's paper neck ends. It is a
+            real hit target (no `pointer-events-none`), so moving the pointer
+            down into it keeps the chip's `:hover` alive. */}
+        {layout !== 'mobile' && !isActive ? (
+          <span
+            aria-hidden="true"
+            data-panel-tab-hover=""
+            className="absolute inset-x-0 top-full h-2 bg-ink/5 opacity-0 transition-opacity group-hover:opacity-100"
+          />
+        ) : null}
       </div>
-      {/* The separator belongs to the gap, not the chip: a chip that painted its
-          own border would shrink its label by 1px on hover and its neighbour's
-          by another. It fades beside the active chip so the pair reads as one
-          block, and fades entirely on the home page, where no chip is
-          selected. */}
-      <span
-        aria-hidden="true"
-        className={`mx-0.5 h-3.5 w-px bg-ink/15 ${
-          isActive || (parentHome && nextIsActive) ? 'opacity-0' : 'opacity-100'
-        }`}
-      />
+      {/* The chip is 28px, centred on the `+`; the row is 40. This neck is a
+          SIBLING of the chip, anchored to the wrapper's full width (which is
+          exactly the chip's border box), so its left/right hairlines continue
+          the chip's without a 1px inset. `bottom-0 h-2` spans the last 2px of
+          the chip plus the row's empty floor, where the paper cuts the strip's
+          rule. No bottom border: the tab opens into the view. */}
+      {isActive && layout !== 'mobile' ? (
+        <span
+          aria-hidden="true"
+          data-panel-tab-neck=""
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2 border-x border-ink/10 bg-paper"
+        />
+      ) : null}
     </div>
   );
 }

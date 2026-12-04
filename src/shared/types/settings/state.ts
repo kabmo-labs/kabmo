@@ -8,6 +8,7 @@ import type { RightSideHiddenScope } from '@/shared/lib/workspace/right-side-hid
 import type { ComposerStyle } from '@/shared/lib/chat/composer/style';
 import type { SurfaceStyle } from '@/shared/lib/theme/surface-style';
 import type { BorderStyle } from '@/shared/lib/theme/border-style';
+import type { ChromeStyle } from '@/shared/lib/theme/chrome-style';
 import type { IconStyle } from '@/shared/lib/theme/icon-style';
 import type { TrayIconStyle } from '@/shared/lib/theme/tray-icon-style';
 import type { SettingsSection } from '@/shared/lib/settings/sections';
@@ -266,10 +267,8 @@ export interface SettingsState {
   mobileRightPanelNav: MobilePanelNav;
   /**
    * How the chat composer is drawn (`classic` | `calm` | `console` | `stage`).
-   * A PRESENTATION choice over one composer: every style renders the same
-   * controls — attachments, plan/goal, access, model, thinking, voice, stop,
-   * send, the `@`/`/` picker — and only their ORDER and frame change. The
-   * table lives in `shared/lib/chat/composer/style.ts`.
+   * A PRESENTATION choice: every style renders the same controls, and only
+   * their ORDER and frame change. The table lives in `shared/lib/chat/composer/style.ts`.
    *
    * Global and shared by desktop and phone, like the chat width and the tool
    * style. `classic` is the default so an upgrade rearranges nothing.
@@ -287,11 +286,13 @@ export interface SettingsState {
    * call site each. `classic` is the default so an upgrade restyles nothing.
    */
   surfaceStyle: SurfaceStyle;
+  /** How the desktop chrome is arranged (`classic` | `floating`); pixels in `src/client/floating.css`. */
+  chromeStyle: ChromeStyle;
   /**
    * How the app's HAIRLINES are drawn (`hairline` | `borderless`). A
-   * presentation choice over one shell: both styles draw the same panels, rows
-   * and controls, and `borderless` removes only the 1px rules between them —
-   * never a control's own edge, a validation colour, a drop zone or a focus
+   * presentation choice over one shell: both draw the same panels and rows, and
+   * `borderless` removes only the 1px rules between them — never a control's
+   * own edge, a validation colour, a drop zone or a focus
    * ring, because those are facts and affordances rather than decoration. The
    * table lives in `shared/lib/theme/border-style.ts`; the pixels are the
    * `[data-borders="borderless"]` block in `src/client/borders.css`.

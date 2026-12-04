@@ -38,6 +38,7 @@ import { PanelNavSection } from '@/client/components/settings/categories/appeara
 import { RightSideSection } from '@/client/components/settings/categories/appearance-settings/RightSideSection';
 import { SurfaceStyleSection } from '@/client/components/settings/categories/appearance-settings/SurfaceStyleSection';
 import { BorderStyleSection } from '@/client/components/settings/categories/appearance-settings/BorderStyleSection';
+import { ChromeStyleSection } from '@/client/components/settings/categories/appearance-settings/ChromeStyleSection';
 import { IconStyleSection } from '@/client/components/settings/categories/appearance-settings/IconStyleSection';
 import { TrayIconSection } from '@/client/components/settings/categories/appearance-settings/TrayIconSection';
 import { EditorFontSection } from '@/client/components/settings/categories/appearance-settings/EditorFontSection';
@@ -60,6 +61,7 @@ const SECTIONS: Record<AppearanceSectionId, (props: SectionProps) => ComponentCh
   'panel-nav': PanelNavSection,
   'right-side': RightSideSection,
   surface: SurfaceStyleSection,
+  chrome: ChromeStyleSection,
   border: BorderStyleSection,
   icons: IconStyleSection,
   tray: TrayIconSection,

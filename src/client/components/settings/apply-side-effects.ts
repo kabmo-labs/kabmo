@@ -43,6 +43,7 @@ import { revealLeftDock } from '@/client/hooks/workspace/left-dock';
 import { applyComposerStyle } from '@/client/hooks/chat/composer/style';
 import { applySurfaceStyle } from '@/client/hooks/ui/surface-style';
 import { applyBorderStyle } from '@/client/hooks/ui/border-style';
+import { applyChromeStyle } from '@/client/hooks/ui/chrome-style';
 import { applyIconStyle } from '@/client/hooks/ui/icon-style';
 import { EDITOR_FONT_CHANGED_EVENT } from '@/client/hooks/editor/font';
 import { EDITOR_THEME_CHANGED_EVENT } from '@/client/hooks/editor/theme';
@@ -165,6 +166,10 @@ export function applySettingsSideEffects(previous: SettingsState, next: Settings
 
   if (next.borderStyle !== previous.borderStyle) {
     applyBorderStyle(next.borderStyle);
+  }
+
+  if (next.chromeStyle !== previous.chromeStyle) {
+    applyChromeStyle(next.chromeStyle);
   }
 
   if (next.iconStyle !== previous.iconStyle) {

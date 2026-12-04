@@ -9,6 +9,7 @@ import { sanitizeCustomThemes } from '@/shared/lib/theme/custom';
 import { initChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
 import { initSurfaceStyle } from '@/client/hooks/ui/surface-style';
 import { initBorderStyle } from '@/client/hooks/ui/border-style';
+import { initChromeStyle } from '@/client/hooks/ui/chrome-style';
 import { initIconStyle } from '@/client/hooks/ui/icon-style';
 import { primeWindowChrome } from '@/client/hooks/ui/window-chrome';
 import { installAuthFetchBridge, primeAuthState } from '@/client/hooks/ui/auth';
@@ -31,6 +32,7 @@ import { restoreLastOpenedSession } from '@/client/hooks/shell/last-opened-sessi
 import '@/client/tailwind.css';
 import '@/client/glass.css';
 import '@/client/borders.css';
+import '@/client/floating.css';
 import '@/shared/lib/markdown/katex-fonts.css';
 import '@/shared/lib/markdown/fira-code-fonts.css';
 import '@/shared/lib/fonts/nerd-symbols.css';
@@ -65,6 +67,7 @@ initChatWidthMode();
 // re-render.
 initSurfaceStyle();
 initBorderStyle();
+initChromeStyle();
 initIconStyle();
 
 // BEFORE the theme init, which writes the chrome meta: a phone that repainted

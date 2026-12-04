@@ -1,0 +1,215 @@
+/**
+ * @license
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * The FLOATING chrome layout: every chrome surface is ONE card with its own
+ * 1px border, 12px radius, gutter and shadow, while the chat timeline stays the
+ * ground it always was.
+ *
+ * The unit is a GROUP, not a widget:
+ *
+ *   - LEFT DOCK + LEFT PANEL      — one card, the rail inside it;
+ *   - RIGHT DOCK + RIGHT PANEL    — one card, the rail (or tab strip) inside it;
+ *   - EDITOR                      — one card, plugin rail + tabs + body;
+ *   - APP / SESSION TITLE / CONTROLS — three bars, each spanning its OWN
+ *     column (left panel, chat timeline, right panel), never a shared band;
+ *   - CHAT TIMELINE               — no card, no gutter, no radius, no shadow.
+ *
+ * The gutter is applied to the card INSIDE its panel, never as padding on the
+ * panel: `box-sizing: border-box` makes a `width: 0` panel keep its padding, so
+ * a collapsed column would leave a 12px sliver on screen. The card's own
+ * `calc(100% - 2g)` shrinks to zero and the panel's `overflow: hidden` clips
+ * the last few pixels of the collapse animation.
+ *
+ * No `backdrop-filter` here on purpose. A filter on the card makes it a
+ * containing block for `position: fixed`, which would size the maximised editor
+ * (and any fixed overlay inside it) to the card instead of the window — the
+ * same failure `AGENTS.md` records for the composer. The glass material reaches
+ * these cards as tint + rim + shadow only.
+ */
+
+:root {
+  /* One gutter, stated once. `FLOATING_GUTTER_PX` in
+   * `shared/lib/workspace/floating-chrome.ts` is the same number for the panel
+   * widths the layout reserves; `floating.test.ts` keeps the two equal. */
+  --float-gutter: 5px;
+  --float-radius: 12px;
+  --float-hairline: color-mix(in srgb, var(--theme-ink) 14%, transparent);
+  --float-surface: var(--theme-paper);
+  /* Shallow on purpose: the card lives inside a Panel that clips at the gutter,
+   * so a blur wider than 6px is cut off rather than rendered. */
+  --float-shadow: 0 1px 3px color-mix(in srgb, var(--theme-ink) 12%, transparent);
+}
+
+/* A floating card is a RAISED surface, not a pane of the window: under the
+ * glass material the chrome tint (34-38%) is the same value as the column
+ * behind it, which made every card invisible. The card tier is the token the
+ * composer and tool cards use — a tint that reads as a surface over the plane. */
+[data-surface='glass'] {
+  --float-surface: var(--glass-card);
+  --float-shadow: 0 2px 4px color-mix(in srgb, var(--theme-ink) 8%, transparent);
+}
+
+/* A collapsed panel has width 0, but a border cannot be thinner than 2px: a
+ * card (or a bar) would leave a visible sliver of the column it hides. The
+ * content stays MOUNTED — a list's expansion, scroll and batch selection must
+ * survive the collapse — so this hides it rather than unmounting it. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed] [data-float-card],
+html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed] [data-float-bar] {
+  visibility: hidden;
+}
+
+/* One panel's card. The width/height subtraction is what keeps the gutter from
+ * growing the flex item: a margin alone would overflow the item's own box. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-card] {
+  box-sizing: border-box;
+  /* Sides share the gutter: two adjacent cards are one full gutter apart, the
+     same distance as the outer edge once the row carries its half-gutter pad. */
+  width: calc(100% - var(--float-gutter));
+  height: calc(100% - var(--float-gutter));
+  margin: calc(var(--float-gutter) / 2);
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+/* A column that owns a top bar: the bar, then its card (or, for the chat, the
+ * timeline itself). The wrapper is not a surface — only its children paint. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  /* The stack carries the outer half of the gutter, so the bar and the card
+     below it are one full gutter apart. The TOP is zero: the first row is the
+     window's edge, so the bar/card touches the frame instead of floating below
+     it. */
+  padding-block: 0 calc(var(--float-gutter) / 2);
+}
+
+/* A bar spans its COLUMN's width, not a shared centre track: the app bar over
+ * the left panel, the session title over the chat, the controls over the right
+ * panel. Its own top/bottom gutter is the only one it takes, so it is exactly
+ * as wide as the column it names. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-bar] {
+  box-sizing: border-box;
+  /* The SAME inset as a card below it, so the app bar is exactly as wide as the
+     left panel's card and the controls bar as wide as the right panel's. */
+  width: calc(100% - var(--float-gutter));
+  height: 2.5rem;
+  flex-shrink: 0;
+  margin: calc(var(--float-gutter) / 2);
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+/* The card under a bar fills the remaining height; only the width/inset rules
+ * from the shared card block apply. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [data-float-card] {
+  height: auto;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+/* The sidebar footer is its own card, not a row inside the panel's card. It is
+ * content-sized, so the shared card's `height: calc(100% - 2g)` does not
+ * apply. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [data-float-card='footer'] {
+  height: auto;
+  flex: 0 0 auto;
+}
+
+/* The title is an overlay, not a card: only its spacing is layout. Its paint
+ * (a top-to-bottom scrim) is stated once below, shared by both chrome styles. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-session-title] {
+  /* The bar starts at the window edge (no gap above it) and pads its CONTENT
+     down to the left bar's line: the text centre then matches the toggle's. */
+  height: calc(2.5rem + var(--float-gutter));
+  padding-top: var(--float-gutter);
+  /* Solid CANVAS through the text, then fade into the transcript. */
+  background-image: linear-gradient(
+    to bottom,
+    var(--theme-canvas) 0%,
+    var(--theme-canvas) 60%,
+    transparent 100%
+  );
+}
+
+/* The halo belongs to the LABEL, not to the bar: on the bar it also painted
+ * whatever else the bar leads with. */
+.session-title-label {
+  text-shadow:
+    0 1px 2px var(--theme-canvas),
+    0 0 8px var(--theme-canvas);
+}
+
+/* The rows carry the other half of the gutter: the outermost card then sits one
+ * full gutter from the window edge, and two adjacent cards are one full gutter
+ * apart. The left row owns the window's left edge; the inner workspace row owns
+ * its right edge (the outer row's right edge is the window's). */
+html[data-chrome='floating'] .app-window[data-desktop] .float-row {
+  padding-left: calc(var(--float-gutter) / 2);
+}
+
+html[data-chrome='floating'] .app-window[data-desktop] .float-row-inner {
+  padding-right: calc(var(--float-gutter) / 2);
+}
+
+/* A floating shell does not need the 3px separator to take layout space: the
+ * cards already read as separate surfaces. The handle keeps a 3px hit area via
+ * its own pseudo-element, so drag still works. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-separator] {
+  width: 0;
+}
+
+html[data-chrome='floating'] .app-window[data-desktop] [data-separator]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  cursor: col-resize;
+}
+
+/* The chat timeline is the ground, so it has no edge line of its own: a floating
+ * shell hides the separators' idle hairline and keeps only their hover/drag
+ * feedback. Without this, the 1px line at each side of the transcript reads as
+ * a border around the one surface that is not a card. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-separator] [data-handle-line]:not([data-hovered]) {
+  background-color: transparent;
+}
+
+/* The title sits ABOVE the transcript, so its transparent area must not swallow
+ * a click or a scroll meant for the chat. The bar itself passes pointer events
+ * through; only its controls take them. */
+
+
+.chat-title-overlay button,
+.chat-title-overlay input {
+  pointer-events: auto;
+}
+
+/* The transcript and its title are flush with the window's top edge; the two
+ * chrome BARS keep a gap of their own so they do not stick to the frame. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [data-float-bar]:first-child {
+  margin-top: var(--float-gutter);
+}
+
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-card='editor'] {
+  margin-top: 0;
+}
+
+/* The title bar itself is flush with the window's top edge; its content is
+ * padded down to the bars' line, so there is no visible gap above it. */
+html[data-chrome='floating'] .app-window[data-desktop] .chat-title-overlay {
+  top: 0;
+}

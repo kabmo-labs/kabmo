@@ -29,6 +29,7 @@ import { DEFAULT_RIGHT_SIDE_HIDDEN_SCOPE } from '@/shared/lib/workspace/right-si
 import { DEFAULT_COMPOSER_STYLE } from '@/shared/lib/chat/composer/style';
 import { DEFAULT_SURFACE_STYLE } from '@/shared/lib/theme/surface-style';
 import { DEFAULT_BORDER_STYLE } from '@/shared/lib/theme/border-style';
+import { DEFAULT_CHROME_STYLE } from '@/shared/lib/theme/chrome-style';
 import { DEFAULT_ICON_STYLE } from '@/shared/lib/theme/icon-style';
 import { DEFAULT_TRAY_ICON_STYLE } from '@/shared/lib/theme/tray-icon-style';
 import { EDITOR_DEFAULT_FONT_FAMILY } from '@/shared/lib/code/editor/typography';
@@ -70,6 +71,7 @@ export const DEFAULT_SETTINGS = {
   mobileRightPanelNav: DEFAULT_MOBILE_PANEL_NAV,
   composerStyle: DEFAULT_COMPOSER_STYLE,
   surfaceStyle: DEFAULT_SURFACE_STYLE,
+  chromeStyle: DEFAULT_CHROME_STYLE,
   borderStyle: DEFAULT_BORDER_STYLE,
   iconStyle: DEFAULT_ICON_STYLE,
   trayIconStyle: DEFAULT_TRAY_ICON_STYLE,

@@ -120,6 +120,7 @@ describe('AppearanceSettings master/detail', () => {
       'Panel navigation',
       'Right side',
       'Surfaces',
+      'Chrome',
       'Rules',
       'Icons',
       'Tray icon',

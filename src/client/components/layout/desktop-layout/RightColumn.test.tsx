@@ -202,3 +202,50 @@ describe('an explicit open request beside the strip mirror', () => {
     expect(getSessionValue('s-b', 'layout.activeRightPanel')).toBeUndefined();
   });
 });
+
+describe('the right dock is inside the right panel card', () => {
+  test('a closed column keeps the rail, and the rail lives in the same card', async () => {
+    await act(async () => {
+      render(
+        h(SessionStateProvider, {
+          sessionId: 's-a',
+          children: h(Group, {
+            orientation: 'horizontal',
+            children: h(RightColumn, {
+              panelRef: { current: null },
+              open: false,
+              width: 58,
+              minWidth: 58,
+              maxWidth: 58,
+              catalog: CATALOG,
+              shownPanel: FILES,
+              selectedPanel: FILES,
+              activePanelFound: true,
+              hasActiveContext: false,
+              refreshKey: 0,
+              onRefresh: () => {},
+              onOpenFile: () => {},
+              onClose: () => {},
+              navStyle: 'rail',
+              rail: h('nav', { 'data-test-rail': '' }),
+            }),
+          }),
+        }),
+        container,
+      );
+    });
+    await drain();
+
+    const panel = container.querySelector('[data-panel-id="right-panel"]');
+    expect(panel?.querySelector('[data-float-card="right"]')).toBeTruthy();
+    expect(panel?.querySelector('[data-test-rail]')).toBeTruthy();
+    // Rail-only, not collapsed to nothing: the rail is the way back into the
+    // column, and collapsing the panel would hide the control that reopens it.
+    expect(panel?.getAttribute('data-panel-collapsed')).toBeNull();
+    // The controls bar is not drawn in a rail-only column, but its SLOT is: the
+    // rail starts below the title row instead of filling it.
+    expect(panel?.querySelector('[data-float-bar="slot"]')).toBeTruthy();
+    // The body is not drawn beside the rail when the column is closed.
+    expect(panel?.querySelector('[data-float-card="right"] > div')?.className).toContain('hidden');
+  });
+});

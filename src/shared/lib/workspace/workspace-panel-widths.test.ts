@@ -122,3 +122,28 @@ describe('railShown', () => {
     expect(railShown({ sideShown: true, nav: 'tabs', rightSuppressed: false })).toBe(false);
   });
 });
+
+describe('floating chrome is reserved inside the panels', () => {
+  const base = {
+    panelWidths: {},
+    editorWidthMode: 'editor' as const,
+    activeRightPanel: 'files',
+    activePanel: { defaultWidth: 268, defaultFraction: 0.3, minWidth: 200 },
+    chatHidden: false,
+    available: 1023,
+    showEditor: true,
+    showRightPanel: true,
+  };
+
+  test('the right rail and card gutters lift the view floor and default', () => {
+    const resolved = resolveWorkspacePanelWidths({ ...base, rightChromeWidth: 58 });
+    // 44px rail + 6px gutter each side + the card's 1px borders.
+    expect(resolved.rightMin).toBe(200 + 58);
+    expect(resolved.right).toBeGreaterThanOrEqual(200 + 58);
+  });
+
+  test('the editor document keeps its 320px floor beside the card gutters', () => {
+    const resolved = resolveWorkspacePanelWidths({ ...base, editorChromeWidth: 14 });
+    expect(resolved.editor).toBeGreaterThanOrEqual(MIN_EDITOR_PANEL_WIDTH + 14);
+  });
+});

@@ -60,8 +60,14 @@ export function readPanelWidths(args: {
   chatHidden: boolean;
   editorWidthMode: EditorWidthMode;
   shownRightPanel: string;
+  /**
+   * The right panel is OPEN. A rail-only column (closed, but the rail is the way
+   * back) is 44px wide and is not a width the user chose; persisting it would
+   * reopen the column as a sliver.
+   */
+  rightPanelOpen?: boolean;
 }): PanelWidths {
-  const { editorPanelRef, rightPanelRef, available, chatHidden, editorWidthMode, shownRightPanel } = args;
+  const { editorPanelRef, rightPanelRef, available, chatHidden, editorWidthMode, shownRightPanel, rightPanelOpen = true } = args;
   const patch: PanelWidths = {};
   const editor = editorPanelRef.current?.getSize()?.inPixels;
   const right = rightPanelRef.current?.getSize()?.inPixels;
@@ -72,7 +78,7 @@ export function readPanelWidths(args: {
   if (!chatHidden && editor != null && editor > 0) {
     patch[editorWidthMode] = { px: Math.round(editor), ...(available ? { fraction: editor / available } : {}) };
   }
-  if (right != null && right > 0) {
+  if (rightPanelOpen && right != null && right > 0) {
     patch.right = {
       [shownRightPanel]: { px: Math.round(right), ...(available ? { fraction: right / available } : {}) },
     };

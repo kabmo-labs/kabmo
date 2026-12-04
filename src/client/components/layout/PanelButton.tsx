@@ -44,10 +44,8 @@ export function PanelButton({
 }: PanelButtonProps) {
   return (
     <button
-      className={`relative w-full h-10 flex items-center justify-center transition-colors ${
-        panel.side === 'left' ? 'border-r-2' : 'border-l-2'
-      } ${
-        isActive ? 'text-ink border-ink bg-ink/5' : 'text-ink/40 border-transparent hover:text-ink hover:bg-ink/5'
+      className={`relative w-full h-9 flex items-center justify-center transition-colors ${
+        isActive ? 'text-ink' : 'text-ink/40 hover:text-ink hover:bg-ink/5'
       } ${isDragging ? 'opacity-40 cursor-grabbing' : 'cursor-pointer'}`}
       onClick={onClick}
       draggable={draggable}

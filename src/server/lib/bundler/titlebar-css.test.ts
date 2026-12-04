@@ -60,8 +60,9 @@ describe('window-drag contract', () => {
    */
   test('every title-bar header carries data-drag-region', () => {
     for (const path of [
-      'src/client/components/layout/desktop-layout/TopNavbar.tsx',
-      'src/client/components/layout/session-sidebar/Header.tsx',
+      'src/client/components/layout/left-bar/index.tsx',
+      'src/client/components/layout/session-title-bar/index.tsx',
+      'src/client/components/layout/controls-bar/index.tsx',
       'src/client/components/mobile/mobile-main-view/Header.tsx',
       'src/client/components/mobile/mobile-session-sidebar/Header.tsx',
       // The right drawer's chrome moved out of `RightSidebar` when that file

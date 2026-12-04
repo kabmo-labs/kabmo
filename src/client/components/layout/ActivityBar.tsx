@@ -185,11 +185,12 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
       // also SELECTED, because a panel dropped on that rail should be the one
       // it shows rather than a new button beside the old view.
       setSide(id, railSide);
-      // The left rail's handler is a plain SELECT; the right rail's is a
-      // TOGGLE (it collapses the active view), so a panel moved back to the
-      // right must not be selected through it — the stored selection can still
-      // name this panel from before the move, and the click semantics would
-      // collapse the column instead of showing it.
+      // The left rail's handler SELECTS the incoming panel — unless it is
+      // already the open, active one, in which case it is the same toggle a
+      // click is. The right rail's handler is only a toggle, so a panel moved
+      // back to the right must not be selected through it — the stored
+      // selection can still name this panel from before the move, and the
+      // click semantics would collapse the column instead of showing it.
       if (railSide === 'left') onChangePanel(id);
       return;
     }
@@ -237,35 +238,95 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
         onDragLeave={handleRailDragLeave}
         onDrop={handleRailDrop}
         aria-label={side === 'left' ? 'Left panel views' : 'Right panel views'}
-        className={`glass-chrome flex-shrink-0 ${side === 'left' ? 'border-r' : 'border-l'} border-ink/10 bg-paper flex flex-col items-center pb-3 space-y-2 z-10 ${
+        className={`flex-shrink-0 bg-canvas/60 flex flex-col items-center z-10 ${
           dropActive ? 'ring-1 ring-inset ring-ink/40 bg-ink/5' : ''
         }`}
         style={{ width: ACTIVITY_BAR_WIDTH_PX }}
       >
-        <div className="flex flex-col items-center space-y-1 w-full">
-          {drawn.map((panel, index) => (
-            <div key={panel.id} className="w-full">
-              {index === dividerBefore ? <div className="w-6 mx-auto border-t border-ink/10 my-1" /> : null}
-              <PanelButton
-                panel={panel}
-                draggable={reorderable && panel.id !== SESSIONS_VIEW_ID}
-                isActive={isPanelOpen && activePanel === panel.id}
-                isDragging={reorderable && reorder.draggingId === panel.id}
-                onClick={() => onChangePanel(panel.id)}
-                onDragStart={(event) => reorder.onDragStart(event, panel.id)}
-                onDragOver={(event) => handleRowDragOver(event, panel.id)}
-                onDrop={(event) => handleRowDrop(event)}
-                onDragEnd={() => {
-                  setDropActive(false);
-                  reorder.onDragEnd();
-                }}
-                showGitDot={panel.id === 'git' && hasGitChanges}
-              />
-            </div>
-          ))}
+        <div className="flex flex-col items-center w-full">
+          {drawn.map((panel, index) => {
+            const isRowActive = isPanelOpen && activePanel === panel.id;
+            return (
+              <div
+                key={panel.id}
+                data-panel-row={panel.id}
+                // The rail's edge is drawn INSIDE each row: a border on the nav
+                // is one line the active row cannot open, and a wrapper border
+                // shifts the caps in by its own 1px. An absolute hairline at
+                // the row's edge spans the row's full height (button + the 4px
+                // gap `pb-1` owns) and lines up exactly with the caps below.
+                className={`relative w-full pb-1 ${
+                  isRowActive ? 'glass-chrome bg-paper' : ''
+                }`}
+              >
+                {index === dividerBefore ? <div className="w-6 mx-auto border-t border-ink/10 my-1" /> : null}
+                {/* The active row is a BRACKET: no vertical hairline, caps top
+                    and bottom. The neighbours' segments end on those caps, so
+                    the rail opens into the view it names.
+                    - TOP cap omitted on the first row: no line above the dock.
+                    - BOTTOM cap is NOT tied to the last row: the rail's empty
+                      tail (`flex-1` + padding) continues below it, so the last
+                      mark is not on the dock's floor. Only a row that actually
+                      touched the bottom would omit it.
+                    - TOP cap is offset -1px so it lands ON the row boundary,
+                      the same pixel as the `PanelHeader`'s `border-b` beside it;
+                      `top-0` read as a kink across the seam. Inline because
+                      `-top-px` is not in this stylesheet's utility set. */}
+                {isRowActive ? (
+                  <>
+                    {index > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        data-panel-rail-cap="top"
+                        style={{ top: -1 }}
+                        className="pointer-events-none absolute inset-x-0 h-px bg-ink/10"
+                      />
+                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      data-panel-rail-cap="bottom"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
+                    />
+                  </>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    data-panel-rail-edge=""
+                    className={`pointer-events-none absolute inset-y-0 w-px bg-ink/10 ${
+                      side === 'left' ? 'right-0' : 'left-0'
+                    }`}
+                  />
+                )}
+                <PanelButton
+                  panel={panel}
+                  draggable={reorderable && panel.id !== SESSIONS_VIEW_ID}
+                  isActive={isRowActive}
+                  isDragging={reorderable && reorder.draggingId === panel.id}
+                  onClick={() => onChangePanel(panel.id)}
+                  onDragStart={(event) => reorder.onDragStart(event, panel.id)}
+                  onDragOver={(event) => handleRowDragOver(event, panel.id)}
+                  onDrop={(event) => handleRowDrop(event)}
+                  onDragEnd={() => {
+                    setDropActive(false);
+                    reorder.onDragEnd();
+                  }}
+                  showGitDot={panel.id === 'git' && hasGitChanges}
+                />
+              </div>
+            );
+          })}
         </div>
 
-        <div className="flex-1" />
+        {/* The empty tail carries the same edge as a hairline inside it, so it
+            lands on the same pixel column as the rows above. */}
+        <div className="relative flex-1 w-full pt-1 pb-3">
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 w-px bg-ink/10 ${
+              side === 'left' ? 'right-0' : 'left-0'
+            }`}
+          />
+        </div>
       </nav>
 
       {anchor ? (

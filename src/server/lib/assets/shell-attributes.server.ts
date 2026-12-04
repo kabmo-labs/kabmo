@@ -48,6 +48,11 @@ import {
   BORDER_STYLE_WITHOUT_ATTRIBUTE,
   resolveBorderStyle,
 } from '@/shared/lib/theme/border-style';
+import {
+  CHROME_ATTRIBUTE,
+  CHROME_STYLE_WITHOUT_ATTRIBUTE,
+  resolveChromeStyle,
+} from '@/shared/lib/theme/chrome-style';
 
 export interface ShellDocumentFacts {
   palette: ThemePalette;
@@ -56,6 +61,8 @@ export interface ShellDocumentFacts {
   surfaceStyle: unknown;
   /** The stored hairline set, same rule. */
   borderStyle: unknown;
+  /** The stored desktop chrome arrangement, same rule. */
+  chromeStyle?: unknown;
   iconStyle: unknown;
   /** The `<meta name="theme-color">` value for this request. */
   chromeColor: string;
@@ -72,13 +79,16 @@ export function styleAttributes(
   iconStyle: unknown,
   palette?: ThemePalette,
   borderStyle?: unknown,
+  chromeStyle?: unknown,
 ): string {
   const surface = resolveSurfaceStyle(surfaceStyle);
   const icon = resolveIconStyle(iconStyle);
   const border = resolveBorderStyle(borderStyle);
+  const chrome = resolveChromeStyle(chromeStyle);
   const parts: string[] = [];
   if (surface !== SURFACE_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${SURFACE_ATTRIBUTE}="${surface}"`);
   if (border !== BORDER_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${BORDER_ATTRIBUTE}="${border}"`);
+  if (chrome !== CHROME_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${CHROME_ATTRIBUTE}="${chrome}"`);
   if (icon !== ICON_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${ICON_STYLE_ATTRIBUTE}="${icon}"`);
   // The paper bucket is written for EVERY light palette, including the default
   // one, because it is not a preference: without it the first frame paints the
@@ -99,7 +109,7 @@ export function applyShellDocumentFacts(html: string, facts: ShellDocumentFacts)
   return html
     .replace(
       TEMPLATE_THEME,
-      `data-theme="${facts.palette.id}"${styleAttributes(facts.surfaceStyle, facts.iconStyle, facts.palette, facts.borderStyle)}`,
+      `data-theme="${facts.palette.id}"${styleAttributes(facts.surfaceStyle, facts.iconStyle, facts.palette, facts.borderStyle, facts.chromeStyle)}`,
     )
     .replace(TEMPLATE_VARIANT, `data-theme-variant="${facts.palette.variant}"`)
     .replace(TEMPLATE_META, `<meta name="theme-color" content="${facts.chromeColor}" />`);
