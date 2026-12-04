@@ -221,7 +221,7 @@
     },
     "packages/kabmo-omp": {
       "name": "@kabmo-labs/kabmo-omp",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
@@ -267,7 +267,7 @@
     },
     "packages/kabmo-provider-contracts": {
       "name": "@kabmo-labs/kabmo-provider-contracts",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "dependencies": {
         "@kabmo-labs/kabmo-settings": "workspace:*",
       },
@@ -314,7 +314,7 @@
     },
     "packages/kabmo-settings": {
       "name": "@kabmo-labs/kabmo-settings",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@kabmo-labs/kabmo-db": "workspace:*",
         "@kabmo-labs/kabmo-runtime-flags": "workspace:*",

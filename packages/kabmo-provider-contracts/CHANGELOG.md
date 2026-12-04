@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-provider-contracts/v1.1.0...kabmo-provider-contracts/v1.2.0) — 2026-12-04
+
+### Added
+
+* **omp:** bump the pin to 19.4.3 and regenerate the settings schema ([db91afc](https://github.com/kabmo-labs/kabmo/commit/db91afc229e2fb5186be961b6d686003bcb725ea)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-provider-contracts/v1.0.0...kabmo-provider-contracts/v1.1.0) — 2026-11-30
 
 ### Added
