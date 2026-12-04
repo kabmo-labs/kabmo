@@ -77,6 +77,30 @@ describe('FullscreenViewer', () => {
     expect(percent()).toBe('100%');
   });
 
+  // Two touch contacts spreading apart must drive the same scale the pill
+  // does, through the shared gesture hook — the wiring a pinch regression
+  // (frozen viewer, zoom about a corner) shows up in.
+  test('a two-finger pinch scales the view about the contacts', () => {
+    const root = mount(viewer(() => {}));
+    const stage = root.ownerDocument.querySelector('.fullscreen-viewer-stage') as HTMLElement;
+    const pointer = (type: string, pointerId: number, clientX: number) =>
+      stage.dispatchEvent(
+        new window.PointerEvent(type, { bubbles: true, button: 0, pointerId, pointerType: 'touch', clientX, clientY: 100 }),
+      );
+
+    act(() => {
+      pointer('pointerdown', 1, 100);
+      pointer('pointerdown', 2, 200);
+      pointer('pointermove', 2, 300);
+    });
+    expect(percent()).toBe('200%');
+
+    act(() => {
+      pointer('pointermove', 2, 200);
+    });
+    expect(percent()).toBe('100%');
+  });
+
   test('keyboard: +/- zoom and Esc closes', () => {
     let closed = 0;
     const root = mount(viewer(() => closed++));

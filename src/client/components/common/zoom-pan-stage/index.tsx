@@ -21,7 +21,9 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { ComponentChildren, TargetedPointerEvent, TargetedWheelEvent } from 'preact';
+import type { ComponentChildren, TargetedWheelEvent } from 'preact';
+import { useZoomGesture } from '@/client/hooks/ui/zoom-gesture';
+import type { PinchFrame } from '@/client/lib/ui/pinch';
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 16;
@@ -43,16 +45,18 @@ export interface ZoomPanStageProps {
   children: ComponentChildren;
 }
 
-interface Drag {
-  pointerId: number;
-  x: number;
-  y: number;
-}
-
 interface Size {
   width: number;
   height: number;
 }
+
+interface View {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
 export function ZoomPanStage({
   measureKey,
@@ -63,12 +67,9 @@ export function ZoomPanStage({
 }: ZoomPanStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<Drag | null>(null);
 
   const [size, setSize] = useState<Size | null>(null);
-  const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
+  const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
   /**
    * Whether the user has moved the view themselves.
    *
@@ -118,8 +119,7 @@ export function ZoomPanStage({
       (stage.width - FIT_MARGIN) / size.width,
       (stage.height - FIT_MARGIN) / size.height,
     );
-    setScale(Math.max(MIN_SCALE, fit));
-    setOffset({ x: 0, y: 0 });
+    setView({ scale: clampScale(fit), x: 0, y: 0 });
     userAdjustedRef.current = false;
   }, [size]);
 
@@ -131,7 +131,7 @@ export function ZoomPanStage({
 
   const zoomBy = useCallback((factor: number) => {
     userAdjustedRef.current = true;
-    setScale((current) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, current * factor)));
+    setView((current) => ({ ...current, scale: clampScale(current.scale * factor) }));
   }, []);
 
   // The stage's own size is a fit input too: a panel that grows must re-fit a
@@ -156,40 +156,44 @@ export function ZoomPanStage({
     [zoomBy],
   );
 
-  const handlePointerDown = useCallback(
-    (event: TargetedPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || !size) return;
+  /**
+   * A pinch frame: the two contacts' distance ratio scales the view and their
+   * midpoint both anchors that scale and pans the content with the fingers.
+   * `x`/`y` are stage-centre-relative exactly like the wheel zoom, so a pinch
+   * grows around the fingers rather than around the middle of the panel.
+   */
+  const applyPinch = useCallback((frame: PinchFrame) => {
+    setView((current) => {
+      const stage = stageRef.current?.getBoundingClientRect();
+      const next = clampScale(current.scale * frame.scale);
+      const px = stage ? frame.x - (stage.left + stage.width / 2) : 0;
+      const py = stage ? frame.y - (stage.top + stage.height / 2) : 0;
+      const k = next / current.scale;
+      return {
+        scale: next,
+        x: px - (px - current.x) * k + frame.dx,
+        y: py - (py - current.y) * k + frame.dy,
+      };
+    });
+  }, []);
+
+  const panBy = useCallback((dx: number, dy: number) => {
+    setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+  }, []);
+
+  const { dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = useZoomGesture({
+    canDrag: size !== null,
+    onStart: () => {
       userAdjustedRef.current = true;
-      dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
     },
-    [size],
-  );
-
-  const handlePointerMove = useCallback((event: TargetedPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    setOffset((current) => ({ x: current.x + dx, y: current.y + dy }));
-  }, []);
-
-  const endDrag = useCallback((event: TargetedPointerEvent<HTMLDivElement>) => {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    setDragging(false);
-  }, []);
+    onPan: panBy,
+    onPinch: applyPinch,
+  });
 
   const handleDoubleClick = useCallback(() => {
-    if (Math.abs(scale - 1) < 0.01) fitToView();
-    else {
-      setScale(1);
-      setOffset({ x: 0, y: 0 });
-    }
-  }, [scale, fitToView]);
+    if (Math.abs(view.scale - 1) < 0.01) fitToView();
+    else setView({ scale: 1, x: 0, y: 0 });
+  }, [view.scale, fitToView]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -207,7 +211,7 @@ export function ZoomPanStage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [zoomBy, fitToView]);
 
-  const percent = Math.round(scale * 100);
+  const percent = Math.round(view.scale * 100);
   const dimensions = size ? `${size.width} × ${size.height} px` : '';
 
   return (
@@ -216,19 +220,19 @@ export function ZoomPanStage({
         ref={stageRef}
         tabIndex={-1}
         onWheel={handleWheel}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onDblClick={handleDoubleClick}
-        className={`relative flex-1 overflow-hidden outline-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`relative flex-1 touch-none overflow-hidden overscroll-contain outline-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             ref={contentRef}
             className="shrink-0"
             style={{
-              transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
+              transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
               visibility: size ? 'visible' : 'hidden',
             }}
           >

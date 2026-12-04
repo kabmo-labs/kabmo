@@ -19,7 +19,9 @@
  * fit exactly like a diagram whose size was read from the markup.
  */
 
-import type { ComponentChildren, TargetedPointerEvent, TargetedWheelEvent } from 'preact';
+import type { ComponentChildren, TargetedWheelEvent } from 'preact';
+import { useZoomGesture } from '@/client/hooks/ui/zoom-gesture';
+import type { PinchFrame } from '@/client/lib/ui/pinch';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { Maximize2, Minus, Plus, X } from 'lucide-preact';
@@ -36,12 +38,6 @@ const WHEEL_SENSITIVITY = 0.0015;
 interface View {
   scale: number;
   /** Translation of the canvas centre from the stage centre, in stage px. */
-  x: number;
-  y: number;
-}
-
-interface Drag {
-  pointerId: number;
   x: number;
   y: number;
 }
@@ -80,10 +76,8 @@ export interface FullscreenViewerProps {
 export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, children }: FullscreenViewerProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<Drag | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
   /** Whether the reader moved the view themselves: a later measurement then
    *  must not yank their zoom back to a fit. An image that decodes after mount
    *  grows from 0 to its natural size, so the first real measurement HAS to
@@ -168,29 +162,26 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
     [zoomBy],
   );
 
-  const handlePointerDown = useCallback((event: TargetedPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    userAdjustedRef.current = true;
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
+  /** A pinch scales about the two fingers and pans with their midpoint. */
+  const applyPinch = useCallback((frame: PinchFrame) => {
+    setView((current) => {
+      const stage = stageRef.current?.getBoundingClientRect();
+      const zoomed = zoomTo(current, current.scale * frame.scale, frame.x, frame.y, stage);
+      return { scale: zoomed.scale, x: zoomed.x + frame.dx, y: zoomed.y + frame.dy };
+    });
   }, []);
 
-  const handlePointerMove = useCallback((event: TargetedPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
+  const panBy = useCallback((dx: number, dy: number) => {
     setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
   }, []);
 
-  const endDrag = useCallback((event: TargetedPointerEvent<HTMLDivElement>) => {
-    if (dragRef.current?.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    setDragging(false);
-  }, []);
+  const { dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = useZoomGesture({
+    onStart: () => {
+      userAdjustedRef.current = true;
+    },
+    onPan: panBy,
+    onPinch: applyPinch,
+  });
 
   const handleDoubleClick = useCallback(() => {
     if (Math.abs(view.scale - 1) < 0.01) {
@@ -258,10 +249,10 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
         ref={stageRef}
         tabIndex={-1}
         className={`fullscreen-viewer-stage absolute inset-0 overflow-hidden outline-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onDblClick={handleDoubleClick}
       >
         <div className="absolute inset-0 flex items-center justify-center">
