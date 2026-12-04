@@ -32,6 +32,8 @@
 
 import { useCallback, useState } from 'preact/hooks';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
+import { usePresence } from '@/client/hooks/ui/presence';
+import { PANEL_TRANSITION_MS } from '@/shared/lib/ui/motion';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import type { SettingsState } from '@/shared/types';
 import {
@@ -98,6 +100,8 @@ export interface RightSideLayout {
    * the rest.
    */
   hidden: boolean;
+  /** The side is running its close motion (the bar/rail stay until it lands). */
+  leaving: boolean;
   /** The navbar's toggle: hide everything, or show everything back. */
   toggleRightSide: () => void;
   /** The panel's own close control: that column only. */
@@ -189,10 +193,13 @@ export function useRightSideLayout({
     setHidden(false);
   }, [hidden, editorWanted, rightPanelOpen, setHidden, setRightPanelOpen, setUserToggledEditor, editorHasContent]);
 
+  const leaving = usePresence(!hidden, PANEL_TRANSITION_MS).leaving;
+
   return {
     showRightPanel: rightPanelOpen && !hidden,
     showEditor,
     hidden,
+    leaving,
     toggleRightSide,
     closeRightPanel,
     revealRightPanel,

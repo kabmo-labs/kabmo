@@ -16,13 +16,14 @@
  *    the previous project names a path the new one cannot resolve.
  */
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 import { WorkspacePicker, workspaceLabel } from '@/client/components/workspace/chat-timeline/target-picker/WorkspacePicker';
 import { NEW_WORKSPACE_EVENT } from '@/shared/lib/workspace/new-workspace';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import type { WorkspaceFolderData } from '@/shared/types';
 
 const folder = (id: number, name: string, icon?: string): WorkspaceFolderData => ({
@@ -47,6 +48,7 @@ afterEach(() => {
     render(null, host);
     host.remove();
   }
+  jest.useRealTimers();
 });
 
 afterAll(() => {
@@ -160,6 +162,7 @@ describe('WorkspacePicker', () => {
           setSelectedFolderId: () => {},
         }),
       );
+      jest.useFakeTimers();
 
       await act(async () => {
         (host.querySelector('button') as HTMLButtonElement).click();
@@ -172,7 +175,11 @@ describe('WorkspacePicker', () => {
         add?.click();
       });
       expect(asked).toBe(1);
-      // The menu closes: the dialog is the next thing the user sees.
+      // The menu is LEAVING, not gone: the dialog is next, and the presence
+      // timer unmounts the menu after its fade.
+      act(() => {
+        jest.advanceTimersByTime(OVERLAY_EXIT_MS);
+      });
       expect(document.body.querySelector('[role="menu"]')).toBeNull();
     } finally {
       window.removeEventListener(NEW_WORKSPACE_EVENT, onAsk);

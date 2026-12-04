@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/compat';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/compat';
 import { useRef as useRefBase } from 'preact/hooks';
 import type { ComponentChildren, RefObject } from 'preact';
 import type { CSSProperties } from 'preact';
 import { clamp, toPx } from '@/client/components/layout/desktop-layout/resizer/utils';
-import { useSeparatorDrag } from '@/client/components/layout/desktop-layout/resizer/separator-drag';
+import { usePanelMotion } from '@/client/components/layout/desktop-layout/resizer/panel-motion';
+import { PANEL_EASING, PANEL_TRANSITION_MS } from '@/shared/lib/ui/motion';
 
 /**
  * Hand-rolled resizable panel group (the Preact-native replacement for
@@ -64,7 +65,7 @@ interface GroupContextValue {
   onLayoutChanged: { current: LayoutChangedHandler | null };
 }
 
-const GroupContext = createContext<GroupContextValue | null>(null);
+export const GroupContext = createContext<GroupContextValue | null>(null);
 
 export function Group(props: {
   orientation: GroupOrientation;
@@ -128,7 +129,7 @@ export function Panel(props: {
   style?: CSSProperties;
   children: ComponentChildren;
 }) {
-  const { id, panelRef, defaultSize, minSize = 0, maxSize, collapsed = false, transitionMs = 200, filler = false, className, style, children } = props;
+  const { id, panelRef, defaultSize, minSize = 0, maxSize, collapsed = false, transitionMs = PANEL_TRANSITION_MS, filler = false, className, style, children } = props;
   const group = useContext(GroupContext);
   if (!group) {
     throw new Error(`<Panel id="${id}"> must be rendered inside a <Group>`);
@@ -153,6 +154,8 @@ export function Panel(props: {
     const frame = requestAnimationFrame(() => setTransitionReady(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  const { durationMs, settling } = usePanelMotion(collapsed, defaultSize, transitionMs, filler);
 
   /**
    * The ONE way a size is applied: the ref and the state move together.
@@ -207,7 +210,10 @@ export function Panel(props: {
   // `defaultSize` once the drag commits, and that value is the size the drag
   // already applied.
   const lastDefaultPxRef = useRef<number | null>(null);
-  useEffect(() => {
+  // Layout effect: a toggle changes `defaultSize` and the constraints in one
+  // commit, so the width must land before paint or the min-width transition
+  // starts a frame before the width it is supposed to travel with.
+  useLayoutEffect(() => {
     if (filler || defaultSize == null) return;
     const nextPx = toPx(defaultSize, minPx);
     if (lastDefaultPxRef.current === nextPx) return;
@@ -248,16 +254,25 @@ export function Panel(props: {
         flex: '0 1 auto',
         width: orientation === 'horizontal' ? (collapsed ? 0 : sizePx ?? undefined) : undefined,
         height: orientation === 'horizontal' ? undefined : collapsed ? 0 : sizePx ?? undefined,
+        // The view's floor is a real CSS floor while OPEN (it is what pushes a
+        // shrinking window into the panel instead of collapsing the filler).
+        // During a toggle it must not beat the width it is animating, so it is
+        // interpolated with the same duration and easing as the width.
         minWidth: orientation === 'horizontal' ? (collapsed ? 0 : minPx) : undefined,
         minHeight: orientation === 'horizontal' ? undefined : collapsed ? 0 : minPx,
-        maxWidth: maxSize != null ? maxPx : undefined,
+        // A max clamps DOWN. Keeping the open max through the toggle is what
+        // lets the width travel; it is re-applied once the motion settles.
+        maxWidth: maxSize != null && !settling ? maxPx : undefined,
         // A drag re-applies the real width at most every RESIZE_FOLLOW_INTERVAL_MS
         // (see useSeparatorDrag), and this transition is what makes those steps
         // read as one movement. It also carries a panel to its remembered width
         // on a view switch, and to zero on collapse, instead of snapping.
-        transition: transitionReady
-          ? `${orientation === 'horizontal' ? 'width' : 'height'} ${transitionMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
-          : 'none',
+        transition:
+          transitionReady && durationMs > 0
+            ? `${orientation === 'horizontal' ? 'width' : 'height'} ${durationMs}ms ${PANEL_EASING}, ${
+                orientation === 'horizontal' ? 'min-width' : 'min-height'
+              } ${durationMs}ms ${PANEL_EASING}`
+            : 'none',
         overflow: 'hidden',
         position: 'relative',
       };
@@ -268,84 +283,11 @@ export function Panel(props: {
       data-panel=""
       data-panel-id={id}
       data-panel-collapsed={collapsed ? '' : undefined}
+      data-panel-settling={settling ? '' : undefined}
       className={className}
       style={{ ...baseStyle, ...style }}
     >
       {children}
-    </div>
-  );
-}
-
-/**
- * The drag handle between two panels. Dragging transfers pixels from the
- * previous sibling panel to the next sibling panel, clamped by both sides,
- * and commits one `onLayoutChanged(_, { isUserInteraction: true })` per drag.
- *
- * While a drag is active, a fixed overlay blocks pointer capture — most
- * importantly the browser panel's iframe, which would otherwise swallow
- * pointermove events mid-drag.
- */
-export function Separator(props: {
-  className?: string;
-  style?: CSSProperties;
-  children?: ComponentChildren;
-  /** The host element, for a caller that needs to observe it (hover, measurement). */
-  hostRef?: RefObject<HTMLDivElement | null>;
-}) {
-  const { className, style, children, hostRef: externalHostRef } = props;
-  const group = useContext(GroupContext);
-  const hostRef = useRef<HTMLDivElement | null>(null);
-  const setHost = useCallback(
-    (node: HTMLDivElement | null) => {
-      hostRef.current = node;
-      if (externalHostRef) externalHostRef.current = node;
-    },
-    [externalHostRef],
-  );
-
-  if (!group) {
-    throw new Error('<Separator> must be rendered inside a <Group>');
-  }
-  const { orientation, panels, onLayoutChanged } = group;
-  const { dragging, guidePx, onPointerDown } = useSeparatorDrag(hostRef, orientation, panels, onLayoutChanged);
-
-  return (
-    <div
-      ref={setHost}
-      data-separator=""
-      role="separator"
-      aria-orientation={orientation === 'horizontal' ? 'vertical' : 'horizontal'}
-      className={className}
-      style={style}
-      onPointerDown={onPointerDown}
-      onDragStart={(e: DragEvent) => e.preventDefault()}
-    >
-      {children}
-      {dragging && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            cursor: orientation === 'horizontal' ? 'col-resize' : 'row-resize',
-          } as CSSProperties}
-        />
-      )}
-      {guidePx !== null && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'fixed',
-            ...(orientation === 'horizontal'
-              ? { left: `${guidePx}px`, top: 0, bottom: 0, width: '1px' }
-              : { top: `${guidePx}px`, left: 0, right: 0, height: '1px' }),
-            zIndex: 9998,
-            pointerEvents: 'none',
-            background: 'var(--theme-ink)',
-            opacity: 0.35,
-          } as CSSProperties}
-        />
-      )}
     </div>
   );
 }

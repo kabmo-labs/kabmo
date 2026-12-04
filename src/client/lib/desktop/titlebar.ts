@@ -84,6 +84,22 @@ export function titlebarInsetLeft(resolved: string): string {
 }
 
 /**
+ * The width the shell's controls occupy over the page's LEFT edge, as a CSS
+ * length.
+ *
+ * Different question from `titlebarInsetLeft`, which answers "how far in does
+ * this content start": a FLOATING CARD cannot hide its paper and border under
+ * the native buttons the way a flat bar's content does, so the stylesheet needs
+ * the width itself to move the card. A shell that reports nothing (Windows,
+ * Linux, an older macOS build) and a plain browser both fall back to the PWA's
+ * own Window Controls Overlay arithmetic, which is `0px` where WCO is inactive.
+ */
+export function shellTrafficInsetLeft(): string {
+  if (!overlayTitlebar()) return 'env(titlebar-area-x, 0px)';
+  return shellInfo()?.trafficLightInset ?? 'env(titlebar-area-x, 0px)';
+}
+
+/**
  * True when the page must draw the window's own controls.
  *
  * The Windows and Linux shells answer true: both are borderless, and Windows'

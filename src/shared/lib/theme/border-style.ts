@@ -20,21 +20,28 @@
  *    `.glass-chrome` / `.glass-overlay` / `.glass-popover`. A setting cannot
  *    rewrite 403 files, so it has to OVERRIDE the utilities in one place.
  *
- * 2. **A hairline and a control's edge are different facts, and only the
- *    first may vanish.** The rungs split cleanly by role, measured per class
- *    string rather than by eye:
+ * 2. **A layout rule and a control's edge are different facts, and only the
+ *    first may vanish.** The split is by SHAPE, not by the line's weight: a
+ *    one-sided `border-t`/`-b`/`-l`/`-r`/`-x`/`-y` rule or a `divide-*` rule
+ *    separates two regions, while the bare `border` utility closes a card, a
+ *    chip, a badge or a field. `.border` is exempt in `borders.css`, so a
+ *    badge keeps its outline in a borderless shell.
  *
- *    | Rung        | Count | What it draws                                        |
+ *    The rung still decides how VISIBLE the line it would draw is, measured
+ *    per class string:
+ *
+ *    | Rung        | Count | What it usually draws                                |
  *    |-------------|-------|------------------------------------------------------|
- *    | `/5`–`/12`  | 175   | separators: `border-b` under a header, a column's `border-r`, a table row's rule |
- *    | `/15`       | 313   | BOTH: a panel's outer edge and a chip's edge         |
+ *    | `/5`–`/12`  | 175   | separators: `border-b` under a header, a column's `border-r` |
+ *    | `/15`       | 313   | a panel's outer edge and a chip's edge               |
  *    | `/20`       | 256   | a card's outline, a chip's outline, an input's edge   |
  *    | `/25`–`/60` | 371   | interaction: hover, focus, focus-within, an active chip |
  *
- *    So `borderless` clears `/5`–`/20` and keeps everything from `/25` up. A
- *    focus ring that no longer appears is a WCAG failure (`DESIGN.md` §7), and
- *    a field with no edge is not a calmer field — the form controls are exempted
- *    by tag in `borders.css`, not by leaving their rung painted.
+ *    So `borderless` clears `/5`–`/20` on one-sided rules and keeps everything
+ *    from `/25` up. A focus ring that no longer appears is a WCAG failure
+ *    (`DESIGN.md` §7), and a field with no edge is not a calmer field — the
+ *    form controls are exempted by tag in `borders.css`, not by leaving their
+ *    rung painted.
  *
  * `border-dashed`, `border-error`/`-warning`/`-success`/`-info`, `ring-*`,
  * `divide-*` and `.kabmo-checkbox` are deliberately untouched: a drop zone, a
@@ -50,7 +57,7 @@
 export type BorderStyle = 'hairline' | 'borderless';
 
 /** The style a fresh install — or any stored value this build cannot draw — resolves to. */
-export const DEFAULT_BORDER_STYLE: BorderStyle = 'hairline';
+export const DEFAULT_BORDER_STYLE: BorderStyle = 'borderless';
 
 /**
  * The style CSS paints when `data-borders` is absent.
@@ -58,9 +65,9 @@ export const DEFAULT_BORDER_STYLE: BorderStyle = 'hairline';
  * `hairline` is what every rule in `tailwind.css` already states, so its writer
  * REMOVES the attribute rather than writing it: a document carrying
  * `data-borders="hairline"` and a document carrying nothing are the same state.
- * Kept as its own constant because it is NOT the default in general — a later
- * release may make `borderless` the shipped default, and every comparison must
- * be against the state CSS actually paints.
+ * Kept as its own constant because it is deliberately NOT the shipped default
+ * (`borderless` is): every writer must compare against the state CSS actually
+ * paints, never against `DEFAULT_BORDER_STYLE`.
  */
 export const BORDER_STYLE_WITHOUT_ATTRIBUTE: BorderStyle = 'hairline';
 
@@ -89,9 +96,9 @@ export function isBorderStyle(value: unknown): value is BorderStyle {
  * The style to APPLY for a stored value.
  *
  * Anything this build cannot draw — a value from a newer build, a corrupted
- * blob, `undefined` on an upgrade — resolves to `hairline`, which is the look
- * every existing install already has. An upgrade must not silently remove the
- * separators a user has been reading.
+ * blob, `undefined` on a fresh install — resolves to `borderless`, the shipped
+ * look. A stored `hairline` is still honoured: the fallback never rewrites a
+ * preference this build can draw.
  */
 export function resolveBorderStyle(value: unknown): BorderStyle {
   return isBorderStyle(value) ? value : DEFAULT_BORDER_STYLE;
@@ -116,7 +123,7 @@ export const BORDER_STYLE_COPY: Record<BorderStyle, BorderStyleCopy> = {
   borderless: {
     label: 'Borderless',
     description:
-      'The rules between panels, columns, cards and rows are removed; spacing and the panel tints carry the structure. The chat transcript keeps its own rules. Fields and switches keep their edge.',
+      'The rules between panels, columns and rows are removed; spacing and the panel tints carry the structure. The chat transcript keeps its own rules. Badges, fields and switches keep their edge.',
     caption: 'Rules off',
   },
 };

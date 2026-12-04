@@ -66,6 +66,9 @@ describe('shell title-bar contract', () => {
     expect(bar.overlayTitlebar()).toBe(false);
     expect(bar.dragRegionProps()).toEqual({});
     expect(bar.titlebarInsetLeft('1rem')).toBe('1rem');
+    // The floating card asks for the width itself; a browser's answer is the
+    // PWA's own overlay arithmetic, which reads `0px` where WCO is inactive.
+    expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
     expect(bar.drawsWindowControls()).toBe(false);
   });
 
@@ -74,6 +77,7 @@ describe('shell title-bar contract', () => {
     const bar = await titlebar();
     expect(bar.dragRegionProps()).toEqual({ 'data-drag-region': '' });
     expect(bar.titlebarInsetLeft('1rem')).toBe('5rem');
+    expect(bar.shellTrafficInsetLeft()).toBe('5rem');
     // The system owns the traffic lights: a page-drawn set would be a second one.
     expect(bar.drawsWindowControls()).toBe(false);
   });
@@ -84,6 +88,7 @@ describe('shell title-bar contract', () => {
     expect(bar.dragRegionProps()).toEqual({ 'data-drag-region': '' });
     // Nothing floats over the page on a borderless Windows window.
     expect(bar.titlebarInsetLeft('1rem')).toBe('1rem');
+    expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
     expect(bar.drawsWindowControls()).toBe(true);
   });
 
@@ -93,6 +98,7 @@ describe('shell title-bar contract', () => {
     const bar = await titlebar();
     expect(bar.overlayTitlebar()).toBe(true);
     expect(bar.titlebarInsetLeft('1rem')).toBe('1rem');
+    expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
     expect(bar.drawsWindowControls()).toBe(false);
   });
 

@@ -4,6 +4,7 @@ import { ReloadPageButton } from '@/client/components/common/ReloadPageButton';
 import { SignOutButton } from '@/client/components/common/SignOutButton';
 import { ContextUsageButton } from '@/client/components/common/context-usage-button';
 import { HeaderPanelButtons } from '@/client/components/common/header-panel-buttons';
+import { ServerControl } from '@/client/components/common/server-control';
 import type { HeaderEntries } from '@/client/components/common/header-panel-buttons/entries';
 import { HeaderMoreMenu } from '@/client/components/common/header-controls/MoreMenu';
 import { WindowControls } from '@/client/components/common/window-controls';
@@ -60,6 +61,14 @@ export interface HeaderControlsProps {
    * row on both, which is the way back.
    */
   hidden?: string[];
+  /**
+   * Spend the row's whole width instead of hugging one edge: readouts and
+   * selectors lead on the LEFT, page actions trail on the RIGHT. The desktop
+   * controls bar passes it (its card spans the right column, so it has two
+   * edges); the phone's cluster is already the header's right side and keeps
+   * the single row.
+   */
+  split?: boolean;
 }
 
 /**
@@ -81,14 +90,13 @@ const ICON_BUTTON_CLASS: Record<HeaderLayout, string> = {
 const ICON_SIZE: Record<HeaderLayout, number> = CONTROL_GLYPH_PX;
 
 /**
- * Every control the top navbar draws, in ONE order for both layouts.
+ * Every control the top navbar draws, and the order each surface states.
  *
  * The two headers are separate components (a phone's title area and a desktop
  * titlebar have nothing in common), so the ORDER used to be written twice and
- * drifted: the phone drew reload → context → sign out → panel while the desktop
- * drew plugins → install → reload → sign out → editor → context → panel. A user
- * switching layouts had to re-find every control. The order is stated here
- * once, and each layout passes only what it has:
+ * drifted. It is stated here once, and each layout passes only what it has.
+ *
+ * The phone draws ONE row, because its cluster IS the header's right side:
  *
  *   1. Install (PWA)            — desktop only
  *   2. Plugin header slots
@@ -100,6 +108,17 @@ const ICON_SIZE: Record<HeaderLayout, number> = CONTROL_GLYPH_PX;
  *                                 switch lives on the panel's corner instead
  *   7. More actions (`⋯`)       — phone only, in the slot the two moved controls
  *                                 left behind
+ *
+ * The desktop controls bar has TWO edges — its card spans the right column —
+ * so `split` spends the width between them instead of hugging the right one:
+ *
+ *   LEFT, readouts and selectors — context usage → plugin slots → install
+ *   RIGHT, page actions          — server selector → reload → sign out →
+ *                                  right-side toggle → page-drawn window controls
+ *
+ * The right-side toggle is the last app control, so it keeps the activity
+ * rail's axis. The Windows/Linux caption cluster follows it because those
+ * buttons must stay the window's outermost controls; macOS draws none.
  *
  * The dev-only layout switch sits AFTER that list: it is not part of the
  * product's navbar and must not push a listed control out of the agreed order.
@@ -125,6 +144,7 @@ export function HeaderControls({
   onToggleRightPanel,
   entries,
   hidden = [],
+  split = false,
 }: HeaderControlsProps) {
   const iconClass = ICON_BUTTON_CLASS[layout];
   const size = ICON_SIZE[layout];
@@ -151,63 +171,93 @@ export function HeaderControls({
     (folded && (!isHidden(NAVBAR_CONTROL.reload) || (signOutShown && !isHidden(NAVBAR_CONTROL.signout)))) ||
     foldedEntries.length > 0;
 
+  const installShown = layout === 'desktop' && !isHidden(NAVBAR_CONTROL.install);
+  const reloadShown = (layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.reload);
+  const contextShown = !isHidden(NAVBAR_CONTROL.context);
+  const signOutInRow = (layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.signout) && signOutShown;
+  const rightPanelShown = !isHidden(NAVBAR_CONTROL.rightPanel);
+
+  const install = installShown ? <PWAInstallButton /> : null;
+  const plugins = <HeaderPanelButtons layout={layout} entries={inlineEntries} />;
+  const reload = reloadShown ? <ReloadPageButton size={size} className={iconClass} /> : null;
+  const context = contextShown ? <ContextUsageButton sessionId={sessionId} layout={layout} /> : null;
+  const signout = signOutInRow ? <SignOutButton size={size} className={iconClass} /> : null;
+  const rightPanel = rightPanelShown ? (layout === 'mobile' ? (
+    <button
+      type="button"
+      onClick={onToggleRightPanel}
+      className={iconClass}
+      title="Right Panel"
+      aria-label="Open Right Panel"
+    >
+      <PanelRight size={size} strokeWidth={1.8} />
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={onToggleRightPanel}
+      className={`${iconClass} ${showRightPanel ? 'text-ink' : 'text-ink/40'}`}
+      title={withChord('toggleRightPanel', 'Toggle Right Side')}
+      aria-label={withChord('toggleRightPanel', 'Toggle Right Side')}
+      aria-pressed={showRightPanel}
+    >
+      <PanelRight size={size} />
+    </button>
+  )) : null;
+  const more = moreRows ? <HeaderMoreMenu entries={foldedEntries} hidden={hidden} /> : null;
+  // The Windows and Linux shells draw no caption buttons of their own — their
+  // webview is the whole window — so the PAGE owns minimise, maximise and
+  // close. This lives in the shared cluster rather than in the desktop navbar
+  // for a measured reason: a desktop shell window can be NARROWER than the
+  // layout breakpoint (`App` switches to the mobile layout below 768px, and all
+  // three shells allow a 720px window), and the phone header drew no window
+  // controls at all. A user who shrank the window lost close/minimise/maximise
+  // entirely, with no title bar behind them to fall back on. macOS never
+  // reaches this branch: its traffic lights are the system's, so
+  // `drawsWindowControls` is false.
+  const windowControls = drawsWindowControls() ? <WindowControls /> : null;
+
+  if (split && layout === 'desktop') {
+    return (
+      // `titlebar-no-drag` belongs HERE, on the cluster's own root, not on each
+      // call site. `app-region` INHERITS (WebView2's own spec says so, and
+      // Chromium 152 began enforcing it), so a header that marks itself a drag
+      // region makes every descendant a drag handle unless something below it
+      // says otherwise — a control inside one is unclickable, silently. Stating
+      // it on the cluster is what makes the next layout that draws it correct
+      // by construction.
+      <div className={`flex w-full items-center justify-between ${CONTROL_ROW_GAP} titlebar-no-drag`}>
+        <div className={`flex items-center ${CONTROL_ROW_GAP}`}>
+          {context}
+          {plugins}
+          {install}
+        </div>
+        <div className={`flex items-center ${CONTROL_ROW_GAP}`}>
+          <ServerControl variant="nav" />
+          {reload}
+          {signout}
+          {rightPanel}
+          {more}
+          {windowControls}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    // `titlebar-no-drag` belongs HERE, on the cluster's own root, not on each
-    // call site. `app-region` INHERITS (WebView2's own spec says so, and
-    // Chromium 152 began enforcing it), so a header that marks itself a drag
-    // region makes every descendant a drag handle unless something below it
-    // says otherwise — a control inside one is unclickable, silently. The
-    // desktop navbar wrapped this cluster in a `titlebar-no-drag` div and the
-    // PHONE's header did not, so on Windows every control in a phone-width
-    // window (reload, context, sign out, the right panel, `⋯`) swallowed its
-    // own click. Stating it on the cluster is what makes the next layout that
-    // draws it correct by construction.
     <div className={`flex items-center ${CONTROL_ROW_GAP} titlebar-no-drag`}>
-      {layout === 'desktop' && !isHidden(NAVBAR_CONTROL.install) && <PWAInstallButton />}
-      <HeaderPanelButtons layout={layout} entries={inlineEntries} />
+      {install}
+      {plugins}
       {/* The cluster's ORDER is fixed; what changes on a narrow phone is that
           reload and sign-out move behind `⋯`, which sits in the slot they
           left. Nothing is hidden at a width that can hold it: measured, the
           row fits every control at 400px open and 436px with the lock. */}
-      {(layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.reload) && <ReloadPageButton size={size} className={iconClass} />}
-      {!isHidden(NAVBAR_CONTROL.context) && <ContextUsageButton sessionId={sessionId} layout={layout} />}
-      {(layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.signout) && <SignOutButton size={size} className={iconClass} />}
-      {!isHidden(NAVBAR_CONTROL.rightPanel) && (layout === 'mobile' ? (
-        <button
-          type="button"
-          onClick={onToggleRightPanel}
-          className={iconClass}
-          title="Right Panel"
-          aria-label="Open Right Panel"
-        >
-          <PanelRight size={size} strokeWidth={1.8} />
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onToggleRightPanel}
-          className={`${iconClass} ${showRightPanel ? 'text-ink' : 'text-ink/40'}`}
-          title={withChord('toggleRightPanel', 'Toggle Right Side')}
-          aria-label={withChord('toggleRightPanel', 'Toggle Right Side')}
-          aria-pressed={showRightPanel}
-        >
-          <PanelRight size={size} />
-        </button>
-      ))}
-      {moreRows && (
-        <HeaderMoreMenu entries={foldedEntries} hidden={hidden} />
-      )}
-      {/* The Windows and Linux shells draw no caption buttons of their own —
-          their webview is the whole window — so the PAGE owns minimise,
-          maximise and close. This lives in the shared cluster rather than in
-          the desktop navbar for a measured reason: a desktop shell window can
-          be NARROWER than the layout breakpoint (`App` switches to the mobile
-          layout below 768px, and all three shells allow a 720px window), and
-          the phone header drew no window controls at all. A user who shrank
-          the window lost close/minimise/maximise entirely, with no title bar
-          behind them to fall back on. macOS never reaches this branch: its
-          traffic lights are the system's, so `drawsWindowControls` is false. */}
-      {drawsWindowControls() && <WindowControls />}
+      {reload}
+      {context}
+      {signout}
+      {rightPanel}
+      {more}
+      {windowControls}
     </div>
   );
 }

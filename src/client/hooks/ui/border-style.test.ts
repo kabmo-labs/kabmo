@@ -16,6 +16,10 @@
  *    global, so a width of 0 would shorten every box by 2px and shift the whole
  *    layout — the defect this assertion exists to catch, because it would look
  *    like "the setting moved the panels" rather than "the setting is wrong".
+ * 3. **Only LAYOUT rules clear.** A one-sided border paints a rule between two
+ *    regions; a closed `.border` paints a badge, a card or a chip, and that
+ *    outline is the thing's own edge. If `.border` ever rejoins the clearing
+ *    list, the borderless shell loses every badge edge again.
  */
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -61,11 +65,10 @@ describe('applyBorderStyle', () => {
     expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
   });
 
-  test('an unknown value resolves to hairline and therefore writes nothing', () => {
-    applyBorderStyle('borderless');
+  test('an unknown value resolves to borderless and writes the attribute', () => {
     applyBorderStyle('naked');
 
-    expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
+    expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
   });
 });
 
@@ -77,11 +80,11 @@ describe('the boot path', () => {
     expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
   });
 
-  test('an install with no stored preference boots the ruled look', () => {
+  test('an install with no stored preference boots borderless', () => {
     primeKabmoSettings({});
     initBorderStyle();
 
-    expect(document.documentElement.hasAttribute('data-borders')).toBe(false);
+    expect(document.documentElement.getAttribute('data-borders')).toBe('borderless');
   });
 
   test('the settings key names a real field, so the write survives a reload', () => {
@@ -142,14 +145,23 @@ describe('borders.css', () => {
   test('a form control keeps its own edge through the exemption list', async () => {
     const css = await declarations();
     const rule = css.slice(css.indexOf(':is('), css.indexOf('border-color: transparent'));
-    // A field with no edge is a field you cannot find; a `button` is NOT exempt,
-    // because most of them are cards and chips whose outline is decoration.
+    // A field with no edge is a field you cannot find. `button` is not exempt
+    // as a TAG: a button's own outline is a closed `.border`, which the next
+    // test pins as a control edge that survives.
     for (const tag of ['input', 'textarea', 'select', 'kbd', '[role="switch"]', '[contenteditable="true"]']) {
       expect({ tag, exempt: rule.includes(tag) }).toEqual({ tag, exempt: true });
     }
     expect(rule).not.toContain('button');
     // A dashed box is an affordance, not a separator.
     expect(rule).toContain('.border-dashed');
+  });
+
+  test('a closed outline is a badge edge, not a layout rule', async () => {
+    const css = await declarations();
+    const rule = css.slice(css.indexOf(':is('), css.indexOf('border-color: transparent'));
+    // `.border` is the bare, all-sides utility: a badge, a card and a chip use
+    // it, and none of them may lose its edge when the layout rules go.
+    expect(rule).toMatch(/\.border\s*\)/);
   });
 
   test('the chat transcript is the one subtree the clearing rules skip', async () => {

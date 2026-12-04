@@ -80,7 +80,7 @@ export function GeneratingIndicator({ modelName, generatingVerb, provider, provi
   return (
     <div 
       id={id}
-      className="w-full flex items-center px-1 py-1 bg-transparent border-0 border-none text-[11px] font-mono select-none animate-in fade-in duration-200"
+      className="w-full flex items-center px-1 py-1 bg-transparent border-0 border-none text-[11px] font-mono select-none presence-enter"
     >
       {/* Left info: the identity mark, then the provider/model and the verb. */}
       <div className="flex items-center space-x-2 min-w-0 flex-1">

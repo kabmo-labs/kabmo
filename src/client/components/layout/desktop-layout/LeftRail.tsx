@@ -16,8 +16,9 @@
  * not collapse the column the user just dropped onto.
  */
 
-import { ActivityBar } from '@/client/components/layout/ActivityBar';
+import { ActivityBar } from '@/client/components/layout/activity-bar';
 import { resolveRailClick } from '@/client/hooks/workspace/panel-rail';
+import type { PanelPeekHandle } from '@/client/hooks/workspace/panel-peek';
 
 interface LeftRailProps {
   /** The view the dock shows. */
@@ -28,9 +29,13 @@ interface LeftRailProps {
   onCollapse: () => void;
   hasActiveContext: boolean;
   activeProjectPath?: string | null;
+  /** Hover preview: hovering a mark shows its view until the pointer leaves. */
+  peek: PanelPeekHandle;
+  /** The view the preview is drawing, when there is one. */
+  preview?: string | null;
 }
 
-export function LeftRail({ view, open, onSelectView, onCollapse, hasActiveContext, activeProjectPath }: LeftRailProps) {
+export function LeftRail({ view, open, onSelectView, onCollapse, hasActiveContext, activeProjectPath, peek, preview = null }: LeftRailProps) {
   const select = (panel: string) => {
     if (resolveRailClick({ panel, activePanel: view, open }) === 'collapse') {
       onCollapse();
@@ -43,10 +48,13 @@ export function LeftRail({ view, open, onSelectView, onCollapse, hasActiveContex
     <ActivityBar
       side="left"
       activePanel={view}
+      preview={preview}
       onChangePanel={select}
       isPanelOpen={open}
       hasActiveContext={hasActiveContext}
       activeProjectPath={activeProjectPath}
+      onPeekIntent={(panel) => peek.intent('left', panel)}
+      onPeekIntentCancel={peek.cancelIntent}
     />
   );
 }

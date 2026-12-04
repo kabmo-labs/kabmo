@@ -12,7 +12,7 @@
  * click, so the rail must still be in the tree while the column is closed.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -138,5 +138,50 @@ describe('the rail toggles the left dock', () => {
     expect(rail()).toBeTruthy();
     expect(container.querySelector('[data-test-topbar]')).toBeTruthy();
     expect(body()?.className).toContain('hidden');
+  });
+
+  test('hovering a mark previews its view, and leaving the card closes it', async () => {
+    await mount();
+    expect(body()?.className).toContain('hidden');
+
+    jest.useFakeTimers();
+    try {
+      const card = container.querySelector('[data-float-card="left"]') as HTMLElement;
+      const row = container.querySelector('[data-panel-row="sessions"]') as HTMLElement;
+      expect(row).toBeTruthy();
+
+      // The hover SETTLES: the mark shows the body without a click, and the
+      // column keeps its rail (nothing persisted moves).
+      act(() => {
+        row.dispatchEvent(new Event('pointerenter'));
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(body()?.className).not.toContain('hidden');
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+
+      // Leaving the MARK is not leaving the column: the pointer is on its way
+      // into the view, so the preview must survive.
+      act(() => {
+        row.dispatchEvent(new Event('pointerleave'));
+      });
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(body()?.className).not.toContain('hidden');
+
+      // Leaving the CARD closes it, and the rail is all that is left.
+      act(() => {
+        card.dispatchEvent(new Event('pointerleave'));
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(body()?.className).toContain('hidden');
+      expect(rail()).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

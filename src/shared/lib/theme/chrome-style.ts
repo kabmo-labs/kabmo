@@ -20,18 +20,19 @@
  * would be one call site each. The CSS is scoped to `.app-window[data-desktop]`,
  * so the phone (whose drawers already own the screen) is untouched.
  *
- * `classic` is what CSS paints with no attribute, and it is the default, so an
- * upgrade rearranges nothing.
+ * `classic` is what CSS paints with no attribute; `floating` is the shipped
+ * default, so a fresh install starts with its chrome as cards.
  */
 
 export type ChromeStyle = 'classic' | 'floating';
 
 /** The style a fresh install — or any stored value this build cannot draw — resolves to. */
-export const DEFAULT_CHROME_STYLE: ChromeStyle = 'classic';
+export const DEFAULT_CHROME_STYLE: ChromeStyle = 'floating';
 
 /**
  * The style CSS paints when `data-chrome` is absent. `classic` is the absence
- * of the attribute, so a writer REMOVES it rather than writing `classic`.
+ * of the attribute, so a writer REMOVES it rather than writing `classic`. This
+ * is deliberately not the shipped default (`floating`).
  */
 export const CHROME_STYLE_WITHOUT_ATTRIBUTE: ChromeStyle = 'classic';
 

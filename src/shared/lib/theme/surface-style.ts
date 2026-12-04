@@ -14,11 +14,12 @@
  *
  *  - `classic` — opaque paper over the palette's canvas. Rendered when the
  *    attribute is ABSENT, which is why `SURFACE_STYLE_WITHOUT_ATTRIBUTE` is
- *    `classic` and not the default: CSS states the opaque look once, in `:root`.
+ *    `classic`: CSS states the opaque look once, in `:root`. The shipped
+ *    default a fresh install resolves to.
  *  - `glass`   — one frosted plane over a palette-coloured aura, with the
  *    panels above it as translucent tints. The plane owns the blur (a single
  *    `backdrop-filter` per window), so the panel count does not decide the
- *    frame budget. The DEFAULT a fresh install resolves to.
+ *    frame budget.
  *
  * The style reaches the document as `data-surface` on `<html>`, never as a
  * prop: the sidebar, the navbar, the composer and every modal are separate
@@ -36,15 +37,15 @@ export type SurfaceStyle = 'classic' | 'glass';
  * The style a fresh install — or any stored value this build cannot draw —
  * resolves to.
  */
-export const DEFAULT_SURFACE_STYLE: SurfaceStyle = 'glass';
+export const DEFAULT_SURFACE_STYLE: SurfaceStyle = 'classic';
 
 /**
  * The style CSS paints when `data-surface` is absent.
  *
  * Two facts, kept apart on purpose: the DEFAULT is what a fresh install picks,
  * while the ABSENT state is what `:root` in `tailwind.css` paints. They
- * coincide only before the default moved to `glass`; every writer must compare
- * against THIS constant when deciding whether the attribute can be omitted.
+ * coincide today, but every writer must still compare against THIS constant
+ * when deciding whether the attribute can be omitted.
  */
 export const SURFACE_STYLE_WITHOUT_ATTRIBUTE: SurfaceStyle = 'classic';
 

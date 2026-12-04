@@ -11,13 +11,14 @@
  * behaviour, which does not exist on another agent.
  */
 
-import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
 let container: HTMLElement | undefined;
@@ -31,6 +32,7 @@ afterEach(() => {
   container?.remove();
   container = undefined;
   restoreDomGlobals();
+  jest.useRealTimers();
 });
 
 afterAll(() => restoreDomGlobals());
@@ -140,6 +142,7 @@ describe('AccessDropdown with the agent’s own access ladder', () => {
   });
 
   test('a pick moves the agent mode, not Kabmo’s tier', async () => {
+    jest.useFakeTimers();
     const picks: string[] = [];
     let tiers = 0;
     await open('claude', false, {
@@ -152,6 +155,10 @@ describe('AccessDropdown with the agent’s own access ladder', () => {
     await act(async () => { bypass.click(); });
     expect(picks).toEqual(['bypassPermissions']);
     expect(tiers).toBe(0);
+    // The list is LEAVING, not gone; the presence timer removes it after the fade.
+    act(() => {
+      jest.advanceTimersByTime(OVERLAY_EXIT_MS);
+    });
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 

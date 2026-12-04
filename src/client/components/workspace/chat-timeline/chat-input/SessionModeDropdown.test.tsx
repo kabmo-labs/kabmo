@@ -8,12 +8,13 @@
  * chosen value. Rendered with `h()` against happy-dom.
  */
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { SessionModeDropdown } from '@/client/components/workspace/chat-timeline/chat-input/SessionModeDropdown';
 import type { SessionModeState } from '@kabmo-labs/kabmo-harness/session-modes';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event', 'CustomEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -46,6 +47,7 @@ afterEach(() => {
   if (container) render(null, container);
   container?.remove();
   container = undefined;
+  jest.useRealTimers();
 });
 
 async function mount(mode: SessionModeState | null, onSelect: (value: string) => void = () => {}) {
@@ -64,6 +66,7 @@ describe('SessionModeDropdown', () => {
   });
 
   test('names the current mode and reports a pick', async () => {
+    jest.useFakeTimers();
     const picks: string[] = [];
     const el = await mount(TWO_MODES, (value) => picks.push(value));
     const trigger = el.querySelector('button[aria-haspopup="listbox"]');
@@ -80,6 +83,10 @@ describe('SessionModeDropdown', () => {
       (options[1] as HTMLButtonElement).click();
     });
     expect(picks).toEqual(['code']);
+    // The list is LEAVING, not gone; the presence timer removes it after the fade.
+    act(() => {
+      jest.advanceTimersByTime(OVERLAY_EXIT_MS);
+    });
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 

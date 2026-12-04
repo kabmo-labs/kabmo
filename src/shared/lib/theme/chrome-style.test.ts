@@ -23,4 +23,9 @@ describe('chrome style', () => {
     // and a document carrying nothing are the same state.
     expect(CHROME_STYLE_WITHOUT_ATTRIBUTE).toBe('classic');
   });
+
+  test('a fresh install ships floating, while classic is the absent attribute', () => {
+    expect(DEFAULT_CHROME_STYLE).toBe('floating');
+    expect(CHROME_STYLE_WITHOUT_ATTRIBUTE).toBe('classic');
+  });
 });

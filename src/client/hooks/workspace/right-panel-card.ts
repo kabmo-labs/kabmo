@@ -39,8 +39,26 @@ export function resolveRightPanelCard(args: {
   width: number;
   minWidth: number;
   maxWidth: number | undefined;
+  /**
+   * The width a rail hover preview needs, or `null` when nothing is previewed.
+   * A preview draws the column's body beside the rail without opening it; the
+   * persisted flags and the separator are untouched.
+   */
+  previewWidth?: number | null;
 }): RightPanelCard {
   const railVisible = args.sideShown && !args.suppressed && args.nav === 'rail';
+  // A preview needs a rail to hover, so a hidden rail or a suppressed panel
+  // falls through to the ordinary closed geometry instead of leaving a bodyless
+  // column on screen.
+  if (!args.shown && railVisible && args.previewWidth != null) {
+    const width = Math.max(RAIL_ONLY_PANEL_WIDTH_PX, args.previewWidth);
+    return {
+      railVisible,
+      width,
+      minWidth: RAIL_ONLY_PANEL_WIDTH_PX,
+      maxWidth: width,
+    };
+  }
   const width = args.shown ? args.width : railVisible ? RAIL_ONLY_PANEL_WIDTH_PX : 0;
   return {
     railVisible,

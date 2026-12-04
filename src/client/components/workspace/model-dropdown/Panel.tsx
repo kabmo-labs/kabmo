@@ -166,7 +166,7 @@ export function ModelDropdownPanel({
               // belongs to nothing, so it drops both and lets the frame own the
               // edge.
               ? 'flex flex-1 min-h-0 flex-col overflow-hidden text-xs'
-              : 'glass-popover bg-paper border border-ink/20 rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100'
+              : 'glass-popover bg-paper border border-ink/20 rounded-xl shadow-2xl flex flex-col overflow-hidden text-xs presence-enter'
           }
         >
         {/* The harness tab strip sits ABOVE the search field: the tab changes

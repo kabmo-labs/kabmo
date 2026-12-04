@@ -27,6 +27,12 @@ export interface ModalProps {
    * When absent the header's own text names it through `aria-labelledby`.
    */
   ariaLabel?: string;
+  /**
+   * The owner is animating this dialog out. It keeps the shell mounted for the
+   * exit duration (`usePresence`) and passes this, so the fade can run before
+   * the node leaves the tree.
+   */
+  leaving?: boolean;
 }
 
 /**
@@ -43,6 +49,7 @@ export function Modal({
   maxWidthClass = 'max-w-md',
   zClass = 'z-[60]',
   ariaLabel,
+  leaving = false,
 }: ModalProps) {
   // Focus, Escape and the Tab wrap come from ONE hook, so every dialog built on
   // this shell behaves the same and a later shell cannot forget the keyboard.
@@ -62,7 +69,8 @@ export function Modal({
       // The shared gutter (`tailwind.css`), not an inline `safeAreaPadding`:
       // one declaration for every dialog, so a phone's notch and home indicator
       // are reserved the same way here as in the hand-rolled shells.
-      className={`fixed inset-0 modal-scrim backdrop-blur-[2px] ${zClass} flex items-center justify-center modal-safe`}
+      className={`fixed inset-0 modal-scrim backdrop-blur-[2px] ${zClass} flex items-center justify-center modal-safe ${leaving ? 'presence-leaving' : 'presence-fade'}`}
+      data-presence={leaving ? 'leaving' : 'open'}
       onClick={onClose}
     >
       {/* `role="dialog"` + `aria-modal`: every modal built on this shell (the
@@ -78,7 +86,7 @@ export function Modal({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabel ? undefined : headerId}
         tabIndex={-1}
-        className={`glass-overlay bg-paper border border-ink/15 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-full flex flex-col overflow-hidden text-ink`}
+        className={`presence-enter glass-overlay bg-paper border border-ink/15 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-full flex flex-col overflow-hidden text-ink`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-ink/10 flex items-center justify-between flex-shrink-0">

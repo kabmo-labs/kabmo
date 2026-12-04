@@ -32,13 +32,15 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import type { TargetedDragEvent, TargetedMouseEvent } from 'preact';
 import { useGitStatus } from '@/client/hooks/workspace/git-status';
+import { useTouchDevice } from '@/client/hooks/ui/touch-device';
+import { useRailPeek } from '@/client/hooks/workspace/rail-peek';
 import { useResolvedRepo } from '@/client/hooks/workspace/repo-scope';
 import {
   usePanelCatalog,
   type PanelCatalogSide,
   type ResolvedPanel,
 } from '@/client/components/workspace/plugin-panel/catalog';
-import { PanelButton } from '@/client/components/layout/PanelButton';
+import { RailRow } from '@/client/components/layout/activity-bar/Row';
 import { usePanelRegistry } from '@/client/hooks/workspace/panel-registry';
 import { usePanelPluginActions } from '@/client/hooks/workspace/panel-actions';
 import { usePanelOrder } from '@/client/hooks/workspace/panel-order';
@@ -58,6 +60,16 @@ interface ActivityBarProps {
   isPanelOpen: boolean;
   hasActiveContext: boolean;
   activeProjectPath?: string | null;
+  /**
+   * Hovering a mark previews its view. The column owns the timer and the close
+   * rule (`usePanelPeek`); the rail only reports the pointer. Absent on a
+   * surface that has no preview.
+   */
+  onPeekIntent?: (panel: string) => void;
+  /** The pointer left the mark: drop a preview that has not opened yet. */
+  onPeekIntentCancel?: () => void;
+  /** The view a hover preview is drawing; its mark reads as the active one. */
+  preview?: string | null;
 }
 
 /**
@@ -69,7 +81,17 @@ interface ActivityBarProps {
  * one button that is neither draggable nor a reorder target — it is the dock's
  * pinned view.
  */
-export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, hasActiveContext, activeProjectPath }: ActivityBarProps) {
+export function ActivityBar({
+  side,
+  activePanel,
+  onChangePanel,
+  isPanelOpen,
+  hasActiveContext,
+  activeProjectPath,
+  onPeekIntent,
+  onPeekIntentCancel,
+  preview = null,
+}: ActivityBarProps) {
   // The dot is the Source Control view's, so it follows the repo that view is
   // on. Reading it through the shared pick (not through a private copy) is what
   // makes this update the moment the panel's picker moves; polling the workspace
@@ -93,6 +115,9 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
   const [anchor, setAnchor] = useState<{ top: number; bottom: number; left: number; right: number } | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  // A touch pointer fires `pointerenter` before its `click`, so a preview there
+  // would flash a panel the tap is already about to open.
+  const touch = useTouchDevice();
 
   const catalogIds = catalog.map((panel) => panel.id);
   // The session list is the dock's PINNED view: it never moves and never takes
@@ -143,6 +168,9 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
 
   const openMenu = (event: TargetedMouseEvent<HTMLElement>) => {
     event.preventDefault();
+    // A menu over a preview would eat the pointer's exit from the card while
+    // the preview stayed open behind it.
+    onPeekIntentCancel?.();
     const rect = navRef.current?.getBoundingClientRect();
     setAnchor({
       top: rect?.top ?? 0,
@@ -151,6 +179,19 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
       right: rect?.right ?? event.clientX,
     });
   };
+
+  // Whether a hover may preview, and the row that must not until the pointer
+  // leaves it. See `hooks/workspace/rail-peek.ts`.
+  const railPeek = useRailPeek({
+    enabled: onPeekIntent !== undefined,
+    panelOpen: isPanelOpen,
+    dragging: reorder.draggingId !== null,
+    menuOpen: anchor !== null,
+    touch,
+    onPeek: (panel) => onPeekIntent?.(panel),
+    onCancel: () => onPeekIntentCancel?.(),
+    onClick: onChangePanel,
+  });
 
   /**
    * A file or a URL dropped on a rail is not ours, so the rail never claims it
@@ -245,74 +286,33 @@ export function ActivityBar({ side, activePanel, onChangePanel, isPanelOpen, has
       >
         <div className="flex flex-col items-center w-full">
           {drawn.map((panel, index) => {
-            const isRowActive = isPanelOpen && activePanel === panel.id;
+            const isRowActive = preview !== null ? preview === panel.id : isPanelOpen && activePanel === panel.id;
             return (
-              <div
+              <RailRow
                 key={panel.id}
-                data-panel-row={panel.id}
-                // The rail's edge is drawn INSIDE each row: a border on the nav
-                // is one line the active row cannot open, and a wrapper border
-                // shifts the caps in by its own 1px. An absolute hairline at
-                // the row's edge spans the row's full height (button + the 4px
-                // gap `pb-1` owns) and lines up exactly with the caps below.
-                className={`relative w-full pb-1 ${
-                  isRowActive ? 'glass-chrome bg-paper' : ''
-                }`}
-              >
-                {index === dividerBefore ? <div className="w-6 mx-auto border-t border-ink/10 my-1" /> : null}
-                {/* The active row is a BRACKET: no vertical hairline, caps top
-                    and bottom. The neighbours' segments end on those caps, so
-                    the rail opens into the view it names.
-                    - TOP cap omitted on the first row: no line above the dock.
-                    - BOTTOM cap is NOT tied to the last row: the rail's empty
-                      tail (`flex-1` + padding) continues below it, so the last
-                      mark is not on the dock's floor. Only a row that actually
-                      touched the bottom would omit it.
-                    - TOP cap is offset -1px so it lands ON the row boundary,
-                      the same pixel as the `PanelHeader`'s `border-b` beside it;
-                      `top-0` read as a kink across the seam. Inline because
-                      `-top-px` is not in this stylesheet's utility set. */}
-                {isRowActive ? (
-                  <>
-                    {index > 0 ? (
-                      <span
-                        aria-hidden="true"
-                        data-panel-rail-cap="top"
-                        style={{ top: -1 }}
-                        className="pointer-events-none absolute inset-x-0 h-px bg-ink/10"
-                      />
-                    ) : null}
-                    <span
-                      aria-hidden="true"
-                      data-panel-rail-cap="bottom"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
-                    />
-                  </>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    data-panel-rail-edge=""
-                    className={`pointer-events-none absolute inset-y-0 w-px bg-ink/10 ${
-                      side === 'left' ? 'right-0' : 'left-0'
-                    }`}
-                  />
-                )}
-                <PanelButton
-                  panel={panel}
-                  draggable={reorderable && panel.id !== SESSIONS_VIEW_ID}
-                  isActive={isRowActive}
-                  isDragging={reorderable && reorder.draggingId === panel.id}
-                  onClick={() => onChangePanel(panel.id)}
-                  onDragStart={(event) => reorder.onDragStart(event, panel.id)}
-                  onDragOver={(event) => handleRowDragOver(event, panel.id)}
-                  onDrop={(event) => handleRowDrop(event)}
-                  onDragEnd={() => {
-                    setDropActive(false);
-                    reorder.onDragEnd();
-                  }}
-                  showGitDot={panel.id === 'git' && hasGitChanges}
-                />
-              </div>
+                panel={panel}
+                side={side}
+                dividerBefore={index === dividerBefore}
+                hasTopCap={index > 0}
+                isActive={isRowActive}
+                draggable={reorderable && panel.id !== SESSIONS_VIEW_ID}
+                isDragging={reorderable && reorder.draggingId === panel.id}
+                showGitDot={panel.id === 'git' && hasGitChanges}
+                onClick={() => railPeek.onClick(panel.id)}
+                onDragStart={(event) => {
+                  // A preview would change the row's width under the gesture.
+                  onPeekIntentCancel?.();
+                  reorder.onDragStart(event, panel.id);
+                }}
+                onDragOver={(event) => handleRowDragOver(event, panel.id)}
+                onDrop={(event) => handleRowDrop(event)}
+                onDragEnd={() => {
+                  setDropActive(false);
+                  reorder.onDragEnd();
+                }}
+                onPointerEnter={(event) => railPeek.onRowPointerEnter(panel.id, event.pointerType)}
+                onPointerLeave={() => railPeek.onRowPointerLeave(panel.id)}
+              />
             );
           })}
         </div>

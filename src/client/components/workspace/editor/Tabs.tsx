@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FileIcon } from '@/client/components/common/file-icon';
-import { ChevronDown, GitCompare, X } from 'lucide-preact';
+import { ChevronDown, GitCompare } from 'lucide-preact';
 import { useDirtyTabs } from '@/client/lib/editor-dirty-tabs';
 import { TabContextMenu } from '@/client/components/workspace/editor/TabContextMenu';
 import { buildTabMenuRows, type TabMenuAction } from '@/client/lib/editor/tab-menu';
@@ -9,7 +9,7 @@ import { PanelRight } from 'lucide-preact';
 import { EditorHideButton } from '@/client/components/workspace/editor/EditorHideButton';
 import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
 import { CONTROL_ROW_HEIGHT } from '@/client/lib/ui/control-plate';
-import { getGitStatusInfo } from '@/shared/lib/fs/git-status';
+import { EditorTab, TabCloseButton } from '@/client/components/workspace/editor/Tab';
 import type { OpenedFile } from '@kabmo-labs/kabmo-app-contracts/fs';
 
 interface EditorTabsProps {
@@ -113,54 +113,35 @@ export function EditorTabs({
 
   return (
     // The strip is the column's CHROME ROW: `CONTROL_ROW_HEIGHT.desktop`, the
-    // same 40px as the right column's strip and its `PanelHeader` beneath it.
-    // Sized from its own chips (`py-1.5` + `border-t-2`) it measured 31px, so
-    // the two columns' separators landed on different lines (measured in
-    // Chromium at 1365x768: 71 against 80).
-    <div className={`${CONTROL_ROW_HEIGHT.desktop} flex bg-ink/10 w-full relative border-b border-ink/10`} ref={tabsContainerRef}>
-      <div className="flex overflow-hidden">
-        {visibleTabs.map(file => {
-          const isActive = file.id === activeFileId;
-          const isDiff = Boolean(file.isDiff);
-          const statusInfo = isDiff ? getGitStatusInfo(file.diffStatus || 'M', file.diffStaged) : null;
-          const isMissing = Boolean(missingIds?.has(file.id));
-
-          return (
-            <div
-              key={file.id}
-              onClick={() => onSelectFile(file.id)}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                setMenu({ tab: file, x: event.clientX, y: event.clientY });
-              }}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 cursor-pointer border-r border-ink/10 min-w-[120px] max-w-[210px] group ${
-                isActive ? 'bg-paper border-t-2 border-t-ink text-ink' : 'bg-transparent border-t-2 border-t-transparent text-ink/60 hover:bg-paper/50'
-              }`}
-              title={isMissing ? `${file.path} — file no longer exists` : file.path}
-            >
-              {isDiff ? (
-                <GitCompare size={14} className={isActive ? 'text-info-text flex-shrink-0' : 'text-info-text flex-shrink-0'} />
-              ) : (
-                <FileIcon name={file.name} size={14} className={`flex-shrink-0${isActive || isMissing ? '' : ' opacity-60'}${isMissing ? ' text-error-text' : ''}`} />
-              )}
-              {/* A deleted file keeps its tab (the buffer is still on screen),
-                  but the tab must SAY so: the name goes red and struck through,
-                  the one convention that reads as "this is gone" at a glance. */}
-              <span className={`text-xs font-mono truncate flex-1${isMissing ? ' text-error-text line-through' : ''}`}>{file.name}</span>
-              {statusInfo && (
-                <span className={`px-1 text-[10px] font-mono font-bold rounded ${statusInfo.badgeBgClass}`}>
-                  {statusInfo.charStatus}
-                </span>
-              )}
-              <TabCloseButton
-                dirty={dirtyIds.has(file.id)}
-                active={isActive}
-                label={`Close ${file.name}`}
-                onClose={() => onCloseFile(file.id)}
-              />
-            </div>
-          );
-        })}
+    // same 40px as the panel strips and the `PanelHeader` beneath them. Its
+    // tabs are the PANEL chip language (see `Tab.tsx`): a tinted row, a 28px
+    // chip, and an active surface carried to the row's floor. The rule is an
+    // inner layer, not the row's `border-b`, so the active neck can cut it.
+    <div
+      ref={tabsContainerRef}
+      className={`${CONTROL_ROW_HEIGHT.desktop} relative flex w-full items-stretch bg-ink/10 px-1.5 select-none`}
+    >
+      <span
+        aria-hidden="true"
+        data-editor-strip-rule=""
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/10"
+      />
+      <div className="relative z-10 flex min-w-0 flex-1 items-stretch gap-0.5 overflow-hidden">
+        {visibleTabs.map(file => (
+          <EditorTab
+            key={file.id}
+            file={file}
+            isActive={file.id === activeFileId}
+            dirty={dirtyIds.has(file.id)}
+            missing={Boolean(missingIds?.has(file.id))}
+            onSelect={() => onSelectFile(file.id)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setMenu({ tab: file, x: event.clientX, y: event.clientY });
+            }}
+            onClose={() => onCloseFile(file.id)}
+          />
+        ))}
       </div>
 
       {menu ? (
@@ -224,7 +205,7 @@ export function EditorTabs({
           non-active tab at panel width, so a split reachable only by right-clicking ANOTHER
           tab would be unreachable exactly when the panel is narrow. It splits to the newest
           other tab, which is the one the user just opened. */}
-      <div className="ml-auto flex items-center">
+      <div className="relative z-10 ml-auto flex flex-none items-center gap-0.5 self-center">
         <button
           type="button"
           onClick={() => (splitRightFileId !== null ? onUnsplit?.() : onSplitTo?.(candidate as number | string))}
@@ -248,7 +229,7 @@ export function EditorTabs({
       </div>
 
       {hiddenTabs.length > 0 && (
-        <div className="relative flex items-center bg-ink/10" ref={dropdownRef}>
+        <div className="relative z-10 flex flex-none items-center self-center" ref={dropdownRef}>
           <button
             className={`p-1.5 mx-1 rounded hover:bg-ink/10 text-ink/60 ${showDropdown ? 'bg-ink/10 text-ink' : ''}`}
             onClick={() => setShowDropdown(!showDropdown)}
@@ -294,56 +275,6 @@ export function EditorTabs({
             </div>
           )}
         </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * A tab's trailing control: a dot while the tab is dirty, the `×` otherwise.
- *
- * One control, two meanings, because a dirty tab's primary action is still
- * "close" — the dot says what closing would cost, and the pointer reveals the
- * affordance. Two controls side by side would narrow the file name on every tab
- * for a mark most tabs never show.
- *
- * The dot is a `<span>`, not an icon: it is drawn with `rounded-full bg-current`
- * so it inherits the tab's own ink (active vs inactive) with no second colour.
- */
-function TabCloseButton({
-  dirty,
-  active,
-  label,
-  onClose,
-}: {
-  dirty: boolean;
-  active: boolean;
-  label: string;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      role="button"
-      tabIndex={-1}
-      aria-label={label}
-      title={dirty ? `${label} — unsaved changes` : label}
-      className={`p-0.5 rounded hover:bg-ink/10 touch-visible ${active || dirty ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-      onClick={(event) => {
-        // The row itself selects the tab; a close must not also open it.
-        event.stopPropagation();
-        onClose();
-      }}
-    >
-      {dirty ? (
-        <span
-          className="block w-2 h-2 rounded-full bg-current mx-0.5"
-          data-tab-dirty=""
-          // The dot is decoration over a control that already names the state in
-          // its title and aria-label.
-          aria-hidden="true"
-        />
-      ) : (
-        <X size={12} />
       )}
     </div>
   );

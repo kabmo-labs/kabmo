@@ -20,7 +20,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:tes
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { ActivityBar } from '@/client/components/layout/ActivityBar';
+import { ActivityBar } from '@/client/components/layout/activity-bar';
 import { ACTIVITY_BAR_WIDTH_PX } from '@/client/lib/ui/control-plate';
 import { SessionStateProvider } from '@/client/components/common/session-state-provider/index';
 import { useRepoScope } from '@/client/hooks/workspace/repo-scope';

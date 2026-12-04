@@ -52,7 +52,7 @@ import { ResizeHandle } from '@/client/components/layout/desktop-layout/ResizeHa
 import { AboutModal } from '@/client/components/layout/session-sidebar/about-modal';
 import { UpdatePopup } from '@/client/components/layout/update-popup';
 import { SettingsModal } from '@/client/components/settings/LazyModal';
-import { SessionSidebarFooter } from '@/client/components/layout/session-sidebar/Footer';
+import { FooterHost } from '@/client/components/layout/session-sidebar/FooterHost';
 import { useShellOffer } from '@/client/hooks/ui/updates/shell-download';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { useToasts } from '@/client/hooks/ui/toasts';
@@ -65,6 +65,8 @@ import { FLOATING_CARD_INSET_PX } from '@/shared/lib/workspace/floating-chrome';
 import { useViewportWidth } from '@/client/hooks/ui/media-query';
 import { updateOutcomeTone } from '@/shared/lib/ui/toast-duration';
 import { resolveLeftPanelCard } from '@/client/hooks/workspace/panel-rail';
+import { usePanelPeek } from '@/client/hooks/workspace/panel-peek';
+import { resolveLeftDockWidth } from '@/shared/lib/workspace/left-dock-width';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 
 interface LeftColumnProps {
@@ -156,6 +158,8 @@ export function LeftColumn({
   const tabsState = usePanelTabs('left', known, SESSIONS_VIEW_ID);
   const tabsMode = railEnabled && navStyle === 'tabs';
   const railMode = railEnabled && navStyle === 'rail';
+  // Hover preview: pointer state only; clicking still opens for good.
+  const peek = usePanelPeek({ dismissed: open });
   // The same reveal rule as the right column: the sidebar's expand toggle (and
   // `⌘B`) brings the column back, so it must bring a VIEW back rather than the
   // catalog the strip shows on a fresh session. The session list is pinned, so
@@ -226,12 +230,15 @@ export function LeftColumn({
   // ceiling follows, or a drag would push straight back past the cap.
   const viewportWidth = useViewportWidth();
   const renderedWidth = sidebarWidthForViewport(width, viewportWidth);
+  // Hover preview: a closed rail column draws the hovered view at its own width.
+  const preview = !open && railMode && peek.peek?.side === 'left' && known.has(peek.peek.view) ? peek.peek.view : null;
   const card = resolveLeftPanelCard({
     open,
     railMode,
     width: renderedWidth,
     minWidth: minWidth + FLOATING_CARD_INSET_PX,
     maxWidth: Math.max(minWidth, sidebarWidthForViewport(MAX_LEFT_PANEL_WIDTH, viewportWidth)),
+    previewWidth: preview === null ? null : sidebarWidthForViewport(resolveLeftDockWidth(preview), viewportWidth),
   });
 
   return (
@@ -264,6 +271,8 @@ export function LeftColumn({
             className={`glass-chrome flex min-h-0 flex-1 flex-col w-full bg-paper ${
               dropActive ? 'ring-1 ring-inset ring-ink/30' : ''
             }`}
+            // Rail and body share this card: only leaving the CARD closes it.
+            onPointerEnter={() => peek.hold()} onPointerLeave={() => peek.release('left')}
             {...dropProps}
           >
           <div className="flex flex-1 min-h-0 w-full">
@@ -275,6 +284,8 @@ export function LeftColumn({
                 onCollapse={onCollapse}
                 hasActiveContext={hasActiveContext}
                 activeProjectPath={activeProjectPath}
+                peek={peek}
+                preview={preview}
               />
             ) : null}
             {tabsMode ? (
@@ -294,8 +305,9 @@ export function LeftColumn({
               />
             ) : (
               <LeftDockView
-                className={open ? 'flex-1 min-w-0 h-full' : 'hidden'}
+                className={open || preview ? 'flex-1 min-w-0 h-full' : 'hidden'}
                 activeView={view}
+                preview={preview}
                 onClose={onCollapse}
                 appSettings={appSettings}
                 streamStatus={streamStatus}
@@ -309,26 +321,26 @@ export function LeftColumn({
             )}
           </div>
           </div>
-          {/* The footer is its own floating card, not a row inside the panel's
-              card: Settings · About act on Kabmo, not on the view above them. */}
-          <div data-float-card="footer" className={open ? 'shrink-0' : 'hidden'}>
-            <SessionSidebarFooter
-              onSettings={() => setSettingsOpen(true)}
-              onKeyBindings={openKeyBindingHelp}
-              onInfo={() => setInfoOpen(true)}
-              onMobileToggle={onMobileToggle}
-              shellDownload={shellDownload}
-              updateAvailable={updates.hasUpdate}
-              onUpdateClick={() => {
-                setInfoOpen(true);
-                void updates.check();
-              }}
-            />
-          </div>
+          {/* The footer is its own card (or its own dock when the column is
+              collapsed): Settings · About act on Kabmo, not on the view above. */}
+          <FooterHost
+            mode={open || preview !== null ? 'strip' : railMode ? 'dock' : 'hidden'}
+            width={renderedWidth}
+            onSettings={() => setSettingsOpen(true)}
+            onKeyBindings={openKeyBindingHelp}
+            onInfo={() => setInfoOpen(true)}
+            onMobileToggle={onMobileToggle}
+            shellDownload={shellDownload}
+            updateAvailable={updates.hasUpdate}
+            onUpdateClick={() => {
+              setInfoOpen(true);
+              void updates.check();
+            }}
+          />
         </div>
       </Panel>
 
-      {open ? <ResizeHandle /> : null}
+      <ResizeHandle open={open} />
 
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} appSettings={appSettings} />
       <AboutModal isOpen={infoOpen} onClose={() => setInfoOpen(false)} updates={updates} onToast={pushToast} />

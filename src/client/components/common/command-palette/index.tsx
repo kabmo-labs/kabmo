@@ -28,6 +28,8 @@ import { usePaletteItems, type PaletteItem } from '@/client/hooks/commands/use-p
 import { openFileInEditor } from '@/client/hooks/ui/open-file';
 import { useDialogBehaviour } from '@/client/hooks/ui/dialog-behaviour';
 import { pluginContext } from '@/client/lib/plugins/context';
+import { usePresence } from '@/client/hooks/ui/presence';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 
 const ROW_ID = 'command-palette-row';
 
@@ -66,8 +68,11 @@ export function CommandPalette() {
   }, [activeIndex]);
 
   const activeId = items.length > 0 ? `${ROW_ID}-${activeIndex}` : undefined;
+  // The palette owns its open flag, so the exit can keep the last rows on
+  // screen for the fade instead of vanishing in one frame.
+  const presence = usePresence(palette.open, OVERLAY_EXIT_MS);
 
-  if (!palette.open) return null;
+  if (!presence.mounted) return null;
 
   const commit = (item: PaletteItem | undefined) => {
     if (!item) return;
@@ -106,7 +111,8 @@ export function CommandPalette() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center pt-[12vh] bg-ink/20"
+      className={`fixed inset-0 z-[70] flex items-start justify-center pt-[12vh] bg-ink/20 ${presence.leaving ? 'presence-leaving pointer-events-none' : 'presence-fade'}`}
+      data-presence={presence.leaving ? 'leaving' : 'open'}
       onClick={closePalette}
       data-command-palette
     >
@@ -115,7 +121,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-[560px] max-w-[92vw] glass-overlay bg-paper border border-ink/15 rounded-xl shadow-2xl flex flex-col overflow-hidden text-ink"
+        className={`w-[560px] max-w-[92vw] glass-overlay bg-paper border border-ink/15 rounded-xl shadow-2xl flex flex-col overflow-hidden text-ink ${presence.leaving ? '' : 'presence-enter'}`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-3 py-2.5 border-b border-ink/10">

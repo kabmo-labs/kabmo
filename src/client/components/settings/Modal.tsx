@@ -24,6 +24,8 @@ export interface SettingsModalProps {
   initialCategory?: SettingsCategoryId;
   appSettings?: Record<string, any>;
   autoOpenAddProvider?: boolean;
+  /** The lazy boundary is animating the sheet out; keep the frame painted. */
+  leaving?: boolean;
 }
 
 export function SettingsModal({ 
@@ -32,6 +34,7 @@ export function SettingsModal({
   initialCategory = 'appearance',
   appSettings = {},
   autoOpenAddProvider = false,
+  leaving = false,
 }: SettingsModalProps) {
   const [activeCategory, setActiveCategory] = useState<SettingsCategoryId>(initialCategory);
   // Which catalog tab a navigation asked for; the catalog itself owns the state
@@ -144,7 +147,8 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 modal-scrim backdrop-blur-[2px] z-50 flex items-center justify-center p-0 md:p-6 animate-in fade-in duration-150"
+      className={`fixed inset-0 modal-scrim backdrop-blur-[2px] z-50 flex items-center justify-center p-0 md:p-6 ${leaving ? 'presence-leaving' : 'presence-fade'}`}
+      data-presence={leaving ? 'leaving' : 'open'}
       onClick={onClose}
     >
       <div
@@ -153,7 +157,7 @@ export function SettingsModal({
         aria-modal="true"
         aria-label="Settings"
         tabIndex={-1}
-        className="glass-overlay relative bg-paper border border-ink/15 md:rounded-2xl shadow-2xl w-full h-full md:max-w-5xl lg:max-w-6xl xl:max-w-[1280px] md:h-[min(90vh,900px)] md:max-h-[92vh] flex flex-col md:flex-row overflow-hidden text-ink"
+        className={`glass-overlay relative bg-paper border border-ink/15 md:rounded-2xl shadow-2xl w-full h-full md:max-w-5xl lg:max-w-6xl xl:max-w-[1280px] md:h-[min(90vh,900px)] md:max-h-[92vh] flex flex-col md:flex-row overflow-hidden text-ink ${leaving ? '' : 'presence-enter'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <SettingsDrillProvider register={registerDrill}>

@@ -6,10 +6,11 @@
 /*
  * The BORDERLESS hairline set, as one table.
  *
- * `:root[data-borders="borderless"]` on `<html>` removes the app's structural
+ * `:root[data-borders="borderless"]` on `<html>` removes the app's LAYOUT
  * rules: the rule under a header, the rule beside a column, a table row's rule,
- * the outline around a dialog, a card or a chip. Nothing moves — only the 1px
- * ink alpha goes — so this is a paint change, never a layout one.
+ * the line between two rows. A CLOSED outline — a card, a chip, a badge, a
+ * field — is the thing's own edge, not layout, and keeps its rung. Nothing
+ * moves: the rules below change `border-color` only, so this is a paint change.
  *
  * **Why a class-level override and not a token.** 2,126 `border-*` classes
  * across 403 files write their rung by hand; there is no single `--hairline`
@@ -24,23 +25,33 @@
  * Every rule below writes `border-color` only, and a test asserts the width and
  * `border` shorthands never appear here.
  *
- * **Why these rungs.** Measured per class string, the rung is the ROLE:
+ * **What counts as layout.** The set reaches the rules BETWEEN surfaces, never
+ * the outline of a thing. The one-sided utilities (`border-t`, `border-b`,
+ * `border-l`, `border-r`, `border-x`, `border-y`) and `divide-*` draw a rule
+ * between two regions; the bare `border` utility closes a box around a card, a
+ * chip, a badge or a field, so `.border` is exempt below. That exemption is
+ * the reported "border badge ikut hilang": a badge with no edge stops reading
+ * as a badge, while the row it sits in is still a row without a rule.
  *
- *   | Rung        | What it draws                                              |
+ * **Why these rungs.** Measured per class string, the rung is the WEIGHT of
+ * the line, not the decision:
+ *
+ *   | Rung        | What it usually draws                                      |
  *   |-------------|------------------------------------------------------------|
  *   | `/5`–`/12`  | separators: a header's `border-b`, a column's `border-r`     |
  *   | `/15`       | a panel's outer edge AND a chip's edge                      |
  *   | `/20`       | a card's outline, a chip's outline, an input's edge          |
  *   | `/25`–`/60` | interaction: hover, focus, focus-within, an active chip      |
  *
- * So `/5`–`/20` is the structural layer and is cleared; `/25` and above is
- * interaction and stays. That cut is what makes the setting usable rather than
- * a way to delete every edge in the product: hover and focus still light their
- * control up, because those are DIFFERENT utility classes (`.hover\:border-
- * ink\/40:hover`), never the base rung.
+ * The cut the setting makes is by SHAPE: `/5`–`/20` on a one-sided rule
+ * clears, a closed `.border` at any of those rungs stays, and `/25` and above
+ * is never cleared. That is what makes the setting usable rather than a way to
+ * delete every edge in the product: hover and focus still light their control
+ * up, because those are DIFFERENT utility classes (`.hover\:border-ink\/40:hover`),
+ * never the base rung.
  *
- * Four things are deliberately not rungs and stay untouched: `border-ink` with
- * no alpha (100 uses: a selected chip, a checked mark), the signal colours
+ * Beyond the shape rule, four utilities stay untouched: `border-ink` with no
+ * alpha (100 uses: a selected chip, a checked mark), the signal colours
  * (`border-error`, `-warning`, `-success`, `-info`; 129 uses of validation and
  * status), `ring-*` (a focus or drop-target ring is not a border), and
  * `border-dashed` (a drop zone's 1px box IS its affordance).
@@ -103,7 +114,8 @@
   kbd,
   [role="switch"],
   [contenteditable="true"],
-  .border-dashed
+  .border-dashed,
+  .border
 ):not([data-chat-timeline], [data-chat-timeline] *) {
   border-color: transparent;
 }
@@ -111,7 +123,8 @@
 /*
  * Dividers are the row-level form of the same fact and carry the same rungs, so
  * they clear together. A row is still a row without a rule: it keeps its hover
- * and active states.
+ * and active states. A child that is itself a closed box keeps its outline —
+ * only the rule the divider paints goes.
  */
 :root[data-borders="borderless"] :where(
   .divide-ink\/5,
@@ -121,7 +134,7 @@
   .divide-ink\/12,
   .divide-ink\/15,
   .divide-ink\/20
-):not([data-chat-timeline], [data-chat-timeline] *) > :not(:last-child) {
+):not([data-chat-timeline], [data-chat-timeline] *) > :not(:last-child):not(.border) {
   border-color: transparent;
 }
 

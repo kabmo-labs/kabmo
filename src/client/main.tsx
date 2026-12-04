@@ -19,6 +19,7 @@ import { installScrollbarActivity } from '@/client/lib/scrollbar-activity';
 import { installBackDispatcher } from '@/client/lib/native/back';
 import { installPalettePublisher } from '@/client/lib/native/palette';
 import { installShellTransport } from '@/client/lib/shell/transport';
+import { applyTitlebarInset } from '@/client/hooks/ui/titlebar-inset';
 import { installResumeDispatcher } from '@/client/lib/native/resume';
 import { syncNativeNotificationWatch } from '@/client/lib/notifications/watch';
 import { readNotificationGrant } from '@/client/lib/notifications/os';
@@ -116,6 +117,13 @@ installPalettePublisher();
 // paint instead of after a round trip. A no-op in a browser and in the three
 // desktop shells, which install `__kabmoCall` themselves.
 installShellTransport();
+
+// The native shell floats its own window controls over the page's left edge.
+// A flat header only has to pad its content past them; a floating chrome card
+// has to START there, or its paper and border are painted under the buttons.
+// The width is published as a document property for `floating.css`, before the
+// first render so a floating install never draws the card under the lights.
+applyTitlebarInset();
 
 // The native shell calls `window.__kabmoResume()` when its app returns to the
 // foreground. A backgrounded Android WebView fires no `visibilitychange` and

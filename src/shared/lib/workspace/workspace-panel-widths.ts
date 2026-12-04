@@ -61,6 +61,12 @@ export interface WorkspacePanelWidthsArgs {
   activeRightPanel: string;
   /** The active view's own defaults and floor, when it has them. */
   activePanel?: { defaultFraction?: number; defaultWidth?: number; minWidth?: number };
+  /**
+   * A rail hover preview: draw this view in the right column without opening
+   * it. Ignored while the panel is actually requested, and never reported as a
+   * suppression — a preview that does not fit simply does not happen.
+   */
+  previewPanel?: { id: string; defaultFraction?: number; defaultWidth?: number; minWidth?: number } | null;
   showEditor: boolean;
   showRightPanel: boolean;
   /** The chat column is collapsed, so it holds no floor and no pair share. */
@@ -90,6 +96,12 @@ export interface WorkspacePanelWidths {
    * rail beside a panel that is not there.
    */
   rightShown: boolean;
+  /**
+   * A hover preview is on screen in the right column. Separate from
+   * `rightShown` because the preview draws no separator and must not be
+   * reported as the panel being open.
+   */
+  previewShown: boolean;
   /**
    * The right panel was ASKED for and there is no room for it. The caller says
    * so (a refusal names its reason) instead of leaving a toggle that flips a
@@ -156,20 +168,35 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
     editorChromeWidth = 0,
   } = args;
 
+  // A hover preview draws in place of the request, never beside it: the pointer
+  // can only be on one rail, and a preview must not fight a panel the user
+  // already opened.
+  const preview = showRightPanel ? null : args.previewPanel ?? null;
   // The rail and the floating card's gutters sit inside this panel, so the
   // view's floor/default are lifted by them. The stored width is already an
   // OUTER width; the body is the part that gives way when the mode changes.
   const rightMin = (activePanel?.minWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth;
+  const previewMin = (preview?.minWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth;
+  const baseHandleCount = showEditor && !chatHidden ? 1 : 0;
   // The fit question is asked with the handles the row WOULD have, because the
   // answer decides whether one of them exists.
-  const requestedHandleCount = (showEditor && !chatHidden ? 1 : 0) + 1;
+  const requestedHandleCount = baseHandleCount + 1;
   const rightFits =
     showRightPanel && rightPanelFits({ available, showEditor, chatHidden, rightMin, handleCount: requestedHandleCount });
+  // A preview is not draggable, so it adds no separator: it must fit with the
+  // handles the row already has.
+  const previewFits =
+    preview !== null &&
+    rightPanelFits({ available, showEditor, chatHidden, rightMin: previewMin, handleCount: baseHandleCount });
   // The separator before the editor is gone while the chat is collapsed: there
   // is nothing on its left to transfer width to, and the drag's neighbour walk
   // skips a collapsed panel, so it would render a handle that does nothing.
-  const handleCount = (showEditor && !chatHidden ? 1 : 0) + (rightFits ? 1 : 0);
+  const handleCount = baseHandleCount + (rightFits ? 1 : 0);
   const showRight = rightFits;
+  // What actually occupies the column's width this render: the open panel, or
+  // the preview. The editor reserves it either way, or a preview would make the
+  // row overflow and flexbox would squeeze both panels.
+  const rightOccupies = showRight || previewFits;
 
   // The editor and the right panel are a COUPLED pair: the right panel is
   // resolved first, reserving the editor's WANTED share (the editor has no
@@ -179,13 +206,19 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
   const editorFraction = panelFraction(panelWidths[editorWidthMode], DEFAULT_EDITOR_FRACTIONS[editorWidthMode], available);
   const editorReservePx = available != null && available > 0 ? Math.round(editorFraction * available) : 0;
 
-  const right = showRight
+  // Whichever view the column DRAWS is the one whose slot, defaults and floor
+  // apply — the open panel's, or the preview's.
+  const drawnPanel = preview ?? activePanel;
+  const drawnId = preview?.id ?? activeRightPanel;
+  const drawnMin = preview ? previewMin : rightMin;
+
+  const right = rightOccupies
     ? resolvePanelWidth({
-        stored: panelWidths.right?.[activeRightPanel],
-        defaultFraction: activePanel?.defaultFraction ?? DEFAULT_RIGHT_PANEL_FRACTION,
-        defaultPx: (activePanel?.defaultWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth,
+        stored: panelWidths.right?.[drawnId],
+        defaultFraction: drawnPanel?.defaultFraction ?? DEFAULT_RIGHT_PANEL_FRACTION,
+        defaultPx: (drawnPanel?.defaultWidth ?? MIN_EDITOR_PANEL_WIDTH) + rightChromeWidth,
         available,
-        min: rightMin,
+        min: drawnMin,
         pairReservePx: showEditor ? editorReservePx : 0,
         // The editor has not been resolved yet, so only its floor can be reserved.
         siblingWidth: showEditor ? MIN_EDITOR_PANEL_WIDTH + editorChromeWidth : 0,
@@ -203,7 +236,7 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
     ? Math.max(
         editorFloor,
         available != null && available > 0
-          ? Math.floor(available - (showRight ? right : 0) - handleCount * HANDLE_WIDTH)
+          ? Math.floor(available - (rightOccupies ? right : 0) - handleCount * HANDLE_WIDTH)
           : DEFAULT_EDITOR_WIDTHS[editorWidthMode],
       )
     : resolvePanelWidth({
@@ -212,8 +245,8 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
         defaultPx: DEFAULT_EDITOR_WIDTHS[editorWidthMode],
         available,
         min: editorFloor,
-        pairReservePx: showRight ? right : 0,
-        siblingWidth: showRight ? right : 0,
+        pairReservePx: rightOccupies ? right : 0,
+        siblingWidth: rightOccupies ? right : 0,
         handleCount,
       });
 
@@ -221,12 +254,13 @@ export function resolveWorkspacePanelWidths(args: WorkspacePanelWidthsArgs): Wor
     right,
     editor,
     rightShown: showRight,
+    previewShown: previewFits,
     rightSuppressed: showRightPanel && !showRight,
     // `resolvePanelWidth` caps what it HANDS to `defaultSize`, but a separator
     // drag bypasses it — the resizer transfers pixels between two panels clamped
     // only by their own `maxSize`. Each max is its own cap and the pair total
     // minus the sibling's FLOOR (it gives way down to its minimum mid-drag).
-    editorMax: pairMaxSize({ available, siblingMin: rightMin, siblingOpen: showRight, chatHidden }),
+    editorMax: pairMaxSize({ available, siblingMin: drawnMin, siblingOpen: rightOccupies, chatHidden }),
     rightMax: pairMaxSize({ available, siblingMin: MIN_EDITOR_PANEL_WIDTH + editorChromeWidth, siblingOpen: showEditor, chatHidden }),
     handleCount,
     rightMin,

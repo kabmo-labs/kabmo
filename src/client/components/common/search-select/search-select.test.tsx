@@ -23,12 +23,13 @@
  *    without anyone touching the form.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 
 import { SearchSelect, type SearchSelectOption } from '@/client/components/common/search-select';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
 let container: HTMLElement;
@@ -110,6 +111,7 @@ afterEach(() => {
   render(null, container);
   container.remove();
   restoreDomGlobals();
+  jest.useRealTimers();
 });
 
 describe('the trigger', () => {
@@ -195,12 +197,19 @@ describe('the list', () => {
   });
 
   test('Escape closes and returns focus to the trigger', async () => {
+    jest.useFakeTimers();
     mount();
     await open();
     await act(async () => {
       const Keyboard = (window as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent;
       document.dispatchEvent(new Keyboard('keydown', { key: 'Escape', bubbles: true }));
       await Promise.resolve();
+    });
+    // The menu is LEAVING, not gone: it keeps its DOM for the exit fade, then
+    // the presence timer unmounts it.
+    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(OVERLAY_EXIT_MS);
     });
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(document.activeElement).toBe(trigger());

@@ -66,3 +66,32 @@ export function useViewportAtLeast(px: number): boolean {
 
   return matches;
 }
+
+/**
+ * Whether the reader asked for reduced motion.
+ *
+ * Subscribed, because the OS setting can change while the app is open and a
+ * value read once would keep animating a panel after the user turned motion
+ * off. The CSS side has its own `prefers-reduced-motion` blocks; this hook is
+ * for the transitions a browser cannot see — an inline `transition` on a panel
+ * and the timer that keeps a closing overlay mounted.
+ */
+export function usePrefersReducedMotion(): boolean {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduced, setReduced] = useState(() =>
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? false
+      : window.matchMedia(query).matches,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(query);
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  return reduced;
+}

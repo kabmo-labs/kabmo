@@ -10,8 +10,8 @@
  * prop — so the facts worth pinning are the ones a wrong implementation breaks
  * silently: the style CSS paints with no attribute (`classic` / `monochrome`)
  * must CLEAR it, an unknown stored value must resolve to the shipped default
- * (`glass` / `color`) and write THAT, and the boot path must read the primed
- * settings snapshot rather than hardcode the default.
+ * (`classic` / `color`) and write whatever that default requires, and the boot
+ * path must read the primed settings snapshot rather than hardcode the default.
  *
  * The settings client keeps a module-level snapshot, so each case primes it
  * explicitly instead of relying on file order.
@@ -74,10 +74,11 @@ describe('applySurfaceStyle', () => {
     expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
   });
 
-  test('an unknown value resolves to the glass default and writes it', () => {
+  test('an unknown value resolves to the classic default and clears the attribute', () => {
+    applySurfaceStyle('glass');
     applySurfaceStyle('liquid');
 
-    expect(document.documentElement.getAttribute('data-surface')).toBe('glass');
+    expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
   });
 });
 
@@ -111,12 +112,12 @@ describe('the boot path', () => {
     expect(document.documentElement.getAttribute('data-icon-style')).toBe('color');
   });
 
-  test('an install with no stored preference boots glass and full colour', () => {
+  test('an install with no stored preference boots classic and full colour', () => {
     primeKabmoSettings({});
     initSurfaceStyle();
     initIconStyle();
 
-    expect(document.documentElement.getAttribute('data-surface')).toBe('glass');
+    expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
     expect(document.documentElement.getAttribute('data-icon-style')).toBe('color');
   });
 });

@@ -36,8 +36,8 @@ import {
  * document carrying `classic` and a document carrying nothing are the same
  * state — which is what makes the `:root` fallback in CSS the single statement
  * of the opaque look. The comparison is against that ABSENT state, not against
- * `DEFAULT_SURFACE_STYLE`: the default is `glass`, and omitting the attribute
- * for it would paint the opaque shell while the setting says glass.
+ * `DEFAULT_SURFACE_STYLE` — the two coincide today, but CSS, not the
+ * preference, decides whether the attribute may be omitted.
  */
 export function applySurfaceStyle(style: unknown): void {
   if (typeof document === 'undefined') return;

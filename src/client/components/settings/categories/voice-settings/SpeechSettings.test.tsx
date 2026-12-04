@@ -174,7 +174,7 @@ describe('SpeechSettings', () => {
       element.textContent?.includes('Language'),
     )?.querySelector('button[role="combobox"]') as HTMLButtonElement | null;
     await act(async () => { languageTrigger!.click(); });
-    const languageOptions = [...document.querySelectorAll('[role="option"]')];
+    const languageOptions = [...document.querySelectorAll('[data-presence="open"] [role="option"]')];
     expect(languageOptions.map((option) => option.textContent)).toEqual([
       'Model default (en)',
       'English',
@@ -188,7 +188,7 @@ describe('SpeechSettings', () => {
       element.textContent?.includes('Voice') && !element.textContent?.includes('Voice and rate'),
     )?.querySelector('button[role="combobox"]') as HTMLButtonElement | null;
     await act(async () => { voiceTrigger!.click(); });
-    const voiceOptions = [...document.querySelectorAll('[role="option"]')];
+    const voiceOptions = [...document.querySelectorAll('[data-presence="open"] [role="option"]')];
     expect(voiceOptions.map((option) => option.textContent)).toEqual(['Female 1', 'Male 1']);
   });
 

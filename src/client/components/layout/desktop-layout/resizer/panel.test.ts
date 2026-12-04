@@ -19,11 +19,12 @@
  * Rendered with `h()` (no JSX) against happy-dom.
  */
 
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, jest, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { Group, Panel, Separator, type LayoutChangedHandler } from '@/client/components/layout/desktop-layout/resizer';
+import { Group, Panel, type LayoutChangedHandler } from '@/client/components/layout/desktop-layout/resizer';
+import { Separator } from '@/client/components/layout/desktop-layout/resizer/separator';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
 let container: HTMLElement;
@@ -98,6 +99,7 @@ afterEach(() => {
     container.remove();
   }
   layouts = [];
+  jest.useRealTimers();
 });
 
 async function mount() {
@@ -111,6 +113,42 @@ async function mount() {
 }
 
 describe('panel sizing', () => {
+  test('a collapse keeps the card visible until the width motion settles', async () => {
+    // The floating card is hidden by `[data-panel-collapsed]`, so applying that
+    // marker on the first frame is what made every close a one-frame
+    // disappearance. `data-panel-settling` holds it visible for the transition.
+    jest.useFakeTimers();
+    const Layout = ({ collapsed }: { collapsed: boolean }) =>
+      h(Group, {
+        orientation: 'horizontal',
+        children: [
+          h(Panel, { id: 'probe', defaultSize: 300, minSize: 100, maxSize: 600, collapsed, transitionMs: 20, children: h('div', null, 'panel') }),
+          h(Panel, { id: 'filler', filler: true, children: h('div', null, 'fill') }),
+        ],
+      });
+
+    installDomGlobals(new Window({ url: 'http://localhost' }));
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      render(h(Layout, { collapsed: false }), container);
+    });
+
+    const panel = container.querySelector<HTMLElement>('[data-panel-id="probe"]');
+    expect(panel?.hasAttribute('data-panel-collapsed')).toBe(false);
+
+    await act(async () => {
+      render(h(Layout, { collapsed: true }), container);
+    });
+    expect(panel?.hasAttribute('data-panel-collapsed')).toBe(true);
+    expect(panel?.hasAttribute('data-panel-settling')).toBe(true);
+
+    act(() => {
+      jest.advanceTimersByTime(20);
+    });
+    expect(panel?.hasAttribute('data-panel-settling')).toBe(false);
+  });
+
   test('a panel switched to the filler stretches in place, and keeps its node and width on return', async () => {
     // The editor column takes the freed chat width by BECOMING the group's
     // filler (compact/full view). A filler is sized by flexbox, so its own px

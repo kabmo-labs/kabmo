@@ -55,9 +55,13 @@
 /* A collapsed panel has width 0, but a border cannot be thinner than 2px: a
  * card (or a bar) would leave a visible sliver of the column it hides. The
  * content stays MOUNTED — a list's expansion, scroll and batch selection must
- * survive the collapse — so this hides it rather than unmounting it. */
-html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed] [data-float-card],
-html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed] [data-float-bar] {
+ * survive the collapse — so this hides it rather than unmounting it.
+ *
+ * The hide waits for `data-panel-settling` to clear: flipping visibility on the
+ * first frame is what turned every collapse into a one-frame disappearance
+ * instead of the width transition `Panel` sets up. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed]:not([data-panel-settling]) [data-float-card],
+html[data-chrome='floating'] .app-window[data-desktop] [data-panel-collapsed]:not([data-panel-settling]) [data-float-bar] {
   visibility: hidden;
 }
 
@@ -119,6 +123,31 @@ html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [dat
   min-height: 0;
 }
 
+/* A NATIVE shell floats its own window controls over the page's LEFT edge (the
+ * width arrives once from `hooks/ui/titlebar-inset.ts`). A flat app bar only
+ * has to pad its CONTENT past them; a floating card cannot paint its paper and
+ * 1px border behind the buttons, so the APP-NAME card starts where they end and
+ * gives up exactly their width — its right edge stays flush with the card
+ * below. Only while the bar carries the name: a column collapsed to its 44px
+ * rail is narrower than the controls, and shifting that bar would leave the
+ * toggle (the way back) outside the window. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-bar='app'][data-app-name] {
+  width: calc(100% - var(--float-gutter) - var(--titlebar-inset-left, 0px));
+  margin-left: calc(var(--float-gutter) / 2 + var(--titlebar-inset-left, 0px));
+}
+
+/* The wordmark clears the shell's controls on a bar whose CARD reaches the
+ * window edge (the flat chrome). A floating app-name card has already started
+ * after them, so its content takes the card's own inset — adding the shell's
+ * width here would leave a 5rem hole inside the card. */
+.left-bar-wordmark {
+  padding-left: max(0.875rem, var(--titlebar-inset-left, 0px));
+}
+
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-bar='app'][data-app-name] .left-bar-wordmark {
+  padding-left: 0.875rem;
+}
+
 /* The sidebar footer is its own card, not a row inside the panel's card. It is
  * content-sized, so the shared card's `height: calc(100% - 2g)` does not
  * apply. */
@@ -134,11 +163,12 @@ html[data-chrome='floating'] .app-window[data-desktop] [data-session-title] {
      down to the left bar's line: the text centre then matches the toggle's. */
   height: calc(2.5rem + var(--float-gutter));
   padding-top: var(--float-gutter);
-  /* Solid CANVAS through the text, then fade into the transcript. */
+  /* Solid CANVAS through the text — three quarters of the bar — then the fade
+     only in the last quarter, so the label never sits on transparency. */
   background-image: linear-gradient(
     to bottom,
     var(--theme-canvas) 0%,
-    var(--theme-canvas) 60%,
+    var(--theme-canvas) 75%,
     transparent 100%
   );
 }
@@ -198,14 +228,45 @@ html[data-chrome='floating'] .app-window[data-desktop] [data-separator] [data-ha
   pointer-events: auto;
 }
 
+/* The right side's controls bar OUTLIVES the side it names in the FLOATING
+ * layout. The collapsed column is zero-width and its card is hidden, so a bar
+ * inside it would take the toggle that brings the side back with it. While the
+ * side is hidden the bar renders as its own card beside the session title:
+ * `max-content` is the width, so the card is exactly the control cluster it
+ * holds instead of the column it no longer has. The title is the flex item
+ * that gives way, so a long session name truncates before the card rather than
+ * running under it. */
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-right-bar] {
+  display: flex;
+  flex-shrink: 0;
+  width: max-content;
+  max-width: 100%;
+  /* The card is a drag handle and a context-menu target; the overlay it sits
+     in passes pointer events through to the transcript. */
+  pointer-events: auto;
+}
+
+html[data-chrome='floating'] .app-window[data-desktop] [data-float-right-bar] [data-float-bar] {
+  width: max-content;
+  max-width: 100%;
+  /* Match the open bar's line: its first-child rule spends the full gutter
+     above the card, and the title row already carries the rest. */
+  margin-top: var(--float-gutter);
+  margin-bottom: 0;
+}
+
 /* The transcript and its title are flush with the window's top edge; the two
  * chrome BARS keep a gap of their own so they do not stick to the frame. */
 html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [data-float-bar]:first-child {
   margin-top: var(--float-gutter);
 }
 
+/* The editor has no bar above it, so its card takes the same full gutter top and
+ * bottom as the bars/columns beside it, with the cards' half-gutter sides. The
+ * height pays for both vertical gutters so it still ends inside its panel. */
 html[data-chrome='floating'] .app-window[data-desktop] [data-float-card='editor'] {
-  margin-top: 0;
+  margin: var(--float-gutter) calc(var(--float-gutter) / 2);
+  height: calc(100% - var(--float-gutter) - var(--float-gutter));
 }
 
 /* The title bar itself is flush with the window's top edge; its content is

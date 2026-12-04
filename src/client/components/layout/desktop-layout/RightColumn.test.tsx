@@ -29,6 +29,7 @@ import { RightColumn } from '@/client/components/layout/desktop-layout/RightColu
 import { SessionStateProvider } from '@/client/components/common/session-state-provider/index';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
 import { useRightOpenRequest, type RightOpenRequest } from '@/client/hooks/workspace/right-open-request';
+import type { PanelPeekHandle } from '@/client/hooks/workspace/panel-peek';
 import type { ResolvedPanel } from '@/client/components/workspace/plugin-panel/catalog';
 import {
   getSessionState,
@@ -63,6 +64,16 @@ function panel(id: string, label: string, builtin: boolean): ResolvedPanel {
 }
 
 const CATALOG = [panel(FILES, 'Files', true), panel(STATS, 'Resources', false)];
+
+/** No preview in these cases; the column still requires the handle. */
+const PEEK: PanelPeekHandle = {
+  peek: null,
+  intent: () => {},
+  cancelIntent: () => {},
+  hold: () => {},
+  release: () => {},
+  clear: () => {},
+};
 
 /**
  * The desktop layout's own wiring, reduced to what the two effects read: the
@@ -104,6 +115,7 @@ function Harness() {
       navStyle: 'tabs',
       onSelectPanel,
       openRequest: handle.request,
+      peek: PEEK,
     }) },
   );
 }
@@ -228,6 +240,7 @@ describe('the right dock is inside the right panel card', () => {
               onClose: () => {},
               navStyle: 'rail',
               rail: h('nav', { 'data-test-rail': '' }),
+              peek: PEEK,
             }),
           }),
         }),

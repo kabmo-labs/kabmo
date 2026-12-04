@@ -7,13 +7,14 @@
  * The first frame's `<html>` attributes.
  *
  * The rule worth pinning is the ASYMMETRY: the palette is always written, and
- * the two presentation styles are written only when they are not the style CSS
- * paints with no attribute (`classic` / `monochrome`) — because the client's
- * writers REMOVE the attribute for exactly those values, and a server that
- * emitted `data-surface="classic"` would leave a document the client thinks is
- * "explicitly classic" and a reload flipping between two spellings of the same
- * state. The shipped DEFAULTS (`glass` / `color`) are therefore emitted, so the
- * first frame is already frosted and coloured.
+ * the presentation styles are written only when they are not the style CSS
+ * paints with no attribute (`classic` / `monochrome` / `hairline`) — because the
+ * client's writers REMOVE the attribute for exactly those values, and a server
+ * that emitted `data-surface="classic"` would leave a document the client thinks
+ * is "explicitly classic" and a reload flipping between two spellings of the
+ * same state. The shipped DEFAULTS (`classic` / `color` / `borderless` /
+ * `floating`) therefore emit everything except the surface, so the first frame
+ * already has its colour, its detached chrome and its rules off.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -38,29 +39,40 @@ const dark = THEMES.find((theme) => theme.variant === 'dark')!;
 
 describe('styleAttributes', () => {
   test('the styles CSS paints with no attribute add nothing', () => {
-    expect(styleAttributes('classic', 'monochrome')).toBe('');
+    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic')).toBe('');
   });
 
-  test('the shipped defaults are emitted so the first frame is frosted and coloured', () => {
-    const defaults = ' data-surface="glass" data-icon-style="color"';
+  test('the shipped defaults are emitted so the first frame is borderless and floating', () => {
+    const defaults = ' data-borders="borderless" data-chrome="floating" data-icon-style="color"';
     expect(styleAttributes(undefined, undefined)).toBe(defaults);
     expect(styleAttributes('nonsense', 'nonsense')).toBe(defaults);
-    expect(styleAttributes('glass', 'color')).toBe(defaults);
+    expect(styleAttributes('classic', 'color')).toBe(defaults);
   });
 
   test('each style contributes its own attribute independently', () => {
-    expect(styleAttributes('glass', 'monochrome')).toBe(' data-surface="glass"');
-    expect(styleAttributes('classic', 'color')).toBe(' data-icon-style="color"');
-    expect(styleAttributes('glass', 'color')).toBe(' data-surface="glass" data-icon-style="color"');
+    expect(styleAttributes('glass', 'monochrome', undefined, 'hairline', 'classic')).toBe(
+      ' data-surface="glass"',
+    );
+    expect(styleAttributes('classic', 'color', undefined, 'hairline', 'classic')).toBe(
+      ' data-icon-style="color"',
+    );
+    expect(styleAttributes('glass', 'color', undefined, 'hairline', 'classic')).toBe(
+      ' data-surface="glass" data-icon-style="color"',
+    );
+    expect(styleAttributes('classic', 'color', undefined, 'borderless', 'floating')).toBe(
+      ' data-borders="borderless" data-chrome="floating" data-icon-style="color"',
+    );
   });
 
   test('borderless is written, hairline is the absence of the attribute', () => {
     // `hairline` IS what CSS paints with no attribute, so emitting
     // `data-borders="hairline"` would make the served document disagree with
     // the one the client's own writer produces.
-    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline')).toBe('');
-    expect(styleAttributes('classic', 'monochrome', undefined, 'borderless')).toBe(' data-borders="borderless"');
-    expect(styleAttributes('glass', 'color', undefined, 'borderless')).toBe(
+    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic')).toBe('');
+    expect(styleAttributes('classic', 'monochrome', undefined, 'borderless', 'classic')).toBe(
+      ' data-borders="borderless"',
+    );
+    expect(styleAttributes('glass', 'color', undefined, 'borderless', 'classic')).toBe(
       ' data-surface="glass" data-borders="borderless" data-icon-style="color"',
     );
   });
@@ -69,9 +81,11 @@ describe('styleAttributes', () => {
     // Not a preference: without it the first frame paints the `deep` tone table
     // on a `mid` paper, one step darker than the palette allows, and the client's
     // `applyIconPaper` then visibly corrects it.
-    expect(styleAttributes('classic', 'monochrome', light)).toBe(' data-icon-paper="mid"');
+    expect(styleAttributes('classic', 'monochrome', light, 'hairline', 'classic')).toBe(
+      ' data-icon-paper="mid"',
+    );
     // A dark palette has one band, so it states nothing.
-    expect(styleAttributes('classic', 'monochrome', dark)).toBe('');
+    expect(styleAttributes('classic', 'monochrome', dark, 'hairline', 'classic')).toBe('');
   });
 });
 
@@ -86,7 +100,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-borders="borderless" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
     expect(html).toContain('<meta name="theme-color" content="#123456" />');
   });
@@ -101,7 +115,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-borders="borderless" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
   });
 

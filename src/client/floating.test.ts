@@ -66,6 +66,50 @@ describe('floating chrome contract', () => {
     ).toContain('top: 0');
   });
 
+  test('the app-name card starts after a native shell’s own window controls', async () => {
+    const css = await readClientCss('floating.css');
+    // A floating card cannot hide its paper under the traffic lights the way a
+    // flat bar's content does: the card starts where they end and gives up
+    // exactly their width, so its right edge stays flush with the card below.
+    const appBar = ruleBody(
+      css,
+      "html[data-chrome='floating'] .app-window[data-desktop] [data-float-bar='app'][data-app-name]",
+    );
+    expect(appBar).toContain('width: calc(100% - var(--float-gutter) - var(--titlebar-inset-left, 0px))');
+    expect(appBar).toContain('margin-left: calc(var(--float-gutter) / 2 + var(--titlebar-inset-left, 0px))');
+    // The name is inside that card already; carrying the shell's inset a second
+    // time would leave a 5rem hole between the card's edge and the wordmark.
+    expect(
+      ruleBody(
+        css,
+        "html[data-chrome='floating'] .app-window[data-desktop] [data-float-bar='app'][data-app-name] .left-bar-wordmark",
+      ),
+    ).toContain('padding-left: 0.875rem');
+    // The flat bar reaches the window edge, so its CONTENT must clear them.
+    expect(ruleBody(css, '.left-bar-wordmark')).toContain(
+      'max(0.875rem, var(--titlebar-inset-left, 0px))',
+    );
+  });
+
+  test('a hidden right side keeps its controls bar as a content-sized card', async () => {
+    const css = await readClientCss('floating.css');
+    // The bar left the collapsed column, so the card's width is the CLUSTER it
+    // holds; the title is the flex item that gives way.
+    const overlay = ruleBody(css, "html[data-chrome='floating'] .app-window[data-desktop] [data-float-right-bar]");
+    expect(overlay).toContain('display: flex');
+    expect(overlay).toContain('width: max-content');
+    expect(overlay).toContain('pointer-events: auto');
+    const bar = ruleBody(css, "html[data-chrome='floating'] .app-window[data-desktop] [data-float-right-bar] [data-float-bar]");
+    expect(bar).toContain('width: max-content');
+    // The open bar's line starts at the full gutter; the overlay must not sit
+    // half a gutter higher when the side is put away.
+    expect(bar).toContain('margin-top: var(--float-gutter)');
+    const workspace = await Bun.file(
+      new URL('./components/layout/desktop-layout/WorkspacePanels.tsx', import.meta.url),
+    ).text();
+    expect(workspace).toContain('data-float-right-bar');
+  });
+
   test('every group is marked, and the chat is not', async () => {
     const [left, workspace, right, layout, appBar, titleBar, controlsBar] = await Promise.all([
       Bun.file(new URL('./components/layout/desktop-layout/LeftColumn.tsx', import.meta.url)).text(),
@@ -88,5 +132,20 @@ describe('floating chrome contract', () => {
     // The attribute is written on <html> by the setting, so the desktop root
     // only carries its own marker; the CSS is scoped to that pair.
     expect(layout).toContain('data-desktop=""');
+  });
+});
+
+describe('the editor card top gutter', () => {
+  test('the editor card keeps the bars’ top gutter and pays for it in height', async () => {
+    const css = await readClientCss('floating.css');
+    const editor = ruleBody(
+      css,
+      "html[data-chrome='floating'] .app-window[data-desktop] [data-float-card='editor']",
+    );
+    // The editor has no bar above or below it, so it takes the full 5px vertical
+    // gutter on both edges, with the cards' half-gutter sides.
+    expect(editor).toContain('margin: var(--float-gutter) calc(var(--float-gutter) / 2)');
+    // The height pays for BOTH vertical gutters, or the card ends outside its panel.
+    expect(editor).toContain('height: calc(100% - var(--float-gutter) - var(--float-gutter))');
   });
 });

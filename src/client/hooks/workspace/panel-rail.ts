@@ -68,8 +68,27 @@ export function resolveLeftPanelCard(args: {
   width: number;
   minWidth: number;
   maxWidth: number;
+  /**
+   * The width the column would take if its hover preview were the real thing,
+   * or `null` when nothing is previewed. A preview opens the BODY without
+   * opening the column: nothing persisted moves, and leaving the card returns
+   * to the rail.
+   */
+  previewWidth?: number | null;
 }): LeftPanelCard {
   const railOnly = !args.open && args.railMode;
+  if (railOnly && args.previewWidth != null) {
+    const width = Math.max(RAIL_ONLY_PANEL_WIDTH_PX, args.previewWidth);
+    return {
+      railOnly: false,
+      collapsed: false,
+      width,
+      // The floor stays the rail so the card can shrink back the moment the
+      // pointer leaves; the preview itself is not resizable.
+      minWidth: RAIL_ONLY_PANEL_WIDTH_PX,
+      maxWidth: width,
+    };
+  }
   if (railOnly) {
     return {
       railOnly,

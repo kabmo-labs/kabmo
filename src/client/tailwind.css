@@ -1330,6 +1330,73 @@ html[data-theme-variant='dark'] .brand-wordmark-glow {
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * Presence: one open/close vocabulary for overlays.
+ *
+ * Enter is a keyframe ANIMATION because a node that was just inserted has no
+ * previous value to transition from. Exit is a class the owner keeps for
+ * `OVERLAY_EXIT_MS` through `usePresence`; the enter class must be REMOVED
+ * while leaving, or the animation's `both` fill would outrank the fade.
+ *
+ * The numbers are the TS table in `shared/lib/ui/motion.ts`; `motion.test.ts`
+ * keeps the two equal.
+ * ------------------------------------------------------------------------- */
+:root {
+  --presence-enter: 160ms;
+  --presence-exit: 160ms;
+  --panel-motion: 200ms;
+  --panel-easing: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes presence-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes presence-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.presence-enter {
+  animation: presence-enter var(--presence-enter) var(--panel-easing) both;
+}
+
+/* A full-viewport root must fade, not scale: a transform on `inset-0` shrinks
+ * the backdrop and exposes a strip of the app behind it. */
+.presence-fade {
+  animation: presence-fade var(--presence-enter) ease-out both;
+}
+
+.presence-leaving {
+  opacity: 0;
+  transform: translateY(4px) scale(0.99);
+  transition:
+    opacity var(--presence-exit) ease-in,
+    transform var(--presence-exit) ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presence-enter,
+  .presence-fade {
+    animation: none;
+  }
+
+  .presence-leaving {
+    transition: none;
+  }
+}
+
 /* Indeterminate progress for a blocking tool call (`wait`).
  *
  * A `wait` reports a duration but often no completion percentage — a `bash`

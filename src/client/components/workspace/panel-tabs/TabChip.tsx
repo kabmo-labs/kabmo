@@ -75,8 +75,28 @@ export function TabChip({
     // everything inside it: `app-region` inherits, so marking the chip's
     // controls one at a time is how a future control gets forgotten.
     <div
-      className={`relative flex flex-none items-center${noDrag ? ' titlebar-no-drag' : ''}`}
+      className={`group relative flex flex-none items-center${noDrag ? ' titlebar-no-drag' : ''}`}
     >
+      {/* ONE hover plate, not the chip tint plus a tail: the chip and the tail
+          used to be two boxes, so their rounded/full-width junction showed a
+          patahan on hover. This plate spans the chip's top to the row's floor
+          (34px, the active tab's silhouette) and draws BEHIND the chip (the
+          positioned chip comes after it). Its fill is opaque — the strip's
+          composite plus the 5% hover tint — so it also hides the strip's bottom
+          hairline instead of letting it show through. */}
+      {layout !== 'mobile' && !isActive ? (
+        <span
+          aria-hidden="true"
+          data-panel-tab-hover=""
+          style={{
+            top: 6,
+            bottom: 0,
+            backgroundColor:
+              'color-mix(in srgb, var(--theme-ink) 5%, color-mix(in srgb, var(--theme-canvas) 60%, var(--theme-paper)))',
+          }}
+          className="absolute inset-x-0 rounded-t-md opacity-0 transition-opacity group-hover:opacity-100"
+        />
+      ) : null}
       <div
         role="tab"
         aria-selected={isActive}
@@ -103,7 +123,7 @@ export function TabChip({
           if (!reorderable) return;
           onDragEnd();
         }}
-        className={`group relative flex min-w-[80px] max-w-[170px] flex-none items-center transition-colors ${
+        className={`relative flex min-w-[80px] max-w-[170px] flex-none items-center transition-colors ${
           layout === 'mobile' ? 'h-9' : 'h-7'
         } ${
           isActive
@@ -114,7 +134,9 @@ export function TabChip({
                 // tab's shape into the neck below and so into the view; the
                 // chip is centred on the add control's 28px box.
                 'rounded-t-md border-x border-t border-ink/10 bg-paper text-ink'
-            : 'rounded-md text-ink/60 hover:bg-ink/5 hover:text-ink'
+            : `rounded-md text-ink/60 ${
+                layout === 'mobile' ? 'hover:bg-ink/5' : ''
+              } hover:text-ink`
         } ${reorderable && closable ? 'cursor-grab active:cursor-grabbing' : ''} ${
           dragging ? 'opacity-40' : ''
         }`}
@@ -159,19 +181,6 @@ export function TabChip({
           >
             <X size={11} />
           </button>
-        ) : null}
-        {/* The hover plate must be as TALL as the active tab, or the strip
-            jumps when the pointer moves between tabs. The chip's own tint ends
-            at 28px; this tail extends it to the row's floor, clipped by the
-            scroller exactly where the active tab's paper neck ends. It is a
-            real hit target (no `pointer-events-none`), so moving the pointer
-            down into it keeps the chip's `:hover` alive. */}
-        {layout !== 'mobile' && !isActive ? (
-          <span
-            aria-hidden="true"
-            data-panel-tab-hover=""
-            className="absolute inset-x-0 top-full h-2 bg-ink/5 opacity-0 transition-opacity group-hover:opacity-100"
-          />
         ) : null}
       </div>
       {/* The chip is 28px, centred on the `+`; the row is 40. This neck is a

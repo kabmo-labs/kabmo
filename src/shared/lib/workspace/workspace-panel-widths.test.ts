@@ -105,6 +105,54 @@ describe('resolveWorkspacePanelWidths and the right panel', () => {
   });
 });
 
+describe('a rail hover preview', () => {
+  const base = {
+    panelWidths: {},
+    editorWidthMode: 'editor' as const,
+    activeRightPanel: 'files',
+    activePanel: { defaultWidth: 268, defaultFraction: 0.3, minWidth: 200 },
+    previewPanel: { id: 'resources', defaultWidth: 300, defaultFraction: 0.3, minWidth: 200 },
+    chatHidden: false,
+    available: 1023,
+    showEditor: false,
+    showRightPanel: false,
+  };
+
+  test('draws the previewed view at its own width, without opening the column', () => {
+    const resolved = resolveWorkspacePanelWidths({
+      ...base,
+      panelWidths: { right: { resources: { px: 280 } } },
+    });
+
+    expect(resolved.previewShown).toBe(true);
+    // The stored pick was never opened: no separator, no "shown" report, and
+    // nothing that could be mistaken for a persisted choice.
+    expect(resolved.rightShown).toBe(false);
+    expect(resolved.handleCount).toBe(0);
+    expect(resolved.rightSuppressed).toBe(false);
+    // The preview uses the HOVERED view's slot (280), not the selected one.
+    expect(resolved.right).toBe(280);
+  });
+
+  test('a preview that cannot fit simply does not happen — and is not a refusal', () => {
+    const resolved = resolveWorkspacePanelWidths({ ...base, available: 400 });
+
+    expect(resolved.previewShown).toBe(false);
+    expect(resolved.right).toBe(0);
+    expect(resolved.handleCount).toBe(0);
+    // "Suppressed" makes the toggle explain itself; a hover must stay silent.
+    expect(resolved.rightSuppressed).toBe(false);
+  });
+
+  test('an OPEN panel wins over a preview of the same render', () => {
+    const resolved = resolveWorkspacePanelWidths({ ...base, showRightPanel: true });
+
+    expect(resolved.previewShown).toBe(false);
+    expect(resolved.rightShown).toBe(true);
+    expect(resolved.right).toBeGreaterThanOrEqual(200);
+  });
+});
+
 describe('railShown', () => {
   test('a panel closed by its own control keeps the rail, which is the way back', () => {
     // The regression this pins: the rail was rendered from `rightPanelShown`,

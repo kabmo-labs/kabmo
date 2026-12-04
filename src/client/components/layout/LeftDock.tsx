@@ -35,6 +35,13 @@ interface LeftDockViewProps {
   className?: string;
   /** The view on screen. A stored id naming a vanished panel falls back. */
   activeView: string;
+  /**
+   * A rail hover preview: draw THIS view in place of `activeView` without
+   * pretending it was selected. `active` still follows the selection, so a
+   * preview never takes focus or flips a stored flag; `enabled` follows the
+   * drawn view, so the previewed view can read its data.
+   */
+  preview?: string | null;
   onClose?: () => void;
   appSettings?: Record<string, any>;
   streamStatus?: AgentStreamStatus;
@@ -77,6 +84,7 @@ function DockSuspense({ children }: { children: ReactNode }) {
 export function LeftDockView({
   className = '',
   activeView,
+  preview = null,
   onClose,
   appSettings = {},
   streamStatus,
@@ -89,7 +97,8 @@ export function LeftDockView({
   tabsMode = false,
 }: LeftDockViewProps) {
   const catalog = usePanelCatalog('left');
-  const active = catalog.find((panel) => panel.id === activeView);
+  const drawnView = preview ?? activeView;
+  const drawn = catalog.find((panel) => panel.id === drawnView);
 
   const body: PanelBodyProps = {
     className: 'w-full h-full',
@@ -116,14 +125,18 @@ export function LeftDockView({
       <aside className={`relative h-full ${className}`}>
         {catalog.map((panel) => {
           const isActive = panel.id === activeView;
-          if (!panel.builtin && !isActive) return null;
+          const isDrawn = panel.id === drawnView;
+          if (!panel.builtin && !isActive && !isDrawn) return null;
           // A built-in view that reads the working tree is inert until a folder
           // is open — the same data rule the right stack applies. A view that
           // reads the SESSION (todo, plan, usage, either browser) is not gated.
+          // A previewed view is ENABLED (it can read while it is looked at) but
+          // never `active`: activation drives focus and subscriptions, and a
+          // pointer crossing the rail must not take the keyboard.
           const viewBody: PanelBodyProps = {
             ...body,
             active: isActive,
-            enabled: isActive && (panel.requiresWorkspace ? hasActiveContext : true),
+            enabled: (isActive || isDrawn) && (panel.requiresWorkspace ? hasActiveContext : true),
           };
           return (
             // `data-panel-chrome`, like the right column's slot: a plugin
@@ -132,7 +145,7 @@ export function LeftDockView({
             <div
               key={panel.id}
               data-panel-chrome=""
-              className={isActive ? 'w-full h-full' : 'hidden'}
+              className={isDrawn ? 'w-full h-full' : 'hidden'}
             >
               <PanelHostProvider value={viewBody}>{panel.render(viewBody)}</PanelHostProvider>
             </div>
@@ -141,9 +154,9 @@ export function LeftDockView({
         {/* The selection names a panel that is switched off, uninstalled, or
             whose bundle has not loaded — a notice, never a blank column. The
             session list is always drawable, so it is never this case. */}
-        {!active ? (
+        {!drawn ? (
           <div data-panel-chrome="" className="w-full h-full">
-            <PluginPanelBody panelKey={activeView} />
+            <PluginPanelBody panelKey={drawnView} />
           </div>
         ) : null}
       </aside>

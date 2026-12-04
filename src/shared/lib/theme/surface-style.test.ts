@@ -8,9 +8,8 @@
  *
  * The rule that matters is the FALLBACK and the DEFAULT: a stored value this
  * build cannot draw must resolve to the shipped default, and that default
- * (`glass`) is deliberately NOT the style CSS paints with no attribute
- * (`classic`) — mixing the two would leave the setting on glass while the
- * document showed opaque panels.
+ * (`classic`) coincides with the style CSS paints with no attribute (`classic`),
+ * so a writer that compares against the default still clears the attribute.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -50,8 +49,8 @@ describe('resolveSurfaceStyle', () => {
 });
 
 describe('the style table', () => {
-  test('a fresh install resolves to glass, while the absent attribute stays classic', () => {
-    expect(DEFAULT_SURFACE_STYLE).toBe('glass');
+  test('a fresh install resolves to classic, which is also the absent attribute', () => {
+    expect(DEFAULT_SURFACE_STYLE).toBe('classic');
     expect(SURFACE_STYLE_WITHOUT_ATTRIBUTE).toBe('classic');
     expect(SURFACE_STYLES).toContain(DEFAULT_SURFACE_STYLE);
   });

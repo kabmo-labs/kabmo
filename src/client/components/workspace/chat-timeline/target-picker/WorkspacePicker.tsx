@@ -27,9 +27,8 @@ import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Check, ChevronDown, Folder, Plus } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { PickerSearch } from '@/client/components/common/picker-search';
+import { WorkspaceMark } from '@/client/components/common/workspace-mark';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
-import { getProjectIcon } from '@/shared/lib/workspace/project-icon';
-import { projectAccentStyle } from '@/shared/lib/workspace/project-accent';
 import { matchesPickerQuery } from '@/shared/lib/ui/picker-filter';
 import { requestNewWorkspace } from '@/shared/lib/workspace/new-workspace';
 import type { WorkspaceFolderData } from '@/shared/types';
@@ -46,29 +45,6 @@ export interface WorkspacePickerProps {
 export function workspaceLabel(folders: WorkspaceFolderData[], selectedFolderId: number | null): string {
   const folder = folders.find((candidate) => String(candidate.id) === String(selectedFolderId));
   return folder?.name ?? 'Select Workspace Context';
-}
-
-/** The project's mark, exactly as the sidebar header draws it. */
-function WorkspaceMark({ folder, size }: { folder?: WorkspaceFolderData; size: number }) {
-  if (folder?.customIconUrl) {
-    return (
-      <img
-        src={folder.customIconUrl}
-        alt=""
-        className="shrink-0 rounded-xs object-contain"
-        style={{ width: size, height: size }}
-        referrerPolicy="no-referrer"
-      />
-    );
-  }
-  const Icon = getProjectIcon(folder?.icon);
-  return (
-    <Icon
-      size={size}
-      className="project-accent-mark shrink-0 text-ink/70"
-      style={projectAccentStyle(folder?.accentColor || undefined) as unknown as Record<string, string>}
-    />
-  );
 }
 
 export function WorkspacePicker({

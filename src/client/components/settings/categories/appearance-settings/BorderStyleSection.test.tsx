@@ -59,7 +59,7 @@ function mount(
 const cards = (el: HTMLElement) => [...el.querySelectorAll('button[aria-pressed]')] as HTMLButtonElement[];
 
 describe('border style section', () => {
-  test('both styles are offered, with the shipped one selected by default', () => {
+  test('both styles are offered, and a stored hairline presses its card', () => {
     const el = mount('hairline');
     const found = cards(el);
 
@@ -74,10 +74,11 @@ describe('border style section', () => {
     expect(found[1].getAttribute('aria-pressed')).toBe('true');
   });
 
-  test('an unknown stored value falls to hairline rather than leaving both unpressed', () => {
+  test('an unknown stored value falls to borderless rather than leaving both unpressed', () => {
     const found = cards(mount('naked'));
 
-    expect(found[0].getAttribute('aria-pressed')).toBe('true');
+    expect(found[0].getAttribute('aria-pressed')).toBe('false');
+    expect(found[1].getAttribute('aria-pressed')).toBe('true');
   });
 
   test('clicking a card asks for that style, even when it is already active', () => {
@@ -92,10 +93,10 @@ describe('border style section', () => {
     expect(asked).toEqual([{ borderStyle: 'borderless' }, { borderStyle: 'borderless' }]);
   });
 
-  test('the borderless card says the fields and switches keep their edge', () => {
+  test('the borderless card says badges and fields keep their edge', () => {
     const el = mount('hairline');
     const borderless = cards(el)[1];
 
-    expect(borderless.textContent).toContain('Fields and switches keep their edge');
+    expect(borderless.textContent).toContain('Badges, fields and switches keep their edge');
   });
 });

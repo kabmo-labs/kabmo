@@ -44,8 +44,11 @@ import { useLeftDock } from '@/client/hooks/workspace/left-dock';
 import { usePanelTabs } from '@/client/hooks/workspace/panel-tabs';
 import { useRevealEdge, useRevealPanelTab } from '@/client/hooks/workspace/panel-tabs-reveal';
 import { useSessionStateContext } from '@/client/hooks/workspace/session-state/context';
+import { usePresence } from '@/client/hooks/ui/presence';
+import { PANEL_TRANSITION_MS } from '@/shared/lib/ui/motion';
 import { getSessionValue } from '@/shared/lib/workspace/session-state/store';
 import { resolvePanelNav, type PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
+import type { PanelPeekHandle } from '@/client/hooks/workspace/panel-peek';
 
 export interface RightColumnProps {
   panelRef: RefObject<PanelImperativeHandle | null>;
@@ -83,6 +86,10 @@ export interface RightColumnProps {
    * indistinguishable from a user's pick.
    */
   openRequest?: { panelKey: string; nonce: number } | null;
+  /** A view a rail hover is previewing, or null. Never replaces the stored pick. */
+  preview?: string | null;
+  /** Hover preview state and gestures; leaving the card closes it. */
+  peek: PanelPeekHandle;
   /** The strip's trailing actions (refresh, collapse). */
   actions?: ReactNode;
   /** Width transition duration; 0 while the group itself is resizing. */
@@ -123,6 +130,8 @@ export function RightColumn({
   navStyle,
   onSelectPanel,
   openRequest,
+  preview,
+  peek,
   actions,
   transitionMs,
   rail,
@@ -136,7 +145,6 @@ export function RightColumn({
   const { sessionId } = useSessionStateContext();
   const style = resolvePanelNav(navStyle);
   const tabsMode = style === 'tabs';
-
   // Only read in `tabs` mode, and the hook is cheap: `known` is the catalog's
   // own ids, so a panel that is switched off or uninstalled drops out of a
   // stored tab instead of rendering an empty body.
@@ -164,6 +172,15 @@ export function RightColumn({
   // In tabs mode the OPEN set is the mounted set; under the rail it is the
   // whole catalog (minus plugins, which were never kept mounted).
   const openIds = new Set(tabsState.tabs);
+  // A hover preview only exists under the rail: `tabs` has no marks to hover.
+  // It draws its view in place of the stored one; `active` still requires the
+  // column to be OPEN (so a preview never takes focus or a realtime stream),
+  // while `enabled` follows the drawn view so the previewed view can read.
+  const previewView = !tabsMode && preview != null && known.has(preview) ? preview : null;
+  // The body stays on screen for the width transition that closes the column:
+  // `hidden` on the first frame turned every close into "content gone, empty
+  // card slides away". It is still unmounted from paint once the motion ends.
+  const bodyPresence = usePresence(open || previewView !== null, PANEL_TRANSITION_MS);
   // The strip owns the selection in tabs mode, and the host's stored
   // `layout.activeRightPanel` follows it: other readers (the navbar readout, a
   // plugin's `omp:open-panel`) still resolve a view through that key, so it must
@@ -171,7 +188,7 @@ export function RightColumn({
   // On the home page NO tab is on screen: falling back to `shownPanel` here
   // would mark a view active behind the catalog, and a view that re-reads on
   // activation would fetch for a page nobody is looking at.
-  const effectivePanel = tabsMode ? (tabsState.home ? null : tabsState.active) : shownPanel;
+  const effectivePanel = previewView ?? (tabsMode ? (tabsState.home ? null : tabsState.active) : shownPanel);
   const { open: openTab } = tabsState;
   /**
    * Each request is applied ONCE, tracked by its nonce.
@@ -226,7 +243,6 @@ export function RightColumn({
     if (!known.has(requestKey)) return;
     openTab(requestKey);
   }, [tabsMode, requestKey, requestNonce, openTab, known]);
-
   const renderStack = () => (
     <PanelSuspense>
       {catalog.map((panel) => {
@@ -277,21 +293,30 @@ export function RightColumn({
       {/* The selection names a panel that is switched off, uninstalled, or
           whose bundle has not loaded — a notice, never a blank column. In tabs
           mode the home page IS the answer, so the notice is the rail's. */}
-      {activePanelFound || (tabsMode && tabsState.home) ? null : (
+      {activePanelFound || previewView !== null || (tabsMode && tabsState.home) ? null : (
         <div data-panel-chrome="" className="glass-chrome w-full h-full">
           <PluginPanelBody panelKey={selectedPanel} />
         </div>
       )}
     </PanelSuspense>
   );
-
   return (
     <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open && !rail} transitionMs={transitionMs}>
       <div data-float-stack className="flex h-full w-full flex-col">
         {topBar ?? <BarSlot />}
-        <div data-float-card="right" className="flex min-h-0 w-full flex-1">
         <div
-          className={`relative flex-1 min-w-0 h-full ${open ? '' : 'hidden'} ${rightDrop.active ? 'ring-1 ring-inset ring-ink/30' : ''}`}
+          data-float-card="right"
+          className="flex min-h-0 w-full flex-1"
+          // The rail and the body share this card, so moving from a mark into
+          // the previewed view never leaves it. Only leaving the whole card
+          // closes the preview.
+          onPointerEnter={() => peek.hold()}
+          onPointerLeave={() => peek.release('right')}
+        >
+        <div
+          className={`relative flex-1 min-w-0 h-full ${bodyPresence.mounted ? '' : 'hidden'} ${rightDrop.active ? 'ring-1 ring-inset ring-ink/30' : ''}`}
+          inert={!bodyPresence.mounted}
+          aria-hidden={bodyPresence.mounted ? undefined : true}
           {...rightDrop.dropProps}
         >
           {tabsMode ? (

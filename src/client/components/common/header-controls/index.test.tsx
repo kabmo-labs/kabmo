@@ -146,10 +146,10 @@ async function settle(): Promise<void> {
  * (`Toggle Editor Layout (Ctrl+J)`) is stripped: it is the platform's spelling
  * of the shortcut, not part of the control's identity.
  */
-function controlNames(): string[] {
+function controlNames(root: ParentNode = container): string[] {
   const seen = new Set<Element>();
   const names: string[] = [];
-  for (const element of container.querySelectorAll('button, [title]')) {
+  for (const element of root.querySelectorAll('button, [title]')) {
     if (seen.has(element)) continue;
     seen.add(element);
     const label = element.getAttribute('aria-label') ?? element.getAttribute('title') ?? '';
@@ -169,7 +169,7 @@ function controlNames(): string[] {
  */
 async function mount(
   layout: 'desktop' | 'mobile',
-  props: { width?: number; hidden?: string[]; showRightPanel?: boolean } = {},
+  props: { width?: number; hidden?: string[]; showRightPanel?: boolean; split?: boolean } = {},
 ): Promise<void> {
   // happy-dom resolves `matchMedia` against `innerWidth`, so writing it is the
   // same signal a real resize raises.
@@ -190,6 +190,7 @@ async function mount(
           showRightPanel: props.showRightPanel ?? layout === 'desktop',
           onToggleRightPanel: () => {},
           ...(props.hidden ? { hidden: props.hidden } : {}),
+          ...(props.split ? { split: props.split } : {}),
         }),
       }),
       container,
@@ -221,6 +222,42 @@ describe('HeaderControls', () => {
       'Toggle Right Side',
     ]);
   });
+
+  test('the split controls bar leads with readouts and ends on the right-side toggle', async () => {
+    // The desktop controls bar spans the right column, so it has two edges.
+    // Readouts and selectors take the left edge; page actions take the right,
+    // where the toggle keeps the activity rail's axis.
+    await mount('desktop', { split: true });
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain('justify-between');
+    const groups = [...root.children] as HTMLElement[];
+    expect(groups).toHaveLength(2);
+    expect(controlNames(groups[0])).toEqual(['Context usage', 'Demo Stats', 'Install Kabmo']);
+    expect(controlNames(groups[1])).toEqual(['Reload page', 'Sign out', 'Toggle Right Side']);
+  });
+
+  test('a native shell leads the right group with the server selector', async () => {
+    // A desktop shell is the only place the server selector exists; it sits
+    // beside the page actions, immediately before reload — not in the readout
+    // group, where it would push the left edge's first control aside.
+    const shell = window as unknown as { __kabmoCall?: (...args: unknown[]) => Promise<unknown> };
+    shell.__kabmoCall = async () => null;
+    try {
+      await mount('desktop', { split: true });
+      const root = container.firstElementChild as HTMLElement;
+      const groups = [...root.children] as HTMLElement[];
+      expect(controlNames(groups[1])).toEqual([
+        'Servers',
+        'Reload page',
+        'Sign out',
+        'Toggle Right Side',
+      ]);
+    } finally {
+      delete shell.__kabmoCall;
+    }
+  });
+
 
   test('the right side toggle keeps one glyph whether open or hidden', async () => {
     // A toggle cannot flip an arrow under the cursor: same panel mark in both

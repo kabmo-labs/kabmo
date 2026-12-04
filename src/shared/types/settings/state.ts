@@ -291,10 +291,10 @@ export interface SettingsState {
   /**
    * How the app's HAIRLINES are drawn (`hairline` | `borderless`). A
    * presentation choice over one shell: both draw the same panels and rows, and
-   * `borderless` removes only the 1px rules between them — never a control's
-   * own edge, a validation colour, a drop zone or a focus
-   * ring, because those are facts and affordances rather than decoration. The
-   * table lives in `shared/lib/theme/border-style.ts`; the pixels are the
+   * `borderless` removes only the 1px rules between layout regions — never a
+   * badge's or a control's own edge, a validation colour, a drop zone or a
+   * focus ring, because those are facts and affordances rather than decoration.
+   * The table lives in `shared/lib/theme/border-style.ts`; the pixels are the
    * `[data-borders="borderless"]` block in `src/client/borders.css`.
    *
    * It reaches the document as `data-borders` on `<html>`, for the same reason

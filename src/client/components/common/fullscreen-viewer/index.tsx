@@ -248,7 +248,7 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] bg-ink/85 backdrop-blur-sm"
+      className="presence-fade fixed inset-0 z-[200] bg-ink/85 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}

@@ -126,3 +126,37 @@ describe('EditorTabs missing-file decoration', () => {
     }
   });
 });
+
+describe('EditorTabs panel-chip style', () => {
+  test('the active tab is the body surface with side borders and a neck', async () => {
+    await mount(new Set());
+    const chip = nameNode('keep.ts')!.parentElement as HTMLElement;
+    expect(chip.className).toContain('bg-paper');
+    expect(chip.className).toContain('rounded-t-md');
+    expect(chip.className).toContain('border-x');
+    // The old first-generation tab: a full-height segment with a thick top
+    // accent and a separator on its right edge.
+    expect(chip.className).not.toContain('border-t-2');
+    expect(chip.className).not.toContain('border-r');
+    const wrapper = chip.parentElement as HTMLElement;
+    expect(wrapper.querySelector('[data-editor-tab-neck]')).not.toBeNull();
+    expect(wrapper.querySelector('[data-editor-tab-hover]')).toBeNull();
+  });
+
+  test('an inactive tab has no separator and a full-height hover plate', async () => {
+    await mount(new Set());
+    const chip = nameNode('gone.ts')!.parentElement as HTMLElement;
+    expect(chip.className).not.toContain('border-r');
+    expect(chip.className).toContain('hover:bg-ink/5');
+    const wrapper = chip.parentElement as HTMLElement;
+    expect(wrapper.querySelector('[data-editor-tab-neck]')).toBeNull();
+    expect(wrapper.querySelector('[data-editor-tab-hover]')).not.toBeNull();
+  });
+
+  test('the strip rule lives inside the row so the neck can cut it', async () => {
+    await mount(new Set());
+    const strip = container.firstElementChild as HTMLElement;
+    expect(strip.querySelector('[data-editor-strip-rule]')).not.toBeNull();
+    expect(strip.className).not.toContain('border-b');
+  });
+});

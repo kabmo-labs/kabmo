@@ -15,7 +15,7 @@
  */
 
 import { useRef, useState } from 'preact/hooks';
-import { ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { NewWorktreeModal } from '@/client/components/workspace/worktree-modal/index';
@@ -136,7 +136,10 @@ export function CategoryHeader({
                 )}
               </span>
               <span className="absolute inset-0 flex items-center justify-center text-ink/60 opacity-0 transition-opacity group-hover:opacity-100 touch-visible">
-                {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                <ChevronRight
+                  size={13}
+                  className={`transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
+                />
               </span>
             </span>
             <span className="w-2 shrink-0" />

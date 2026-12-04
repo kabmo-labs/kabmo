@@ -31,16 +31,22 @@
 
 import { Suspense, lazy } from 'preact/compat';
 import type { SettingsModalProps } from '@/client/components/settings/Modal';
+import { usePresence } from '@/client/hooks/ui/presence';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 
 const SettingsModalImpl = lazy(() =>
   import('@/client/components/settings/Modal').then((m) => ({ default: m.SettingsModal }))
 );
 
 export function SettingsModal({ isOpen, ...rest }: SettingsModalProps) {
-  if (!isOpen) return null;
+  // The chunk gate is also the presence gate: the sheet must stay mounted for
+  // its exit, but the 68-module subtree must not load at boot. `mounted` is
+  // false until the first open, which is what keeps the lazy boundary honest.
+  const presence = usePresence(isOpen, OVERLAY_EXIT_MS);
+  if (!presence.mounted) return null;
   return (
     <Suspense fallback={null}>
-      <SettingsModalImpl isOpen={isOpen} {...rest} />
+      <SettingsModalImpl {...rest} isOpen={isOpen || presence.leaving} leaving={presence.leaving} />
     </Suspense>
   );
 }

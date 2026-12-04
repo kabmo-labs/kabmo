@@ -23,8 +23,7 @@ import { BrandWordmark } from '@/client/components/common/brand-wordmark';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 import { withChord } from '@/client/lib/ui/with-chord';
-import { titlebarPaddingLeft } from '@/shared/lib/ui/titlebar';
-import { dragRegionProps, titlebarInsetLeft } from '@/client/lib/desktop/titlebar';
+import { dragRegionProps } from '@/client/lib/desktop/titlebar';
 
 export function LeftBar({
   showLeftPanel,
@@ -41,6 +40,11 @@ export function LeftBar({
   return (
     <div
       data-float-bar="app"
+      // The app name is the one content a FLOATING card cannot share with the
+      // shell's own window controls: `floating.css` starts the card after them
+      // only while this bar carries the name. A collapsed column keeps its
+      // narrow bar under them rather than shifting the way back out of reach.
+      {...(showLeftPanel ? { 'data-app-name': '' } : {})}
       className={`flex h-10 items-center titlebar-drag-region select-none ${
         // Open, the toggle takes the right edge of the card. The sidebar's
         // Select is 28px wide and ends 13px from the card edge, so its centre
@@ -53,11 +57,12 @@ export function LeftBar({
     >
       {showLeftPanel ? (
         <span
-          className="relative flex items-center text-sm font-bold tracking-tight titlebar-no-drag"
+          className="left-bar-wordmark relative flex items-center text-sm font-bold tracking-tight titlebar-no-drag"
           // The K is the app icon, so its centre sits on the rail's axis like
           // every dock mark: the 44px rail centres a 16.5px mark at 28px, which
-          // is a 14px inset from the card's content edge.
-          style={{ paddingLeft: titlebarInsetLeft(titlebarPaddingLeft('0.875rem')) }}
+          // is a 14px inset from the card's content edge. The shell's own inset
+          // is a CSS decision (`floating.css`): a flat bar only pads its content
+          // past the window controls, a floating card starts after them whole.
         >
           <BrandWordmark glow />
           <span className="absolute -top-0.5 -right-1.5 flex">

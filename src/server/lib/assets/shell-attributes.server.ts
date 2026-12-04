@@ -25,9 +25,9 @@
  *   emitting `data-surface="classic"` here would make the server and the client
  *   disagree about the document's own state — and every CSS rule keys on the
  *   value, not on its absence. This is NOT the same test as `DEFAULT_*`: the
- *   defaults are `glass` / `color` / `hairline`, and the first two must be
- *   emitted so the first frame is already frosted and coloured while the third
- *   must not, because `hairline` IS the absent state.
+ *   defaults are `classic` / `color` / `borderless`, so the first must be
+ *   omitted while the other two are emitted and the first frame already has its
+ *   colour and its detached chrome.
  */
 
 import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';

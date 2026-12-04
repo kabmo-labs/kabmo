@@ -3,7 +3,7 @@ import packageJson from '@/../package.json';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 
-interface SessionSidebarFooterProps {
+export interface SessionSidebarFooterProps {
   onSettings: () => void;
   /** The shortcut sheet: every chord this build answers to. */
   onKeyBindings: () => void;
@@ -20,6 +20,13 @@ interface SessionSidebarFooterProps {
    * both layouts. Dev-only — `App` passes it only outside a production build.
    */
   onMobileToggle?: () => void;
+  /**
+   * The collapsed FOOTER DOCK's face: only the Settings mark, so the strip fits
+   * the rail's 44px card. Hovering (or focusing) that dock expands it to the
+   * full strip. The row is the same component either way, so the controls can
+   * never drift between the dock and the open column.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -32,19 +39,29 @@ interface SessionSidebarFooterProps {
  * is unreachable by keyboard"). It is also what lets a browser spec address
  * these controls by role and name instead of by their position in the DOM.
  */
-export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobileToggle, updateAvailable, onUpdateClick, shellDownload }: SessionSidebarFooterProps) {
+export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobileToggle, updateAvailable, onUpdateClick, shellDownload, compact = false }: SessionSidebarFooterProps) {
+  const settingsButton = (
+    <button
+      type="button"
+      onClick={onSettings}
+      title="Settings"
+      aria-label="Settings"
+      className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+    >
+      <Settings size={16} />
+    </button>
+  );
+
+  if (compact) {
+    // The dock's 44px face. It is the SAME Settings button, not a second copy:
+    // the collapsed dock's mark and the open strip's first control must agree.
+    return <div className="flex h-full items-center justify-center text-ink/60">{settingsButton}</div>;
+  }
+
   return (
     <div className="h-10 px-3 border-t border-ink/10 flex items-center justify-between text-ink/60 shrink-0">
       <div className="flex space-x-1">
-        <button
-          type="button"
-          onClick={onSettings}
-          title="Settings"
-          aria-label="Settings"
-          className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
-        >
-          <Settings size={16} />
-        </button>
+        {settingsButton}
         <button
           type="button"
           onClick={onKeyBindings}

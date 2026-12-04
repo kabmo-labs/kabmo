@@ -42,6 +42,8 @@ import type { ComponentChildren } from 'preact';
 import type { CSSProperties } from 'preact/compat';
 import { createPortal } from 'preact/compat';
 import { placeMenu, type AnchorRect, type MenuAlign, type MenuPlacement } from '@/shared/lib/ui/menu-anchor';
+import { usePresence } from '@/client/hooks/ui/presence';
+import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 
 export interface AnchoredMenuProps {
   /** The trigger's viewport rectangle, or null while the menu is closed. */
@@ -110,6 +112,10 @@ export function AnchoredMenu({
   });
 
   const open = anchor !== null;
+  // A menu closes on the anchor going null, which used to remove the portal in
+  // the same frame. The exit keeps the last placement for `OVERLAY_EXIT_MS`, so
+  // the panel fades where the user last saw it instead of blinking out.
+  const presence = usePresence(open, OVERLAY_EXIT_MS);
 
   useEffect(() => {
     if (!open) return;
@@ -128,7 +134,7 @@ export function AnchoredMenu({
   // rather than inside an effect, so a menu whose render was deferred until
   // after the document went away reports the absence instead of throwing.
   const host = typeof document === 'undefined' ? null : document.body;
-  if (!anchor || !host) return null;
+  if (!presence.mounted || !host) return null;
 
   const style: CSSProperties = placement
     ? { top: `${placement.top}px`, left: `${placement.left}px`, maxHeight: `${placement.maxHeight}px` }
@@ -138,7 +144,8 @@ export function AnchoredMenu({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70]"
+      className={`fixed inset-0 z-[70] ${presence.leaving ? 'presence-leaving pointer-events-none' : 'presence-fade'}`}
+      data-presence={presence.leaving ? 'leaving' : 'open'}
       onClick={onClose}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -154,7 +161,7 @@ export function AnchoredMenu({
         // menu this renders is an anchored floating panel, and the tier is inert
         // in the classic look (all of its rules are `[data-surface="glass"]`), so
         // a caller that forgets it is the only way a dropdown stays opaque.
-        className={`glass-popover fixed z-[70] overflow-y-auto overscroll-contain ${className}`}
+        className={`glass-popover fixed z-[70] overflow-y-auto overscroll-contain ${presence.leaving ? '' : 'presence-enter'} ${className}`}
         style={style}
         onClick={(event) => event.stopPropagation()}
       >

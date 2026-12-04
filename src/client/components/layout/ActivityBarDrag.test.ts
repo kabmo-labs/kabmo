@@ -21,7 +21,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:tes
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { ActivityBar } from '@/client/components/layout/ActivityBar';
+import { ActivityBar } from '@/client/components/layout/activity-bar';
 import { SessionStateProvider } from '@/client/components/common/session-state-provider/index';
 import { primeKabmoSettings, readKabmoSetting, writeSetting } from '@/shared/lib/settings/client';
 import { PANEL_ORDER_SETTING_KEY } from '@/shared/lib/workspace/panel-order';

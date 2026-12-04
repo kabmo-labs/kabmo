@@ -1,19 +1,19 @@
-import { useEffect, useRef } from 'preact/hooks';
 import { lazy } from 'preact/compat';
 import type { ReactNode, RefObject } from 'preact/compat';
 import { Group, Panel, type PanelImperativeHandle } from '@/client/components/layout/desktop-layout/resizer';
 import { PanelSuspense } from '@/client/components/layout/desktop-layout/PanelSuspense';
 import { ChatTimeline } from '@/client/components/workspace/chat-timeline/index';
-import { usePanelCatalog, usePanelSlotPlugins } from '@/client/components/workspace/plugin-panel/resolve';
 import { EditorPluginRail } from '@/client/components/workspace/editor/PluginRail';
-import { ActivityBar } from '@/client/components/layout/ActivityBar';
+import { ActivityBar } from '@/client/components/layout/activity-bar';
 import { useEditorDrop, type EditorDropResult } from '@/client/hooks/editor/use-editor-drop';
 import { EditorDropOverlay } from '@/client/components/workspace/editor/EditorDropOverlay';
 import { ResizeHandle } from '@/client/components/layout/desktop-layout/ResizeHandle';
 import { RightColumn } from '@/client/components/layout/desktop-layout/RightColumn';
 import type { PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
-import { useAvailableWidth } from '@/client/hooks/workspace/available-width';
-import { readPanelWidths, useSnapResize } from '@/client/hooks/workspace/panel-resize';
+import { usePanelPeek } from '@/client/hooks/workspace/panel-peek';
+import { useChromeStyle } from '@/client/hooks/ui/chrome-style';
+import { useRightPanelGeometry } from '@/client/hooks/workspace/right-panel-geometry';
+import { readPanelWidths } from '@/client/hooks/workspace/panel-resize';
 import {
   HANDLE_WIDTH,
   MIN_EDITOR_PANEL_WIDTH,
@@ -22,8 +22,6 @@ import {
   type PanelWidths,
 } from '@/shared/lib/workspace/panel-widths';
 import { FLOATING_CARD_INSET_PX } from '@/shared/lib/workspace/floating-chrome';
-import { resolveRightPanelCard, rightPanelChromeWidth } from '@/client/hooks/workspace/right-panel-card';
-import { resolveWorkspacePanelWidths } from '@/shared/lib/workspace/workspace-panel-widths';
 
 const Editor = lazy(() => import('@/client/components/workspace/editor/index').then((m) => ({ default: m.Editor })));
 
@@ -45,6 +43,8 @@ interface WorkspacePanelsProps {
    * collapsed columns is a column of marks that switches nothing.
    */
   showRightSide: boolean;
+  /** The side is running its close motion; its chrome stays until it lands. */
+  rightSideLeaving: boolean;
   /** A built-in view id or a plugin panel key (`plugin:<id>/<panel>`). */
   activeRightPanel: string;
   /** The `plugin:<id>` whose panel owns the editor column, or null. */
@@ -110,6 +110,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
     editorPanelRef,
     showRightPanel,
     showRightSide,
+    rightSideLeaving,
     activeRightPanel,
     activeEditorPanelKey,
     onSelectEditorPanel,
@@ -147,67 +148,46 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
   // can only be refused.
 
   const drop = useEditorDrop({ enabled: hasActiveContext, onResult: onDropResult });
+  // Hover preview of the right rail; pointer state only (see `panel-peek`).
+  const peek = usePanelPeek({ dismissed: showRightPanel });
+  // The chrome style is the document attribute CSS paints from, so it is read
+  // here rather than threaded down as a prop: the floating shell is the one
+  // that keeps the controls bar on screen while the side it names is put away.
+  const floatingChrome = useChromeStyle() === 'floating';
+  // `rightSideLeaving` comes from the layout, which owns the side's presence:
+  // the controls bar itself needs the same flag to pin over the shrinking card.
 
-  // The group's own area: the base every stored fraction is a share of, and the
-  // budget the chat floor is subtracted from.
-  const groupRef = useRef<HTMLDivElement>(null);
-  const available = useAvailableWidth(groupRef);
-  // A panel follows the group instantly while the area or the width mode is
-  // moving, instead of re-targeting its 200ms transition on every tick.
-  const snapResize = useSnapResize(available, chatHidden);
-
-  // Every entry is `lazy()` at module scope, so a switch toggles CSS visibility.
-  const catalog = usePanelCatalog();
-  // A view moved to the LEFT falls back to the first view this column holds.
-  const allPanels = usePanelCatalog('all');
-  const movedToLeft = allPanels.some((panel) => panel.id === activeRightPanel && panel.side === 'left');
-  const activePanel = catalog.find((panel) => panel.id === activeRightPanel) ?? (movedToLeft ? catalog[0] : undefined);
-  const shownRightPanel = activePanel?.id ?? activeRightPanel;
-  // The EDITOR column's plugin slot: a takeover, so this rail is its only switch.
-  const editorPlugins = usePanelSlotPlugins();
-
-  // The rail lives INSIDE the right card, so its width is chrome the body does not get.
-  const rightChromeWidth = rightPanelChromeWidth(rightNav);
-
-  // A switched-off view has no entry, so the panel falls back to the notice.
-  const {
-    editor: editorWidth,
-    right: rightWidth,
-    rightShown: rightPanelShown,
-    rightSuppressed,
-    editorMax: editorMaxSize,
-    rightMax: rightMaxSize,
-    rightMin: rightPanelMin,
-    handleCount,
-  } = resolveWorkspacePanelWidths({
-      available,
-      panelWidths,
-      editorWidthMode,
-      activeRightPanel: shownRightPanel,
-      activePanel,
-      showEditor,
-      showRightPanel,
-      chatHidden,
-      rightChromeWidth,
-      editorChromeWidth: FLOATING_CARD_INSET_PX,
-    });
-
-  const rightCard = resolveRightPanelCard({
-    nav: rightNav,
-    sideShown: showRightSide,
-    suppressed: rightSuppressed,
-    shown: rightPanelShown,
-    width: rightWidth,
-    minWidth: rightPanelMin,
-    maxWidth: rightMaxSize,
+  // The column's geometry — width, card, catalog, and the rail's hover preview
+  // — is one decision, owned by one hook. See `right-panel-geometry.ts`.
+  const geometry = useRightPanelGeometry({
+    panelWidths,
+    editorWidthMode,
+    showEditor,
+    showRightPanel,
+    showRightSide,
+    chatHidden,
+    activeRightPanel,
+    rightNav,
+    preview: peek.peek?.side === 'right' ? peek.peek.view : null,
+    onSuppressed: onRightPanelSuppressed,
   });
-
-  // The refusal travels up to the toggle's owner; `null` before measurement.
-  useEffect(() => {
-    // `0` is the pre-measurement area as much as `null` is: the observer reports
-    // it on the first frame, and the resolver answers "fits" for both.
-    onRightPanelSuppressed?.(available == null || available <= 0 ? null : rightSuppressed);
-  }, [available, rightSuppressed, onRightPanelSuppressed]);
+  const {
+    groupRef,
+    available,
+    snapResize,
+    catalog,
+    editorPlugins,
+    activePanel,
+    shownRightPanel,
+    previewPanel,
+    previewShown,
+    editorWidth,
+    rightWidth,
+    rightPanelShown,
+    editorMaxSize,
+    handleCount,
+    rightCard,
+  } = geometry;
 
   return (
     <div className="float-row float-row-inner flex flex-1 overflow-hidden">
@@ -248,15 +228,26 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           })}
         >
           <div data-float-stack className="relative flex h-full w-full flex-col">
-            {/* The title overlays the transcript; the timeline's top padding keeps messages below it. */}
-            <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-10">{chatTopBar}</div>
+            {/* The title overlays the transcript; the timeline's top padding keeps messages below it.
+                The bar's SIBLING is the right side's controls card, drawn only while
+                the floating chrome has that side hidden: the title is the flex column
+                that gives way, so a long session name truncates before the card
+                instead of running under it. */}
+            <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-10 flex">
+              <div className="min-w-0 flex-1">{chatTopBar}</div>
+              {floatingChrome && !showRightSide && !rightSideLeaving ? (
+                <div data-float-right-bar="" className="presence-fade">
+                  {rightTopBar}
+                </div>
+              ) : null}
+            </div>
             <div className="relative h-full min-h-0" {...drop.dropProps} {...drop.captureDropProps} inert={chatHidden}>
               <EditorDropOverlay visible={drop.isDragging} />
               <ChatTimeline className="float-chat w-full h-full" appSettings={appSettings} onSessionTitle={onSessionTitle} />
             </div>
           </div>
         </Panel>
-        {showEditor && !chatHidden && <ResizeHandle />}
+        <ResizeHandle open={showEditor && !chatHidden} />
         <Panel
           panelRef={editorPanelRef}
           id="editor-panel"
@@ -309,7 +300,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           </div>
         </Panel>
 
-        {rightPanelShown && <ResizeHandle />}
+        <ResizeHandle open={rightPanelShown} />
         <RightColumn
           panelRef={rightPanelRef}
           transitionMs={snapResize ? 0 : undefined}
@@ -321,6 +312,8 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           shownPanel={shownRightPanel}
           selectedPanel={activeRightPanel}
           activePanelFound={Boolean(activePanel)}
+          preview={previewShown && previewPanel ? previewPanel.id : null}
+          peek={peek}
           hasActiveContext={hasActiveContext}
           activeProjectPath={activeProjectPath}
           refreshKey={refreshKey}
@@ -330,16 +323,19 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           navStyle={rightNav}
           onSelectPanel={onChangeRightPanel}
           {...(rightOpenRequest ? { openRequest: rightOpenRequest } : {})}
-          topBar={rightPanelShown ? rightTopBar : null}
+          topBar={rightPanelShown || rightSideLeaving ? rightTopBar : null}
           rail={
-            rightCard.railVisible ? (
+            rightCard.railVisible || rightSideLeaving ? (
               <ActivityBar
                 side="right"
                 activePanel={shownRightPanel}
+                preview={previewShown && previewPanel ? previewPanel.id : null}
                 onChangePanel={onChangeRightPanel}
                 isPanelOpen={rightPanelShown}
                 hasActiveContext={hasActiveContext}
                 activeProjectPath={activeProjectPath}
+                onPeekIntent={(panel) => peek.intent('right', panel)}
+                onPeekIntentCancel={peek.cancelIntent}
               />
             ) : null
           }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { AlertCircle, AlertTriangle, CheckCircle2, X, type LucideIcon } from 'lucide-preact';
 import { TOAST_EXIT_MS } from '@/shared/lib/ui/toast-duration';
 import type { ToastTone } from '@/shared/lib/ui/toast-duration';
+import { usePrefersReducedMotion } from '@/client/hooks/ui/media-query';
 
 /**
  * What each tone looks like.
@@ -58,6 +59,10 @@ export function Toast({ toast, onDismiss }: ToastProps) {
   const [entered, setEntered] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [paused, setPaused] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  // The exit timer and the class that animates it agree here; reduced motion
+  // makes both zero instead of keeping a dismissed card alive for 180ms.
+  const exitMs = reducedMotion ? 0 : TOAST_EXIT_MS;
 
   const duration = toast.duration;
   /** What is left of the countdown, in ms; `null` while the timer is running. */
@@ -95,9 +100,9 @@ export function Toast({ toast, onDismiss }: ToastProps) {
 
   useEffect(() => {
     if (!leaving) return;
-    const timer = setTimeout(() => dismissRef.current(toast.id), TOAST_EXIT_MS);
+    const timer = setTimeout(() => dismissRef.current(toast.id), exitMs);
     return () => clearTimeout(timer);
-  }, [leaving, toast.id]);
+  }, [leaving, toast.id, exitMs]);
 
   const close = useCallback(() => setLeaving(true), []);
 
@@ -125,7 +130,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       className={`pointer-events-auto flex items-start gap-2 rounded-lg border bg-paper px-3.5 py-2.5 text-xs font-sans shadow-xl transition-all ${tone.border} ${
         entered && !leaving ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
       }`}
-      style={{ transitionDuration: `${TOAST_EXIT_MS}ms` }}
+      style={{ transitionDuration: `${exitMs}ms` }}
     >
       <tone.Icon size={15} className={`mt-px flex-shrink-0 ${tone.icon}`} aria-hidden="true" />
       <span className="min-w-0 flex-1 whitespace-pre-line break-words leading-relaxed text-ink">

@@ -164,7 +164,7 @@ export function AiMessageFooter({
   if (isMobile) {
     return (
       <>
-        <div className="w-full flex items-center gap-2 text-[11px] text-ink/60 px-1 pt-0.5 font-mono min-w-0 animate-in fade-in duration-200">
+        <div className="w-full flex items-center gap-2 text-[11px] text-ink/60 px-1 pt-0.5 font-mono min-w-0 presence-enter">
           <div className="flex items-center gap-1.5 min-w-0 truncate" title={titleLabel}>
             <RunMark harness={harness} size={16} />
             {providerText && <span className="shrink-0 truncate">{providerText}</span>}
@@ -217,7 +217,7 @@ export function AiMessageFooter({
   }
 
   return (
-    <div className="w-full flex items-center flex-nowrap space-x-2.5 text-[11px] text-ink/60 px-1 pt-0.5 font-mono min-w-0 animate-in fade-in duration-200">
+    <div className="w-full flex items-center flex-nowrap space-x-2.5 text-[11px] text-ink/60 px-1 pt-0.5 font-mono min-w-0 presence-enter">
       <div
         className="flex items-center space-x-1.5 border-r border-ink/15 pr-2.5 min-w-0 shrink overflow-hidden"
         title={titleLabel}

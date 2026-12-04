@@ -77,8 +77,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // The workspace the session belongs to, its root, and whether one exists —
   // one hook, because a worktree session reading its folder's path is how the
   // panels ended up on the wrong checkout.
-  const { path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
-
+  const { folder: activeFolder, path: activeProjectPath, hasActiveContext } = useActiveWorkspaceProject(folders, sessionId);
   // Opening a file must show the column (and the side it lives on). The hook
   // that owns that flag is built below, after the tab list exists — a tab is
   // one of the things that gives the column content — so the callback reaches
@@ -132,7 +131,6 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // a second "is anything visible" spelling would let the button read one state
   // while the rail draws another.
   const rightSideShown = !rightSide.hidden;
-
   // The editor's WIDTH mode (`compact` / `full`), entered from either toolbar.
   // Resolved here because the sidebar is a sibling of the whole group, and
   // derived from `showEditor`, so closing the column restores the widths.
@@ -168,7 +166,6 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
     if (show) editorView.revealSidebar();
     setShowLeftPanel(show);
   };
-
   // The workspace shortcuts, from the shared keymap so the toggles' tooltips
   // name the bound chord. `⌘S` is absent: the editor owns it, and binding it
   // twice would save the file twice.
@@ -285,6 +282,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                 editorPanelRef={editorPanelRef}
                 showRightPanel={showRightPanel}
                 showRightSide={rightSideShown}
+                rightSideLeaving={rightSide.leaving}
                 rightNav={rightNav}
                 rightOpenRequest={rightOpenRequest}
                 activeRightPanel={activeRightPanel}
@@ -321,6 +319,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                 chatTopBar={
                   <SessionTitleBar
                     sessionTitle={sessionTitle}
+                    folder={activeFolder}
                     sessionId={sessionId}
                     sessionActions={sessionActions}
                     streamStatus={streamStatus}
@@ -336,6 +335,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                     sessionId={sessionId}
                     showRightSide={rightSideShown && rightPanel.sideVisible}
                     onToggleRightSide={rightPanel.toggle}
+                    pinned={rightSide.leaving}
                   />
                 }
               />

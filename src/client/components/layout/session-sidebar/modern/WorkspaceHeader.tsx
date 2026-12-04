@@ -57,7 +57,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { useStuckHeader } from '@/client/hooks/ui/stuck-header';
 import type { ReactNode } from 'preact/compat';
-import { ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { SelectionCheckbox } from '@/client/components/common/batch-selection/SelectionCheckbox';
@@ -192,7 +192,10 @@ export function WorkspaceHeader({
               touch ? 'h-7 w-7' : 'h-[22px] w-[22px]'
             }`}
           >
-            {isOpen ? <ChevronDown size={touch ? 14 : 12} /> : <ChevronRight size={touch ? 14 : 12} />}
+            <ChevronRight
+              size={touch ? 14 : 12}
+              className={`transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
+            />
           </button>
 
           <button
