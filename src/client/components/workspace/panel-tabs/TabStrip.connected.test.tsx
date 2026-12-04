@@ -4,8 +4,8 @@
  */
 
 /**
- * The CONNECTED chip: the active tab is the body's surface, open at the bottom,
- * sitting on the strip's floor.
+ * The connected DESKTOP tab (full row, 8px top corners) and the mobile chip it
+ * falls back to, the one hover plate, and the pinned tab's name-hugging width.
  *
  * Split from `TabStrip.test.tsx` for the per-file ceiling; the harness is the
  * same pure-props render, because the contract is about classes the DOM can be
@@ -63,7 +63,10 @@ function panel(id: string, label: string): ResolvedPanel {
   };
 }
 
-function mount(layout: 'desktop' | 'mobile' = 'desktop') {
+const SESSIONS = panel('sessions', 'Sessions');
+const FILES = panel('files', 'Files');
+
+function mount(props: Partial<Parameters<typeof PanelTabStrip>[0]> = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   act(() => {
@@ -75,98 +78,98 @@ function mount(layout: 'desktop' | 'mobile' = 'desktop') {
           ['git', panel('git', 'GIT')],
         ]),
         active: 'files',
-        layout,
         onAdd: () => {},
         onSelect: () => {},
         onClose: () => {},
+        ...props,
       }),
       container,
     );
   });
 }
 
-describe('connected chip', () => {
-  test('the active chip is the body surface with an open bottom', () => {
+describe('connected tabs', () => {
+  test('desktop active is full-height paper with 8px top corners and an open bottom', () => {
     mount();
     const [active, inactive] = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    // The chip is the view's own surface, with a top/side hairline and an OPEN
-    // bottom, so the rule under the strip stops at the tab and the column reads
-    // as one piece instead of a band over a pane.
-    expect(active.className).toContain('rounded-t-md');
+    expect(active.className).toContain('h-full');
     expect(active.className).toContain('bg-paper');
-    expect(active.className).toContain('border-t');
-    // Side borders continue into the neck, so the tab's shape reaches the
-    // body; the bottom stays open.
+    expect(active.className).toContain('rounded-t-md');
     expect(active.className).toContain('border-x');
+    expect(active.className).toContain('border-t');
+    expect(active.className).toContain('border-ink/20');
     expect(active.className).not.toContain('border-b');
+    expect(active.style.borderTopLeftRadius).toBe('8px');
+    expect(active.style.borderTopRightRadius).toBe('8px');
+    expect(active.style.borderBottomLeftRadius).toBe('');
+    const wrapper = active.parentElement as HTMLElement;
+    expect(wrapper.className).toContain('items-stretch');
+    expect(wrapper.className).toContain('pt-0.5');
+    expect(wrapper.querySelector('[data-panel-tab-neck]')).toBeNull();
     expect(inactive.className).not.toContain('rounded-t-md');
   });
 
-  test('the chip is centred on the add control, and a neck closes the gap', () => {
-    mount();
-    const chip = container.querySelector('[role="tab"]') as HTMLElement;
-    // The `+` is the strip's 28px reference; the chip is the same box, centred
-    // on the same line. The neck, not the chip, reaches the rule below.
-    expect(chip.className).toContain('h-7');
-    expect(chip.parentElement?.className).toContain('items-center');
-    const neck = chip.parentElement?.querySelector('[data-panel-tab-neck]') as HTMLElement;
-    expect(neck).not.toBeNull();
-    expect(neck.className).toContain('bottom-0');
-    expect(neck.className).toContain('h-2');
-    expect(neck.className).toContain('border-x');
-    expect(neck.className).toContain('bg-paper');
+  test('mobile active is a pill again, with no neck', () => {
+    mount({ layout: 'mobile' });
+    const active = container.querySelector('[role="tab"]') as HTMLElement;
+    expect(active.className).toContain('h-9');
+    expect(active.className).toContain('rounded-md');
+    expect(active.className).toContain('bg-ink/[0.08]');
+    expect(active.className).not.toContain('border-x');
+    expect(active.parentElement?.className).toContain('items-center');
+    expect(active.parentElement?.querySelector('[data-panel-tab-neck]')).toBeNull();
   });
 
-  test('an inactive chip carries no neck on either layout', () => {
-    mount();
-    const chips = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    expect(chips[1].parentElement?.querySelector('[data-panel-tab-neck]')).toBeNull();
-    render(null, container);
-    container.remove();
-    mount('mobile');
-    const phoneChips = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    expect(phoneChips[1].parentElement?.querySelector('[data-panel-tab-neck]')).toBeNull();
-  });
-
-  test('the inactive chip hover plate is ONE surface the active tab height', () => {
+  test('the inactive hover plate is one surface, desktop only', () => {
     mount();
     const [active, inactive] = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
     const wrapper = inactive.parentElement as HTMLElement;
     const hover = wrapper.querySelector('[data-panel-tab-hover]') as HTMLElement;
     expect(hover).not.toBeNull();
-    // A single plate from the chip's top to the row's floor: no chip tint plus
-    // a second tail, which is where the junction used to show a patahan.
     expect(inactive.querySelector('[data-panel-tab-hover]')).toBeNull();
+    expect(hover.className).toContain('top-0.5');
+    expect(hover.className).toContain('bottom-0');
     expect(hover.className).toContain('rounded-t-md');
-    expect(hover.style.top).toBe('6px');
-    expect(hover.style.bottom).toBe('0px');
-    // The active chip uses its paper neck, never the tinted hover plate.
+    expect(hover.style.borderTopLeftRadius).toBe('8px');
+    expect(hover.style.borderTopRightRadius).toBe('8px');
+    // The active chip uses its paper surface, never the tinted hover plate.
     expect(active.parentElement?.querySelector('[data-panel-tab-hover]')).toBeNull();
+    render(null, container);
+    container.remove();
+    mount({ layout: 'mobile' });
+    expect(container.querySelector('[data-panel-tab-hover]')).toBeNull();
   });
 
-  test('the strip hairline is an inner layer the chip can cover', () => {
+  test('the pinned view hugs its label and reserves no close column', () => {
+    mount({
+      tabs: ['sessions', 'files'],
+      panels: new Map([
+        ['sessions', SESSIONS],
+        ['files', FILES],
+      ]),
+      active: 'sessions',
+      pinned: 'sessions',
+    });
+    const pinned = container.querySelector('[data-panel-tab="sessions"]') as HTMLElement;
+    const file = container.querySelector('[data-panel-tab="files"]') as HTMLElement;
+    expect(pinned.className).toContain('min-w-0');
+    expect(pinned.className).not.toContain('min-w-[80px]');
+    const pinnedTrigger = pinned.querySelector('button[aria-label]:not([aria-label^="Tutup"])') as HTMLElement;
+    expect(pinnedTrigger.className).toContain('pr-2');
+    expect(pinned.querySelector('[aria-label^="Tutup tab"]')).toBeNull();
+    expect(file.className).toContain('min-w-[80px]');
+    const fileTrigger = file.querySelector('button[aria-label]:not([aria-label^="Tutup"])') as HTMLElement;
+    expect(fileTrigger.className).toContain('pr-6');
+  });
+
+  test('the strip hairline is an inner layer the tab can cover', () => {
     mount();
-    // A `border-b` lives outside the content box, so a chip that reaches the
+    // A `border-b` lives outside the content box, so a tab that reaches the
     // floor could never paint over it.
     const strip = container.querySelector('[role="tablist"]') as HTMLElement;
     const rule = strip.querySelector('[data-panel-strip-rule]') as HTMLElement;
     expect(strip.className).not.toContain('border-b');
     expect(rule).not.toBeNull();
     expect(rule.className).toContain('bottom-0');
-  });
-
-  test('the phone chip is connected too, clipped by its row', () => {
-    mount('mobile');
-    const active = container.querySelector('[role="tab"]') as HTMLElement;
-    // Same surface language as the desktop column; only the neck's placement
-    // differs, because a phone wrapper is the chip's own box rather than the
-    // full 40px row.
-    expect(active.className).toContain('rounded-t-md');
-    expect(active.className).toContain('bg-paper');
-    expect(active.className).not.toContain('bg-ink/[0.08]');
-    const neck = active.parentElement?.querySelector('[data-panel-tab-neck]') as HTMLElement;
-    expect(neck).not.toBeNull();
-    expect(neck.className).toContain('top-full');
-    expect(neck.className).toContain('h-3');
   });
 });

@@ -6,11 +6,11 @@
 /**
  * One file tab in the editor column's strip.
  *
- * Drawn in the PANEL TABS language: a 28px chip centred in the 40px chrome row,
- * the active chip on the body's paper surface with a top/side hairline and no
- * bottom edge, and a paper neck carrying that surface to the row's floor. The
- * inactive chip is the strip's tint with a hover plate that reaches the same
- * floor, so moving between tabs does not change the drawn height.
+ * Drawn in the PANEL TABS language: a full-height tab inset 2px from the row's
+ * top, 8px top corners, the active tab on the body's paper surface with
+ * top/side hairlines and no bottom edge, and a single full-height hover plate
+ * for the inactive ones. There is no neck: the tab itself reaches the paper
+ * toolbar below, so switching tabs does not change the drawn height.
  *
  * Kept out of `Tabs.tsx` (which owns selection, overflow and the context menu):
  * the tab is the one piece with file-specific decoration (diff badge, missing
@@ -48,29 +48,33 @@ export function EditorTab({
       onClick={onSelect}
       onContextMenu={onContextMenu}
       title={missing ? `${file.path} — file no longer exists` : file.path}
-      className="group relative flex h-full flex-none items-center"
+      className="group relative flex h-full flex-none items-center pt-0.5"
     >
-      {/* ONE hover plate, spanning the chip's top to the row's floor (34px, the
-          active tab's silhouette) and drawn BEHIND the chip. The old chip tint
-          plus a tail was two boxes, so the junction showed a patahan; the old
-          tail also let the strip's hairline show through when translucent. */}
+      {/* ONE hover plate, spanning the row (minus the 2px top inset) and drawn
+          BEHIND the chip. The old chip tint plus a tail was two boxes, so the
+          junction showed a patahan; the old tail also let the strip's hairline
+          show through when translucent. */}
       {!isActive ? (
         <span
           aria-hidden="true"
           data-editor-tab-hover=""
           style={{
-            top: 6,
-            bottom: 0,
             backgroundColor:
               'color-mix(in srgb, var(--theme-ink) 15%, var(--theme-canvas))',
+            borderTopLeftRadius: '8px',
+            borderTopRightRadius: '8px',
           }}
-          className="absolute inset-x-0 rounded-t-md opacity-0 transition-opacity group-hover:opacity-100"
+          className="absolute inset-x-0 top-0.5 bottom-0 rounded-t-md opacity-0 transition-opacity group-hover:opacity-100"
         />
       ) : null}
       <div
-        className={`relative flex h-7 min-w-[120px] max-w-[210px] flex-none cursor-pointer items-center gap-1.5 rounded-md px-3 transition-colors ${
+        style={{
+          borderTopLeftRadius: '8px',
+          borderTopRightRadius: '8px',
+        }}
+        className={`relative flex h-full min-w-[120px] max-w-[210px] flex-none cursor-pointer items-center gap-1.5 px-3 transition-colors ${
           isActive
-            ? 'rounded-t-md border-x border-t border-ink/10 bg-paper text-ink'
+            ? 'rounded-t-md border-x border-t border-ink/20 bg-paper text-ink'
             : 'text-ink/60 hover:text-ink'
         }`}
       >
@@ -94,17 +98,6 @@ export function EditorTab({
         )}
         <TabCloseButton dirty={dirty} active={isActive} label={`Close ${file.name}`} onClose={onClose} />
       </div>
-      {/* The chip is 28px, centred on the row; the neck is a sibling so it can
-          span the tab's full border-box width and land exactly on the row floor
-          (32..40), covering the strip's hairline and joining the paper toolbar
-          below. No bottom border: the tab opens into the column. */}
-      {isActive ? (
-        <span
-          aria-hidden="true"
-          data-editor-tab-neck=""
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-2 border-x border-ink/10 bg-paper"
-        />
-      ) : null}
     </div>
   );
 }

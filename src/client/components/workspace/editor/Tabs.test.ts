@@ -128,22 +128,26 @@ describe('EditorTabs missing-file decoration', () => {
 });
 
 describe('EditorTabs panel-chip style', () => {
-  test('the active tab is the body surface with side borders and a neck', async () => {
+  test('the active tab is full-height paper with 8px top corners and no neck', async () => {
     await mount(new Set());
     const chip = nameNode('keep.ts')!.parentElement as HTMLElement;
     expect(chip.className).toContain('bg-paper');
     expect(chip.className).toContain('rounded-t-md');
     expect(chip.className).toContain('border-x');
-    // The old first-generation tab: a full-height segment with a thick top
-    // accent and a separator on its right edge.
+    expect(chip.className).toContain('border-ink/20');
+    expect(chip.className).toContain('h-full');
+    expect(chip.style.borderTopLeftRadius).toBe('8px');
+    expect(chip.style.borderTopRightRadius).toBe('8px');
+    // The old first-generation tab: a thick top accent and a right separator.
     expect(chip.className).not.toContain('border-t-2');
     expect(chip.className).not.toContain('border-r');
     const wrapper = chip.parentElement as HTMLElement;
-    expect(wrapper.querySelector('[data-editor-tab-neck]')).not.toBeNull();
+    expect(wrapper.className).toContain('pt-0.5');
+    expect(wrapper.querySelector('[data-editor-tab-neck]')).toBeNull();
     expect(wrapper.querySelector('[data-editor-tab-hover]')).toBeNull();
   });
 
-  test('an inactive tab has no separator and a single hover plate', async () => {
+  test('an inactive tab has no separator and a single full-height hover plate', async () => {
     await mount(new Set());
     const chip = nameNode('gone.ts')!.parentElement as HTMLElement;
     expect(chip.className).not.toContain('border-r');
@@ -154,9 +158,11 @@ describe('EditorTabs panel-chip style', () => {
     const hover = wrapper.querySelector('[data-editor-tab-hover]') as HTMLElement;
     expect(hover).not.toBeNull();
     expect(chip.querySelector('[data-editor-tab-hover]')).toBeNull();
+    expect(hover.className).toContain('top-0.5');
+    expect(hover.className).toContain('bottom-0');
     expect(hover.className).toContain('rounded-t-md');
-    expect(hover.style.top).toBe('6px');
-    expect(hover.style.bottom).toBe('0px');
+    expect(hover.style.borderTopLeftRadius).toBe('8px');
+    expect(hover.style.borderTopRightRadius).toBe('8px');
   });
 
   test('the strip rule lives inside the row so the neck can cut it', async () => {

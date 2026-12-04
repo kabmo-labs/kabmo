@@ -218,11 +218,11 @@ describe('PanelTabStrip', () => {
     expect(chips.map((chip) => chip.getAttribute('draggable'))).toEqual([null, null]);
   });
 
-  test('a TOUCH device gets a bigger chip and close target than a mouse does', () => {
+  test('the default strip is the desktop density, with the desktop close box', () => {
     mount();
-    // Measured in Chromium at 390px: the close control was 20x20 inside a 28px
-    // chip, both under the 44px touch floor. The coarse variants are the fix, and
-    // a DOM test can only pin the CONTRACT — the pixel sizes are the stylesheet's
+    // Measured in Chromium at 390px: the close control was 20x20 inside a chip,
+    // both under the 44px touch floor. The coarse variants are the fix, and a
+    // DOM test can only pin the CONTRACT — the pixel sizes are the stylesheet's
     // (verified in the built CSS, under `@media (pointer:coarse)`).
     // The DEFAULT strip is the desktop density: the top navbar's 40px row and
     // its 28px control boxes. A phone caller passes `layout="mobile"` instead,
@@ -233,7 +233,7 @@ describe('PanelTabStrip', () => {
     expect(strip.className).toContain(CONTROL_ROW_HEIGHT.desktop);
     expect(strip.className).toContain(CONTROL_ROW_INSET.desktop);
     expect(strip.className).not.toContain('env(safe-area-inset-top');
-    expect(chip.className).toContain('h-7');
+    expect(chip.className).toContain('h-full');
     expect(close.className).toContain('h-5');
     expect(close.className).toContain('w-5');
   });
@@ -310,9 +310,9 @@ describe('strip density follows the top navbar', () => {
     // The add control IS a header control: same box, same glyph.
     expect(add.className).toContain(CONTROL_BOX.mobile);
     expect(add.querySelector('svg')?.getAttribute('width')).toBe(String(CONTROL_GLYPH_PX.mobile));
-    // And the chip is the mobile height, not the desktop 28px one.
+    // And the active chip is the mobile pill, not the desktop full-height tab.
     expect(chip.className).toContain('h-9');
-    expect(chip.className).not.toContain('h-7');
+    expect(chip.className).not.toContain('h-full');
   });
 
   test('the desktop strip keeps the navbar row it sits under', () => {
@@ -324,7 +324,7 @@ describe('strip density follows the top navbar', () => {
     expect(strip.className).toContain(CONTROL_ROW_HEIGHT.desktop);
     expect(strip.className).toContain(CONTROL_ROW_INSET.desktop);
     expect(add.className).toContain(CONTROL_BOX.desktop);
-    expect(chip.className).toContain('h-7');
+    expect(chip.className).toContain('h-full');
   });
 
   test('the phone row is the header height plus the notch, as height AND padding', () => {
