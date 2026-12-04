@@ -14,14 +14,16 @@
  * served none of it, so those results were truncated at 768 bytes with no way
  * to see the rest.
  *
- * omp 19.0.0 replaced `artifact://<id>` with a `local://<id>.log` file at the
- * session's `local://` root, so the layout is now:
- *   <sessionsDir>/<cwd-dir>/<sessionFile>.jsonl        the transcript
- *   <sessionsDir>/<cwd-dir>/<sessionFile>/<id>.log     the spilled stream
- * Before 19.0.0 the file carried the tool's kind in its name
- * (`<id>.<kind>.log`), and sessions recorded then still name one, so both
- * layouts are read. The kind is no longer part of the path; a new spill is
- * reported as `spill`.
+ * omp 19.0.0 replaced `artifact://<id>` with a `local://<id>.log` file, so the
+ * layout is now:
+ *   <sessionsDir>/<cwd-dir>/<sessionFile>.jsonl               the transcript
+ *   <sessionsDir>/<cwd-dir>/<sessionFile>/local/<id>.log      the spilled stream
+ * The `local/` segment below the session dir is the `local://` root omp's own
+ * truncation notice names (`Use local://<id>.log:raw`); the 19.x spills on a
+ * live install all sit there. Before 19.0.0 the file carried the tool's kind in
+ * its name and sat beside the session (`<id>.<kind>.log`), and sessions
+ * recorded then still name one, so both layouts are read. The kind is no longer
+ * part of the path; a new spill is reported as `spill`.
  *
  * Every guard here is a path boundary: the id must be digits, the kind must be
  * one of omp's own, and the resolved path must still sit inside the session's
@@ -35,6 +37,7 @@ import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
 import { siblingDirForSession } from '@kabmo-labs/kabmo-omp/subagent/history-paths';
+import { localRootForSessionFile } from '@/server/lib/omp/session/plans';
 
 /** omp's legacy artifact kinds, from the filenames it wrote before 19.0.0. */
 export const ARTIFACT_KINDS = ['bash', 'bash-original', 'eval', 'read', 'async'] as const;
@@ -81,13 +84,13 @@ async function readCapped(filePath: string, size: number, kind: ArtifactKind): P
  * Read one spilled tool output, or null when the session, the id or the file
  * cannot be resolved.
  *
- * The 19.0.0 layout is probed first: `<id>.log` at the session's `local://`
- * root. A session recorded before the pin keeps `<id>.<kind>.log`, where the
- * kind is probed rather than required — a caller reading a transcript sees
- * `artifactId` without the kind that produced it, and a session can hold an
- * `eval` and a `bash` artifact under the same id (they are numbered per tool).
- * The caller may pass the kind it knows; otherwise the first match in
- * `ARTIFACT_KINDS` order wins.
+ * The 19.0.0 layout is probed first: `<id>.log` under the session's `local://`
+ * root (`<sessionDir>/local/`). A session recorded before the pin keeps
+ * `<id>.<kind>.log` beside the session file, where the kind is probed rather
+ * than required — a caller reading a transcript sees `artifactId` without the
+ * kind that produced it, and a session can hold an `eval` and a `bash` artifact
+ * under the same id (they are numbered per tool). The caller may pass the kind
+ * it knows; otherwise the first match in `ARTIFACT_KINDS` order wins.
  */
 export async function readArtifact(
   sessionId: string,
@@ -101,10 +104,11 @@ export async function readArtifact(
   const dir = siblingDirForSession(sessionFile);
   if (!existsSync(dir)) return null;
 
-  const spillPath = path.join(dir, `${artifactId}.log`);
+  const localDir = localRootForSessionFile(sessionFile);
+  const spillPath = path.join(localDir, `${artifactId}.log`);
   // Boundary check: the id is digits, but the resolved path is what actually
   // reaches the filesystem.
-  if (spillPath.startsWith(`${dir}${path.sep}`)) {
+  if (spillPath.startsWith(`${localDir}${path.sep}`)) {
     const stat = await fsp.stat(spillPath).catch(() => null);
     if (stat?.isFile()) return readCapped(spillPath, stat.size, 'spill');
   }

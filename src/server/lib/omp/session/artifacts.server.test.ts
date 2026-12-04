@@ -6,11 +6,11 @@
 /**
  * Reading the raw stream behind a spilled tool result.
  *
- * omp 19.0.0 spills a long tool result to `<sessionDir>/<sessionId>/<id>.log`
- * (a `local://<id>.log` file) and leaves only a truncated body in the
- * transcript; before it the file was `<id>.<kind>.log`. Nothing in Kabmo read
- * either, so 65 real results (the longest in the corpus) stopped at the 768
- * bytes the transcript kept.
+ * omp 19.0.0 spills a long tool result to `<sessionDir>/local/<id>.log` (the
+ * `local://<id>.log` its truncation notice names) and leaves only a truncated
+ * body in the transcript; before it the file was `<id>.<kind>.log` beside the
+ * session file. Nothing in Kabmo read either, so 65 real results (the longest
+ * in the corpus) stopped at the 768 bytes the transcript kept.
  *
  * The id and kind reach this module from a session transcript — a document the
  * Kabmo reads, not one it wrote — so the guards ARE the test: a crafted id
@@ -49,8 +49,12 @@ beforeAll(async () => {
   await fsp.writeFile(path.join(sessionDir, '420.bash.log'), 'full build log\nsecond line\n');
   await fsp.writeFile(path.join(sessionDir, '213.eval.log'), 'eval output\n');
   await fsp.writeFile(path.join(sessionDir, '420.read.log'), 'read output\n');
-  // 19.0.0: the spill is `<id>.log` at the session's local:// root, no kind.
-  await fsp.writeFile(path.join(sessionDir, '500.log'), 'spilled by 19.0.0\n');
+  // 19.0.0: the spill is `<id>.log` under the session's `local://` root, no
+  // kind. The `local/` segment is load-bearing: omp 19.4.1 writes no bare
+  // `<id>.log` beside the session file (verified on a live install).
+  const localDir = path.join(sessionDir, 'local');
+  await fsp.mkdir(localDir, { recursive: true });
+  await fsp.writeFile(path.join(localDir, '500.log'), 'spilled by 19.0.0\n');
   clearSessionFileCaches();
 });
 
