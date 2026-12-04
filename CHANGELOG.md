@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.61.0](https://github.com/kabmo-labs/kabmo/compare/v0.60.0...v0.61.0) — 2026-12-04
+
+### Added
+
+* **mobile:** connect the drawer tabs to their panel ([583840a](https://github.com/kabmo-labs/kabmo/commit/583840a83a3aaeaecaf9546be622448c41842651)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.60.0](https://github.com/kabmo-labs/kabmo/compare/v0.59.1...v0.60.0) — 2026-12-04
 
 ### Added
