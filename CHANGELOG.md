@@ -4,6 +4,24 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.60.0](https://github.com/kabmo-labs/kabmo/compare/v0.59.1...v0.60.0) — 2026-12-04
+
+### Added
+
+* **files:** resizable outline section in the Files panel ([4bf0e4f](https://github.com/kabmo-labs/kabmo/commit/4bf0e4fb662aa95bd3d014b767892df728f72380)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** floating desktop chrome with dock rails and connected tabs ([bd7cbe7](https://github.com/kabmo-labs/kabmo/commit/bd7cbe771e5cf9baed27b35d73c1b22b78165780)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **omp:** bump the pin to 19.4.2 and regenerate the settings schema ([dfd4f36](https://github.com/kabmo-labs/kabmo/commit/dfd4f3655c23deb53fcdc27618070f81a163a85d)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **omp:** bump the pin to 19.4.3 and regenerate the settings schema ([db91afc](https://github.com/kabmo-labs/kabmo/commit/db91afc229e2fb5186be961b6d686003bcb725ea)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **shell:** ship the floating chrome and preview dock panels ([d338859](https://github.com/kabmo-labs/kabmo/commit/d3388593536342afea272cb26cdc9d1b885f04c1)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **ci:** stabilise the relay, pagination and panel-toggle gates ([790cdba](https://github.com/kabmo-labs/kabmo/commit/790cdbad308ee147e62174e303e06e07f34efbe6)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** restore the chrome controls and the full-view exit ([7263557](https://github.com/kabmo-labs/kabmo/commit/726355728141914aaad9e894443366125156b95f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** bound the tabbed left drawer body and compact its strip ([96a8e4e](https://github.com/kabmo-labs/kabmo/commit/96a8e4ed4f88afa9ecd1f87ef0d423abf315a2b2)) (thanks [@rajebdev](https://github.com/rajebdev))
+* reduce search panel empty-state text size ([0e941ff](https://github.com/kabmo-labs/kabmo/commit/0e941ff6988dd3119a5f8229fd662b7f839cb9ad)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **updates:** give omp update a PATH that resolves its own binary ([2a436ca](https://github.com/kabmo-labs/kabmo/commit/2a436caacce9b6967b0c9affbf8bc1e96edd3014)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.59.1](https://github.com/kabmo-labs/kabmo/compare/v0.59.0...v0.59.1) — 2026-12-03
 
 ### Fixed
