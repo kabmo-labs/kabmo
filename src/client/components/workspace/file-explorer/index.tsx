@@ -252,7 +252,7 @@ export function FileExplorer({ className = '', enabled = true, active = true, ro
       />
 
       <div
-        className={`flex-1 scrollbar-overlay-container p-2 font-mono text-[11px] text-ink/80 ${
+        className={`flex-1 min-h-0 scrollbar-overlay-container p-2 font-mono text-[11px] text-ink/80 ${
           touch ? 'file-tree-touch' : ''
         } ${root.highlighted ? 'bg-info/[0.06]' : ''}`}
         onContextMenu={(e) => {

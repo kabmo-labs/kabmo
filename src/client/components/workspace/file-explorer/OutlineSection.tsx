@@ -26,7 +26,7 @@
  * empty list that would read as "this file has nothing in it".
  */
 
-import { useId } from 'preact/hooks';
+import { useId, useRef } from 'preact/hooks';
 import { useSyncExternalStore } from 'preact/compat';
 import { ListTree } from 'lucide-preact';
 import { OutlineKindIcon, outlineKindLabel } from '@/client/components/common/outline-kind-icon';
@@ -35,13 +35,17 @@ import { setLineReveal } from '@/client/lib/line-reveal';
 import { setHeadingReveal } from '@/client/lib/heading-reveal';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
 import { useOutlineView } from '@/client/hooks/editor/use-outline-view';
+import { useOutlineResize } from '@/client/hooks/editor/use-outline-resize';
 import type { OutlineSymbol } from '@/shared/lib/code/outline/types';
 import { outlineTruncatedNotice } from '@/shared/lib/code/outline/rows';
+import { OUTLINE_MIN_HEIGHT } from '@/shared/lib/code/outline/resize';
 import { headingPreviewTarget } from '@/shared/lib/markdown/headings';
 
 export function OutlineSection() {
   const [expanded, setExpanded] = useSessionState<boolean>('files.outlineExpanded', false);
   const bodyId = useId();
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const resize = useOutlineResize(sectionRef);
   const current = useSyncExternalStore(subscribeEditorDocument, getEditorDocument);
 
   // Recomputed from the LIVE buffer, so an edit moves the rows with it. The
@@ -92,7 +96,40 @@ export function OutlineSection() {
   };
 
   return (
-    <div className="border-t border-ink/10 bg-canvas/30 flex-shrink-0">
+    <div ref={sectionRef} className="border-t border-ink/10 bg-canvas/30 flex-shrink-0">
+      {/* The divider is the grip, and it is present in BOTH states: the
+          pointer must find `row-resize` before the section is opened, or the
+          control that gives the reader a taller outline is invisible until
+          they already found it. A press while collapsed opens the section —
+          dragging a body that is clipped to 0fr would move nothing on screen —
+          and then the normal drag takes over. */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize outline"
+        aria-valuemin={OUTLINE_MIN_HEIGHT}
+        aria-valuemax={resize.max}
+        aria-valuenow={resize.height}
+        title="Drag to resize the outline"
+        tabIndex={0}
+        onPointerDown={(event) => {
+          if (!expanded) setExpanded(true);
+          resize.onPointerDown(event);
+        }}
+        onKeyDown={(event) => {
+          if (!expanded) setExpanded(true);
+          resize.onKeyDown(event);
+        }}
+        className="group flex h-3 w-full cursor-row-resize touch-none items-center justify-center outline-none focus-visible:bg-ink/5"
+      >
+        <span
+          aria-hidden="true"
+          className={`h-0.5 w-6 rounded-full transition-colors ${
+            resize.resizing ? 'bg-ink/50' : 'bg-ink/20 group-hover:bg-ink/40'
+          }`}
+        />
+      </div>
+
       <div className="flex items-center hover:bg-ink/5 transition-colors">
         <button
           type="button"
@@ -131,7 +168,10 @@ export function OutlineSection() {
             {symbols.length === 0 ? (
               <div className="px-1 text-[10px] text-ink/40 italic py-1">{notice}</div>
             ) : (
-              <div className="max-h-48 overflow-y-auto scrollbar-overlay-container flex flex-col">
+              <div
+                className="overflow-y-auto scrollbar-overlay-container flex flex-col"
+                style={{ height: `${resize.height}px` }}
+              >
                 {symbols.map((symbol, index) => (
                   <button
                     key={`${symbol.line}:${symbol.kind}:${symbol.name}`}

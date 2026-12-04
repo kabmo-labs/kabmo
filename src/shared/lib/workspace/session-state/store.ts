@@ -45,6 +45,9 @@
  *                             id and drops entries against those ids.
  * - files.expandedPaths       string[]
  * - files.searchQuery         string
+ * - files.outlineExpanded     boolean — the Files panel's outline is open
+ * - files.outlineHeight       number — that outline's body height in px, as
+ *                             dragged (clamped against the panel's height)
  * - browser.zoomLevel         number
  * - userBrowser.history       string[]
  * - userBrowser.historyIndex  number
