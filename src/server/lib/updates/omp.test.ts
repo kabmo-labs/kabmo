@@ -14,8 +14,9 @@
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { executableStub } from '@/test-support/executable-stub';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
 import { applyOmpUpdate, checkOmpUpdate } from '@/server/lib/updates/omp';
 import { invalidateOmpCliCache } from '@kabmo-labs/kabmo-omp/cli';
@@ -24,12 +25,24 @@ import { invalidateOmpCliCache } from '@kabmo-labs/kabmo-omp/cli';
  * compiled fixture is reused across runs and across answers. */
 const STUB_SOURCE = `process.stdout.write(process.env.FAKE_OMP_VERSION_OUTPUT || '');`;
 
+/**
+ * Records the environment it received, then reports success. The question is
+ * whether the update child can resolve `omp` BY NAME, which is exactly what
+ * `omp update` does before it replaces anything.
+ */
+const UPDATE_ENV_STUB_SOURCE = `import { writeFileSync } from 'node:fs';
+const log = process.env.FAKE_OMP_ENV_LOG;
+if (log) writeFileSync(log, JSON.stringify({ which: Bun.which('omp') ?? null, path: process.env.PATH ?? '' }));
+process.stdout.write('omp updated\\n');`;
+
 /** The runner's own fetch, reached through `Bun` so a stub leaked onto the global cannot be mistaken for it. */
 const originalFetch = Bun.fetch;
 
 describe('omp update check', () => {
   const realOverride = Bun.env.KABMO_OMP_BIN;
   const realOutput = Bun.env.FAKE_OMP_VERSION_OUTPUT;
+  const realPath = Bun.env.PATH;
+  const realEnvLog = Bun.env.FAKE_OMP_ENV_LOG;
 
   /**
    * A stand-in binary: the check only reads `omp --version` from it.
@@ -63,6 +76,10 @@ describe('omp update check', () => {
     else Bun.env.KABMO_OMP_BIN = realOverride;
     if (realOutput === undefined) delete Bun.env.FAKE_OMP_VERSION_OUTPUT;
     else Bun.env.FAKE_OMP_VERSION_OUTPUT = realOutput;
+    if (realPath === undefined) delete Bun.env.PATH;
+    else Bun.env.PATH = realPath;
+    if (realEnvLog === undefined) delete Bun.env.FAKE_OMP_ENV_LOG;
+    else Bun.env.FAKE_OMP_ENV_LOG = realEnvLog;
     globalThis.fetch = originalFetch;
     invalidateOmpCliCache();
   });
@@ -79,6 +96,28 @@ describe('omp update check', () => {
 
   test('applyOmpUpdate refuses to run without a binary', async () => {
     await expect(applyOmpUpdate()).rejects.toThrow('omp binary not found');
+  });
+
+  test('the update child can resolve the binary it was launched from', async () => {
+    // A login-entry launch (launchd) hands the server this PATH, not the shell's.
+    const dir = mkdtempSync(join(tmpdir(), 'kabmo-omp-update-env-'));
+    const log = join(dir, 'env.json');
+    const stub = await executableStub(UPDATE_ENV_STUB_SOURCE, 'omp');
+    Bun.env.KABMO_OMP_BIN = stub;
+    Bun.env.FAKE_OMP_ENV_LOG = log;
+    Bun.env.PATH = '/usr/bin:/bin';
+    invalidateOmpCliCache();
+
+    try {
+      await applyOmpUpdate();
+      const seen = JSON.parse(readFileSync(log, 'utf8')) as { which: string | null; path: string };
+      // `omp update` locates its own install with which('omp'); the launcher's
+      // own directory must therefore lead the child PATH.
+      expect(seen.path.split(delimiter)[0]).toBe(dirname(stub));
+      if (process.platform !== 'win32') expect(seen.which).toBe(stub);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('compares the binary’s own version against the npm latest', async () => {

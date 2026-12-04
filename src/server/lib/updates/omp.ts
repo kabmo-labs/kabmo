@@ -14,11 +14,38 @@
  * download, launcher retirement, verification — are omp's own.
  */
 
+import { delimiter, dirname, resolve } from 'node:path';
+
 import { invalidateOmpCliCache, resolveOmpBin } from '@kabmo-labs/kabmo-omp/cli';
+import { childEnv } from '@kabmo-labs/kabmo-fs/child-env';
 import { fetchNpmLatest, OMP_PACKAGE } from '@/server/lib/updates/npm';
 import { pumpStream } from '@/server/lib/updates/install-steps';
 import { isNewer } from '@kabmo-labs/kabmo-harness/update-job/semver';
+import { withToolchainPath } from '@kabmo-labs/kabmo-sdk';
 import type { UpdateTargetInfo } from '@kabmo-labs/kabmo-app-contracts/updates';
+
+/**
+ * The environment an omp child gets.
+ *
+ * `omp update` resolves the install it is about to replace with
+ * `which('omp')`, not with `process.execPath`. A launchd/GUI start hands the
+ * server only `/usr/bin:/bin:/usr/sbin:/sbin`, so the absolute `bin` Kabmo
+ * spawned could not be found again by name — measured after a reboot as
+ * "Update failed: Could not resolve omp binary path in PATH" from the About
+ * modal, while the same update worked from a terminal (whose PATH has
+ * `~/.bun/bin`).
+ *
+ * The toolchain directories repair the inherited PATH; the binary's OWN
+ * directory is then put first so `which('omp')` picks this install even when
+ * another copy is also reachable. `childEnv` keeps the host credential out.
+ */
+function ompChildEnv(bin: string): Record<string, string | undefined> {
+  const env = withToolchainPath(childEnv({ PAGER: 'cat', FORCE_COLOR: '0' }), process.platform);
+  const self = dirname(resolve(bin));
+  const rest = (env.PATH ?? '').split(delimiter).filter((entry) => entry.length > 0 && entry !== self);
+  env.PATH = [self, ...rest].join(delimiter);
+  return env;
+}
 
 /** Runs a command, capturing stdout/stderr separately. Non-zero exits keep the captured output. */
 async function runCapture(bin: string, args: string[], timeoutMs: number, maxBuffer: number): Promise<{ stdout: string; stderr: string; exitCode: number | null }> {
@@ -29,7 +56,7 @@ async function runCapture(bin: string, args: string[], timeoutMs: number, maxBuf
     stderr: 'pipe',
     timeout: timeoutMs,
     maxBuffer,
-    env: { ...Bun.env, PAGER: 'cat', FORCE_COLOR: '0' },
+    env: ompChildEnv(bin),
   });
   const [stdout, stderr] = await Promise.all([
     new Response(proc.stdout).text(),
@@ -132,7 +159,7 @@ export async function applyOmpUpdate(hooks: OmpUpdateHooks = {}): Promise<OmpUpd
     stderr: 'pipe',
     timeout: 300_000,
     maxBuffer: 1024 * 1024 * 4,
-    env: { ...Bun.env, PAGER: 'cat', FORCE_COLOR: '0' },
+    env: ompChildEnv(bin),
   });
 
   // Streamed, not buffered: `omp update` prints its stages as it goes, and the
