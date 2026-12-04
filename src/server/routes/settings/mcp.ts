@@ -89,6 +89,7 @@ interface McpNativePayloadSource {
   timeout?: unknown;
   requestIdFormat?: unknown;
   instructions?: unknown;
+  platforms?: unknown;
   auth?: unknown;
   oauth?: unknown;
   enabled?: unknown;
@@ -125,6 +126,9 @@ function toNativeServer(ui: McpNativePayloadSource): Record<string, unknown> {
   if (typeof ui.timeout === 'number' && Number.isFinite(ui.timeout) && ui.timeout >= 0) nativeServer.timeout = ui.timeout;
   if (ui.requestIdFormat === 'string' || ui.requestIdFormat === 'number') nativeServer.requestIdFormat = ui.requestIdFormat;
   if (typeof ui.instructions === 'boolean') nativeServer.instructions = ui.instructions;
+  // omp 19.4.3: a `platforms` list limits the entry to those OSes. The form does
+  // not edit it, but it round-trips, so a hand-written list is not erased.
+  if (Array.isArray(ui.platforms) && ui.platforms.length > 0) nativeServer.platforms = ui.platforms.map(String);
   const auth = credentialBlock(ui.auth);
   if (auth) nativeServer.auth = auth;
   const oauth = credentialBlock(ui.oauth);

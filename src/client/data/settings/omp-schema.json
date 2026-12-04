@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 669 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 686 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -767,6 +767,16 @@
         "description": "Show the agent run state in the terminal title's separator — an animated spinner while working (a static ':' under WSL and VS Code), '>' when it's your turn, '!' when the agent is waiting on you"
       }
     },
+    "tui.titlePrefix": {
+      "type": "string",
+      "default": "",
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Terminal Title Prefix",
+        "description": "Text put before omp's terminal title (e.g. an emoji per profile, '🔵 π > project'); empty for none. An extension's own title is shown as is"
+      }
+    },
     "tui.titleSpinner": {
       "type": "enum",
       "default": "centered",
@@ -1421,6 +1431,31 @@
         "group": "Input",
         "label": "Exit Confirmation",
         "description": "What ⌃D on an empty editor does before quitting: nothing (quit at once), require a second press within a moment, or ask for confirmation"
+      }
+    },
+    "input.confirmClear": {
+      "type": "enum",
+      "default": "off",
+      "values": [
+        "off",
+        "double",
+        "confirm"
+      ],
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Clear Confirmation",
+        "description": "What ⌃C on a non-empty prompt does before clearing it: nothing (clear at once), require a second press within a moment, or ask for confirmation"
+      }
+    },
+    "input.confirmInterrupt": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Confirm Stopping a Turn",
+        "description": "⎋ on a running main-agent turn asks before stopping it; the stop control still stops at once"
       }
     },
     "input.bareSlashCommands": {
@@ -2220,6 +2255,16 @@
         "group": "Thinking",
         "label": "Omit Thinking summaries",
         "description": "Instruct upstream providers to completely omit thinking summaries from responses (where supported)"
+      }
+    },
+    "thinkingProgressUpdates": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "model",
+        "group": "Thinking",
+        "label": "Progress updates instead of summaries",
+        "description": "Show the short progress notes a model writes between tool calls instead of thinking summaries (Claude Fable 5, Mythos 5.1+, Opus 5.5, Sonnet 5.5)"
       }
     },
     "externalThinking": {
@@ -3166,6 +3211,16 @@
         "description": "When a Claude Fable 5 / Mythos 5 request is blocked by Anthropic's safety classifier, retry it on Claude Opus 5 server-side (Anthropic `server-side-fallback-2026-06-01` beta). Opt-in — leaving this off preserves the pre-fallback behavior for every request."
       }
     },
+    "providers.anthropic.cacheKeepalive": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "model",
+        "group": "Retry & Fallback",
+        "label": "Anthropic Cache Keepalive",
+        "description": "Keep a Claude subscription session's 1-hour prompt cache warm while you are active, renewing it every 30 seconds (Anthropic `cache-keepalive-2026-09-03` beta, when your account offers it). While renewed, the cache expires about 5 minutes after the last renewal instead of 1 hour after the last request."
+      }
+    },
     "providers.ollama-cloud.maxConcurrency": {
       "type": "number",
       "default": 3,
@@ -4020,6 +4075,38 @@
         "group": "Services",
         "label": "Live Endpoint API Key",
         "description": "Bearer key sent only to the live endpoint: a literal, an environment variable name, or !command"
+      }
+    },
+    "live.sleepPrevention": {
+      "type": "enum",
+      "default": "off",
+      "values": [
+        "off",
+        "idle",
+        "display"
+      ],
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Live Sleep Prevention",
+        "description": "Keep the machine awake for the whole connected live call, including while listening and between turns; manual locking still works",
+        "options": [
+          {
+            "value": "off",
+            "label": "Off",
+            "description": "Hold nothing beyond power.sleepPrevention during agent turns"
+          },
+          {
+            "value": "idle",
+            "label": "Prevent Idle Sleep",
+            "description": "Keep the system awake (macOS `caffeinate -i`)"
+          },
+          {
+            "value": "display",
+            "label": "Prevent Display Sleep",
+            "description": "Also keep the display from idle-sleeping (macOS `caffeinate -i -d`)"
+          }
+        ]
       }
     },
     "tts.localVoice": {
@@ -6814,6 +6901,32 @@
         ]
       }
     },
+    "tools.approvalKeys": {
+      "type": "enum",
+      "default": "default",
+      "values": [
+        "default",
+        "strict"
+      ],
+      "ui": {
+        "tab": "interaction",
+        "group": "Approvals",
+        "label": "Approval Keys",
+        "description": "Keys that answer an approval prompt. 'Strict' ignores Enter and leaves the arrow keys to the editor, so a habitual Enter cannot approve, deny, or send a half-written draft; approve with a click or the approve key (Ctrl+Enter), deny with Esc.",
+        "options": [
+          {
+            "value": "default",
+            "label": "Default",
+            "description": "Enter takes the highlighted choice; with a draft, Enter sends it and denies the pending calls."
+          },
+          {
+            "value": "strict",
+            "label": "Strict",
+            "description": "Only a click, the approve key (Ctrl+Enter) and Esc answer; Enter does nothing and the arrows stay with the editor."
+          }
+        ]
+      }
+    },
     "tools.restrictedFolders": {
       "type": "array",
       "default": [],
@@ -7789,6 +7902,39 @@
         "description": "Start language servers through the per-project daemon broker. Each connection gets its own server. While another omp instance in the project is running, a released server stays warm and the next connection reuses it instead of cold-starting (falls back to private servers when unavailable)"
       }
     },
+    "lsp.projectConfig": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "files",
+        "group": "LSP",
+        "label": "Project LSP Config",
+        "description": "Load language-server definitions from the project (lsp.json/.lsp.* in the working directory, lsp.* under .omp/, .claude/ and other project config dirs, project-scoped plugins). Off: only user-level config applies. Project settings cannot set this",
+        "condition": "lspProjectConfigNotProject"
+      }
+    },
+    "lsp.localBinaries": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "files",
+        "group": "LSP",
+        "label": "Project-Local LSP Binaries",
+        "description": "Prefer language-server binaries from project directories (node_modules/.bin, .venv/bin, venv/bin, vendor/bundle/bin, bin, …) over PATH. Off: servers resolve from PATH only. Project settings cannot set this",
+        "condition": "lspLocalBinariesNotProject"
+      }
+    },
+    "lsp.workspaceDiagnostics": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "files",
+        "group": "LSP",
+        "label": "Workspace Diagnostics",
+        "description": "Let lsp diagnostics with file \"*\" run the project's checkers (cargo check, npx tsc --noEmit, go build, pyright), which execute project-controlled code and config. Project settings cannot set this",
+        "condition": "lspWorkspaceDiagnosticsNotProject"
+      }
+    },
     "lsp.formatOnWrite": {
       "type": "boolean",
       "default": false,
@@ -8579,6 +8725,16 @@
         "group": "Subagents",
         "label": "Cross-Instance Agent Messaging",
         "description": "Let other omp instances on this machine read agent outputs and send messages that can wake agents"
+      }
+    },
+    "task.peerMessaging": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "tasks",
+        "group": "Subagents",
+        "label": "Subagent Messaging",
+        "description": "Let subagents message peers and the main agent. Off, subagents get no peer roster and can only report through their final result"
       }
     },
     "task.maxRecursionDepth": {

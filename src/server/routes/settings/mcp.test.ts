@@ -134,6 +134,22 @@ describe('MCP route write answers', () => {
     expect(Object.keys(JSON.parse(fs.readFileSync(MCP_JSON, 'utf8')).mcpServers)).toEqual(['after']);
   });
 
+  test('a hand-written platforms list survives a form save (omp 19.4.3)', async () => {
+    // Seed the file omp reads as a user would, then round-trip the item the
+    // panel holds: the form has no platforms control, and dropping the key on
+    // save would switch the server back on for every OS.
+    fs.writeFileSync(MCP_JSON, JSON.stringify({
+      mcpServers: { winonly: { command: 'bunx', args: ['x'], platforms: ['win32'] } },
+    }));
+    const listed = await (await call(mcpLoader, new Request(`${API}/mcp`))).json();
+    const item = listed.servers.find((entry: McpServerItem) => entry.name === 'winonly');
+    expect(item.platforms).toEqual(['win32']);
+
+    const res = await call(mcpAction, send('POST', { server: { ...item, timeout: 10 } }));
+    expect(res.status).toBe(200);
+    expect(JSON.parse(fs.readFileSync(MCP_JSON, 'utf8')).mcpServers.winonly.platforms).toEqual(['win32']);
+  });
+
   test('a remote server writes type, url and headers — never env', async () => {
     const res = await call(mcpAction, send('POST', {
       server: {

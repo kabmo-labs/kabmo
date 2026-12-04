@@ -1032,7 +1032,57 @@ fi
 # results, never drives omp's browser), ACP `_meta.intent`, `/slow`'s new
 # `on|off` argument, `/sampling`, provider serving-engine detection and
 # thinking probes (model-facing), and the parallel-tool scheduling change.
-OMP_VERSION="${OMP_VERSION:-19.4.2}"
+#
+# 19.4.3 (2026-12-04): the schema's `source` line moves to 686 settings and the
+# panel to 518 entries. Eleven panel rows are added: `tui.titlePrefix`
+# (appearance/Display), `input.confirmClear` and `input.confirmInterrupt`
+# (interaction/Input), `thinkingProgressUpdates` (model/Thinking),
+# `providers.anthropic.cacheKeepalive` (model/Retry & Fallback),
+# `live.sleepPrevention` (providers/Services, off|idle|display),
+# `tools.approvalKeys` (interaction/Approvals, default|strict), the three
+# `lsp.*` hardening rows (files/LSP, all true) and `task.peerMessaging`
+# (tasks/Subagents, true). The `lsp.*` rows carry a `ui.condition`
+# (`lsp*NotProject`) that upstream uses to hide them while editing a PROJECT
+# scope; Kabmo's writer has no scope flag (user file), so `isConditionMet`
+# treats those three guards as always true. Six additions carry no `ui` block —
+# `launch.ownerNotifications`, `eval.envPassthrough.names`,
+# `eval.envPassthrough.prefixes`, `task.maxEffortByModel`,
+# `mcp.allowedServers`, `mcp.acpServers` — and reach neither panel.
+#
+# The RPC wire keeps its 78 commands and 312 definitions; additive only:
+# `BashResult.outputIncomplete` (the native stream stopped early) and
+# `inject` on `BtwParams`/`BtwRecordEvent` (a steering prompt for the main
+# session). Kabmo never sends the RPC `btw` — its side question runs in its own
+# `--no-tools` child — so both leaves are unread. `BUILTIN_TOOL_NAMES` (30),
+# `MODEL_ROLES` and the slash registry (93 specs, 50 with a text-mode `handle`)
+# are identical, so the TUI-only guard needs no row (`/session unpin` is a
+# subcommand of an existing text-mode entry).
+#
+# The provider catalog adds ONE vendor id, `minimax-cn` (MiniMax China PAYG,
+# `api.minimax.cn`, no `/login` flow). It joins `VENDOR_PROVIDER_IDS` so an
+# import cannot present it as a user gateway, and its mark aliases MiniMax.
+# MCP entries gain `platforms`; Kabmo's editor has no control for it but the
+# item now round-trips the list, because a save through the form used to drop
+# every key the form does not model.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - Extensions can answer a tool approval on the user's behalf. Kabmo answers
+#     approvals through its own RPC/form path, never through an omp extension.
+#   - `--only-mcp`, `mcp.allowedServers` and `mcp.acpServers` scope MCP servers
+#     for a spawned session; Kabmo builds its own session MCP overlay and does
+#     not pass those flags.
+#   - `input.confirmClear`, `input.confirmInterrupt` and `tools.approvalKeys`
+#     change TUI keystrokes; Kabmo has its own stop/clear/approval controls.
+#   - `models.yml` gains `compat.supportsNoneToolChoice`; Kabmo edits model
+#     overrides through a YAML document, which preserves unknown keys.
+#
+# Not adopted, deliberately: `agent://peers` detail and `--agent-name` (agent
+# addressing), the workpool `freshAgents` option and eval env passthrough
+# (eval kernels), the AutoQA consent preview, agent frontmatter `memory: false`,
+# the RPC backpressure delta merge, the ACP first-update disconnect fix and the
+# Windows bash path work (bug fixes in omp's own process), and the
+# `mcp.acpServers` setting (ACP sessions are other harnesses, not omp).
+OMP_VERSION="${OMP_VERSION:-19.4.3}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

@@ -50,6 +50,12 @@ export interface McpServerItem {
   requestIdFormat?: 'string' | 'number';
   /** Include the server's own instructions in the system prompt. */
   instructions?: boolean;
+  /**
+   * `process.platform` names this entry applies to (omp's `platforms`). Kabmo
+   * has no editor for it, but the item carries it so a save through the form
+   * cannot silently drop a hand-written list.
+   */
+  platforms?: string[];
   auth?: McpAuthConfig;
   oauth?: McpOAuthConfig;
   status?: 'active' | 'inactive' | 'error';

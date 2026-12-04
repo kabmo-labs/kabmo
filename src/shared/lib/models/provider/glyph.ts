@@ -100,6 +100,7 @@ export const PROVIDER_GLYPH_ALIASES: Readonly<Record<string, string>> = {
   metaai: 'metaai',
   microsoftazure: 'azure',
   minimax: 'minimax',
+  minimaxcn: 'minimax',
   minimaxcode: 'minimax',
   minimaxcodecn: 'minimax',
   mistral: 'mistral',

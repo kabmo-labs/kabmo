@@ -90,6 +90,75 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
       default: 'auto',
       values: ['auto', 'on', 'off'],
     });
-    expect(OMP_SCHEMA.source).toContain('669 settings');
+  });
+
+  test("19.4.3's input-gate, LSP, approval and subagent rows are offered", () => {
+    // Measured against `omp config list --json` on 19.4.3: 686 keys, of which
+    // 518 reach the panel. The `lsp.*` trio is gated upstream on a scope that
+    // Kabmo never edits (project settings), so `isConditionMet` treats those
+    // guards as always true — pinned in `schema.test.ts`.
+    const expected: Record<
+      string,
+      { type: SchemaEntry['type']; tab: string; group: string; default: unknown; condition?: string }
+    > = {
+      'tui.titlePrefix': { type: 'string', tab: 'appearance', group: 'Display', default: '' },
+      'input.confirmClear': { type: 'enum', tab: 'interaction', group: 'Input', default: 'off' },
+      'input.confirmInterrupt': { type: 'boolean', tab: 'interaction', group: 'Input', default: false },
+      thinkingProgressUpdates: { type: 'boolean', tab: 'model', group: 'Thinking', default: false },
+      'providers.anthropic.cacheKeepalive': { type: 'boolean', tab: 'model', group: 'Retry & Fallback', default: false },
+      'live.sleepPrevention': { type: 'enum', tab: 'providers', group: 'Services', default: 'off' },
+      'tools.approvalKeys': { type: 'enum', tab: 'interaction', group: 'Approvals', default: 'default' },
+      'lsp.projectConfig': {
+        type: 'boolean',
+        tab: 'files',
+        group: 'LSP',
+        default: true,
+        condition: 'lspProjectConfigNotProject',
+      },
+      'lsp.localBinaries': {
+        type: 'boolean',
+        tab: 'files',
+        group: 'LSP',
+        default: true,
+        condition: 'lspLocalBinariesNotProject',
+      },
+      'lsp.workspaceDiagnostics': {
+        type: 'boolean',
+        tab: 'files',
+        group: 'LSP',
+        default: true,
+        condition: 'lspWorkspaceDiagnosticsNotProject',
+      },
+      'task.peerMessaging': { type: 'boolean', tab: 'tasks', group: 'Subagents', default: true },
+    };
+    for (const [key, want] of Object.entries(expected)) {
+      const entry = OMP_SCHEMA.entries[key];
+      expect({
+        key,
+        entry: entry && {
+          type: entry.type,
+          tab: entry.ui.tab,
+          group: entry.ui.group,
+          default: entry.default,
+          ...(want.condition ? { condition: entry.ui.condition } : {}),
+        },
+      }).toEqual({ key, entry: want });
+    }
+    expect(OMP_SCHEMA.entries['input.confirmClear']?.values).toEqual(['off', 'double', 'confirm']);
+    expect(OMP_SCHEMA.entries['live.sleepPrevention']?.values).toEqual(['off', 'idle', 'display']);
+    expect(OMP_SCHEMA.entries['tools.approvalKeys']?.values).toEqual(['default', 'strict']);
+
+    // Config-only additions move the source total but carry no `ui` block.
+    for (const key of [
+      'launch.ownerNotifications',
+      'eval.envPassthrough.names',
+      'eval.envPassthrough.prefixes',
+      'task.maxEffortByModel',
+      'mcp.allowedServers',
+      'mcp.acpServers',
+    ]) {
+      expect(OMP_SCHEMA.entries[key]).toBeUndefined();
+    }
+    expect(OMP_SCHEMA.source).toContain('686 settings');
   });
 });

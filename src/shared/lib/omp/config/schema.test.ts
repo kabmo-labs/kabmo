@@ -136,6 +136,15 @@ describe('isConditionMet', () => {
     expect(isConditionMet('hasImageProtocol', {})).toBe(true);
   });
 
+  test('omp 19.4.3 project-scope guards never hide a row from the user-scope writer', () => {
+    // Upstream hides these `lsp.*` rows when the settings view edits a project
+    // scope. Kabmo's `omp config set` has no scope flag (user file), so the
+    // rows are always settable and must render.
+    expect(isConditionMet('lspProjectConfigNotProject', {})).toBe(true);
+    expect(isConditionMet('lspLocalBinariesNotProject', {})).toBe(true);
+    expect(isConditionMet('lspWorkspaceDiagnosticsNotProject', {})).toBe(true);
+  });
+
   test('the prediction-alternatives row follows composer predictions (omp 18.16.0)', () => {
     // Upstream: `cfgComposerPredictionAlternatives` is gated on
     // `cfgComposerPredictions.get(s) === true`. Falling through to the default

@@ -68,6 +68,14 @@ export function isConditionMet(condition: string | undefined, entries: Record<st
     case 'macOS':
     case 'hasImageProtocol':
       return true;
+    // omp 19.4.3's `lsp.*` hardening rows are hidden upstream when the settings
+    // view is scoped to a PROJECT, because project settings cannot set them.
+    // Kabmo writes through `omp config set` with no scope flag (the user file),
+    // so the row is always settable here and must never disappear.
+    case 'lspProjectConfigNotProject':
+    case 'lspLocalBinariesNotProject':
+    case 'lspWorkspaceDiagnosticsNotProject':
+      return true;
     default:
       return true;
   }

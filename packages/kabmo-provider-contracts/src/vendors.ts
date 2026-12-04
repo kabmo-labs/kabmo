@@ -18,7 +18,7 @@
  * provider added upstream is one row here, not a new branch at a call site.
  * 19.3.0 retired `google-antigravity` and `google-gemini-cli` (they are no
  * longer vendor ids) and added `kimi-code-global`, `arkanecloud` and
- * `refuseless`.
+ * `refuseless`; 19.4.3 added `minimax-cn`, the China-region PAYG endpoint.
  *
  * Deliberately NOT here: user-registered slugs (`kenari`, `agentrouter`,
  * `custom`), which are the rows an import is FOR.
@@ -29,8 +29,8 @@ export const VENDOR_PROVIDER_IDS: readonly string[] = [
   'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek',
   'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
   'google', 'google-vertex', 'groq', 'huggingface', 'kilo', 'kimi-code', 'kimi-code-global', 'litellm',
-  'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-code', 'minimax-code-cn', 'mistral',
-  'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama', 'ollama-cloud', 'openai',
+  'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-cn', 'minimax-code', 'minimax-code-cn',
+  'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama', 'ollama-cloud', 'openai',
   'openai-codex', 'openai-codex-device', 'opencode-go', 'opencode-zen', 'openrouter', 'qianfan',
   'qwen-portal', 'refuseless', 'sakana', 'siliconflow', 'siliconflow-cn', 'singularityapi-dev',
   'singularityapi-tech', 'stepfun', 'synthetic', 'together', 'typesafe',

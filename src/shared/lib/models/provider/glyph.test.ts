@@ -29,7 +29,7 @@ const PROVIDER_IDS = [
   'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
   'google', 'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo',
   'kimi-code', 'kimi-code-global', 'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax',
-  'minimax-code', 'minimax-code-cn', 'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia',
+  'minimax-cn', 'minimax-code', 'minimax-code-cn', 'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia',
   'ollama', 'ollama-cloud', 'openai', 'openai-codex', 'opencode-go', 'opencode-zen', 'openrouter',
   'qianfan', 'qwen-portal', 'refuseless', 'sakana',
   'siliconflow', 'siliconflow-cn', 'singularityapi-dev', 'singularityapi-tech', 'stepfun', 'synthetic',
@@ -71,6 +71,8 @@ describe('resolveProviderGlyph', () => {
 
   test('variants of one brand share that brand mark', () => {
     expect(resolveProviderGlyph('minimax-code-cn')).toBe(resolveProviderGlyph('minimax'));
+    // omp 19.4.3's China-region PAYG provider shares MiniMax's mark.
+    expect(resolveProviderGlyph('minimax-cn')).toBe(resolveProviderGlyph('minimax'));
     expect(resolveProviderGlyph('xiaomi-token-plan-ams')).toBe(resolveProviderGlyph('xiaomi'));
     expect(resolveProviderGlyph('google-vertex')).toBe(resolveProviderGlyph('vertexai'));
     expect(resolveProviderGlyph('openai-codex')).toBe(resolveProviderGlyph('codex'));

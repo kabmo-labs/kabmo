@@ -201,6 +201,7 @@ export function nativeToServerItem(
     item.requestIdFormat = config.requestIdFormat;
   }
   if (typeof config.instructions === 'boolean') item.instructions = config.instructions;
+  if (Array.isArray(config.platforms)) item.platforms = config.platforms.map(String);
   if (isRecord(config.auth)) item.auth = config.auth as unknown as McpAuthConfig;
   if (isRecord(config.oauth)) item.oauth = config.oauth as unknown as McpOAuthConfig;
   return item;

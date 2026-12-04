@@ -94,6 +94,11 @@ describe('nativeToServerItem', () => {
     expect(item.oauth).toEqual({ scope: 'read' });
   });
 
+  test('a platforms list survives the mapping (omp 19.4.3)', () => {
+    const item = nativeToServerItem('win-only', { command: 'x', platforms: ['win32'] }, 0, true);
+    expect(item.platforms).toEqual(['win32']);
+  });
+
   test('a project-scoped item carries the project id and path', () => {
     const item = nativeToServerItem('fs', { command: 'x' }, 1, true, { path: '/proj' });
     expect(item.id).toBe('omp-project-fs');
