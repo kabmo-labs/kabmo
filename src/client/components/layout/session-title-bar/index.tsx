@@ -20,7 +20,7 @@ import { WorkspaceMark } from '@/client/components/common/workspace-mark';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';
 import { useInlineRename } from '@/client/hooks/ui/inline-rename';
 import { useSessionRenaming } from '@/client/hooks/workspace/renaming-sessions';
-import { dragRegionProps, titlebarInsetLeft } from '@/client/lib/desktop/titlebar';
+import { dragRegionProps, railToggleBelongsToTitle, titlebarInsetLeft } from '@/client/lib/desktop/titlebar';
 import { titlebarPaddingLeft } from '@/shared/lib/ui/titlebar';
 import { CONTROL_BOX, CONTROL_BOX_PX, railAlignedInset } from '@/client/lib/ui/control-plate';
 import { withChord } from '@/client/lib/ui/with-chord';
@@ -79,9 +79,17 @@ export function SessionTitleBar({
   const hasSessionActions = Boolean(
     sessionActions && (sessionActions.onRename || sessionActions.onRenameWithAi || sessionActions.onArchive || sessionActions.onDelete),
   );
-  // The left bar normally carries the toggle. Only a fully collapsed column
-  // (no rail, width 0) hides that bar, and then this one owns the way back.
+  // The left bar normally carries the toggle. This row owns it in two states:
+  // a fully collapsed column (no rail, width 0) hides that bar, and a rail
+  // closed under a native shell's own window controls has no room past them
+  // (`LeftBar` renders a slot then). Only the first case pads by the shell
+  // inset; the second keeps the row's `pl-6` — the app-name position — because
+  // the row itself already starts after the rail. When the chat is hidden this
+  // row is collapsed with it (CSS removes it from the tab order) and the bar
+  // keeps its own toggle.
   const leftToggleInTitle = !sidebarOpen && !leftBarVisible;
+  const railToggleInTitle = floatingChrome && railToggleBelongsToTitle(!sidebarOpen && leftBarVisible);
+  const expandToggleInTitle = leftToggleInTitle || railToggleInTitle;
 
   return (
     <div
@@ -104,7 +112,7 @@ export function SessionTitleBar({
           <PanelRight size={16} />
         </button>
       ) : null}
-      {leftToggleInTitle ? (
+      {expandToggleInTitle ? (
         <button
           type="button"
           onClick={onExpandSidebar}

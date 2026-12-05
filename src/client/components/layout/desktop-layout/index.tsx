@@ -208,10 +208,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
       setActiveEditorPanelKey(panelKey);
       rightSide.revealEditor();
     },
-    onRight: (panelKey) => {
-      requestRightPanel(panelKey);
-      rightSide.revealRightPanel();
-    },
+    onRight: (panelKey) => { requestRightPanel(panelKey); rightSide.revealRightPanel(); },
   });
 
   return (
@@ -263,6 +260,7 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
             topBar={
               <LeftBar
                 showLeftPanel={sidebarOpen}
+                chatHidden={editorView.chatHidden}
                 streamStatus={streamStatus}
                 onToggleLeftPanel={() => handleToggleLeftPanel(!sidebarOpen)}
               />

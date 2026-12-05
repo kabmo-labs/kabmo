@@ -16,6 +16,10 @@
  *
  * Collapsed, this bar is only the rail's width, so the app name moves to the
  * left of the session title (`SessionTitleBar`) and the toggle is the whole bar.
+ * Under a native shell whose own window controls sit over the page's left edge
+ * the rail is NARROWER than those controls, so the toggle moves to that title
+ * row (`railToggleBelongsToTitle`) and this bar becomes an empty slot: a card
+ * or a button under the close/minimise/maximise buttons is unclickable.
  */
 
 import { PanelLeft } from 'lucide-preact';
@@ -23,27 +27,45 @@ import { BrandWordmark } from '@/client/components/common/brand-wordmark';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 import { withChord } from '@/client/lib/ui/with-chord';
-import { dragRegionProps } from '@/client/lib/desktop/titlebar';
+import { dragRegionProps, railToggleBelongsToTitle } from '@/client/lib/desktop/titlebar';
+import { BarSlot } from '@/client/components/layout/desktop-layout/BarSlot';
+import { useChromeStyle } from '@/client/hooks/ui/chrome-style';
 
 export function LeftBar({
   showLeftPanel,
+  chatHidden,
   streamStatus,
   onToggleLeftPanel,
 }: {
   /** The panel is open, so the bar has room for the wordmark and an active mark. */
   showLeftPanel: boolean;
+  /**
+   * The chat is hidden behind the editor, so the title row is collapsed with
+   * it. The rail then keeps its own toggle: handing it to a row that is not on
+   * screen would leave the column with no way back.
+   */
+  chatHidden: boolean;
   streamStatus?: AgentStreamStatus;
   onToggleLeftPanel: () => void;
 }) {
   const label = withChord('toggleSidebar', showLeftPanel ? 'Collapse Sidebar' : 'Expand Sidebar');
+  // Only the FLOATING chrome gives the slot a height (`floating.css`); in the
+  // flat chrome the bar keeps its own toggle and the rail keeps its row.
+  const floatingChrome = useChromeStyle() === 'floating';
+
+  // A closed rail in a native shell hands the toggle to the title row; this
+  // component then draws the bar's invisible box so the card below keeps its
+  // line, and the title row owns the control.
+  if (floatingChrome && railToggleBelongsToTitle(!showLeftPanel && !chatHidden)) return <BarSlot />;
 
   return (
     <div
       data-float-bar="app"
       // The app name is the one content a FLOATING card cannot share with the
       // shell's own window controls: `floating.css` starts the card after them
-      // only while this bar carries the name. A collapsed column keeps its
-      // narrow bar under them rather than shifting the way back out of reach.
+      // only while this bar carries the name. With no name the narrow bar is
+      // either kept whole (flat chrome) or replaced by the slot above, rather
+      // than offset into an impossible width.
       {...(showLeftPanel ? { 'data-app-name': '' } : {})}
       className={`flex h-10 items-center titlebar-drag-region select-none ${
         // Open, the toggle takes the right edge of the card. The sidebar's

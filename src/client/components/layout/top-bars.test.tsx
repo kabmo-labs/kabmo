@@ -94,7 +94,7 @@ describe('top bars', () => {
   test('the left bar carries the sidebar toggle', async () => {
     let toggles = 0;
     const el = await mount(
-      h(LeftBar, { showLeftPanel: true, onToggleLeftPanel: () => { toggles += 1; } }),
+      h(LeftBar, { showLeftPanel: true, chatHidden: false, onToggleLeftPanel: () => { toggles += 1; } }),
     );
     const bar = el.querySelector('[data-float-bar="app"]');
     // Open, the app name leads this bar above the dock — and marks the bar, so
@@ -112,10 +112,12 @@ describe('top bars', () => {
   test('a collapsed left bar keeps the toggle but drops the app name', async () => {
     let toggles = 0;
     const el = await mount(
-      h(LeftBar, { showLeftPanel: false, onToggleLeftPanel: () => { toggles += 1; } }),
+      h(LeftBar, { showLeftPanel: false, chatHidden: false, onToggleLeftPanel: () => { toggles += 1; } }),
     );
     const bar = el.querySelector('[data-float-bar="app"]');
     expect(bar?.textContent).not.toContain('Kabmo');
+    // No name, no card offset: this bar is narrower than the shell's controls.
+    expect(bar?.hasAttribute('data-app-name')).toBe(false);
     // No name, no card offset: this bar is narrower than the shell's controls.
     expect(bar?.hasAttribute('data-app-name')).toBe(false);
     const toggle = [...(bar?.querySelectorAll('button') ?? [])].find((button) =>

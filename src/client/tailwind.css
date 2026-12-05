@@ -1279,6 +1279,15 @@ html[data-theme-variant='dark'] .brand-wordmark-glow {
   app-region: no-drag;
 }
 
+/* A collapsed panel keeps its DOM — the chat owns the live run and the
+ * composer — but a title row clipped with it must not keep its controls in the
+ * tab order. The rail's toggle lives in this row while the chat is hidden
+ * (`railToggleBelongsToTitle`); at width 0 the row is invisible, and only this
+ * removes it from the accessibility tree as well. */
+[data-panel-collapsed]:not([data-panel-settling]) [data-session-title] {
+  visibility: hidden;
+}
+
 
 /* Collapsible-section reveal (Source Control's stash section, and any other
    disclosure whose content height is unknown). `0fr → 1fr` interpolates the

@@ -69,6 +69,7 @@ describe('shell title-bar contract', () => {
     // The floating card asks for the width itself; a browser's answer is the
     // PWA's own overlay arithmetic, which reads `0px` where WCO is inactive.
     expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
+    expect(bar.hasLeftWindowControls()).toBe(false);
     expect(bar.drawsWindowControls()).toBe(false);
   });
 
@@ -78,6 +79,7 @@ describe('shell title-bar contract', () => {
     expect(bar.dragRegionProps()).toEqual({ 'data-drag-region': '' });
     expect(bar.titlebarInsetLeft('1rem')).toBe('5rem');
     expect(bar.shellTrafficInsetLeft()).toBe('5rem');
+    expect(bar.hasLeftWindowControls()).toBe(true);
     // The system owns the traffic lights: a page-drawn set would be a second one.
     expect(bar.drawsWindowControls()).toBe(false);
   });
@@ -89,6 +91,7 @@ describe('shell title-bar contract', () => {
     // Nothing floats over the page on a borderless Windows window.
     expect(bar.titlebarInsetLeft('1rem')).toBe('1rem');
     expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
+    expect(bar.hasLeftWindowControls()).toBe(false);
     expect(bar.drawsWindowControls()).toBe(true);
   });
 
@@ -99,7 +102,24 @@ describe('shell title-bar contract', () => {
     expect(bar.overlayTitlebar()).toBe(true);
     expect(bar.titlebarInsetLeft('1rem')).toBe('1rem');
     expect(bar.shellTrafficInsetLeft()).toBe('env(titlebar-area-x, 0px)');
+    expect(bar.hasLeftWindowControls()).toBe(false);
     expect(bar.drawsWindowControls()).toBe(false);
+  });
+
+  /**
+   * The rail's way back moves to the title row ONLY when the shell's own
+   * controls are in its corner: the rail is 44px and macOS reserves 76px, so a
+   * toggle in the bar is drawn under the buttons and cannot be clicked.
+   */
+  test('a closed rail hands its toggle to the title only under native left controls', async () => {
+    shell(MACOS);
+    const bar = await titlebar();
+    expect(bar.railToggleBelongsToTitle(true)).toBe(true);
+    // An open column keeps the toggle in its own bar.
+    expect(bar.railToggleBelongsToTitle(false)).toBe(false);
+    // A browser has no controls to avoid and its layout must not move.
+    scope().window = {};
+    expect(bar.railToggleBelongsToTitle(true)).toBe(false);
   });
 
   /** A shell that draws its own native bar must not mark a drag region. */
@@ -109,6 +129,7 @@ describe('shell title-bar contract', () => {
     expect(bar.overlayTitlebar()).toBe(false);
     expect(bar.dragRegionProps()).toEqual({});
     // The native bar owns the buttons when it is visible.
+    expect(bar.hasLeftWindowControls()).toBe(false);
     expect(bar.drawsWindowControls()).toBe(false);
   });
 });

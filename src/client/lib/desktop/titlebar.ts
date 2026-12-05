@@ -100,6 +100,40 @@ export function shellTrafficInsetLeft(): string {
 }
 
 /**
+ * True when the shell draws its own controls over the page's LEFT edge and
+ * therefore reserves that strip (`trafficLightInset`).
+ *
+ * The width, not the padding, is what the cohort needs: the floating app-name
+ * card starts after the controls, and the collapsed rail is narrower than them
+ * and cannot carry its toggle there at all (see `railToggleBelongsToTitle`).
+ */
+export function hasLeftWindowControls(): boolean {
+  return overlayTitlebar() && Boolean(shellInfo()?.trafficLightInset);
+}
+
+/**
+ * Whether a left column closed to its rail hands the expand toggle to the
+ * session title bar.
+ *
+ * The rail is 44px wide and the macOS shell reserves 76px for its traffic
+ * lights, so the rail's own bar cannot hold the toggle past them: the button
+ * would be drawn UNDER the close/minimise/maximise buttons and be unclickable
+ * (reported as "batasi posisi toggle left btn ke posisi app name"). The title
+ * row starts at the app-name position, so the way back moves there — the same
+ * shape a fully collapsed column already uses.
+ *
+ * `railOnly` is the caller's answer, because only it knows the column's state:
+ * a rail closed with the chat hidden (`chatHidden`) keeps the BAR's toggle —
+ * the title row is collapsed with the chat, so a control there would be
+ * invisible. A shell with no controls on the left never moves the button, and
+ * only the floating chrome can host the move: its bar slot is the one with a
+ * height, so the card below keeps its line.
+ */
+export function railToggleBelongsToTitle(railOnly: boolean): boolean {
+  return railOnly && hasLeftWindowControls();
+}
+
+/**
  * True when the page must draw the window's own controls.
  *
  * The Windows and Linux shells answer true: both are borderless, and Windows'
