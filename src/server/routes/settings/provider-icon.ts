@@ -31,6 +31,7 @@ import { getDb } from '@/server/db.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { deleteProviderIcon } from '@/server/lib/models/provider-icon-store.server';
 import { ensureProviderIcon, providerIconUrl, readProviderIconBytes } from '@/server/lib/models/provider-icon.server';
+import { readProviderIconOverrides, syncProviderIconOverrides } from '@/server/lib/models/provider-icon-override.server';
 import { invalidateModelsCaches } from '@/shared/lib/models/server-cache';
 import { bodyBytes } from '@kabmo-labs/kabmo-bytes';
 
@@ -86,7 +87,24 @@ export async function action({ request }: ActionFunctionArgs): Promise<Response>
   }
 
   const db = await getDb();
+  const override = (await readProviderIconOverrides()).get(slug.toLowerCase());
+  if (override?.kind === 'icon') {
+    return json({
+      ok: false,
+      error: `This provider uses the "${override.name}" icon assigned in models.yml; change it there.`,
+    }, { status: 400 });
+  }
   await deleteProviderIcon(db, slug);
+  if (override?.kind === 'image') {
+    // Re-read the picture the file names instead of fetching the site's favicon.
+    await syncProviderIconOverrides(db);
+    const stored = await readProviderIconBytes(slug);
+    return json({
+      ok: Boolean(stored),
+      ...(stored ? { iconUrl: providerIconUrl(slug, stored.fetchedAt) } : {}),
+      ...(stored ? {} : { error: 'The picture named in models.yml could not be read' }),
+    });
+  }
   const written = await ensureProviderIcon({ slug, baseUrl });
   // The panel's own copy came from the registry, so the cache has to move for
   // the new URL to be visible on the next read.

@@ -96,6 +96,14 @@ export async function readProviderIconStamps(
   return stamps;
 }
 
+/** Slug → where the bytes came from, for rows that recorded a source. */
+export async function readProviderIconSources(db: DbClient): Promise<Map<string, string>> {
+  const rows = await db.all<{ slug: string; source: string }>(
+    'SELECT slug, source FROM provider_icons WHERE source IS NOT NULL',
+  );
+  return new Map(rows.map((row) => [row.slug, row.source]));
+}
+
 /** Write (or replace) one provider's icon row. */
 export async function writeProviderIcon(db: DbClient, icon: StoredProviderIcon): Promise<void> {
   await db.run(

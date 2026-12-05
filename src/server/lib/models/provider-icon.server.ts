@@ -34,6 +34,7 @@ import {
   writeProviderIcon,
   type StoredProviderIcon,
 } from '@/server/lib/models/provider-icon-store.server';
+import { syncProviderIconOverrides } from '@/server/lib/models/provider-icon-override.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 
 const HIT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -172,16 +173,35 @@ export async function readProviderIconBytes(slug: string): Promise<StoredProvide
  */
 export async function stampProviderIcons(providers: ProviderItem[]): Promise<ProviderItem[]> {
   if (providers.length === 0) return providers;
+  let overridden = new Set<string>();
+  let withIcons = providers;
+  if (!isMockMode()) {
+    // The file's assignments are resolved FIRST: a named icon has to win over
+    // the glyph, and a picture has to be stored before the URL map is read.
+    // no-excuse-ok: catch — an icon is decoration; a broken icon row must not
+    // take down the provider panel.
+    const applied = await syncProviderIconOverrides(await getDb()).catch(() => ({
+      icons: new Map<string, string>(),
+      overridden: new Set<string>(),
+    }));
+    overridden = applied.overridden;
+    if (applied.icons.size > 0) {
+      withIcons = providers.map((provider) => {
+        const name = applied.icons.get(provider.slug.trim().toLowerCase());
+        return name ? { ...provider, icon: name } : provider;
+      });
+    }
+  }
   const urls = await readProviderIconUrls();
   if (urls.size === 0) {
-    scheduleIconFetch(providers);
-    return providers;
+    scheduleIconFetch(withIcons, overridden);
+    return withIcons;
   }
-  const stamped = providers.map((provider) => {
+  const stamped = withIcons.map((provider) => {
     const url = urls.get(provider.slug.trim().toLowerCase());
     return url ? { ...provider, iconUrl: url } : provider;
   });
-  scheduleIconFetch(stamped);
+  scheduleIconFetch(stamped, overridden);
   return stamped;
 }
 
@@ -193,9 +213,14 @@ export async function stampProviderIcons(providers: ProviderItem[]): Promise<Pro
  * settings panel that hangs when that host is down. The pass is deduped per
  * slug inside `ensureProviderIcons`.
  */
-function scheduleIconFetch(providers: ProviderItem[]): void {
+function scheduleIconFetch(providers: ProviderItem[], overridden: ReadonlySet<string>): void {
   const targets = providers
-    .filter((provider) => provider.inModelsYml === true && Boolean(provider.baseUrl) && !provider.iconUrl)
+    .filter((provider) => (
+      provider.inModelsYml === true
+      && Boolean(provider.baseUrl)
+      && !provider.iconUrl
+      && !overridden.has(provider.slug.trim().toLowerCase())
+    ))
     .map((provider) => ({ slug: provider.slug, baseUrl: provider.baseUrl as string }));
   if (targets.length === 0) return;
   void ensureProviderIcons(targets)
