@@ -214,6 +214,40 @@ describe('composer narrow mode', () => {
     }
   });
 
+  test('the stretched draft fills the card and the mic keeps its own bottom edge', async () => {
+    const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => { throw new Error('unused'); } },
+    });
+    try {
+      const host = await mountPhone();
+      await act(async () => {
+        (host.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement).click();
+      });
+
+      const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
+      const wrapper = draft.parentElement as HTMLElement;
+      const row = wrapper.parentElement as HTMLElement;
+      // The stretched card's leftover height arrives through this row. Aligning
+      // its members to the END sized the wrapper to its content instead, and
+      // `h-full` on the textarea then resolved against an auto-height parent —
+      // the full-screen phone composer kept the docked 68px box (measured on a
+      // Pixel 7: 68px draft inside a 915px card).
+      expect(row.classList.contains('items-end')).toBe(false);
+      expect(wrapper.classList.contains('flex-1')).toBe(true);
+      expect(wrapper.classList.contains('min-h-0')).toBe(true);
+      expect(draft.classList.contains('h-full')).toBe(true);
+      // What keeps the mic at the bottom now that the row stretches: its own
+      // alignment, not the row's.
+      const mic = host.querySelector('button[title^="Voice input"]') as HTMLElement;
+      expect(mic.classList.contains('self-end')).toBe(true);
+    } finally {
+      if (media) Object.defineProperty(navigator, 'mediaDevices', media);
+      else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    }
+  });
+
   test('the stretch, send and mic controls share one box', async () => {
     const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
     Object.defineProperty(navigator, 'mediaDevices', {

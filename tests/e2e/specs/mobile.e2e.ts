@@ -410,6 +410,7 @@ test.describe('mobile layout', () => {
           y: Math.round(rect.y),
           width: Math.round(rect.width),
           height: Math.round(rect.height),
+          textareaHeight: Math.round(input.getBoundingClientRect().height),
           viewport: { width: window.innerWidth, height: window.innerHeight },
         };
       });
@@ -457,6 +458,13 @@ test.describe('mobile layout', () => {
     // The phone's full-screen card is indexed by `[data-composer-variant="mobile"]`
     // — the desktop's in-place stretch must keep its radius.
     expect(stretched!.borderRadius).toBe(0);
+
+    // The draft grows INTO the card. Its wrapper owns the card's leftover
+    // height, and the row must stretch that member instead of aligning it to
+    // its content — otherwise `h-full` resolves against an auto-height parent
+    // and the box stays the docked 68px slot at the top of a full screen.
+    expect(stretched!.textareaHeight).toBeGreaterThan(docked!.textareaHeight);
+    expect(stretched!.textareaHeight).toBeGreaterThan(stretched!.viewport.height * 0.6);
 
     // Stretched over the transcript, the card is the writing surface: message
     // text must not read through the draft. The docked alpha above would let
