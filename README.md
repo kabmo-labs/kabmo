@@ -26,31 +26,56 @@
   <a href="https://github.com/kabmo-labs/kabmo/issues">Issues</a>
 </p>
 
-![Kabmo — session sidebar, streaming timeline with tool cards, and the Files panel](docs/assets/hero-dark.png)
+## Install
+
+Kabmo is published to npm and runs on **Bun 1.4+** — not Node. Live capabilities need the `omp`
+binary on `PATH` (or `KABMO_OMP_BIN`): `serve` refuses to boot without it, and Kabmo never installs
+it for you. Any ACP harness you want to use needs its own CLI installed and signed in; `MOCK=true`
+is the only mode that runs without either.
+
+```bash
+bun install -g @oh-my-pi/pi-coding-agent   # omp is a prerequisite, never installed by Kabmo
+bun add -g @kabmo-labs/kabmo               # puts the `kabmo` command on your PATH
+kabmo serve                                # start the server on :3000
+kabmo doctor                               # read-only: binary, versions, data paths
+```
+
+`kabmo serve` defaults to *not* installing an omp it cannot find; on a terminal it offers
+`bun install -g` once (answer `N` to skip). `MOCK=true kabmo serve` is the demo install, with
+bundled datasets and no omp needed.
+
+From a checkout:
+
+```bash
+git clone https://github.com/kabmo-labs/kabmo.git && cd kabmo
+bun install && bun run build   # dist/client — the only build artifact
+bun run start                  # or: bun link, then `kabmo status`
+```
+
+Updating, the full CLI reference, the tray and login entry, and multi-instance ports:
+**[Installation →](https://github.com/kabmo-labs/kabmo/wiki/Installation)**
 
 ## What it is
+
+![Kabmo — session sidebar, streaming timeline with tool cards, and the Files panel](docs/assets/hero-dark.png)
 
 The web app over a live agent install. It is not a terminal wrapper: Kabmo reads the agent's own
 session data — omp's JSONL store, project registry, config and subagent transcripts, or an ACP
 agent's own protocol — folds it into one live view, and writes back through the same channel.
 
-```bash
-kabmo serve                # production server + prebuilt client on :3000
-bun run dev                # source checkout: one process, HMR, no build step
-```
-
 - **One process.** Elysia serves the API and the client bundle, and the agent event stream is a
   first-class WebSocket route on that same listener (SSE as fallback) — no second server, no proxy,
   no separate client watcher.
-- **Many harnesses, one console.** `omp` over RPC is the default; fifteen ACP agents sit beside it
+- **Many harnesses, one console.** `omp` over RPC is the default; seventeen ACP agents sit beside it
   — omp's own ACP surface, Claude Code, Codex, OpenCode, Command Code, deepseek-harness,
-  Antigravity, MiniMax, pi, qwen, kimi, Cursor, ZCode, JCode and Grok — plus a user-added ACP
-  agent. The composer's model dropdown picks the harness per chat; tabs, marks, capabilities and
-  settings follow that choice.
+  Antigravity, MiniMax, pi, qwen, kimi, Cursor, ZCode, JCode, Grok, Hermes and omo — plus
+  a user-added ACP agent. The composer's model dropdown picks the harness per chat; tabs, marks,
+  capabilities and settings follow that choice.
 - **Two data modes.** `MOCK=false` (the default, also when unset) runs on the real SQLite database
   and your real workspace; `MOCK=true` swaps in bundled demo datasets. Every screenshot and
-  recording on this page was captured in `MOCK=true`, in the **glass** surface style with
-  **full-colour** icons.
+  recording on this page was captured in `MOCK=true`, in the **classic** surface style, with
+  **full-colour** icons and the **tui** transcript style — the surface comparison is the one image
+  that states all four combinations on purpose.
 - **Bun only.** The server imports `bun:sqlite` and `Bun.YAML`, the client is bundled by `Bun.build`,
   and sessions, config and updates shell out to the agent's own CLI.
 
@@ -73,9 +98,10 @@ bun run dev                # source checkout: one process, HMR, no build step
 
 - **Chat timeline** — streaming thinking blocks (narrated prose promoted to answer text), a
   structured renderer per tool (bash, LSP, AST edit, `proc://` services, `wait` with a clock and
-  progress, zoomable mermaid), usage footers, a persistent follow-up queue, a jump rail, drag-and-drop
-  attachments, one-shot auto-titling, prompt recall on ArrowUp/ArrowDown and in-place undo that
-  rewinds a session.
+  progress, zoomable mermaid), five reading styles for the calls themselves — `card`, `compact`,
+  `trace`, `minimal` and omp's terminal `tui` — usage footers, a persistent follow-up queue, a jump
+  rail, drag-and-drop attachments, one-shot auto-titling, prompt recall on ArrowUp/ArrowDown and
+  in-place undo that rewinds a session.
 - **Steering, not cancelling** — a mid-run prompt is delivered INTO the running turn, so the answer
   you were watching survives. A subagent can be steered or stopped on its own.
 - **Forks, child sessions and orchestration** — fork at any message or at the chat's tip, start child
@@ -93,8 +119,8 @@ bun run dev                # source checkout: one process, HMR, no build step
 - **Eleven right-panel views, each a plugin** — context & telemetry, files, search, source control,
   wiki, terminal, your browser, the agent browser, usage, todos and plan; each remembers its own width
   per session. A plugin can ship a Preact view, a server half, storage, RPC methods, a realtime topic,
-  a fenced-block renderer and settings; four are bundled (`command-runner`, `stats`, `session-info`,
-  `git-forge`).
+  a fenced-block renderer and settings; six are bundled (`command-runner`, `git-forge`,
+  `github-actions`, `kanban`, `session-info`, `stats`).
 - **Files and editor** — multi-select with archive extract/compress, and a CodeMirror 6 editor with
   a symbol outline, fold guides, split view and Save As; spreadsheets edit in a cell grid, `.drawio`
   files render as diagrams, and an open tab follows disk changes by content hash.
@@ -118,6 +144,11 @@ carries the glass surface too: the frost is mixed from the palette's own paper a
 theme needs a second set of colours for it.
 
 ![Eight of the 63 palettes, same surface](docs/assets/theme-grid.png)
+
+The picker states the same catalog in Settings → Appearance, and every card is the live product,
+not a swatch:
+
+![The Appearance picker: 63 palettes and the two appearance axes](docs/assets/settings-themes.png)
 
 ## Surfaces and icons
 
@@ -154,42 +185,15 @@ model dropdown, a mark beside the session in the sidebar, and a section in Setti
 |---|---|---|
 | `omp` | RPC (`--mode rpc-ui`) | the default; the only path that reports todos, subagents, host tools, stats and compaction |
 | `omp-acp` | ACP (`omp acp`) | the same agent over the adapter, with a slimmer surface |
-| Claude Code, Codex, OpenCode, Command Code, deepseek-harness, Antigravity, MiniMax, pi, qwen, kimi, Cursor, ZCode, JCode, Grok, OmO | ACP over stdio | each launches its own CLI; models, modes, thought levels and MCP servers are probed from the agent, not hardcoded |
+| Claude Code, Codex, OpenCode, Command Code, deepseek-harness, Antigravity, MiniMax, pi, qwen, kimi, Cursor, ZCode, JCode, Grok, Hermes, omo | ACP over stdio | each launches its own CLI; models, modes, thought levels and MCP servers are probed from the agent, not hardcoded |
 | your own | ACP over stdio | add a launch line in Settings → Harnesses |
 
 Capabilities are probed, not assumed: the fork control appears only where the agent advertises
-`session/fork` (at a message on omp, Claude Code and Codex; at the tip on OpenCode, MiniMax and
-ZCode; nowhere else), and a harness that cannot fork says so instead of silently returning the tip.
+`session/fork` (at a message on omp, Claude Code and Codex; at the tip on OpenCode, MiniMax, ZCode
+and Hermes; nowhere else), and a harness that cannot fork says so instead of silently returning the
+tip.
 The full measured matrix — every agent's transport, fork point, transcript store and known limits —
 is in the **[Harnesses wiki page](https://github.com/kabmo-labs/kabmo/wiki/Harnesses)**.
-
-## Install
-
-Kabmo is published to npm and runs on **Bun 1.4+**, not Node. Live capabilities need the `omp`
-binary on `PATH` (or `KABMO_OMP_BIN`) — the server refuses to boot without it — and any ACP harness
-you want to use needs its own CLI installed and signed in. `MOCK=true` is the only mode that runs
-without either.
-
-```bash
-bun install -g @oh-my-pi/pi-coding-agent   # omp is a prerequisite, never installed by Kabmo
-bun add -g @kabmo-labs/kabmo               # puts the `kabmo` command on your PATH
-kabmo serve                                # start the server on :3000
-```
-
-`kabmo serve` refuses to start without a resolvable `omp` and defaults to *not* installing one. On a
-terminal it offers `bun install -g` once (answer `N` to skip); `kabmo doctor` reports the binary,
-versions, data paths and install method without changing anything.
-
-From a checkout:
-
-```bash
-git clone https://github.com/kabmo-labs/kabmo.git && cd kabmo
-bun install && bun run build   # dist/client — the only build artifact
-bun run start                  # or: bun link, then `kabmo status`
-```
-
-Updating, the full CLI reference, the tray and login entry, and multi-instance ports:
-**[Installation →](https://github.com/kabmo-labs/kabmo/wiki/Installation)**
 
 ## Shells
 
@@ -244,7 +248,7 @@ src/
 ├─ shared/    Imported by both — types, chat timeline folding, pure helpers
 └─ cli/       kabmo command (plain ESM, runs under Bun)
 packages/     31 workspace packages — kabmo-sdk + kabmo-ui for plugins, 29 runtime packages by prefix (see docs/reference/workspace-packages.md)
-marketplace/  command-runner · stats · session-info · git-forge
+marketplace/  command-runner · git-forge · github-actions · kanban · session-info · stats
 ```
 
 [`AGENTS.md`](AGENTS.md) is the short binding contract for contributors and agents. The detail —

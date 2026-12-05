@@ -20,10 +20,15 @@ import { join } from 'node:path';
 /** One `ffmpeg` run, with the failure surfaced instead of swallowed. */
 async function ffmpeg(args: string[]): Promise<void> {
   const child = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...args], { stdio: 'inherit' });
-  const { promise, resolve } = Promise.withResolvers<number>();
-  child.once('exit', (value) => resolve(value ?? 1));
-  const code = await promise;
-  if (code !== 0) throw new Error(`ffmpeg exited ${code}`);
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  // A missing binary emits `error` and never `exit`; without this the encode
+  // hangs forever instead of naming the uninstalled dependency.
+  child.once('error', (error) => reject(new Error(`could not run ffmpeg: ${error.message}`)));
+  child.once('exit', (code) => {
+    if (code === 0) resolve();
+    else reject(new Error(`ffmpeg exited ${code}`));
+  });
+  await promise;
 }
 
 /** Write one still at the size the README's table expects. */

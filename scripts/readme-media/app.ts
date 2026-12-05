@@ -22,7 +22,8 @@ export async function settle(page: Page): Promise<void> {
 }
 
 /**
- * The demo session every capture opens.
+ * The demo session every capture opens, and the id whose UI state the runner
+ * resets between the stills and the recordings.
  *
  * The URL scope is the only thing that opens a chat: `/` renders the shell with
  * no session, so a capture that never names one photographs an empty timeline
@@ -30,7 +31,7 @@ export async function settle(page: Page): Promise<void> {
  * seed's 38-tool-types sample (`server/lib/db/seed.ts`), the richest transcript
  * the demo data has.
  */
-const CAPTURE_SESSION_ID = '1';
+export const CAPTURE_SESSION_ID = '1';
 
 /**
  * Open the app with the startup overlay dismissed.
@@ -127,23 +128,37 @@ export async function setIconStyle(page: Page, style: 'monochrome' | 'color'): P
 }
 
 /**
+ * Pick the transcript's tool-call reading style. `tui` is omp's terminal line:
+ * a coloured status and the output under a hairline, with no card around it.
+ *
+ * Not an `<html>` attribute — Preact state picks the renderer — so the proof is
+ * the row the renderer stamps (`data-tool-row="tui"`), not a document read.
+ */
+export async function setToolRenderStyle(page: Page, style: 'tui'): Promise<void> {
+  await applyAppearance(page, { toolRenderStyle: style }, {});
+  await page.locator('[data-tool-row="tui"]').first().waitFor({ state: 'attached', timeout: 15_000 });
+}
+
+/**
  * The appearance every capture on the README is taken in.
  *
- * The stills and both recordings show the product as this build ships it, so
- * they state the shipped defaults explicitly — glass and full colour — rather
- * than depending on whatever profile the capture browser starts with. One pair
- * of constants rather than a literal per script, because the tour and the
- * stills sit on one page and a mismatch is visible side by side. The image that
- * states the CHOICE instead of the look is `theme-styles`, which captures all
- * four combinations on purpose.
+ * The stills and both recordings use the opaque `classic` surface with full
+ * colour icons and the `tui` tool-call style: the paper frame is the sharpest
+ * read at the sizes a README renders, and omp's terminal transcript shows the
+ * most calls in one screen. One set of constants rather than a literal per
+ * script, because the tour and the stills sit on one page and a mismatch is
+ * visible side by side. The image that states the CHOICE instead of the look is
+ * `theme-styles`, which captures all four surface/icon combinations on purpose.
  */
-export const CAPTURE_SURFACE = 'glass' as const;
+export const CAPTURE_SURFACE = 'classic' as const;
 export const CAPTURE_ICON_STYLE = 'color' as const;
+export const CAPTURE_TOOL_RENDER_STYLE = 'tui' as const;
 
-/** Apply `CAPTURE_SURFACE`/`CAPTURE_ICON_STYLE` to the open document. */
+/** Apply the capture's surface, icon paint and transcript style to the page. */
 export async function applyCaptureLook(page: Page): Promise<void> {
   await setSurfaceStyle(page, CAPTURE_SURFACE);
   await setIconStyle(page, CAPTURE_ICON_STYLE);
+  await setToolRenderStyle(page, CAPTURE_TOOL_RENDER_STYLE);
 }
 
 /**

@@ -154,7 +154,7 @@ export async function captureShots(browser: Browser, baseURL: string, assetsDir:
     labels: STYLES.map(([, , label]) => label),
   }, styles);
   await styleContext.close();
-  // PUT THE SHOT LOOK BACK. `theme-styles` ends on classic + monochrome, and the
+  // PUT THE SHOT LOOK BACK. `theme-styles` ends on glass + full colour, and the
   // phone captures below are still part of the main tour, so they must be shot
   // in the same material as the desktop stills.
   await applyCaptureLook(page);

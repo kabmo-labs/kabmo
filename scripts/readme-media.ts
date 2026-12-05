@@ -41,6 +41,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CAPTURE_SESSION_ID } from './readme-media/app';
 import { startCaptureServer } from './readme-media/server';
 import { captureShots } from './readme-media/shots';
 import { captureVideo } from './readme-media/video';
@@ -53,6 +54,24 @@ const args = new Set(process.argv.slice(2));
 const wantShots = args.size === 0 || args.has('--shots');
 const wantVideo = args.size === 0 || args.has('--video');
 
+/**
+ * Clear the capture session's persisted UI state.
+ *
+ * The stills open panels and the diff editor at 1600px, and the right column's
+ * width is remembered per session. The recordings run at 1400px, so that stored
+ * width can leave the column with no room and the shell drops its rails — the
+ * tour then cannot find the panel buttons. Reset between the phases so the
+ * recording starts from the same default layout it would get on a fresh server.
+ */
+async function resetSessionState(baseURL: string): Promise<void> {
+  const response = await fetch(`${baseURL}/api/sessions/${CAPTURE_SESSION_ID}/state`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ state: {} }),
+  });
+  if (!response.ok) throw new Error(`could not reset session state: ${response.status} ${await response.text()}`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(ASSETS, { recursive: true });
   rmSync(FRAMES, { recursive: true, force: true });
@@ -62,7 +81,10 @@ async function main(): Promise<void> {
   const browser = await chromium.launch();
   try {
     if (wantShots) await captureShots(browser, server.baseURL, ASSETS);
-    if (wantVideo) await captureVideo(browser, server.baseURL, ASSETS, FRAMES);
+    if (wantVideo) {
+      if (wantShots) await resetSessionState(server.baseURL);
+      await captureVideo(browser, server.baseURL, ASSETS, FRAMES);
+    }
   } finally {
     await browser.close();
     await server.stop();

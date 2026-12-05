@@ -89,8 +89,8 @@ async function recordThemeCycle(browser: Browser, baseURL: string, assetsDir: st
   const started = Date.now();
   const page = await context.newPage();
   await openApp(page, baseURL);
-  // The cycle exists to show the frost following the palette ("every palette
-  // carries the glass surface"), so it is recorded on the surface it describes.
+  // The cycle shows the palette switching on the same surface as the rest of
+  // the README's captures, so the recording and the stills are one product.
   await applyCaptureLook(page);
   await settle(page);
   const introMs = Date.now() - started;
