@@ -36,11 +36,18 @@ export function MobileSessionHeader({
   /** The drawer's right-click surface: a long press opens the panel switch. */
   menuProps?: VisibilityMenuSurfaceProps;
 }) {
+  // NO `bg-canvas` on the title row, deliberately. Under the glass surface the
+  // canvas well rule (`[data-surface="glass"] .app-window .bg-canvas`, (0,6,0))
+  // outbids the floating card's fill (0,4,1), so a canvas row made this header
+  // card transparent while the session-list card beside it painted
+  // `--glass-card`. Without the class the card marker owns the fill in the
+  // floating chrome, and the drawer root's own canvas shows through in the flat
+  // chrome — the same pixel either way.
   return (
     <div 
       data-mobile-drawer-chrome=""
       data-mobile-drawer-card="header"
-      className="border-b border-ink/10 flex items-center justify-between px-3 flex-shrink-0 bg-canvas titlebar-drag-region select-none"
+      className="border-b border-ink/10 flex items-center justify-between px-3 flex-shrink-0 titlebar-drag-region select-none"
       {...dragRegionProps()}
       {...menuProps}
       style={{

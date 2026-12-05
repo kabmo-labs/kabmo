@@ -31,9 +31,16 @@ export function MobileSessionFooter({
 
 
 
+  // No `bg-canvas` on the footer row for the same reason the drawer title row
+  // carries none: in the floating chrome this row lives inside its own CARD
+  // (`[data-mobile-drawer-card='footer']`), whose fill is `--float-surface`.
+  // An opaque canvas row painted over that card made the footer darker than the
+  // header and the session-list card in the classic surface (measured
+  // `rgb(33,37,43)` against the cards' `rgb(40,44,52)`). Under the glass
+  // surface the well rule already hid it, so this is the classic fix.
   return (
     <div
-      className="@container px-3 pt-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 bg-canvas text-xs text-ink/60"
+      className="@container px-3 pt-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 text-xs text-ink/60"
       style={{ paddingBottom: safeBottom('0.75rem') }}
     >
       <div className="flex min-w-0 items-center gap-1">

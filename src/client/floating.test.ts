@@ -154,10 +154,11 @@ describe('the editor card top gutter', () => {
 describe('the phone floating chrome', () => {
   test('the right drawer stays one card; the left drawer is three cards', async () => {
     const css = await readClientCss('floating.css');
-    const [drawer, left, rightChrome] = await Promise.all([
+    const [drawer, left, rightChrome, footer] = await Promise.all([
       Bun.file(new URL('./components/mobile/SessionSidebar.tsx', import.meta.url)).text(),
       Bun.file(new URL('./components/mobile/mobile-session-sidebar/Header.tsx', import.meta.url)).text(),
       Bun.file(new URL('./components/mobile/mobile-right-sidebar/Chrome.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-session-sidebar/Footer.tsx', import.meta.url)).text(),
     ]);
     // The right drawer is the one group with no header of its own, so the whole
     // drawer is a single card.
@@ -219,6 +220,19 @@ describe('the phone floating chrome', () => {
     expect(drawer).not.toContain('data-mobile-float="drawer"');
     expect(drawer.match(/data-mobile-drawer-card=/g)?.length).toBe(2);
     expect(left).toContain('data-mobile-drawer-card="header"');
+    // The header row must NOT paint a canvas well of its own. The well rule in
+    // `glass.css` is (0,6,0) and the card fill is (0,4,1), so `bg-canvas` on
+    // this row won the cascade under the glass surface and left the header card
+    // transparent while the panel card beside it painted `--glass-card`. The
+    // row inherits the drawer's canvas in the flat chrome and the card marker
+    // owns the fill in the floating one.
+    const headerTag = left.slice(left.indexOf('data-mobile-drawer-card="header"'));
+    expect(headerTag.match(/className="([^"]*)"/)?.[1] ?? '').not.toContain('bg-canvas');
+    // Same rule for the footer card's row: an opaque canvas row painted over
+    // the card made the footer `rgb(33,37,43)` against the header and list
+    // card's `rgb(40,44,52)` in the classic surface — the card's own
+    // `--float-surface` must be the only fill.
+    expect(footer.match(/className="([^"]*)"/)?.[1] ?? '').not.toContain('bg-canvas');
   });
 
   test('the chat header is three groups and the title is not a card', async () => {
