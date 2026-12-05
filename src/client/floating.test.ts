@@ -66,6 +66,49 @@ describe('floating chrome contract', () => {
     ).toContain('top: 0');
   });
 
+  test('under the glass surface the title is the plane, not a canvas band', async () => {
+    const [floating, glass] = await Promise.all([
+      readClientCss('floating.css'),
+      readClientCss('glass.css'),
+    ]);
+    // The flat shell can hide the transcript behind the canvas the timeline is.
+    expect(
+      ruleBody(floating, "html[data-chrome='floating'] .app-window[data-desktop] [data-session-title]"),
+    ).toContain('var(--theme-canvas)');
+    // Glass has no opaque canvas to hide behind — the timeline is the
+    // translucent plane, lit by the window's glow — so the strip paints
+    // nothing. Measured before: the canvas band read 1.53-1.76:1 against the
+    // plane on `one-dark-pro-soft`.
+    expect(
+      ruleBody(
+        glass,
+        'html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [data-session-title]',
+      ),
+    ).toContain('background-image: none');
+    // Content scrolling UNDER the title is masked out instead of colliding
+    // with the label, and the mask stops are the bar's own height.
+    const timeline = ruleBody(
+      glass,
+      'html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [data-chat-timeline]',
+    );
+    expect(timeline).toContain('mask-image:');
+    expect(timeline).toContain('transparent calc(2.5rem + var(--float-gutter))');
+    expect(timeline).toContain('#000 calc(2.5rem + var(--float-gutter) + 10px)');
+    // The label's halo follows the material, so it cannot be a canvas shadow
+    // over the plane.
+    expect(ruleBody(glass, '[data-surface="glass"] .session-title-label')).toContain(
+      'var(--glass-halo)',
+    );
+    // The phone's title line sits between two cards on the same plane; it gives
+    // up the canvas band too.
+    expect(
+      ruleBody(
+        glass,
+        'html[data-mobile-chrome="floating"][data-surface="glass"] .app-window[data-mobile] [data-mobile-header-title]',
+      ),
+    ).toContain('background-image: none');
+  });
+
   test('the app-name card starts after a native shell’s own window controls', async () => {
     const css = await readClientCss('floating.css');
     // A floating card cannot hide its paper under the traffic lights the way a

@@ -586,6 +586,52 @@
 }
 
 /*
+ * The session title is the same problem as a sticky header, one surface over:
+ * a strip of chrome that content scrolls UNDER. Floating chrome gives it an
+ * opaque canvas scrim, which is invisible in the classic look because the
+ * timeline is that same canvas — but the timeline is the PLANE here, lit by the
+ * window's glow, so the scrim read as a dark band across the top of the window:
+ * measured on `one-dark-pro-soft`, the canvas strip `(33,37,43)` against the
+ * plane directly below it `(64,67,74)` — 1.53:1 at the bar's left, 1.76:1 at its
+ * right. The strip is therefore the plane itself (no paint), the label takes the
+ * material's halo, and the transcript is MASKED out under the bar so a row that
+ * scrolls up disappears into the plane instead of colliding with the label.
+ *
+ * The mask's stops are the bar's own height (`2.5rem` + the floating gutter)
+ * plus a short fade, so the two cannot drift apart.
+ */
+[data-surface="glass"] .session-title-label {
+  text-shadow:
+    0 1px 2px var(--glass-halo),
+    0 0 8px var(--glass-halo);
+}
+
+html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [data-session-title] {
+  background-image: none;
+}
+
+html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [data-chat-timeline] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.5rem + var(--float-gutter)),
+    #000 calc(2.5rem + var(--float-gutter) + 10px)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.5rem + var(--float-gutter)),
+    #000 calc(2.5rem + var(--float-gutter) + 10px)
+  );
+}
+
+/* The phone's title line sits BETWEEN two cards on the plane (the header row,
+ * not the transcript), so it only has to give up the canvas band. */
+html[data-mobile-chrome="floating"][data-surface="glass"] .app-window[data-mobile] [data-mobile-header-title] {
+  background-image: none;
+}
+
+/*
  * Tier 1 — the chrome. A flat tint over the plane, no blur of its own. The
  * hairline is a border rather than a shadow so it scales with the element.
  */
