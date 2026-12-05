@@ -47,10 +47,21 @@ export function DrawerHeader({
 }) {
   return (
     <div
+      data-mobile-drawer-chrome=""
       className="border-b border-ink/10 flex items-center justify-between px-3 flex-shrink-0 bg-canvas titlebar-drag-region select-none"
       {...dragRegionProps()}
       {...menuProps}
-      style={phoneRowStyle()}
+      style={{
+        ...phoneRowStyle(),
+        // In the floating chrome this header sits inside the right drawer's
+        // single card and must be exactly as tall as the chat header's cards
+        // (2.5rem). The notch moves to the drawer card's padding, because a
+        // 40px row cannot carry a 47px inset. Classic keeps the phone-row
+        // height and inset through the fallbacks.
+        height:
+          'var(--mobile-right-drawer-header-height, calc(3.5rem + env(safe-area-inset-top, 0px)))',
+        paddingTop: 'var(--mobile-right-drawer-header-padding-top, env(safe-area-inset-top, 0px))',
+      }}
     >
       {/* The header is a drag region, so its controls must say so —
           `app-region` inherits, and a control inside a drag region is a drag

@@ -7,6 +7,7 @@ import { useAgentStreamStatus } from '@/client/hooks/chat/omp/status';
 import { useSessionRenaming } from '@/client/hooks/workspace/renaming-sessions';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';
 import { BrandWordmark } from '@/client/components/common/brand-wordmark';
+import { WorkspaceMark } from '@/client/components/common/workspace-mark';
 import { HeaderControls } from '@/client/components/common/header-controls';
 import { useHeaderEntries } from '@/client/components/common/header-panel-buttons/entries';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
@@ -17,6 +18,7 @@ import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { dragRegionProps } from '@/client/lib/desktop/titlebar';
 import { phoneRowStyle } from '@/client/lib/ui/phone-row';
 import { CONTROL_CLUSTER_GAP } from '@/client/lib/ui/control-plate';
+import { activeProjectForSession } from '@/shared/lib/workspace/active-project';
 
 interface MobileHeaderProps {
   activeSessionTitle: string;
@@ -50,6 +52,10 @@ export function MobileHeader({
   onSelectSession,
 }: MobileHeaderProps) {
   const { folders } = useSidebarData();
+  const activeFolder = useMemo(
+    () => activeProjectForSession(folders, activeSessionId).folder,
+    [folders, activeSessionId],
+  );
   const streamStatus = useAgentStreamStatus();
   // The drawer's row spins from the same store, so the two surfaces cannot
   // disagree about whether a rename is running.
@@ -102,10 +108,15 @@ export function MobileHeader({
 
   return (
     <header
+      data-mobile-header-row=""
       className={`flex-shrink-0 bg-canvas border-b border-ink/10 flex items-center justify-between ${CONTROL_CLUSTER_GAP} px-3 z-20 titlebar-drag-region select-none`}
       {...dragRegionProps()}
       {...visibility.surfaceProps}
-      style={phoneRowStyle()}
+      // The floating split cards sit at the window's gutter, so the row's
+      // horizontal inset is a CSS variable the floating rule lowers from the
+      // classic 12px to the 5px gutter. `phoneRowStyle` still contributes the
+      // shell and safe-area floors around it.
+      style={phoneRowStyle('var(--mobile-header-inset, 0.75rem)')}
     >
       {/* Left: hamburger, app title & session dropdown.
           `flex-1 min-w-0` is what makes the title the ONLY part that gives up
@@ -122,7 +133,7 @@ export function MobileHeader({
           390, 59px at 360. The earlier rule dropped the wordmark below 420px
           and kept reload/lock in the row instead; the brand was drawn on every
           other surface, so a phone read as a different app. */}
-      <div className="flex items-center space-x-2 flex-1 min-w-0 titlebar-no-drag">
+      <div data-mobile-header-card="menu" className="flex flex-shrink-0 items-center">
         <button
           type="button"
           onClick={onOpenSessionSidebar}
@@ -132,7 +143,9 @@ export function MobileHeader({
         >
           <Menu size={20} strokeWidth={2} />
         </button>
+      </div>
 
+      <div data-mobile-header-title className="flex items-center space-x-2 flex-1 min-w-0 titlebar-no-drag">
         {/* The wordmark is drawn at EVERY width. The width it needs was bought
             back from the control cluster instead: reload and sign out moved
             into the `⋯` menu (`HeaderControls`), which is what pays for the
@@ -146,7 +159,7 @@ export function MobileHeader({
 
         <span className="text-ink/25 font-light text-xs flex-shrink-0 select-none">/</span>
 
-        <div className="relative min-w-0 flex-1 max-w-[150px]" data-testid="session-picker">
+        <div className="relative min-w-0 flex-1" data-testid="session-picker">
           <button
             type="button"
             onClick={(event: TargetedMouseEvent<HTMLButtonElement>) => {
@@ -157,7 +170,23 @@ export function MobileHeader({
             aria-haspopup="menu"
             aria-expanded={pickerAnchor !== null}
           >
-            <span className="truncate">{displayTitle}</span>
+            {/* The desktop session title leads with `FOLDER / title` so two
+                chats with the same name are told apart; the phone's title is
+                the same line, with the folder name capped to leave the session
+                title the rest of the row. */}
+            {activeSessionTitle && activeFolder ? (
+              <span className="flex min-w-0 items-center gap-1">
+                <WorkspaceMark folder={activeFolder} size={12} className="text-ink/50" />
+                <span
+                  className="min-w-0 max-w-[4.5rem] truncate text-[10px] uppercase tracking-wide text-ink/45"
+                  title={activeFolder.name}
+                >
+                  {activeFolder.name}
+                </span>
+                <span className="shrink-0 text-ink/35" aria-hidden="true">/</span>
+              </span>
+            ) : null}
+            <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
             {/* The phone's drawer row spins too, but the drawer is closed while
                 the user reads the chat — and "Rename with AI" is reachable from
                 the drawer alone, so without this the click would look like it
@@ -227,14 +256,16 @@ export function MobileHeader({
       </div>
 
       {/* Right: the same cluster, in the same order as the desktop navbar. */}
-      <HeaderControls
-        layout="mobile"
-        sessionId={activeSessionId == null ? null : String(activeSessionId)}
-        showRightPanel={false}
-        onToggleRightPanel={onOpenRightSidebar}
-        entries={headerEntries}
-        hidden={hidden}
-      />
+      <div data-mobile-header-card="tools" className="flex flex-shrink-0 items-center">
+        <HeaderControls
+          layout="mobile"
+          sessionId={activeSessionId == null ? null : String(activeSessionId)}
+          showRightPanel={false}
+          onToggleRightPanel={onOpenRightSidebar}
+          entries={headerEntries}
+          hidden={hidden}
+        />
+      </div>
 
       {visibility.anchor ? (
         <VisibilityMenu

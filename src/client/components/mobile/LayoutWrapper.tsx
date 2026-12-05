@@ -226,6 +226,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   return (
     <div
       data-testid="app-root"
+      data-mobile=""
       className="app-window flex flex-col h-dvh w-screen overflow-hidden bg-canvas text-ink font-sans selection:bg-ink selection:text-canvas relative"
     >
       <WindowAura />
@@ -259,7 +260,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
         />
       </div>
 
-      <div className={`flex-1 min-h-0 w-full ${currentScreen === 'session' ? 'block' : 'hidden'}`}>
+      <div data-mobile-screen="drawer" className={`flex-1 min-h-0 w-full ${currentScreen === 'session' ? 'block' : 'hidden'}`}>
         <MobileSessionSidebar
           activeSessionId={sessionId}
           onSelectSession={handleSelectSession}
@@ -286,6 +287,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
           already inert when nothing is running. */}
       {rightScreen.mounted && (
         <div
+          data-mobile-screen="drawer"
           className={`flex-1 min-h-0 w-full ${rightScreen.leaving ? 'presence-leaving pointer-events-none' : 'presence-fade'}`}
           data-presence={rightScreen.leaving ? 'leaving' : 'open'}
           inert={rightScreen.leaving}

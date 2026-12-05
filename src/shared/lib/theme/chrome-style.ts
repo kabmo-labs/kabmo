@@ -39,8 +39,18 @@ export const CHROME_STYLE_WITHOUT_ATTRIBUTE: ChromeStyle = 'classic';
 /** Document attribute carrying the style. Read by CSS only. */
 export const CHROME_ATTRIBUTE = 'data-chrome';
 
-/** `app_settings` key holding the style, in the `kabmo_settings` blob. */
+/** `app_settings` key holding the DESKTOP style, in the `kabmo_settings` blob. */
 export const CHROME_STYLE_SETTING_KEY = 'chromeStyle';
+
+/** `app_settings` key holding the PHONE style. Independent on purpose: a user may
+ *  want the card chrome on the phone and the flat frame on the desktop. */
+export const MOBILE_CHROME_STYLE_SETTING_KEY = 'mobileChromeStyle';
+
+/** Document attribute carrying the PHONE style. Read by CSS only. */
+export const MOBILE_CHROME_ATTRIBUTE = 'data-mobile-chrome';
+
+/** The phone ships floating by default. */
+export const DEFAULT_MOBILE_CHROME_STYLE: ChromeStyle = 'floating';
 
 /** Every style, in the order the settings control lists them. */
 export const CHROME_STYLES = ['classic', 'floating'] as const;
@@ -51,6 +61,11 @@ export function isChromeStyle(value: unknown): value is ChromeStyle {
 
 export function resolveChromeStyle(value: unknown): ChromeStyle {
   return isChromeStyle(value) ? value : DEFAULT_CHROME_STYLE;
+}
+
+/** The PHONE style for a stored value; its default is floating, not classic. */
+export function resolveMobileChromeStyle(value: unknown): ChromeStyle {
+  return isChromeStyle(value) ? value : DEFAULT_MOBILE_CHROME_STYLE;
 }
 
 export interface ChromeStyleCopy {

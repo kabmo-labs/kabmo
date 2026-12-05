@@ -39,27 +39,28 @@ const dark = THEMES.find((theme) => theme.variant === 'dark')!;
 
 describe('styleAttributes', () => {
   test('the styles CSS paints with no attribute add nothing', () => {
-    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic')).toBe('');
+    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic', 'classic')).toBe('');
   });
 
   test('the shipped defaults are emitted so the first frame is floating and coloured', () => {
-    const defaults = ' data-chrome="floating" data-icon-style="color"';
+    const defaults = ' data-chrome="floating" data-mobile-chrome="floating" data-icon-style="color"';
     expect(styleAttributes(undefined, undefined)).toBe(defaults);
     expect(styleAttributes('nonsense', 'nonsense')).toBe(defaults);
-    expect(styleAttributes('classic', 'color')).toBe(defaults);
+    // The desktop is classic here, but the PHONE's default is still floating.
+    expect(styleAttributes('classic', 'color', undefined, 'hairline', 'classic')).toBe(' data-mobile-chrome="floating" data-icon-style="color"');
   });
 
   test('each style contributes its own attribute independently', () => {
-    expect(styleAttributes('glass', 'monochrome', undefined, 'hairline', 'classic')).toBe(
+    expect(styleAttributes('glass', 'monochrome', undefined, 'hairline', 'classic', 'classic')).toBe(
       ' data-surface="glass"',
     );
-    expect(styleAttributes('classic', 'color', undefined, 'hairline', 'classic')).toBe(
+    expect(styleAttributes('classic', 'color', undefined, 'hairline', 'classic', 'classic')).toBe(
       ' data-icon-style="color"',
     );
-    expect(styleAttributes('glass', 'color', undefined, 'hairline', 'classic')).toBe(
+    expect(styleAttributes('glass', 'color', undefined, 'hairline', 'classic', 'classic')).toBe(
       ' data-surface="glass" data-icon-style="color"',
     );
-    expect(styleAttributes('classic', 'color', undefined, 'borderless', 'floating')).toBe(
+    expect(styleAttributes('classic', 'color', undefined, 'borderless', 'floating', 'classic')).toBe(
       ' data-borders="borderless" data-chrome="floating" data-icon-style="color"',
     );
   });
@@ -68,11 +69,11 @@ describe('styleAttributes', () => {
     // `hairline` IS what CSS paints with no attribute, so emitting
     // `data-borders="hairline"` would make the served document disagree with
     // the one the client's own writer produces.
-    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic')).toBe('');
-    expect(styleAttributes('classic', 'monochrome', undefined, 'borderless', 'classic')).toBe(
+    expect(styleAttributes('classic', 'monochrome', undefined, 'hairline', 'classic', 'classic')).toBe('');
+    expect(styleAttributes('classic', 'monochrome', undefined, 'borderless', 'classic', 'classic')).toBe(
       ' data-borders="borderless"',
     );
-    expect(styleAttributes('glass', 'color', undefined, 'borderless', 'classic')).toBe(
+    expect(styleAttributes('glass', 'color', undefined, 'borderless', 'classic', 'classic')).toBe(
       ' data-surface="glass" data-borders="borderless" data-icon-style="color"',
     );
   });
@@ -81,11 +82,11 @@ describe('styleAttributes', () => {
     // Not a preference: without it the first frame paints the `deep` tone table
     // on a `mid` paper, one step darker than the palette allows, and the client's
     // `applyIconPaper` then visibly corrects it.
-    expect(styleAttributes('classic', 'monochrome', light, 'hairline', 'classic')).toBe(
+    expect(styleAttributes('classic', 'monochrome', light, 'hairline', 'classic', 'classic')).toBe(
       ' data-icon-paper="mid"',
     );
     // A dark palette has one band, so it states nothing.
-    expect(styleAttributes('classic', 'monochrome', dark, 'hairline', 'classic')).toBe('');
+    expect(styleAttributes('classic', 'monochrome', dark, 'hairline', 'classic', 'classic')).toBe('');
   });
 });
 
@@ -100,7 +101,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-chrome="floating" data-mobile-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
     expect(html).toContain('<meta name="theme-color" content="#123456" />');
   });
@@ -115,7 +116,7 @@ describe('applyShellDocumentFacts', () => {
     });
 
     expect(html).toContain(
-      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
+      `<html lang="en" data-theme="${light.id}" data-surface="glass" data-chrome="floating" data-mobile-chrome="floating" data-icon-style="color" data-icon-paper="mid" data-theme-variant="${light.variant}">`,
     );
   });
 

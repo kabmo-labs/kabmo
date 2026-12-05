@@ -10,6 +10,7 @@ import { initChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
 import { initSurfaceStyle } from '@/client/hooks/ui/surface-style';
 import { initBorderStyle } from '@/client/hooks/ui/border-style';
 import { initChromeStyle } from '@/client/hooks/ui/chrome-style';
+import { initMobileChromeStyle } from '@/client/hooks/ui/mobile-chrome-style';
 import { initIconStyle } from '@/client/hooks/ui/icon-style';
 import { primeWindowChrome } from '@/client/hooks/ui/window-chrome';
 import { installAuthFetchBridge, primeAuthState } from '@/client/hooks/ui/auth';
@@ -74,6 +75,7 @@ initChatWidthMode();
 initSurfaceStyle();
 initBorderStyle();
 initChromeStyle();
+initMobileChromeStyle();
 initIconStyle();
 
 // BEFORE the theme init, which writes the chrome meta: a phone that repainted

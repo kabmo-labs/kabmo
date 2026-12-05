@@ -289,6 +289,8 @@ export interface SettingsState {
   surfaceStyle: SurfaceStyle;
   /** How the desktop chrome is arranged (`classic` | `floating`); pixels in `src/client/floating.css`. */
   chromeStyle: ChromeStyle;
+  /** How the PHONE chrome is arranged, independent of the desktop. Defaults to `floating`. */
+  mobileChromeStyle: ChromeStyle;
   /**
    * How the app's HAIRLINES are drawn (`hairline` | `borderless`). A
    * presentation choice over one shell: both draw the same panels and rows, and
@@ -297,11 +299,9 @@ export interface SettingsState {
    * focus ring, because those are facts and affordances rather than decoration.
    * The table lives in `shared/lib/theme/border-style.ts`; the pixels are the
    * `[data-borders="borderless"]` block in `src/client/borders.css`.
-   *
-   * It reaches the document as `data-borders` on `<html>`, for the same reason
-   * as the surface material: the sidebar, navbar, composer and every modal are
-   * separate subtrees. `hairline` is what CSS paints with no attribute, so an
-   * upgrade removes nothing.
+   * It reaches the document as `data-borders` on `<html>`: the sidebar, navbar,
+   * composer and every modal are separate subtrees. `hairline` is what CSS paints
+   * with no attribute.
    */
   borderStyle: BorderStyle;
   /**

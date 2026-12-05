@@ -65,7 +65,7 @@ export function drawerStripProps(
       // desktop column's row. The right drawer is the title bar and keeps chips.
       connected: true,
       // Only the long-press menu: the header above is the drag handle.
-      rootProps: { ...menuProps } as unknown as Record<string, unknown>,
+      rootProps: { 'data-mobile-drawer-strip': '', ...menuProps } as unknown as Record<string, unknown>,
       // `CONTROL_ROW_HEIGHT.mobile` is the 56px title-bar row plus the notch;
       // an interior row is the desktop column's 40px, stated inline because the
       // strip's class list is shared with the drawer that IS a title bar.
@@ -80,7 +80,7 @@ export function drawerStripProps(
     // The ATTRIBUTE the shells hit-test, plus the drawer's long-press menu
     // handlers. `dragRegionProps` is empty in a browser tab, where nothing may
     // be dragged.
-    rootProps: { ...dragRegionProps(), ...menuProps } as unknown as Record<string, unknown>,
+    rootProps: { ...dragRegionProps(), 'data-mobile-drawer-strip': '', ...menuProps } as unknown as Record<string, unknown>,
     // The row's height and the notch live in the strip's own classes
     // (`TabStrip`): a `padding-top: env()` written here is dropped by
     // happy-dom, and the two values belong together with the height they

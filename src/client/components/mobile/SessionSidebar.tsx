@@ -203,7 +203,7 @@ export function MobileSessionSidebar({
   );
 
   return (
-    <div className="flex flex-col h-full w-full bg-canvas text-ink relative select-none">
+    <div data-mobile-drawer="left" className="flex flex-col h-full w-full bg-canvas text-ink relative select-none">
 
       {/* The title bar is drawn in BOTH chromes, because the LEFT column's is
           not the strip: it carries the wordmark, the server chip and the close
@@ -219,6 +219,7 @@ export function MobileSessionSidebar({
         menuProps={panelMenu.surfaceProps}
       />
 
+      <div data-mobile-drawer-card="panel" className="flex flex-1 min-h-0 flex-col">
       {/* Under `tabs` the strip is the drawer's whole chrome (`PanelTabsColumn`
           below), so the classic chip row is not drawn on top of it. Under
           `classic` the strip is the phone's RAIL and follows the switch: with the
@@ -284,8 +285,10 @@ export function MobileSessionSidebar({
 
       {/* The `classic` chrome: the chip row above is the rail, so the stack is
           the whole remaining screen. */}
-      {dock.tabsMode ? null : <div className="contents">{drawerBody}</div>}
+      {dock.tabsMode ? null : <div className="flex h-full w-full min-h-0 flex-col">{drawerBody}</div>}
+      </div>
 
+      <div data-mobile-drawer-card="footer" className="shrink-0">
       <MobileSessionFooter
         onSettings={() => window.dispatchEvent(new CustomEvent('omp:open-settings', { detail: {} }))}
         onKeyBindings={openKeyBindingHelp}
@@ -298,6 +301,7 @@ export function MobileSessionSidebar({
           void updates.check();
         }}
       />
+      </div>
 
       <MobileDrawerDialogs
         activeSessionId={activeSessionId}

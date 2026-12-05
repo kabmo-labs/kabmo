@@ -149,3 +149,116 @@ describe('the editor card top gutter', () => {
     expect(editor).toContain('height: calc(100% - var(--float-gutter) - var(--float-gutter))');
   });
 });
+
+
+describe('the phone floating chrome', () => {
+  test('the right drawer stays one card; the left drawer is three cards', async () => {
+    const css = await readClientCss('floating.css');
+    const [drawer, left, rightChrome] = await Promise.all([
+      Bun.file(new URL('./components/mobile/SessionSidebar.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-session-sidebar/Header.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-right-sidebar/Chrome.tsx', import.meta.url)).text(),
+    ]);
+    // The right drawer is the one group with no header of its own, so the whole
+    // drawer is a single card.
+    const right = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float='drawer']",
+    );
+    expect(right).toContain('border: 1px solid var(--float-hairline)');
+    expect(right).toContain('border-radius: var(--float-radius)');
+    expect(right).toContain('overflow: hidden');
+    // Both shapes of the right drawer's chrome (the classic header and the
+    // tabs strip) are the chat header's 40px, with the notch on the card.
+    expect(right).toContain('--mobile-right-drawer-header-height: 2.5rem');
+    expect(right).toContain('padding-top: env(safe-area-inset-top, 0px)');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float='drawer'] [data-mobile-drawer-strip]",
+      ),
+    ).toContain('height: 2.5rem');
+    expect(rightChrome).toContain('var(--mobile-right-drawer-header-height');
+
+    // The left drawer is a scrollless column holding three cards: the app-name
+    // header, the panel body, and the footer.
+    const root = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer='left']",
+    );
+    expect(root).toContain('background: transparent');
+    expect(root).toContain('gap: var(--float-gutter)');
+    expect(root).not.toContain('border: 1px solid');
+    const card = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card]",
+    );
+    expect(card).toContain('border: 1px solid var(--float-hairline)');
+    expect(card).toContain('border-radius: var(--float-radius)');
+    expect(card).toContain('overflow: hidden');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='panel']",
+      ),
+    ).toContain('flex: 1 1 0%');
+
+    // The left drawer's header card is EXACTLY as tall as the chat header's
+    // cards; the notch is paid for by the drawer root, not by the card.
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='header']",
+      ),
+    ).toContain('--mobile-drawer-header-height: 2.5rem');
+    expect(root).toContain('padding-top: env(safe-area-inset-top, 0px)');
+    expect(left).toContain('var(--mobile-drawer-header-height');
+    expect(left).toContain('var(--mobile-drawer-header-padding-top');
+
+    expect(drawer).toContain('data-mobile-drawer="left"');
+    expect(drawer).not.toContain('data-mobile-float="drawer"');
+    expect(drawer.match(/data-mobile-drawer-card=/g)?.length).toBe(2);
+    expect(left).toContain('data-mobile-drawer-card="header"');
+  });
+
+  test('the chat header is three groups and the title is not a card', async () => {
+    const css = await readClientCss('floating.css');
+    const row = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-row]",
+    );
+    expect(row).toContain('background: transparent');
+    expect(row).toContain('border-bottom: 0');
+    expect(row).toContain('--mobile-header-inset: var(--float-gutter)');
+    // The drawer cards start at the window gutter; the header cards take the
+    // same line rather than the drag row's vertical centre.
+    expect(row).toContain('align-items: flex-start');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card]",
+      ),
+    ).toContain('margin-top: var(--float-gutter)');
+    const card = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card]",
+    );
+    expect(card).toContain('border: 1px solid var(--float-hairline)');
+    expect(card).toContain('border-radius: var(--float-radius)');
+    const title = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-title]",
+    );
+    expect(title).not.toContain('border:');
+    expect(title).toContain('var(--theme-canvas) 75%');
+    expect(title).toContain('transparent 100%');
+
+    const header = await Bun.file(
+      new URL('./components/mobile/mobile-main-view/Header.tsx', import.meta.url),
+    ).text();
+    expect(header).toContain('data-mobile-header-card="menu"');
+    expect(header).toContain('data-mobile-header-title');
+    expect(header).toContain('data-mobile-header-card="tools"');
+    expect(header).not.toContain('data-mobile-float="header"');
+  });
+});

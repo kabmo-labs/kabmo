@@ -7,7 +7,9 @@ import { describe, expect, test } from 'bun:test';
 import {
   CHROME_STYLE_WITHOUT_ATTRIBUTE,
   DEFAULT_CHROME_STYLE,
+  DEFAULT_MOBILE_CHROME_STYLE,
   resolveChromeStyle,
+  resolveMobileChromeStyle,
 } from '@/shared/lib/theme/chrome-style';
 
 describe('chrome style', () => {
@@ -16,6 +18,19 @@ describe('chrome style', () => {
     expect(resolveChromeStyle('classic')).toBe('classic');
     expect(resolveChromeStyle(undefined)).toBe(DEFAULT_CHROME_STYLE);
     expect(resolveChromeStyle('nonsense')).toBe(DEFAULT_CHROME_STYLE);
+  });
+
+  test('the phone ships floating independently of the desktop', () => {
+    expect(DEFAULT_MOBILE_CHROME_STYLE).toBe('floating');
+    // One resolver for both settings: an unreadable phone value falls to the
+    // SHARED default (which is classic); the phone's own default is applied by
+    // the settings store, not by a second resolver.
+    expect(resolveChromeStyle(undefined)).toBe(DEFAULT_CHROME_STYLE);
+    // The phone has its own fallback: a missing/corrupt value is FLOATING,
+    // not the desktop's classic.
+    expect(resolveMobileChromeStyle(undefined)).toBe('floating');
+    expect(resolveMobileChromeStyle('classic')).toBe('classic');
+    expect(resolveMobileChromeStyle('nonsense')).toBe('floating');
   });
 
   test('classic is the state CSS paints with no attribute', () => {

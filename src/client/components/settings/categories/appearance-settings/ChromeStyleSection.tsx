@@ -51,54 +51,81 @@ const MINIATURES: Record<ChromeStyle, ComponentType> = {
   floating: () => <Miniature floating />,
 };
 
-export function ChromeStyleSection({ settings, onUpdate }: ChromeStyleSectionProps) {
-  const selected = resolveChromeStyle(settings.chromeStyle);
+function StyleChoices({
+  selected,
+  label,
+  onPick,
+}: {
+  selected: ChromeStyle;
+  label: string;
+  onPick: (style: ChromeStyle) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="group" aria-label={label}>
+      {CHROME_STYLES.map((style) => {
+        const copy = CHROME_STYLE_COPY[style];
+        const isSelected = style === selected;
+        const Mini = MINIATURES[style];
+        return (
+          <button
+            key={style}
+            type="button"
+            onClick={() => onPick(style)}
+            aria-pressed={isSelected}
+            aria-label={`${label} — ${copy.label}: ${copy.description}`}
+            className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
+              isSelected
+                ? 'border-ink/40 bg-ink/5'
+                : 'border-ink/15 bg-paper hover:border-ink/30 hover:bg-ink/5'
+            }`}
+          >
+            <span className="block h-[62px]">
+              <Mini />
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-ink">{copy.label}</span>
+              <span className="font-mono text-[10px] text-ink/40">{copy.caption}</span>
+              {isSelected && (
+                <span className="ml-auto rounded-full bg-ink px-1.5 py-[1px] text-[10px] font-semibold text-paper">
+                  active
+                </span>
+              )}
+            </span>
+            <span className="text-[11px] leading-relaxed text-ink/60">{copy.description}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
+export function ChromeStyleSection({ settings, onUpdate }: ChromeStyleSectionProps) {
   return (
     <section className="space-y-3">
       <div>
         <h4 className="text-sm font-semibold text-ink">Chrome</h4>
         <p className="mt-0.5 text-[11px] text-ink/60">
-          Whether the desktop chrome is one flat frame or a set of floating cards. The chat
-          timeline stays the ground either way; this only changes the panels, the top bars and
-          the sidebar footer.
+          Whether the chrome is one flat frame or a set of floating cards. The two layouts are
+          independent: the phone can keep floating drawers while the desktop stays flat.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="group" aria-label="Chrome style">
-        {CHROME_STYLES.map((style) => {
-          const copy = CHROME_STYLE_COPY[style];
-          const isSelected = style === selected;
-          const Mini = MINIATURES[style];
-          return (
-            <button
-              key={style}
-              type="button"
-              onClick={() => onUpdate({ chromeStyle: style })}
-              aria-pressed={isSelected}
-              aria-label={`${copy.label} chrome — ${copy.description}`}
-              className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
-                isSelected
-                  ? 'border-ink/40 bg-ink/5'
-                  : 'border-ink/15 bg-paper hover:border-ink/30 hover:bg-ink/5'
-              }`}
-            >
-              <span className="block h-[62px]">
-                <Mini />
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-ink">{copy.label}</span>
-                <span className="font-mono text-[10px] text-ink/40">{copy.caption}</span>
-                {isSelected && (
-                  <span className="ml-auto rounded-full bg-ink px-1.5 py-[1px] text-[10px] font-semibold text-paper">
-                    active
-                  </span>
-                )}
-              </span>
-              <span className="text-[11px] leading-relaxed text-ink/60">{copy.description}</span>
-            </button>
-          );
-        })}
+      <div className="space-y-2">
+        <p className="text-[11px] font-semibold text-ink/70">Desktop chrome</p>
+        <StyleChoices
+          selected={resolveChromeStyle(settings.chromeStyle)}
+          label="Desktop chrome style"
+          onPick={(style) => onUpdate({ chromeStyle: style })}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[11px] font-semibold text-ink/70">Mobile chrome</p>
+        <StyleChoices
+          selected={resolveChromeStyle(settings.mobileChromeStyle)}
+          label="Mobile chrome style"
+          onPick={(style) => onUpdate({ mobileChromeStyle: style })}
+        />
       </div>
     </section>
   );

@@ -270,7 +270,7 @@ export function MobileRightSidebar({
    * top) and the close control, which moves into the strip's trailing actions.
    */
   return (
-    <div className="flex flex-col h-full w-full bg-paper text-ink relative select-none">
+    <div data-mobile-float="drawer" className="flex flex-col h-full w-full bg-paper text-ink relative select-none">
       {tabsMode ? null : (
         <DrawerHeader
           catalog={catalog}

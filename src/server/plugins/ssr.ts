@@ -27,7 +27,7 @@ import { applyShellDocumentFacts } from '@/server/lib/assets/shell-attributes.se
 import { splitShellSettings } from '@/server/lib/assets/shell-settings.server';
 import { SURFACE_STYLE_SETTING_KEY } from '@/shared/lib/theme/surface-style';
 import { BORDER_STYLE_SETTING_KEY } from '@/shared/lib/theme/border-style';
-import { CHROME_STYLE_SETTING_KEY } from '@/shared/lib/theme/chrome-style';
+import { CHROME_STYLE_SETTING_KEY, MOBILE_CHROME_STYLE_SETTING_KEY } from '@/shared/lib/theme/chrome-style';
 import { ICON_STYLE_SETTING_KEY } from '@/shared/lib/theme/icon-style';
 import { windowChromeColor } from '@/shared/lib/theme/chrome';
 import { THEME_CSS_ROUTE, customThemeStyleElement, serveThemeCss } from '@/server/lib/assets/theme-css.server';
@@ -324,6 +324,7 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
       surfaceStyle: readSettingsBlob(settings)[SURFACE_STYLE_SETTING_KEY],
       borderStyle: readSettingsBlob(settings)[BORDER_STYLE_SETTING_KEY],
       chromeStyle: readSettingsBlob(settings)[CHROME_STYLE_SETTING_KEY],
+      mobileChromeStyle: readSettingsBlob(settings)[MOBILE_CHROME_STYLE_SETTING_KEY],
       iconStyle: readSettingsBlob(settings)[ICON_STYLE_SETTING_KEY],
       chromeColor: chrome,
     })

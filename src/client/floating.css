@@ -274,3 +274,116 @@ html[data-chrome='floating'] .app-window[data-desktop] [data-float-card='editor'
 html[data-chrome='floating'] .app-window[data-desktop] .chat-title-overlay {
   top: 0;
 }
+
+/* ── PHONE ────────────────────────────────────────────────────────────────
+ * The drawer screens become floating cards over the canvas, and the chat
+ * header is its own card. The chat timeline keeps the ground: it is not a card.
+ */
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-screen='drawer'] {
+  padding: var(--float-gutter);
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float='drawer'] {
+  --mobile-right-drawer-header-height: 2.5rem;
+  --mobile-right-drawer-header-padding-top: 0px;
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+  /* The right drawer's chrome is a 40px row like the chat header's cards, so
+   * the notch belongs to the card, not to that row. */
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Under `tabs` the right drawer draws the strip instead of `DrawerHeader`; it
+ * is that drawer's title bar and normally 56px. The same 40px card rule
+ * applies, because the main header beside it is 40px. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float='drawer'] [data-mobile-drawer-strip] {
+  height: 2.5rem;
+  padding-top: 0;
+}
+
+/* The drawer's own title row is inside that card, so it must not paint a
+ * second, canvas-coloured strip across the card's top. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-chrome] {
+  background-color: var(--float-surface);
+}
+
+/* The chat header is three groups: a menu card, a NON-card title line (the
+ * desktop session-title treatment: canvas through the text, fade at the
+ * bottom), and a tools card. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-row] {
+  --mobile-header-inset: var(--float-gutter);
+  /* The drawer cards start one gutter below the window's top; the header is a
+   * 56px drag row, so its cards align to that same line instead of the row's
+   * vertical centre (which measured 3px lower). */
+  align-items: flex-start;
+  background: transparent;
+  border-bottom: 0;
+  gap: var(--float-gutter);
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card] {
+  height: 2.5rem;
+  flex-shrink: 0;
+  margin-top: var(--float-gutter);
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-title] {
+  height: 2.5rem;
+  flex: 1 1 0%;
+  min-width: 0;
+  margin-top: var(--float-gutter);
+  background-image: linear-gradient(
+    to bottom,
+    var(--theme-canvas) 0%,
+    var(--theme-canvas) 75%,
+    transparent 100%
+  );
+}
+
+/* The LEFT drawer is three cards (app-name header, panel, footer); the RIGHT
+ * drawer stays one card. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer='left'] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--float-gutter);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  /* The header is a 40px card, so the notch cannot live inside it; it becomes
+   * top padding on the drawer, and the card starts below it like the chat
+   * header's cards do. */
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card] {
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='header'],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='footer'] {
+  flex: 0 0 auto;
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='header'] {
+  --mobile-drawer-header-height: 2.5rem;
+  --mobile-drawer-header-padding-top: 0px;
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='panel'] {
+  flex: 1 1 0%;
+  min-height: 0;
+}

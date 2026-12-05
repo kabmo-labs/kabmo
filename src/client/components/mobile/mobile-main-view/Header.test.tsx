@@ -19,7 +19,9 @@ import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { MobileHeader } from '@/client/components/mobile/mobile-main-view/Header';
+import { SidebarDataProvider } from '@/client/hooks/chat/omp/session-list';
 import { SessionStateProvider } from '@/client/components/common/session-state-provider/index';
+import type { WorkspaceFolderData } from '@/shared/types';
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { silenceRealtime, restoreRealtime } from '@/test-support/silent-socket';
 
@@ -27,6 +29,12 @@ const DOM_GLOBALS = [
   'window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement',
   'Event', 'MouseEvent', 'KeyboardEvent',
 ] as const;
+
+const FOLDER = {
+  id: 1,
+  name: 'kabmo',
+  sessions: [{ id: 'session-picker', title: 'Shell' }],
+} as unknown as WorkspaceFolderData;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 
 let win: Window;
@@ -57,15 +65,18 @@ beforeEach(async () => {
   document.body.appendChild(container);
   await act(async () => {
     render(
-      h(SessionStateProvider, {
-        sessionId: 'session-picker',
-        children: h(MobileHeader, {
-          activeSessionTitle: 'Shell',
-          activeSessionId: 'session-picker',
-          onOpenSessionSidebar: () => {},
-          onOpenRightSidebar: () => {},
-          onNewSession: () => {},
-          onSelectSession: () => {},
+      h(SidebarDataProvider, {
+        initialFolders: [FOLDER],
+        children: h(SessionStateProvider, {
+          sessionId: 'session-picker',
+          children: h(MobileHeader, {
+            activeSessionTitle: 'Shell',
+            activeSessionId: 'session-picker',
+            onOpenSessionSidebar: () => {},
+            onOpenRightSidebar: () => {},
+            onNewSession: () => {},
+            onSelectSession: () => {},
+          }) as never,
         }) as never,
       }),
       container,
@@ -88,6 +99,15 @@ const panel = () => [...document.body.children]
   .find((child) => child?.textContent?.includes('Recent Sessions')) ?? null;
 
 describe('phone session picker', () => {
+  test('the title names the session workspace with its folder mark', () => {
+    const picker = container.querySelector('[data-testid="session-picker"]') as HTMLElement;
+    const label = picker.querySelector('span[title="kabmo"]') as HTMLElement | null;
+    expect(label?.textContent).toBe('kabmo');
+    // The mark is the project's glyph, not a generic folder icon: the shared
+    // `WorkspaceMark` paints it with the project accent.
+    expect(picker.querySelector('svg.project-accent-mark')).not.toBeNull();
+  });
+
   test('it opens a panel in the document, placed below its trigger', () => {
     expect(panel()).toBeNull();
 

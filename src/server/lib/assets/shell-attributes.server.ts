@@ -52,7 +52,9 @@ import {
 import {
   CHROME_ATTRIBUTE,
   CHROME_STYLE_WITHOUT_ATTRIBUTE,
+  MOBILE_CHROME_ATTRIBUTE,
   resolveChromeStyle,
+  resolveMobileChromeStyle,
 } from '@/shared/lib/theme/chrome-style';
 
 export interface ShellDocumentFacts {
@@ -64,6 +66,8 @@ export interface ShellDocumentFacts {
   borderStyle: unknown;
   /** The stored desktop chrome arrangement, same rule. */
   chromeStyle?: unknown;
+  /** The stored PHONE chrome arrangement, same rule. */
+  mobileChromeStyle?: unknown;
   iconStyle: unknown;
   /** The `<meta name="theme-color">` value for this request. */
   chromeColor: string;
@@ -81,15 +85,18 @@ export function styleAttributes(
   palette?: ThemePalette,
   borderStyle?: unknown,
   chromeStyle?: unknown,
+  mobileChromeStyle?: unknown,
 ): string {
   const surface = resolveSurfaceStyle(surfaceStyle);
   const icon = resolveIconStyle(iconStyle);
   const border = resolveBorderStyle(borderStyle);
   const chrome = resolveChromeStyle(chromeStyle);
+  const mobileChrome = resolveMobileChromeStyle(mobileChromeStyle);
   const parts: string[] = [];
   if (surface !== SURFACE_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${SURFACE_ATTRIBUTE}="${surface}"`);
   if (border !== BORDER_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${BORDER_ATTRIBUTE}="${border}"`);
   if (chrome !== CHROME_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${CHROME_ATTRIBUTE}="${chrome}"`);
+  if (mobileChrome !== CHROME_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${MOBILE_CHROME_ATTRIBUTE}="${mobileChrome}"`);
   if (icon !== ICON_STYLE_WITHOUT_ATTRIBUTE) parts.push(`${ICON_STYLE_ATTRIBUTE}="${icon}"`);
   // The paper bucket is written for EVERY light palette, including the default
   // one, because it is not a preference: without it the first frame paints the
@@ -110,7 +117,7 @@ export function applyShellDocumentFacts(html: string, facts: ShellDocumentFacts)
   return html
     .replace(
       TEMPLATE_THEME,
-      `data-theme="${facts.palette.id}"${styleAttributes(facts.surfaceStyle, facts.iconStyle, facts.palette, facts.borderStyle, facts.chromeStyle)}`,
+      `data-theme="${facts.palette.id}"${styleAttributes(facts.surfaceStyle, facts.iconStyle, facts.palette, facts.borderStyle, facts.chromeStyle, facts.mobileChromeStyle)}`,
     )
     .replace(TEMPLATE_VARIANT, `data-theme-variant="${facts.palette.variant}"`)
     .replace(TEMPLATE_META, `<meta name="theme-color" content="${facts.chromeColor}" />`);

@@ -38,6 +38,8 @@ export function MobileSessionHeader({
 }) {
   return (
     <div 
+      data-mobile-drawer-chrome=""
+      data-mobile-drawer-card="header"
       className="border-b border-ink/10 flex items-center justify-between px-3 flex-shrink-0 bg-canvas titlebar-drag-region select-none"
       {...dragRegionProps()}
       {...menuProps}
@@ -51,6 +53,14 @@ export function MobileSessionHeader({
         // (`lib/ui/phone-row`), so this drawer cannot drift from the chat
         // header it is opened from.
         ...phoneRowStyle(),
+        // In the floating chrome this header is one CARD beside the two other
+        // drawer cards, and it must be exactly as tall as the chat header's
+        // cards (2.5rem). The notch moves to the drawer root's padding there,
+        // because a 40px card cannot carry a 47px inset. Classic keeps the
+        // phone-row height and inset through the fallbacks.
+        height:
+          'var(--mobile-drawer-header-height, calc(3.5rem + env(safe-area-inset-top, 0px)))',
+        paddingTop: 'var(--mobile-drawer-header-padding-top, env(safe-area-inset-top, 0px))',
       }}
     >
       <div className="flex items-center space-x-2.5 titlebar-no-drag min-w-0">
