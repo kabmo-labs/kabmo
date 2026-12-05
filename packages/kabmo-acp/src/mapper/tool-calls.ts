@@ -85,6 +85,12 @@ export class AcpToolCalls {
     const rawInput = update.rawInput;
     let args = toolArgs(rawInput) ?? toolContentArgs(update.content, identity.name);
     const title = typeof update.title === 'string' ? update.title : undefined;
+    // omp's ACP adapter titles a shell or eval call with its command/cell text
+    // and puts the brief intent in `_meta.intent` (`acp-event-mapper.ts`), so a
+    // client that reads only `title` shows the command where the TUI shows what
+    // the call is for. Older adapters omit the field; a blank one is no intent.
+    const metaRecord = isRecord(update._meta) ? update._meta : isRecord(update.meta) ? update.meta : undefined;
+    const metaIntent = typeof metaRecord?.intent === 'string' ? metaRecord.intent.trim() : '';
     const kind = identity.kind;
     // pi-acp sends NO arguments for a shell call: its `tool_call.title` IS the
     // command, and its result arrives through the terminal `_meta`. Without
@@ -107,6 +113,9 @@ export class AcpToolCalls {
     // A delegation IS a subagent: it gets the `task` panel, not the read/edit
     // one, and its label is the child's task so the card says what it is doing.
     const delegation = delegationLabel(name, args, title);
+    // The child's task for a delegation, omp's own intent label next, and the
+    // adapter's title as the last resort.
+    const intent = delegation ?? (metaIntent || undefined) ?? title;
     const status = typeof update.status === 'string' ? (update.status as AcpToolStatus) : 'pending';
     this.learnTerminals(toolCallId, update.content);
     // Close the prose row FIRST: once this block is in the accumulator, the
@@ -137,8 +146,9 @@ export class AcpToolCalls {
         toolCallId,
         toolName: name,
         ...(args ? { args } : {}),
-        // The child's task for a delegation; the adapter's title otherwise.
-        ...(delegation ?? title ? { intent: delegation ?? title } : {}),
+        // The child's task for a delegation, omp's own intent label next, and
+        // the adapter's title as the last resort.
+        ...(intent ? { intent } : {}),
         ...(acpToolTarget(update.locations, rawInput) ? { target: acpToolTarget(update.locations, rawInput) } : {}),
       },
     );
