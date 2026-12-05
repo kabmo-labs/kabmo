@@ -23,6 +23,20 @@ export interface ChatTimelineSendDeps {
   folders: any[];
   selectedFolderId: number | null;
   sessionId: string | null;
+  /**
+   * The session currently on screen, non-reactive.
+   *
+   * A send awaits prompt assembly before it dispatches. The operator can open
+   * another chat in that window, so delivery is pinned to the `sessionId` the
+   * composer belonged to, while every UI write is gated on this ref still
+   * naming that session. Without the split, the prompt and its optimistic rows
+   * followed the URL into the newly opened chat.
+   */
+  sessionIdRef: { current: string | null };
+  /** Non-reactive mirror of the timeline rows, read before the send's own
+   *  async work so a send that outlives a switch can still persist its user row
+   *  into the session it was typed in. */
+  localMessagesRef: { current: ChatMessageData[] };
   isOmpSession: boolean;
   /** The harness that owns this chat (omp-rpc, claude, …), for the ONE rule
    *  that is omp-specific: the TUI-only slash-command guard. Undefined until

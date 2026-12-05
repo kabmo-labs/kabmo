@@ -182,8 +182,18 @@ export interface OmpAgentHandle extends OmpAgentState {
   /** Send a prompt to an already-spawned session (warms the process up first).
    *  `accessMode` rides the warmup + prompt bodies: omp has no RPC to change its
    *  tool-approval mode, so the CLI `--approval-mode` flag is applied at spawn
-   *  time and the server reconciles an idle session by respawning it. */
-  sendPrompt: (message: string, images?: AgentImage[], options?: { accessMode?: ApprovalMode }) => Promise<PromptDispatchResult>;
+   *  time and the server reconciles an idle session by respawning it.
+   *
+   *  `sessionId` pins the delivery to the session the prompt was typed in. The
+   *  send path awaits prompt assembly before it dispatches, and the URL can move
+   *  to another chat in that window; without this argument the prompt left
+   *  against whatever chat happened to be on screen afterwards. */
+  sendPrompt: (
+    message: string,
+    images?: AgentImage[],
+    options?: { accessMode?: ApprovalMode },
+    sessionId?: string,
+  ) => Promise<PromptDispatchResult>;
   /** Spawn a brand-new omp session and send its first prompt; resolves with the
    *  adopted session or the server's refusal reason. */
   sendNewPrompt: (
@@ -215,10 +225,12 @@ export interface OmpAgentHandle extends OmpAgentState {
    *  (`session_blocked_on_dialog`) rather than hanging the request; a bounded
    *  ack (`rpc_command_timeout`) means the message was QUEUED but the ack was
    *  held — it still runs, so the caller must not treat it as lost. */
-  steerOmpRun: (message: string, images?: AgentImage[]) => Promise<PromptDispatchResult>;
+  steerOmpRun: (message: string, images?: AgentImage[], sessionId?: string) => Promise<PromptDispatchResult>;
   abort: () => Promise<void>;
-  setModel: (provider: string, modelId: string) => Promise<void>;
-  setThinkingLevel: (level: string) => Promise<void>;
+  /** `sessionId` pins the write to the session the composer was showing when
+   *  the user made the pick (a send can outlive its switch). */
+  setModel: (provider: string, modelId: string, sessionId?: string) => Promise<void>;
+  setThinkingLevel: (level: string, sessionId?: string) => Promise<void>;
   /** Answer an ask/approval dialog, releasing omp's blocking tool call.
    *  `answers` is the grouped ask's reply: one entry per question, in order. */
   respondToExtensionUi: (

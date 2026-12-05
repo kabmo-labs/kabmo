@@ -130,6 +130,24 @@ describe('useOmpPromptSender.sendPrompt', () => {
     expect(requests[1].body).toEqual({ type: 'prompt', message: 'look', images: [IMAGE], accessMode: 'yolo' });
   });
 
+  test('delivers to the session the prompt was typed in after the screen moved on', async () => {
+    // The send path awaits prompt assembly; the operator can open another chat
+    // in that window. Delivery must still land in the origin session, and the
+    // moved-to chat must not attach that session's stream or show its spinner.
+    const requests = installFetch({});
+    const probe = mountSender('sess/2');
+
+    const result = await probe.sender().sendPrompt('hello', undefined, undefined, SID);
+
+    expect(result.ok).toBe(true);
+    expect(requests.map((r) => r.url)).toEqual([
+      `/api/agent/${encodeURIComponent(SID)}`,
+      `/api/agent/${encodeURIComponent(SID)}`,
+    ]);
+    expect(probe.connected).toEqual([]);
+    expect(probe.state()).toEqual({ isGenerating: false, connected: false, error: null });
+  });
+
   test('still prompts when the warm-up fails, but never attaches the stream', async () => {
     // First request (warm-up) fails, second succeeds — a keyed stub cannot
     // split them, so fail by call ordinal.

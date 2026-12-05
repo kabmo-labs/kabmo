@@ -78,15 +78,23 @@ export function consumeComposerPick(store: DeferredModelStore, pick: ComposerMod
  * level alone" — the same rule the send path applies — so it is skipped rather
  * than translated into a concrete level.
  */
-export async function applyComposerPick(agent: OmpAgentHandle, pick: ComposerModelPick): Promise<void> {
-  if (hasModel(pick)) await agent.setModel(pick.provider, pick.modelId);
-  if (pick.thinkingLevel && pick.thinkingLevel !== 'auto') await agent.setThinkingLevel(pick.thinkingLevel);
+export async function applyComposerPick(
+  agent: OmpAgentHandle,
+  pick: ComposerModelPick,
+  sessionId?: string,
+): Promise<void> {
+  if (hasModel(pick)) await agent.setModel(pick.provider, pick.modelId, sessionId);
+  if (pick.thinkingLevel && pick.thinkingLevel !== 'auto') await agent.setThinkingLevel(pick.thinkingLevel, sessionId);
 }
 
 /** Push the stashed pick (if any) onto the session and clear the slot. */
-export async function flushDeferredPick(agent: OmpAgentHandle, store: DeferredModelStore): Promise<void> {
+export async function flushDeferredPick(
+  agent: OmpAgentHandle,
+  store: DeferredModelStore,
+  sessionId?: string,
+): Promise<void> {
   const pick = store.current;
   if (!pick) return;
   store.current = null;
-  await applyComposerPick(agent, pick);
+  await applyComposerPick(agent, pick, sessionId);
 }

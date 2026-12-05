@@ -32,7 +32,12 @@ export interface OmpPromptSenderDeps {
 }
 
 export interface OmpPromptSender {
-  sendPrompt: (message: string, images?: AgentImage[], options?: { accessMode?: ApprovalMode }) => Promise<PromptDispatchResult>;
+  sendPrompt: (
+    message: string,
+    images?: AgentImage[],
+    options?: { accessMode?: ApprovalMode },
+    sessionId?: string,
+  ) => Promise<PromptDispatchResult>;
   sendNewPrompt: (
     message: string,
     cwd: string,
@@ -60,10 +65,15 @@ export function useOmpPromptSender(deps: OmpPromptSenderDeps): OmpPromptSender {
     message: string,
     images?: AgentImage[],
     options?: { accessMode?: ApprovalMode },
+    targetSessionId?: string,
   ) => {
-    const sid = sessionIdRef.current;
+    const sid = targetSessionId ?? sessionIdRef.current;
     if (!sid) return { ok: false, busy: false, error: 'No session' };
-    setState((prev) => ({ ...prev, isGenerating: true, error: null }));
+    /** The screen may have moved to another chat while the send was assembling
+     *  its prompt. Delivery still belongs to `sid`; the generating UI and the
+     *  stream attachment belong only to the chat on screen. */
+    const isTargetOnScreen = () => sessionIdRef.current === sid;
+    if (isTargetOnScreen()) setState((prev) => ({ ...prev, isGenerating: true, error: null }));
     try {
       // Mirror omp-web handleSend: warm the session process up with get_state
       // (spawns it on first use), then attach the event stream before sending
@@ -78,7 +88,7 @@ export function useOmpPromptSender(deps: OmpPromptSenderDeps): OmpPromptSender {
           ...(options?.accessMode ? { accessMode: options.accessMode } : {}),
         }),
       });
-      if (warmup.ok) connect(sid);
+      if (warmup.ok && isTargetOnScreen()) connect(sid);
 
       const res = await fetch(`/api/agent/${encodeURIComponent(sid)}`, {
         method: 'POST',
@@ -93,9 +103,15 @@ export function useOmpPromptSender(deps: OmpPromptSenderDeps): OmpPromptSender {
       const body = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string; code?: string } & SessionOwnerConflict;
       if (!res.ok || body.error) {
         // Another Kabmo instance owns this session: send the tab there
-        // instead of starting a second writer (which omp would fork).
-        if (redirectToOwningInstance(body, sid)) return { ok: false, busy: false, error: 'Session is owned by another instance' };
-        setState((prev) => ({ ...prev, isGenerating: false, error: body.error ?? `HTTP ${res.status}` }));
+        // instead of starting a second writer (which omp would fork) — but only
+        // while that session is still the one on screen. A redirect after the
+        // operator moved to another chat would yank them out of it.
+        if (isTargetOnScreen() && redirectToOwningInstance(body, sid)) {
+          return { ok: false, busy: false, error: 'Session is owned by another instance' };
+        }
+        if (isTargetOnScreen()) {
+          setState((prev) => ({ ...prev, isGenerating: false, error: body.error ?? `HTTP ${res.status}` }));
+        }
         // `agent_busy`: omp REFUSED the prompt because a turn is still
         // streaming. Nothing was delivered, so the caller may queue it. Every
         // other failure (a timed-out ack, a transport error) may already have
@@ -104,7 +120,9 @@ export function useOmpPromptSender(deps: OmpPromptSenderDeps): OmpPromptSender {
       }
       return { ok: true, busy: false };
     } catch (e) {
-      setState((prev) => ({ ...prev, isGenerating: false, error: e instanceof Error ? e.message : String(e) }));
+      if (isTargetOnScreen()) {
+        setState((prev) => ({ ...prev, isGenerating: false, error: e instanceof Error ? e.message : String(e) }));
+      }
       return { ok: false, busy: false, error: e instanceof Error ? e.message : String(e) };
     }
   }, [connect, sessionIdRef, setState]);

@@ -201,8 +201,9 @@ export function useOmpAgent(
   const steerOmpRun = useCallback(async (
     message: string,
     images?: AgentImage[],
+    targetSessionId?: string,
   ): Promise<PromptDispatchResult> => {
-    const sid = sessionIdRef.current;
+    const sid = targetSessionId ?? sessionIdRef.current;
     if (!sid) return { ok: false, busy: false, error: 'No live session' };
     try {
       const res = await fetch(`/api/agent/${encodeURIComponent(sid)}`, {
@@ -231,8 +232,8 @@ export function useOmpAgent(
   }, []);
 
   /** Set the model for the live session (set_model RPC). */
-  const setModel = useCallback(async (provider: string, modelId: string) => {
-    const sid = sessionIdRef.current;
+  const setModel = useCallback(async (provider: string, modelId: string, targetSessionId?: string) => {
+    const sid = targetSessionId ?? sessionIdRef.current;
     if (!sid) return;
     try {
       await fetch(`/api/agent/${encodeURIComponent(sid)}`, {
@@ -246,8 +247,8 @@ export function useOmpAgent(
   }, []);
 
   /** Set the thinking level for the live session (set_thinking_level RPC). */
-  const setThinkingLevel = useCallback(async (level: string) => {
-    const sid = sessionIdRef.current;
+  const setThinkingLevel = useCallback(async (level: string, targetSessionId?: string) => {
+    const sid = targetSessionId ?? sessionIdRef.current;
     if (!sid) return;
     try {
       await fetch(`/api/agent/${encodeURIComponent(sid)}`, {

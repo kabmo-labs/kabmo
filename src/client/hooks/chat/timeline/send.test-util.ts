@@ -107,13 +107,20 @@ export function stubComposerFetch(): void {
   }) as typeof fetch;
 }
 
-function makeMessages(): { messages: ChatMessageData[]; setLocalMessages: ChatTimelineSendDeps['setLocalMessages'] } {
+function makeMessages(): {
+  messages: ChatMessageData[];
+  setLocalMessages: ChatTimelineSendDeps['setLocalMessages'];
+  localMessagesRef: { current: ChatMessageData[] };
+} {
   const messages: ChatMessageData[] = [];
+  const localMessagesRef = { current: messages };
   return {
     messages,
+    localMessagesRef,
     setLocalMessages: (next) => {
       const resolved = typeof next === 'function' ? next(messages) : next;
       messages.splice(0, messages.length, ...resolved);
+      localMessagesRef.current = messages;
     },
   };
 }
@@ -121,10 +128,15 @@ function makeMessages(): { messages: ChatMessageData[]; setLocalMessages: ChatTi
 /** Everything the send path pushed onto the agent, plus the canned outcomes. */
 export interface AgentCalls {
   prompts: Array<{ text: string; images: unknown; options: unknown }>;
+  /** Session id each prompt was pinned to (`''` when the caller omitted it). */
+  promptSessions: string[];
   newPrompts: Array<{ text: string; cwd: string; options: unknown }>;
   models: Array<[string, string]>;
+  modelSessions: string[];
   levels: string[];
+  levelSessions: string[];
   interrupts: Array<{ text: string; images: unknown }>;
+  steerSessions: string[];
   sendPromptOk: boolean;
   /** omp's typed mid-turn refusal (nothing delivered, safe to queue). */
   sendPromptBusy: boolean;
@@ -145,10 +157,14 @@ export interface AgentRecorder {
 export function makeAgent(overrides: Partial<AgentCalls> = {}): AgentRecorder {
   const calls: AgentCalls = {
     prompts: [],
+    promptSessions: [],
     newPrompts: [],
     models: [],
+    modelSessions: [],
     levels: [],
+    levelSessions: [],
     interrupts: [],
+    steerSessions: [],
     sendPromptOk: true,
     sendPromptBusy: false,
     sendPromptError: undefined,
@@ -156,8 +172,9 @@ export function makeAgent(overrides: Partial<AgentCalls> = {}): AgentRecorder {
     ...overrides,
   };
   const agent = {
-    sendPrompt: async (text: string, images: unknown, options: unknown) => {
+    sendPrompt: async (text: string, images: unknown, options: unknown, sessionId?: string) => {
       calls.prompts.push({ text, images, options });
+      calls.promptSessions.push(sessionId ?? '');
       return { ok: calls.sendPromptOk, busy: calls.sendPromptBusy, error: calls.sendPromptError };
     },
     sendNewPrompt: async (text: string, cwd: string, _images: unknown, options: unknown) => {
@@ -166,15 +183,18 @@ export function makeAgent(overrides: Partial<AgentCalls> = {}): AgentRecorder {
         ? { ok: true as const, session: calls.spawnResult }
         : { ok: false as const, error: calls.spawnError ?? 'spawn failed', ...(calls.spawnCode ? { code: calls.spawnCode } : {}) };
     },
-    steerOmpRun: async (text: string, images: unknown) => {
+    steerOmpRun: async (text: string, images: unknown, sessionId?: string) => {
       calls.interrupts.push({ text, images });
+      calls.steerSessions.push(sessionId ?? '');
       return { ok: calls.sendPromptOk, busy: false, error: calls.sendPromptError };
     },
-    setModel: async (provider: string, modelId: string) => {
+    setModel: async (provider: string, modelId: string, sessionId?: string) => {
       calls.models.push([provider, modelId]);
+      calls.modelSessions.push(sessionId ?? '');
     },
-    setThinkingLevel: async (level: string) => {
+    setThinkingLevel: async (level: string, sessionId?: string) => {
       calls.levels.push(level);
+      calls.levelSessions.push(sessionId ?? '');
     },
   } as unknown as OmpAgentHandle;
   return { calls, agent };
@@ -196,6 +216,10 @@ export interface SendHarness {
   /** The armed goal, so a case can arm one and read what the send consumed. */
   goalArmRef: { current: ArmedGoal | null };
   adoptedSessionIdRef: { current: string | null };
+  /** The live URL mirror a race case mutates to simulate opening another chat. */
+  sessionIdRef: { current: string | null };
+  /** Rows the send path snapshots before its async assembly. */
+  localMessagesRef: { current: ChatMessageData[] };
 }
 
 export function makeSendHarness(options: {
@@ -209,13 +233,15 @@ export function makeSendHarness(options: {
   // Ensure, never HOLD: a case's DOM comes from its file's `beforeAll`, and
   // counting here would leave the globals installed for the whole process.
   ensureDom();
-  const { messages, setLocalMessages } = makeMessages();
+  const { messages, setLocalMessages, localMessagesRef } = makeMessages();
   // `options.agent` is either overrides for the recorder's `AgentCalls` or
   // the finished recorder itself; the two forms are told apart by shape.
   const agent: AgentRecorder =
     options.agent && 'calls' in options.agent
       ? options.agent
       : makeAgent(options.agent);
+  const sessionId = options.sessionId === undefined ? 'sess-1' : options.sessionId;
+  const sessionIdRef = { current: sessionId };
   const persisted: ChatMessageData[][] = [];
   const generating: boolean[] = [];
   const drafts: string[] = [];
@@ -231,7 +257,9 @@ export function makeSendHarness(options: {
   const deps: ChatTimelineSendDeps = {
     folders: (options.folders ?? []) as ChatTimelineSendDeps['folders'],
     selectedFolderId: options.selectedFolderId ?? null,
-    sessionId: options.sessionId === undefined ? 'sess-1' : options.sessionId,
+    sessionId,
+    sessionIdRef,
+    localMessagesRef,
     isOmpSession: options.isOmpSession ?? true,
     appSettings: {},
     ompAgent: agent.agent,
@@ -294,6 +322,8 @@ export function makeSendHarness(options: {
     spawnSelectionRef,
     goalArmRef,
     adoptedSessionIdRef,
+    sessionIdRef,
+    localMessagesRef,
   };
 }
 

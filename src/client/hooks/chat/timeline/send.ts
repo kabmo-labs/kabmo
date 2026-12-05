@@ -31,6 +31,8 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
     folders,
     selectedFolderId,
     sessionId,
+    sessionIdRef,
+    localMessagesRef,
     isOmpSession,
     harness,
     appSettings,
@@ -103,6 +105,7 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
   // Steer the running omp agent (interrupt-and-reply). Returns the outcome so
   // the caller can report a refusal: the composer is cleared before this runs.
   const steerOmpAgent = useCallback(async (text: string, attachments: Attachment[]): Promise<PromptDispatchResult> => {
+    const targetSessionId = sessionId;
     // A queued item's "Send now" can steer a turn with a snapshot queued before
     // the ceiling existed; the draft comes back so the prompt is not lost.
     const oversized = describeOversizedAttachments(oversizedAttachments(attachments));
@@ -112,7 +115,7 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
     }
     // A steer IS a new prompt: a pick made during the interrupted turn belongs
     // to it, so it is pushed before the interrupt-and-reply starts the turn.
-    await flushDeferredPick(ompAgent, deferredComposerPickRef);
+    await flushDeferredPick(ompAgent, deferredComposerPickRef, targetSessionId ?? undefined);
     let deliverable: { promptText: string; images?: AgentImage[] };
     try {
       deliverable = await prepareDeliverable(text, attachments);
@@ -122,10 +125,10 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
       setInputValue(text);
       return { ok: false, busy: false, error: message };
     }
-    const result = await ompAgent.steerOmpRun(deliverable.promptText, deliverable.images);
+    const result = await ompAgent.steerOmpRun(deliverable.promptText, deliverable.images, targetSessionId ?? undefined);
     if (!result.ok) setInputValue(text);
     return result;
-  }, [ompAgent, prepareDeliverable, setInputValue, deferredComposerPickRef, reportActionError]);
+  }, [ompAgent, prepareDeliverable, setInputValue, deferredComposerPickRef, reportActionError, sessionId]);
 
   const executeSend = useCallback(async (
     text: string,
@@ -151,6 +154,13 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
     // send keeps the session's live picks. 'auto' thinking leaves omp alone.
     const modelOverride = options?.model ?? null;
     const effectiveAccessMode = modelOverride?.accessMode ?? accessModeRef.current;
+    // The send belongs to the chat its composer was showing. Prompt assembly
+    // below is asynchronous (text attachments, the agent-name cache), and the
+    // operator can open another chat before it resolves; both the delivery and
+    // every UI write must key off this captured id, never the live URL.
+    const targetSessionId = sessionId;
+    const targetIsOnScreen = () => sessionIdRef.current === targetSessionId;
+    const rowsBeforeSend = localMessagesRef.current;
     const time = formatClock();
     const userMsgId = `msg-${Date.now()}-user`;
     const aiPlaceholderId = `msg-${Date.now() + 1}-ai`;
@@ -175,67 +185,77 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
       aiPlaceholderId,
     });
 
-    setLocalMessages(prev => {
-      const next = [...prev, newUserMsg, initialAiMsg];
-      // Safe inside the updater: this persist is a full-array write to the same
-      // row, so re-applying it is a no-op. A side effect that must happen
-      // EXACTLY once (a send, a rewind) never belongs here — see
-      // `actions.handleRetry`.
-      persistMessages(next.filter(m => m.id !== aiPlaceholderId));
-      return next;
-    });
-    // Arm the placeholder ref WITH its row, never after the spawn await. A
-    // brand-new session's child streams its first frames before
-    // `sendNewPrompt` resolves, and a frame that finds no placeholder APPENDS
-    // its message beside the placeholder row instead of filling it; arming the
-    // ref afterwards then made the next update map the placeholder onto that
-    // same id, rendering the turn (and its ask card) TWICE — measured as two
-    // cards for one ask, one "Running" and one "Done", on ~1 run in 30.
-    aiPlaceholderIdRef.current = aiPlaceholderId;
+    // The rows a send mounts belong to the chat that is still on screen. A
+    // switch during assembly means the timeline now holds another session's
+    // rows: persist the operator's turn where it was typed, but never append it
+    // (or the AI placeholder) to the chat they moved to.
+    const keepOnThisScreen = !isOmpSession || targetIsOnScreen();
+    const rowsForPersist = keepOnThisScreen ? localMessagesRef.current : rowsBeforeSend;
+    persistMessages([...rowsForPersist, newUserMsg]);
+    if (keepOnThisScreen) {
+      setLocalMessages(prev => (targetIsOnScreen() ? [...prev, newUserMsg, initialAiMsg] : prev));
+      // Arm the placeholder ref WITH its row, never after the spawn await. A
+      // brand-new session's child streams its first frames before
+      // `sendNewPrompt` resolves, and a frame that finds no placeholder APPENDS
+      // its message beside the placeholder row instead of filling it; arming the
+      // ref afterwards then made the next update map the placeholder onto that
+      // same id, rendering the turn (and its ask card) TWICE — measured as two
+      // cards for one ask, one "Running" and one "Done", on ~1 run in 30.
+      aiPlaceholderIdRef.current = aiPlaceholderId;
 
-    setGenerating(true, true);
-    setGeneratingVerb(PHASE_VERBS.thinking);
-    // An explicit send is user intent to watch the answer: re-engage follow
-    // mode even if the user had scrolled away, then scroll to the tail.
-    // INSTANT, like the session-open jump: the first stream chunk lands inside
-    // the 50 ms delay, and its own follow write is instant — a smooth flight
-    // would be snapped by it, and a smooth animation cannot catch a tail that
-    // is already growing (see `stream-coalescer.ts`).
-    setTimeout(() => jumpToBottom('instant'), 50);
+      setGenerating(true, true);
+      setGeneratingVerb(PHASE_VERBS.thinking);
+      // An explicit send is user intent to watch the answer: re-engage follow
+      // mode even if the user had scrolled away, then scroll to the tail.
+      // INSTANT, like the session-open jump: the first stream chunk lands inside
+      // the 50 ms delay, and its own follow write is instant — a smooth flight
+      // would be snapped by it, and a smooth animation cannot catch a tail that
+      // is already growing (see `stream-coalescer.ts`).
+      setTimeout(() => jumpToBottom('instant'), 50);
+    }
 
     // Real mode: route through the omp agent RPC bridge + event stream.
     if (isOmpSession) {
       // This chat now has a prompt in flight, so its sidebar row must survive a
       // switch away: omp's transcript — which would draw the row for real — is
       // seconds behind. A no-op for a session the store does not know.
-      if (sessionId) markPendingSessionSent(sessionId);
-      optimisticUserIdRef.current = userMsgId;
+      if (targetSessionId) markPendingSessionSent(targetSessionId);
+      if (targetIsOnScreen()) optimisticUserIdRef.current = userMsgId;
       // A model/thinking pick made while the previous turn streamed was held
       // back so it could not re-target that answer. A queued delivery does NOT
       // own it: that item carries its own snapshot, so the pick stays pending
       // for the composer's own next prompt instead of being spent — and then
       // overwritten — by a delivery it was never meant for.
-      if (!modelOverride) await flushDeferredPick(ompAgent, deferredComposerPickRef);
+      if (!modelOverride) await flushDeferredPick(ompAgent, deferredComposerPickRef, targetSessionId ?? undefined);
       // Replay the queued snapshot first so the prompt runs on the exact
       // model/thinking the item was queued with.
       if (modelOverride) {
-        await ompAgent.setModel(modelOverride.provider, modelOverride.modelId);
+        await ompAgent.setModel(modelOverride.provider, modelOverride.modelId, targetSessionId ?? undefined);
         if (modelOverride.thinkingLevel !== 'auto') {
-          await ompAgent.setThinkingLevel(modelOverride.thinkingLevel);
+          await ompAgent.setThinkingLevel(modelOverride.thinkingLevel, targetSessionId ?? undefined);
         }
       }
       const images = collectImages(attachments);
       // `promptText` was assembled once above, so no refusal can reach here.
       const armed = goalArmRef.current;
-      const consumed = armed && sessionId ? await startArmedGoal(sessionId, armed, promptText) : false;
+      const consumed = armed && targetSessionId ? await startArmedGoal(targetSessionId, armed, promptText) : false;
       if (consumed) return { ok: true, busy: false };
-      const result = await ompAgent.sendPrompt(promptText, images, { accessMode: effectiveAccessMode });
+      const result = await ompAgent.sendPrompt(
+        promptText,
+        images,
+        { accessMode: effectiveAccessMode },
+        targetSessionId ?? undefined,
+      );
       if (!result.ok) {
-        // Roll back the optimistic bubbles on a failed send.
-        setLocalMessages(prev => prev.filter(m => m.id !== userMsgId && m.id !== aiPlaceholderId));
-        aiPlaceholderIdRef.current = null;
-        optimisticUserIdRef.current = null;
-        setGenerating(false);
+        // Roll back the optimistic bubbles on a failed send — but only the
+        // rows this send mounted. A switch away already cleared them with the
+        // previous session's timeline.
+        if (targetIsOnScreen()) {
+          setLocalMessages(prev => prev.filter(m => m.id !== userMsgId && m.id !== aiPlaceholderId));
+          aiPlaceholderIdRef.current = null;
+          optimisticUserIdRef.current = null;
+          setGenerating(false);
+        }
         // And SAY so. The rollback alone left the operator's turn vanishing
         // with no explanation, which is the reported "gagal kirim prompt": the
         // server's reason (a dead child, a session another process owns) was
@@ -279,6 +299,6 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
       setGeneratingVerb,
       scrollToBottom,
     });
-  }, [appSettings, folders, isOmpSession, harness, ompAgent, selectedFolderId, sessionId, scrollToBottom, jumpToBottom, persistMessages, seedSession, pendingComposerModelRef, pendingThinkingLevelRef, deferredComposerPickRef, accessModeRef, setLocalMessages, reportActionError]);
+  }, [appSettings, folders, isOmpSession, harness, ompAgent, selectedFolderId, sessionId, sessionIdRef, localMessagesRef, scrollToBottom, jumpToBottom, persistMessages, seedSession, pendingComposerModelRef, pendingThinkingLevelRef, deferredComposerPickRef, accessModeRef, setLocalMessages, reportActionError]);
   return { steerOmpAgent, executeSend };
 }

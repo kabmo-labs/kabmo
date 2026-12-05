@@ -51,13 +51,20 @@ afterEach(() => {
 });
 
 
-function makeMessages(): { messages: ChatMessageData[]; setLocalMessages: ChatTimelineSendDeps['setLocalMessages'] } {
+function makeMessages(): {
+  messages: ChatMessageData[];
+  setLocalMessages: ChatTimelineSendDeps['setLocalMessages'];
+  localMessagesRef: { current: ChatMessageData[] };
+} {
   const messages: ChatMessageData[] = [];
+  const localMessagesRef = { current: messages };
   return {
     messages,
+    localMessagesRef,
     setLocalMessages: (next) => {
       const resolved = typeof next === 'function' ? next(messages) : next;
       messages.splice(0, messages.length, ...resolved);
+      localMessagesRef.current = messages;
     },
   };
 }
@@ -140,7 +147,7 @@ function makeSendHarness(options: {
   agent?: Partial<AgentCalls> | AgentRecorder;
   deferredPick?: { current: any };
 } = {}): SendHarness {
-  const { messages, setLocalMessages } = makeMessages();
+  const { messages, setLocalMessages, localMessagesRef } = makeMessages();
   // `options.agent` is either overrides for the recorder's `AgentCalls` or
   // the finished recorder itself; the two forms are told apart by shape.
   const agent: AgentRecorder =
@@ -162,6 +169,8 @@ function makeSendHarness(options: {
     folders: options.folders ?? [],
     selectedFolderId: options.selectedFolderId ?? null,
     sessionId: options.sessionId === undefined ? 'sess-1' : options.sessionId,
+    sessionIdRef: { current: options.sessionId === undefined ? 'sess-1' : options.sessionId },
+    localMessagesRef,
     isOmpSession: options.isOmpSession ?? true,
     appSettings: {},
     ompAgent: agent.agent,

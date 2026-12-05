@@ -214,6 +214,8 @@ export function useChatTimeline({
     folders,
     selectedFolderId,
     sessionId,
+    sessionIdRef,
+    localMessagesRef,
     isOmpSession,
     harness: chatHarness,
     appSettings,
