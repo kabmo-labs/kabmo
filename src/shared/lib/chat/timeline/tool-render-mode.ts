@@ -26,10 +26,13 @@
 export type ToolRenderMode = 'card' | 'compact' | 'trace' | 'minimal' | 'tui';
 
 /**
- * The mode a document with no stored preference renders at. It is the value
- * Kabmo shipped before the setting existed, so an upgrade changes nothing.
+ * The mode a document with no stored preference renders at.
+ *
+ * `tui` is the shipped default — omp's own terminal transcript — so a fresh
+ * install reads the calls in the frame the agent itself draws. A stored mode
+ * from an older install still wins.
  */
-export const DEFAULT_TOOL_RENDER_MODE: ToolRenderMode = 'card';
+export const DEFAULT_TOOL_RENDER_MODE: ToolRenderMode = 'tui';
 
 /** Every mode, in the order the settings control lists them: fullest first. */
 export const TOOL_RENDER_MODES = ['card', 'compact', 'trace', 'minimal', 'tui'] as const;

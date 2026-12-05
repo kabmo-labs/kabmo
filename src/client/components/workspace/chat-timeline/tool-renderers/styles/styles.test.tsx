@@ -30,6 +30,7 @@ import { ToolCallingSection } from '@/client/components/workspace/chat-timeline/
 import { SessionStateProvider } from '@/client/components/common/session-state-provider';
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { applyToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
+import { DEFAULT_TOOL_RENDER_MODE } from '@/shared/lib/chat/timeline/tool-render-mode';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 
@@ -148,6 +149,8 @@ describe('a style change reaches a mounted section', () => {
     });
     // A value this build cannot draw falls back to the default, never to a
     // style that has no renderer.
-    expect(el.querySelector('[data-tool-style]')?.getAttribute('data-tool-style')).toBe('card');
+    expect(el.querySelector('[data-tool-style]')?.getAttribute('data-tool-style')).toBe(
+      DEFAULT_TOOL_RENDER_MODE,
+    );
   });
 });

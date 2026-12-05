@@ -37,8 +37,8 @@ describe('tool render mode', () => {
     expect(resolveToolRenderMode(undefined)).toBe(DEFAULT_TOOL_RENDER_MODE);
   });
 
-  test('the default is the style Kabmo shipped before the setting existed', () => {
-    expect(DEFAULT_TOOL_RENDER_MODE).toBe('card');
+  test('the default is the terminal frame omp itself draws', () => {
+    expect(DEFAULT_TOOL_RENDER_MODE).toBe('tui');
   });
 
   test('every mode carries a label and a description for the settings card', () => {
