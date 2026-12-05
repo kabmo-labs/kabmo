@@ -159,6 +159,32 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('686 settings');
+    expect(OMP_SCHEMA.source).toContain('688 settings');
+  });
+
+  test("19.4.5's usage-refresh row and tree graph value are offered", () => {
+    // Measured against `omp config list --json` on 19.4.5: 688 keys, 519 of
+    // which reach the panel. `autolearn.maxTurns` is the other addition and
+    // carries no `ui` block, so the panel never offers it.
+    const usage = OMP_SCHEMA.entries['usage.refreshInterval'];
+    expect({
+      type: usage?.type,
+      tab: usage?.ui.tab,
+      group: usage?.ui.group,
+      default: usage?.default,
+      values: usage?.values,
+    }).toEqual({
+      type: 'enum',
+      tab: 'providers',
+      group: 'Services',
+      default: '5m',
+      values: ['30s', '1m', '5m', 'off'],
+    });
+    expect(OMP_SCHEMA.entries['autolearn.maxTurns']).toBeUndefined();
+
+    // `/tree` opens on its Branches graph once a session has branched, so the
+    // schema's filter default moved and `branches` joined the vocabulary.
+    expect(OMP_SCHEMA.entries.treeFilterMode?.default).toBe('branches');
+    expect(OMP_SCHEMA.entries.treeFilterMode?.values).toContain('branches');
   });
 });

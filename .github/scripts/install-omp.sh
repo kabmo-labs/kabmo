@@ -1119,7 +1119,26 @@ fi
 # the OSC 7577 launcher label, IRC folding in Tern, the notebook/edit and
 # selective-commit fixes, the memory/cache and MCP notification repairs, and
 # the model-hub chart — host-side, TUI or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.4.4}"
+#
+# 19.4.5 (2026-12-05) adds one panel row: `usage.refreshInterval`
+# (providers/Services, `30s|1m|5m|off`, default `5m`), so the schema gains an
+# entry and the source total moves 686 -> 688 (the other addition,
+# `autolearn.maxTurns`, carries no `ui` block and stays config-only).
+# `rpc-wire.schema.json` (78 commands / 312 definitions), `builtin-names.ts`,
+# `model-roles.ts` and `settings-defs.ts` are byte-identical to 19.4.4, so no
+# RPC or `tui-only` row moves. `models.yml` gains `fallbackImageCountBudget`
+# (per-request image limit, default 5); it is a model-catalog file, not a
+# settings row, and Kabmo does not render that file.
+#
+# New here is TUI navigation only: `/resume` folds a conversation's rewinds and
+# retries into one row (Alt+E unfolds the branch tree), `/tree` gains a Branches
+# graph (Alt+B, `app.tree.graph`), Tern's `/rewind` docks a split-point map, and
+# `/` autocomplete ranks by frecency. `omp auth-broker status` names the local
+# version, and every other entry is a fix inside omp (browser relay/PDF/popup,
+# pty signal exit, Windows eval/ACP cwd, eval `log()` output, snapcompact text
+# for DeepSeek V4.1 Flash, secret detection on mixed-script text, folded-ask
+# highlight).
+OMP_VERSION="${OMP_VERSION:-19.4.5}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

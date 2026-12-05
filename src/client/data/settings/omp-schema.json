@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 686 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 688 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -137,6 +137,41 @@
         "description": "Turn providers we paused back on: login, token refresh and stored credentials work again. Each pause names the account risk you accept. Project settings cannot set this",
         "options": [],
         "condition": "unpausedProvidersNotProject"
+      }
+    },
+    "usage.refreshInterval": {
+      "type": "enum",
+      "default": "5m",
+      "values": [
+        "30s",
+        "1m",
+        "5m",
+        "off"
+      ],
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Usage Refresh",
+        "description": "How often omp polls provider usage endpoints for the status-line quota and account ranking. Off: no background polls; usage comes from response headers, /usage and resets. An auth broker polls on its own schedule",
+        "options": [
+          {
+            "value": "30s",
+            "label": "30 seconds"
+          },
+          {
+            "value": "1m",
+            "label": "1 minute"
+          },
+          {
+            "value": "5m",
+            "label": "5 minutes"
+          },
+          {
+            "value": "off",
+            "label": "Off",
+            "description": "Never poll usage endpoints in the background"
+          }
+        ]
       }
     },
     "modelRoleStorage": {
@@ -1470,8 +1505,9 @@
     },
     "treeFilterMode": {
       "type": "enum",
-      "default": "default",
+      "default": "branches",
       "values": [
+        "branches",
         "default",
         "no-tools",
         "user-only",
