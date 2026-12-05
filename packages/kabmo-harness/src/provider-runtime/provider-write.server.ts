@@ -38,7 +38,8 @@ supportedProtocols,
 type CanonicalProtocol, } from '@kabmo-labs/kabmo-harness/provider/dialects';
 import { isVendorProviderId } from '@kabmo-labs/kabmo-provider-contracts/vendors';
 import { registryFilePath, readProviderKey, readRegistryProviders } from './provider-sources.server';
-import { asRecord, modelRowsFor, pickExisting, providerEntryFor, type ProviderDraft } from './provider-entry';
+import { asRecord, modelRowsFor, providerEntryFor, type ProviderDraft } from './provider-entry';
+import { mergeProviderEntry } from './provider-merge';
 import { ProviderWriteError } from './provider-write-error';
 import { writeZcodeProvider } from './provider-zcode.server';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
@@ -244,12 +245,7 @@ export async function writeProvider(
     const replaced = Object.prototype.hasOwnProperty.call(providers, id);
     const existing = asRecord(providers[id]);
     const incoming = providerEntryFor(kind, planned, target);
-    // The user's own choices win over the import's defaults; the import still
-    // brings the endpoint and the model rows.
-    const merged = {
-      ...incoming,
-      ...(replaced ? pickExisting(existing, incoming) : {}),
-    };
+    const merged = mergeProviderEntry(existing, incoming, replaced);
     providers[id] = merged;
 
     // Formats that select models by ALIAS need the model table beside the
