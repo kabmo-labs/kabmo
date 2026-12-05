@@ -53,7 +53,7 @@ interface PanelTabsColumnProps {
    * window's own title bar. The phone's right drawer passes its insets and the
    * drag region here; a desktop column passes nothing and keeps its defaults.
    */
-  stripProps?: Pick<PanelTabStripProps, 'dragRegion' | 'layout' | 'style' | 'rootProps'>;
+  stripProps?: Pick<PanelTabStripProps, 'dragRegion' | 'layout' | 'style' | 'rootProps' | 'connected'>;
 }
 
 export function PanelTabsColumn({

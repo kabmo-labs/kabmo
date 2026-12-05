@@ -59,9 +59,13 @@ describe('the tabs chrome is bounded', () => {
     // down and cost another 56px — the reported "tabs too far from the top".
     expect(strip.style.height).toBe('2.5rem');
     expect(strip.style.paddingTop).toBe('0px');
-    // The chip itself keeps its 36px touch height; only the ROW loses the
-    // title bar.
+    // The active tab now uses the connected row: full-height paper, 8px top
+    // corners, open bottom — the same language as a desktop column. Only the
+    // ROW loses the title bar.
     const chip = container.querySelector('[role="tab"]') as HTMLElement;
-    expect(chip.className).toContain('h-9');
+    expect(chip.className).toContain('h-full');
+    expect(chip.className).toContain('rounded-t-md');
+    expect(chip.className).toContain('border-ink/20');
+    expect(chip.style.borderTopLeftRadius).toBe('8px');
   });
 });

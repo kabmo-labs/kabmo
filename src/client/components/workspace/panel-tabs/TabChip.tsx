@@ -44,6 +44,13 @@ export interface TabChipProps {
   noDrag: boolean;
   /** Which density this chip draws at — the strip's own layout. */
   layout: ControlLayout;
+  /**
+   * Draw the connected tab language: full row height, body surface, 8px top
+   * corners, one hover plate. The phone's LEFT drawer sets it; its right drawer
+   * (the title bar) keeps the 36px chip, so this is a caller fact, not a
+   * `layout` fact — both drawers report `mobile`.
+   */
+  connected: boolean;
   chipRef: (element: HTMLElement | null) => void;
   onSelect: () => void;
   onClose: () => void;
@@ -61,6 +68,7 @@ export function TabChip({
   dragging,
   noDrag,
   layout,
+  connected,
   chipRef,
   onSelect,
   onClose,
@@ -75,16 +83,16 @@ export function TabChip({
     // everything inside it: `app-region` inherits, so marking the chip's
     // controls one at a time is how a future control gets forgotten.
     <div
-      className={`group relative flex flex-none ${layout === 'mobile' ? 'items-center' : 'items-stretch pt-0.5'}${noDrag ? ' titlebar-no-drag' : ''}`}
+      className={`group relative flex flex-none ${connected ? 'items-stretch pt-0.5' : 'items-center'}${noDrag ? ' titlebar-no-drag' : ''}`}
     >
       {/* ONE hover plate, not the chip tint plus a tail: the chip and the tail
           used to be two boxes, so their rounded/full-width junction showed a
-          patahan on hover. This plate spans the desktop row (minus the 2px top
-          inset) and draws BEHIND the chip (the positioned chip comes after it).
-          Its fill is opaque — the strip's composite plus the 5% hover tint — so
-          it also hides the strip's bottom hairline instead of letting it show
-          through. Mobile keeps the chip's own hover tint; there is no plate. */}
-      {layout !== 'mobile' && !isActive ? (
+          patahan on hover. This plate spans the connected row (minus the 2px
+          top inset) and draws BEHIND the chip (the positioned chip comes after
+          it). Its fill is opaque — the strip's composite plus the 5% hover tint
+          — so it also hides the strip's bottom hairline. A chip strip (the
+          phone's right drawer) keeps the chip's own hover tint and no plate. */}
+      {connected && !isActive ? (
         <span
           aria-hidden="true"
           data-panel-tab-hover=""
@@ -124,7 +132,7 @@ export function TabChip({
           onDragEnd();
         }}
         style={
-          isActive && layout !== 'mobile'
+          isActive && connected
             ? {
                 borderTopLeftRadius: '8px',
                 borderTopRightRadius: '8px',
@@ -134,15 +142,15 @@ export function TabChip({
         className={`relative flex max-w-[170px] flex-none items-center transition-colors ${
           closable ? 'min-w-[80px]' : 'min-w-0'
         } ${
-          layout === 'mobile' ? 'h-9' : 'h-full'
+          connected ? 'h-full' : 'h-9'
         } ${
           isActive
-            ? layout === 'mobile'
-              ? 'rounded-md bg-ink/[0.08] text-ink'
-              : 'rounded-t-md border-x border-t border-ink/20 bg-paper text-ink'
-            : layout === 'mobile'
-              ? 'rounded-md text-ink/60 hover:bg-ink/5 hover:text-ink'
-              : 'text-ink/60 hover:text-ink'
+            ? connected
+              ? 'rounded-t-md border-x border-t border-ink/20 bg-paper text-ink'
+              : 'rounded-md bg-ink/[0.08] text-ink'
+            : connected
+              ? 'text-ink/60 hover:text-ink'
+              : 'rounded-md text-ink/60 hover:bg-ink/5 hover:text-ink'
         } ${reorderable && closable ? 'cursor-grab active:cursor-grabbing' : ''} ${
           dragging ? 'opacity-40' : ''
         }`}
@@ -182,7 +190,9 @@ export function TabChip({
                ACTIVE chip look like the only closable one. The tint still dims
                a background tab so the strip reads in one pass. */
             className={`absolute flex cursor-pointer items-center justify-center rounded transition-colors hover:bg-ink/10 hover:text-ink ${
-              layout === 'mobile' ? 'top-0.5 right-0.5 h-7 w-7' : 'top-1/2 right-1 h-5 w-5 -translate-y-1/2'
+              connected
+                ? `top-1/2 -translate-y-1/2 ${layout === 'mobile' ? 'right-0.5 h-7 w-7' : 'right-1 h-5 w-5'}`
+                : 'top-0.5 right-0.5 h-7 w-7'
             } ${isActive ? 'text-ink/45' : 'text-ink/30'}`}
           >
             <X size={11} />

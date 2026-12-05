@@ -300,7 +300,7 @@ describe('PanelTabStrip', () => {
  */
 describe('strip density follows the top navbar', () => {
   test('the phone strip takes the phone header row, box and inset', () => {
-    mount({ layout: 'mobile', dragRegion: true });
+    mount({ layout: 'mobile', dragRegion: true, connected: false });
     const strip = container.querySelector('[role="tablist"]') as HTMLElement;
     const add = container.querySelector('[aria-label="Tambah tab"]') as HTMLElement;
     const chip = container.querySelector('[role="tab"]') as HTMLElement;

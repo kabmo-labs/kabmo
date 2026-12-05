@@ -47,6 +47,7 @@ export function drawerStripProps(
 ): {
   dragRegion: boolean;
   layout: ControlLayout;
+  connected: boolean;
   rootProps: Record<string, unknown>;
   style: CSSProperties;
 } {
@@ -59,6 +60,10 @@ export function drawerStripProps(
       dragRegion: false,
       // Touch-sized chips; the row, not the chip, is what loses the title bar.
       layout: 'mobile',
+      // The LEFT drawer is the only phone strip that draws the connected tab:
+      // it is an interior 40px row under the wordmark header, exactly a
+      // desktop column's row. The right drawer is the title bar and keeps chips.
+      connected: true,
       // Only the long-press menu: the header above is the drag handle.
       rootProps: { ...menuProps } as unknown as Record<string, unknown>,
       // `CONTROL_ROW_HEIGHT.mobile` is the 56px title-bar row plus the notch;
@@ -70,6 +75,8 @@ export function drawerStripProps(
   return {
     dragRegion: true,
     layout: 'mobile',
+    // The right drawer IS the title bar; its tabs stay the 36px chips.
+    connected: false,
     // The ATTRIBUTE the shells hit-test, plus the drawer's long-press menu
     // handlers. `dragRegionProps` is empty in a browser tab, where nothing may
     // be dragged.

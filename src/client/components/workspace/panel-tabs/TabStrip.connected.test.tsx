@@ -4,8 +4,9 @@
  */
 
 /**
- * The connected DESKTOP tab (full row, 8px top corners) and the mobile chip it
- * falls back to, the one hover plate, and the pinned tab's name-hugging width.
+ * The connected tab (desktop and the phone's LEFT drawer): full row, 8px top
+ * corners; the phone's RIGHT drawer keeps the chip. Also the one hover plate
+ * and the pinned tab's name-hugging width.
  *
  * Split from `TabStrip.test.tsx` for the per-file ceiling; the harness is the
  * same pure-props render, because the contract is about classes the DOM can be
@@ -109,8 +110,22 @@ describe('connected tabs', () => {
     expect(inactive.className).not.toContain('rounded-t-md');
   });
 
-  test('mobile active is a pill again, with no neck', () => {
+  test('the mobile LEFT drawer keeps the connected row', () => {
     mount({ layout: 'mobile' });
+    const [active, inactive] = [...container.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    expect(active.className).toContain('h-full');
+    expect(active.className).toContain('rounded-t-md');
+    expect(active.className).toContain('border-ink/20');
+    expect(active.style.borderTopLeftRadius).toBe('8px');
+    const wrapper = active.parentElement as HTMLElement;
+    expect(wrapper.className).toContain('items-stretch');
+    expect(inactive.parentElement?.querySelector('[data-panel-tab-hover]')).not.toBeNull();
+    const scroller = container.querySelector('.no-scrollbar') as HTMLElement;
+    expect(scroller.className).toContain('items-stretch');
+  });
+
+  test('mobile active is a pill again, with no neck', () => {
+    mount({ layout: 'mobile', connected: false });
     const active = container.querySelector('[role="tab"]') as HTMLElement;
     expect(active.className).toContain('h-9');
     expect(active.className).toContain('rounded-md');
@@ -136,7 +151,7 @@ describe('connected tabs', () => {
     expect(active.parentElement?.querySelector('[data-panel-tab-hover]')).toBeNull();
     render(null, container);
     container.remove();
-    mount({ layout: 'mobile' });
+    mount({ layout: 'mobile', connected: false });
     expect(container.querySelector('[data-panel-tab-hover]')).toBeNull();
   });
 

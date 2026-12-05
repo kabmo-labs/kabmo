@@ -95,6 +95,17 @@ export interface PanelTabStripProps {
    * background between them is the handle.
    */
   dragRegion?: boolean;
+  /**
+   * Draw the DESKTOP connected tab language: a full-height tab on the body's
+   * surface, one hover plate, 8px top corners.
+   *
+   * Default true, because every desktop column and the phone's LEFT drawer
+   * (an interior 40px row under its wordmark header) use it. The phone's RIGHT
+   * drawer is the title bar and keeps the 36px chip, so its `drawerStripProps`
+   * passes `false`. A phone drawer's side is a caller fact, not a layout fact:
+   * both drawers report `layout="mobile"`.
+   */
+  connected?: boolean;
   /** Style for the strip's own row (the phone passes its titlebar insets). */
   style?: CSSProperties;
   /**
@@ -118,6 +129,7 @@ export function PanelTabStrip({
   onReorder,
   dragRegion = false,
   layout = 'desktop',
+  connected = true,
   style,
   rootProps,
 }: PanelTabStripProps) {
@@ -269,7 +281,7 @@ export function PanelTabStrip({
       <div
         ref={stripRef}
         className={`relative z-10 flex min-w-0 flex-1 gap-0.5 overflow-x-auto no-scrollbar ${
-          layout === 'mobile' ? 'items-center' : 'items-stretch'
+          connected ? 'items-stretch' : 'items-center'
         }`}
       >
         {order.map((id) => {
@@ -286,6 +298,7 @@ export function PanelTabStrip({
               dragging={reorder.draggingId === id}
               noDrag={dragRegion}
               layout={layout}
+              connected={connected}
               chipRef={(element) => {
                 if (element) chipRefs.current.set(id, element);
                 else chipRefs.current.delete(id);
