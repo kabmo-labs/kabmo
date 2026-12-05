@@ -20,6 +20,7 @@ import { DrawerCloseAction, drawerStripProps } from '@/client/components/mobile/
 import { usePanelTabs } from '@/client/hooks/workspace/panel-tabs';
 import { useRevealPanelTab, useRevealSignal } from '@/client/hooks/workspace/panel-tabs-reveal';
 import { useMobilePanelNav } from '@/client/hooks/workspace/mobile-panel-nav';
+import { useMobileChromeStyle } from '@/client/hooks/ui/mobile-chrome-style';
 import { VisibilityMenu } from '@/client/components/layout/VisibilityMenu';
 import { usePanelVisibilityMenu } from '@/client/hooks/workspace/panel-visibility-menu';
 import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
@@ -98,6 +99,10 @@ export function MobileRightSidebar({
    */
   const navStyle = useMobilePanelNav('right');
   const tabsMode = navStyle === 'tabs';
+  // The right drawer draws the connected tab only on the FLOATING phone chrome;
+  // its classic title bar keeps the 36px chip. The left drawer is always
+  // connected (it is an interior row under the wordmark header).
+  const mobileChromeStyle = useMobileChromeStyle();
   const known = useMemo(() => new Set(catalog.map((panel) => panel.id)), [catalog]);
   const tabsState = usePanelTabs('right', known, null);
   // Whether the session's blob actually holds a right-drawer view. Read through
@@ -283,7 +288,10 @@ export function MobileRightSidebar({
             catalog={catalog}
             tabs={tabHandle}
             homeTitle="Panel kanan"
-            stripProps={drawerStripProps(panelMenu.surfaceProps)}
+            stripProps={{
+              ...drawerStripProps(panelMenu.surfaceProps),
+              connected: mobileChromeStyle === 'floating',
+            }}
             actions={<DrawerCloseAction side="right" onClose={onClose} />}
           >
             <div className="h-full w-full">

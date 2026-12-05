@@ -30,10 +30,12 @@ import { SessionStateProvider } from '@/client/components/common/session-state-p
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { resetSessionStateStore } from '@/shared/lib/workspace/session-state/store';
 import { silenceRealtime, restoreRealtime } from '@/test-support/silent-socket';
+import { MOBILE_CHROME_ATTRIBUTE } from '@/shared/lib/theme/chrome-style';
+import { applyMobileChromeStyle } from '@/client/hooks/ui/mobile-chrome-style';
 
 const DOM_GLOBALS = [
   'window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement',
-  'Event', 'MouseEvent', 'KeyboardEvent',
+  'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent',
 ] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 const realFetch = globalThis.fetch;
@@ -70,6 +72,8 @@ beforeEach(() => {
   // The store is a module singleton: a close left behind by one test would
   // otherwise seed the next one's drawer.
   resetSessionStateStore();
+  // Classic is the absence of the phone chrome attribute; start every case there.
+  document.documentElement.removeAttribute(MOBILE_CHROME_ATTRIBUTE);
   container = document.createElement('div');
   document.body.appendChild(container);
   primeKabmoSettings({});
@@ -130,6 +134,54 @@ describe('the drawer chrome follows the setting', () => {
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
     // The header's own chips are gone: the strip is the only list of views.
     expect(container.textContent).not.toContain('Sessions');
+  });
+
+  test('floating phone chrome connects the active tab', async () => {
+    document.documentElement.setAttribute(MOBILE_CHROME_ATTRIBUTE, 'floating');
+    await mount('tabs');
+    const card = container.querySelector('[aria-label^="Buka "]') as HTMLElement | null;
+    expect(card).not.toBeNull();
+    await act(() => {
+      card?.click();
+    });
+    await settle();
+    const active = container.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement;
+    expect(active.className).toContain('h-full');
+    expect(active.className).toContain('border-ink/20');
+    expect(active.style.borderTopLeftRadius).toBe('8px');
+  });
+
+  test('classic phone chrome keeps the 36px chip', async () => {
+    await mount('tabs');
+    const card = container.querySelector('[aria-label^="Buka "]') as HTMLElement | null;
+    expect(card).not.toBeNull();
+    await act(() => {
+      card?.click();
+    });
+    await settle();
+    const active = container.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement;
+    expect(active.className).toContain('h-9');
+    expect(active.className).toContain('rounded-md');
+    expect(active.style.borderTopLeftRadius).toBe('');
+  });
+
+  test('a live chrome switch swaps the tab language', async () => {
+    document.documentElement.setAttribute(MOBILE_CHROME_ATTRIBUTE, 'floating');
+    await mount('tabs');
+    const card = container.querySelector('[aria-label^="Buka "]') as HTMLElement | null;
+    await act(() => {
+      card?.click();
+    });
+    await settle();
+    const connected = container.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement;
+    expect(connected.className).toContain('h-full');
+    await act(() => {
+      applyMobileChromeStyle('classic');
+    });
+    await settle();
+    const chip = container.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement;
+    expect(chip.className).toContain('h-9');
+    expect(chip.style.borderTopLeftRadius).toBe('');
   });
 });
 
