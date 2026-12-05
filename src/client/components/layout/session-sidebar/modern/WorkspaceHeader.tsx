@@ -59,7 +59,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { useStuckHeader } from '@/client/hooks/ui/stuck-header';
 import type { ReactNode } from 'preact/compat';
-import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus, Users } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { SelectionCheckbox } from '@/client/components/common/batch-selection/SelectionCheckbox';
@@ -167,6 +167,13 @@ export function WorkspaceHeader({
         )}
 
         <span className="glass-sticky-label truncate text-[13px] font-semibold tracking-tight">{folder.name}</span>
+        {folder.isShared && (
+          <Users
+            size={10}
+            className="shrink-0 text-ink/40"
+            aria-label={`Shared by ${folder.ownerName ?? 'another account'}`}
+          />
+        )}
         {folder.isPinned && <Pin size={10} className="shrink-0 text-ink/45" />}
 
         {/* The accent as a dot: the icon column keeps the chevron's slot, so the

@@ -54,6 +54,8 @@ interface FolderRow {
   accent_color?: string;
   icon?: string;
   custom_icon_url?: string;
+  owner_account_id?: string | null;
+  owner_name?: string | null;
 }
 
 /** archived_sessions row. */
@@ -76,10 +78,40 @@ interface MockSessionRow extends SessionItemData {
  * registry. The realtime transport publishes them as separate topics so a
  * stream-status flip does not re-scan every session file.
  */
-export async function loadSidebarStructure(): Promise<SessionListPayload> {
+export async function loadSidebarStructure(accountId?: string): Promise<SessionListPayload> {
   const mock = isMockMode();
   const db = await getDb();
-  const folderRows = (await db.all('SELECT * FROM workspace_folders ORDER BY id ASC')) as FolderRow[];
+  const folderRows = (accountId
+    ? await db.all(
+        `SELECT DISTINCT f.*, a.name AS owner_name
+           FROM workspace_folders f
+           LEFT JOIN accounts a ON a.id = f.owner_account_id
+           LEFT JOIN workspace_folder_shares s ON s.folder_id = f.id
+          WHERE f.owner_account_id = ? OR s.account_id = ?
+          ORDER BY f.id ASC`,
+        [accountId, accountId],
+      )
+    : await db.all(
+        `SELECT f.*, a.name AS owner_name
+           FROM workspace_folders f
+           LEFT JOIN accounts a ON a.id = f.owner_account_id
+          ORDER BY f.id ASC`,
+      )) as FolderRow[];
+
+  // A shared workspace's collapse/pin is the READER's preference, not the
+  // owner's: one account collapsing it must not collapse it for everyone.
+  if (accountId) {
+    const states = await db.all<{ folder_id: number; is_expanded: number | null; is_pinned: number | null }>(
+      'SELECT folder_id, is_expanded, is_pinned FROM workspace_folder_user_state WHERE account_id = ?',
+      [accountId],
+    );
+    const byId = new Map(states.map((state) => [state.folder_id, state]));
+    for (const row of folderRows) {
+      const state = byId.get(row.id);
+      if (state?.is_expanded !== null && state?.is_expanded !== undefined) row.is_expanded = state.is_expanded;
+      if (state?.is_pinned !== null && state?.is_pinned !== undefined) row.is_pinned = state.is_pinned;
+    }
+  }
 
   const groupedFolders: WorkspaceFolderData[] = [];
   // Archive state lives in archived_sessions (session_id TEXT PK) so it works
@@ -119,6 +151,9 @@ export async function loadSidebarStructure(): Promise<SessionListPayload> {
         accentColor: folder.accent_color || '',
         icon: folder.icon || 'default',
         customIconUrl: folder.custom_icon_url || undefined,
+        ownerAccountId: folder.owner_account_id || 'root',
+        ownerName: folder.owner_name || 'Owner',
+        isShared: Boolean(accountId && (folder.owner_account_id || 'root') !== accountId),
         sessions: folderSessions,
         hasMore: folderSessions.length > 7,
         totalSessions: folderSessions.length,
@@ -127,7 +162,7 @@ export async function loadSidebarStructure(): Promise<SessionListPayload> {
   } else {
     // Real mode: workspace folders are bound to omp projects via project_path;
     // the session items under each folder come from the omp JSONL discovery.
-    groupedFolders.push(...(await buildRealFolders(folderRows, archivedIds)));
+    groupedFolders.push(...(await buildRealFolders(folderRows, archivedIds, accountId)));
   }
 
   // Pinned rows lead their folder. Applying it here — after both producers
@@ -157,8 +192,8 @@ export async function loadSidebarStructure(): Promise<SessionListPayload> {
  * The two halves merged into one payload — what `GET /api/sessions/list`
  * answers and what the sidebar rendered before the realtime transport existed.
  */
-export async function loadSidebarData(): Promise<SessionListPayload> {
-  const [structure, status] = await Promise.all([loadSidebarStructure(), loadSidebarStatus()]);
+export async function loadSidebarData(accountId?: string): Promise<SessionListPayload> {
+  const [structure, status] = await Promise.all([loadSidebarStructure(accountId), loadSidebarStatus()]);
   return {
     ...structure,
     folders: structure.folders.map((folder) => ({
@@ -191,7 +226,11 @@ async function serverSidebarSort(): Promise<SessionSortOption> {
  * session's resolved project root. Folders without a project_path render with
  * no omp sessions (a local/empty workspace).
  */
-async function buildRealFolders(folderRows: FolderRow[], archivedIds: Set<string>): Promise<WorkspaceFolderData[]> {
+async function buildRealFolders(
+  folderRows: FolderRow[],
+  archivedIds: Set<string>,
+  accountId?: string,
+): Promise<WorkspaceFolderData[]> {
   const data = await loadOmpSidebarData();
   const sessionsByRoot = groupSessionsByRoot(data.sessions);
   // WHICH HARNESS OWNS EACH SESSION, read once for the whole list. The live
@@ -328,6 +367,9 @@ async function buildRealFolders(folderRows: FolderRow[], archivedIds: Set<string
       accentColor: folder.accent_color || '',
       icon: folder.icon || 'default',
       customIconUrl: folder.custom_icon_url || undefined,
+      ownerAccountId: folder.owner_account_id || 'root',
+      ownerName: folder.owner_name || 'Owner',
+      isShared: Boolean(accountId && (folder.owner_account_id || 'root') !== accountId),
       sessions: visibleSessions,
       hasMore: visibleSessions.length > 7,
       totalSessions: visibleSessions.length,

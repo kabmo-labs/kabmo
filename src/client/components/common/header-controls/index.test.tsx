@@ -210,7 +210,7 @@ async function mount(
 }
 
 describe('HeaderControls', () => {
-  test('desktop draws install, plugin slots, reload, context, lock, right side', async () => {
+  test('desktop draws install, plugin slots, reload, context, right side', async () => {
     await mount('desktop');
 
     expect(controlNames()).toEqual([
@@ -218,7 +218,6 @@ describe('HeaderControls', () => {
       'Demo Stats',
       'Reload page',
       'Context usage',
-      'Sign out',
       'Toggle Right Side',
     ]);
   });
@@ -234,7 +233,7 @@ describe('HeaderControls', () => {
     const groups = [...root.children] as HTMLElement[];
     expect(groups).toHaveLength(2);
     expect(controlNames(groups[0])).toEqual(['Context usage', 'Demo Stats', 'Install Kabmo']);
-    expect(controlNames(groups[1])).toEqual(['Reload page', 'Sign out', 'Toggle Right Side']);
+    expect(controlNames(groups[1])).toEqual(['Reload page', 'Toggle Right Side']);
   });
 
   test('a native shell leads the right group with the server selector', async () => {
@@ -250,7 +249,6 @@ describe('HeaderControls', () => {
       expect(controlNames(groups[1])).toEqual([
         'Servers',
         'Reload page',
-        'Sign out',
         'Toggle Right Side',
       ]);
     } finally {
@@ -282,7 +280,6 @@ describe('HeaderControls', () => {
     expect(controlNames()).toEqual([
       'Install Kabmo',
       'Demo Stats',
-      'Sign out',
       'Toggle Right Side',
     ]);
   });
@@ -327,7 +324,6 @@ describe('HeaderControls', () => {
       'Demo Stats',
       'Reload page',
       'Context usage',
-      'Sign out',
       'Open Right Panel',
     ]);
   });

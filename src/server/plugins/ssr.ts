@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { getDb } from '@/server/db.server';
-import { isAuthEnabled, isAuthenticatedRequest } from '@/server/lib/auth/guard';
+import { authenticatedAccount, isAuthEnabled, isAuthenticatedRequest } from '@/server/lib/auth/guard';
+import { accountCount } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { tryServeStatic } from '@/server/plugins/static';
 import { maybeCompress } from '@/server/plugins/compress';
 import { renderShell, SHELL_MARKER } from '@/server/plugins/shell.server';
@@ -261,7 +262,21 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
   // questions: "this browser has a session" versus "there is a session to have".
   // A Kabmo running open answers `authenticated: true` for every visitor, so
   // the navbar cannot use it to decide whether a sign-out control applies.
-  const bootstrap = JSON.stringify({ initialIsMobile, shellVersion: androidVersion, iosShellVersion: iosVersion, isAndroid, authenticated, authEnabled: isAuthEnabled(), production: !DEV_ASSETS_ENABLED, lastOpenedSessionId, appSettings: publishedSettings, customThemes }).replace(/</g, '\\u003c');
+  const account = authenticated && isAuthEnabled() ? authenticatedAccount(request) : null;
+  const bootstrap = JSON.stringify({
+    initialIsMobile,
+    shellVersion: androidVersion,
+    iosShellVersion: iosVersion,
+    isAndroid,
+    authenticated,
+    authEnabled: isAuthEnabled(),
+    account: account ? { id: account.id, name: account.name, role: account.role } : null,
+    accountCount: isAuthEnabled() ? accountCount() : 1,
+    production: !DEV_ASSETS_ENABLED,
+    lastOpenedSessionId,
+    appSettings: publishedSettings,
+    customThemes,
+  }).replace(/</g, '\\u003c');
   // The template's own `<meta name="theme-color">` is REWRITTEN, not joined by
   // a second tag: with both present Chrome reads the first one, so an appended
   // tag would leave a dark theme painting light browser chrome.

@@ -228,7 +228,6 @@ describe('the phone row', () => {
       'Demo Stats',
       'Reload page',
       'Context usage',
-      'Sign out',
       'Open Right Panel',
     ]);
   });
@@ -237,30 +236,18 @@ describe('the phone row', () => {
     await mountPhone(360);
 
     expect(controlNames()).not.toContain('Reload page');
-    expect(controlNames()).not.toContain('Sign out');
 
     const trigger = container.querySelector('button[aria-label="More actions"]') as HTMLElement;
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     const menu = await openMenu();
     expect(menu.textContent).toContain('Reload page');
-    expect(menu.textContent).toContain('Sign out');
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 
-  test('a control switched off is gone from the ⋯ menu too', async () => {
+  test('a control switched off leaves no empty ⋯ menu', async () => {
     await mountPhone(360, ['reload']);
-
-    const menu = await openMenu();
-    expect(menu.textContent).not.toContain('Reload page');
-    // Sign out is still off the row, so the menu keeps its row and the trigger
-    // still has something to offer.
-    expect(menu.textContent).toContain('Sign out');
-
-    render(null, container);
-    container.remove();
-    await mountPhone(360, ['reload', 'signout']);
-    // Nothing folded and nothing left in the menu: the trigger is not drawn,
-    // rather than opening an empty panel.
+    // Reload is the only folded control now that sign-out lives in the footer,
+    // so hiding it leaves the trigger with nothing to open.
     expect(container.querySelector('button[aria-label="More actions"]')).toBeNull();
   });
 });

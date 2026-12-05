@@ -20,7 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { authGate, initAuth, initAuthFromHandover, isAuthEnabled, loadAuthConfig } from '@/server/lib/auth/guard';
-import { issueSessionToken, SESSION_TTL_MS } from '@/server/lib/auth/token';
+import { issueSessionToken, SESSION_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
 
 let tempDir: string | null = null;
 

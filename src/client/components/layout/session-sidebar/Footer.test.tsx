@@ -20,6 +20,7 @@ import { act } from 'preact/test-utils';
 
 import packageJson from '@/../package.json';
 import { SessionSidebarFooter } from '@/client/components/layout/session-sidebar/Footer';
+import { primeAuthState } from '@/client/hooks/ui/auth';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'Event', 'MouseEvent', 'KeyboardEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -60,6 +61,26 @@ async function mount(node: preact.ComponentChild) {
 const noop = () => {};
 
 describe('desktop session sidebar footer', () => {
+  test('shows the account and sign out, and keeps version right when only root exists', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1);
+    const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
+    expect(el.textContent).toContain('Owner');
+    expect(el.querySelector('button[aria-label="Sign out"]')).toBeTruthy();
+    const text = el.textContent ?? '';
+    expect(text.indexOf('Owner')).toBeLessThan(text.indexOf(`v${packageJson.version}`));
+    primeAuthState(true, false);
+  });
+
+  test('moves version and update beside About when a member account exists', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
+    const el = await mount(h(SessionSidebarFooter, {
+      onSettings: noop, onKeyBindings: noop, onInfo: noop, updateAvailable: true, onUpdateClick: noop,
+    }));
+    const text = el.textContent ?? '';
+    expect(text.indexOf(`v${packageJson.version}`)).toBeLessThan(text.indexOf('Owner'));
+    primeAuthState(true, false);
+  });
+
   test('draws the build version with no update pending', async () => {
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
     expect(el.textContent).toContain(`v${packageJson.version}`);

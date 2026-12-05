@@ -33,7 +33,7 @@ import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 
 export type RegisterFolderResult =
   | { ok: true; id: number; name: string }
-  | { ok: false; code: 'duplicate_name'; error: string };
+  | { ok: false; code: 'duplicate_name' | 'duplicate_path'; error: string };
 
 /**
  * The name a folder is listed under when the caller did not supply one: the
@@ -47,15 +47,29 @@ export function defaultFolderName(projectPath: string): string {
 
 export async function registerWorkspaceFolder(
   db: DbClient,
-  input: { name: string; projectPath: string | null },
+  input: { name: string; projectPath: string | null; ownerAccountId: string },
 ): Promise<RegisterFolderResult> {
-  const existing = await db.get('SELECT id FROM workspace_folders WHERE lower(name) = lower(?)', [input.name]);
+  const existing = await db.get(
+    'SELECT id FROM workspace_folders WHERE lower(name) = lower(?) AND owner_account_id = ?',
+    [input.name, input.ownerAccountId],
+  );
   if (existing) {
     return { ok: false, code: 'duplicate_name', error: 'A workspace with this name already exists' };
   }
 
   if (input.projectPath) {
     const target = projectPathKey(input.projectPath);
+    const bound = await db.all<{ name: string; project_path: string | null }>(
+      'SELECT name, project_path FROM workspace_folders WHERE project_path IS NOT NULL',
+    );
+    const duplicate = bound.find((row) => row.project_path && projectPathKey(row.project_path) === target);
+    if (duplicate) {
+      return {
+        ok: false,
+        code: 'duplicate_path',
+        error: `${duplicate.name} is already bound to ${input.projectPath}`,
+      };
+    }
     const tombstones = await db.all<{ project_path: string | null }>(
       'SELECT project_path FROM deleted_workspaces',
     );
@@ -67,8 +81,8 @@ export async function registerWorkspaceFolder(
   }
 
   const result = await db.run(
-    'INSERT INTO workspace_folders (name, is_expanded, project_path) VALUES (?, 1, ?)',
-    [input.name, input.projectPath],
+    'INSERT INTO workspace_folders (name, is_expanded, project_path, owner_account_id) VALUES (?, 1, ?, ?)',
+    [input.name, input.projectPath, input.ownerAccountId],
   );
 
   void syncDiscoveryRootsWatch();

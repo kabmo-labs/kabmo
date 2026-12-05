@@ -31,6 +31,8 @@ export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const TRUSTED_DEVICE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const TOKEN_VERSION = 'v1';
+/** Member tokens carry their account id and revocation epoch. */
+const ACCOUNT_TOKEN_VERSION = 'v2';
 
 /**
  * The trailing port of a `Host` authority, or null when there is none.
@@ -112,6 +114,14 @@ export interface SessionIssueOptions {
   ttlMs?: number;
   /** Injected for tests; defaults to now. */
   now?: number;
+  /**
+   * The account this token belongs to. Omitted (or `root` with epoch 0) keeps
+   * the original four-segment token, so existing root sessions survive an
+   * upgrade and the pre-account token contract stays byte-compatible.
+   */
+  accountId?: string;
+  /** Per-account revocation counter. */
+  epoch?: number;
 }
 
 /** Mint a session token valid for `ttlMs`. */
@@ -120,14 +130,69 @@ export function issueSessionToken({
   credentialKey,
   ttlMs = SESSION_TTL_MS,
   now = Date.now(),
+  accountId,
+  epoch = 0,
 }: SessionIssueOptions): string {
   const expiresAt = now + ttlMs;
+  const fingerprint = credentialFingerprint(sessionSecret, credentialKey);
+  if (!accountId || (accountId === 'root' && epoch === 0)) {
+    const payload = [TOKEN_VERSION, String(expiresAt), fingerprint].join('.');
+    return `${payload}.${sign(sessionSecret, payload)}`;
+  }
   const payload = [
-    TOKEN_VERSION,
+    ACCOUNT_TOKEN_VERSION,
+    accountId,
+    String(epoch),
     String(expiresAt),
-    credentialFingerprint(sessionSecret, credentialKey),
+    fingerprint,
   ].join('.');
   return `${payload}.${sign(sessionSecret, payload)}`;
+}
+
+interface ParsedToken {
+  version: string;
+  accountId: string;
+  epoch: number;
+  expiresAt: number;
+  fingerprint: string;
+  mac: string;
+  signed: string;
+}
+
+/** Parse either token shape without implying it is authentic. */
+function parseToken(token: string | null | undefined): ParsedToken | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts[0] === TOKEN_VERSION && parts.length === 4) {
+    return {
+      version: TOKEN_VERSION,
+      accountId: 'root',
+      epoch: 0,
+      expiresAt: Number(parts[1]),
+      fingerprint: parts[2],
+      mac: parts[3],
+      signed: parts.slice(0, 3).join('.'),
+    };
+  }
+  if (parts[0] === ACCOUNT_TOKEN_VERSION && parts.length === 6) {
+    return {
+      version: ACCOUNT_TOKEN_VERSION,
+      accountId: parts[1],
+      epoch: Number(parts[2]),
+      expiresAt: Number(parts[3]),
+      fingerprint: parts[4],
+      mac: parts[5],
+      signed: parts.slice(0, 5).join('.'),
+    };
+  }
+  return null;
+}
+
+/** The account a token claims to belong to, before its signature is checked. */
+export function readSessionAccount(token: string | null | undefined): { accountId: string; epoch: number } | null {
+  const parsed = parseToken(token);
+  if (!parsed || !Number.isFinite(parsed.epoch)) return null;
+  return { accountId: parsed.accountId, epoch: parsed.epoch };
 }
 
 /**
@@ -137,17 +202,15 @@ export function issueSessionToken({
  */
 export function verifySessionToken(
   token: string | null | undefined,
-  { sessionSecret, credentialKey, now = Date.now() }: Omit<SessionIssueOptions, 'ttlMs'>,
+  { sessionSecret, credentialKey, now = Date.now(), accountId, epoch }: Omit<SessionIssueOptions, 'ttlMs'>,
 ): boolean {
-  if (!token) return false;
-  const parts = token.split('.');
-  if (parts.length !== 4) return false;
-  const [version, expiresAt, fingerprint, mac] = parts;
-  if (version !== TOKEN_VERSION) return false;
-  if (!safeEqual(mac, sign(sessionSecret, `${version}.${expiresAt}.${fingerprint}`))) return false;
-  if (!safeEqual(fingerprint, credentialFingerprint(sessionSecret, credentialKey))) return false;
-  const expiry = Number(expiresAt);
-  return Number.isFinite(expiry) && expiry > now;
+  const parsed = parseToken(token);
+  if (!parsed) return false;
+  if (accountId !== undefined && parsed.accountId !== accountId) return false;
+  if (epoch !== undefined && parsed.epoch !== epoch) return false;
+  if (!safeEqual(parsed.mac, sign(sessionSecret, parsed.signed))) return false;
+  if (!safeEqual(parsed.fingerprint, credentialFingerprint(sessionSecret, credentialKey))) return false;
+  return Number.isFinite(parsed.expiresAt) && parsed.expiresAt > now;
 }
 
 /**
@@ -164,13 +227,14 @@ export function verifySessionToken(
  */
 export function sessionRemainingMs(
   token: string | null | undefined,
-  { sessionSecret, credentialKey, now = Date.now() }: Omit<SessionIssueOptions, 'ttlMs'>,
+  { sessionSecret, credentialKey, now = Date.now(), accountId, epoch }: Omit<SessionIssueOptions, 'ttlMs'>,
 ): number | null {
-  if (!verifySessionToken(token, { sessionSecret, credentialKey, now })) return null;
-  // `verifySessionToken` proves the token is a string with a numeric expiry.
-  const expiry = Number((token as string).split('.')[1]);
-  if (!Number.isFinite(expiry) || expiry <= now) return null;
-  return expiry - now;
+  if (!verifySessionToken(token, { sessionSecret, credentialKey, now, ...(accountId ? { accountId } : {}), ...(epoch !== undefined ? { epoch } : {}) })) {
+    return null;
+  }
+  const parsed = parseToken(token);
+  if (!parsed || !Number.isFinite(parsed.expiresAt) || parsed.expiresAt <= now) return null;
+  return parsed.expiresAt - now;
 }
 
 /**

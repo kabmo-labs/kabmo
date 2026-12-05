@@ -18,8 +18,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { effectiveClientAddress } from '@/server/lib/auth/client-address';
-import { UNKNOWN_CLIENT_KEY } from '@/server/lib/auth/rate-limit';
+import { effectiveClientAddress } from '@kabmo-labs/kabmo-auth/server/client-address';
+import { UNKNOWN_CLIENT_KEY } from '@kabmo-labs/kabmo-auth/server/rate-limit';
 
 function request(headers: Record<string, string> = {}): Request {
   return new Request('http://localhost:3000/api/auth/login', { method: 'POST', headers });

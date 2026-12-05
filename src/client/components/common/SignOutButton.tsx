@@ -4,12 +4,11 @@
  */
 
 /**
- * Sign out of this browser, from either layout's header.
+ * Sign out of this browser, from the sidebar footer.
  *
- * ONE component for both headers, for the reason `ReloadPageButton` is one: the
- * two must agree on the accessible name, or a spec that addresses "Sign out"
- * finds it on the desktop and not on the phone. Each layout passes only its own
- * hit area, exactly as the reload control does.
+ * ONE component for both layouts' footers, so the accessible name cannot
+ * disagree between the desktop strip and the phone drawer. Each layout passes
+ * only its own hit area.
  *
  * ## Why a lock, and why the label says what it does
  *

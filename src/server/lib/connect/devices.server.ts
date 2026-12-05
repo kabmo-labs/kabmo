@@ -26,6 +26,7 @@ interface DeviceRow {
   name: string;
   platform: string;
   token_hash: string;
+  account_id: string | null;
   route: string | null;
   rtt_ms: number | null;
   created_at: number;
@@ -37,12 +38,19 @@ declare global {
   // eslint-disable-next-line no-var
   var __kabmoDeviceTokens: Map<string, string> | undefined;
   // eslint-disable-next-line no-var
+  var __kabmoDeviceAccounts: Map<string, string> | undefined;
+  // eslint-disable-next-line no-var
   var __kabmoDeviceMarks: Map<string, number> | undefined;
 }
 
 function tokenCache(): Map<string, string> {
   globalThis.__kabmoDeviceTokens ??= new Map();
   return globalThis.__kabmoDeviceTokens;
+}
+
+function accountCache(): Map<string, string> {
+  globalThis.__kabmoDeviceAccounts ??= new Map();
+  return globalThis.__kabmoDeviceAccounts;
 }
 
 /**
@@ -88,6 +96,7 @@ export async function ensureConnectSchema(db: DbClient): Promise<void> {
       name TEXT NOT NULL,
       platform TEXT NOT NULL,
       token_hash TEXT NOT NULL UNIQUE,
+      account_id TEXT,
       route TEXT,
       rtt_ms INTEGER,
       created_at INTEGER NOT NULL,
@@ -97,6 +106,11 @@ export async function ensureConnectSchema(db: DbClient): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_paired_devices_token
       ON paired_devices (token_hash);
   `);
+  try {
+    await db.exec('ALTER TABLE paired_devices ADD COLUMN account_id TEXT');
+  } catch {
+    // Already added by a previous boot.
+  }
 }
 
 function hashToken(token: string): string {
@@ -108,11 +122,18 @@ export async function initDeviceTokens(): Promise<void> {
   try {
     const db = await getDb();
     const rows = (await db.all(
-      'SELECT id, token_hash FROM paired_devices WHERE revoked_at IS NULL',
-    )) as { id: string; token_hash: string }[];
-    const next = new Map<string, string>();
-    for (const row of rows) next.set(row.token_hash, row.id);
-    globalThis.__kabmoDeviceTokens = next;
+      'SELECT id, token_hash, account_id FROM paired_devices WHERE revoked_at IS NULL',
+    )) as { id: string; token_hash: string; account_id: string | null }[];
+    const tokens = new Map<string, string>();
+    const accounts = new Map<string, string>();
+    for (const row of rows) {
+      tokens.set(row.token_hash, row.id);
+      // A device paired before accounts existed belongs to the owner who
+      // upgraded; the Connect page can revoke it like any other.
+      accounts.set(row.token_hash, row.account_id || 'root');
+    }
+    globalThis.__kabmoDeviceTokens = tokens;
+    globalThis.__kabmoDeviceAccounts = accounts;
   } catch {
     // A database opened before this table existed has no device credentials;
     // the browser path is unaffected.
@@ -123,6 +144,15 @@ export async function initDeviceTokens(): Promise<void> {
 export function verifyDeviceToken(token: string | null): string | null {
   if (!token) return null;
   return tokenCache().get(hashToken(token)) ?? null;
+}
+
+/** The account a device token acts as, or null. Synchronous: the gate. */
+export function verifyDeviceAccount(token: string | null): { deviceId: string; accountId: string } | null {
+  if (!token) return null;
+  const hash = hashToken(token);
+  const deviceId = tokenCache().get(hash);
+  if (!deviceId) return null;
+  return { deviceId, accountId: accountCache().get(hash) || 'root' };
 }
 
 /**
@@ -162,29 +192,40 @@ export function readDeviceCookie(request: Request): string | null {
 export async function mintDeviceToken(input: {
   name: string;
   platform: string;
+  accountId?: string;
 }): Promise<{ id: string; token: string }> {
   const id = crypto.randomUUID();
   const token = `kabmo_device_${crypto.randomUUID().replace(/-/g, '')}`;
   const hash = hashToken(token);
+  const accountId = input.accountId?.trim() || 'root';
   const db = await getDb();
   await db.run(
-    `INSERT INTO paired_devices (id, name, platform, token_hash, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-    [id, input.name.trim() || 'Device', input.platform.trim() || 'unknown', hash, Date.now()],
+    `INSERT INTO paired_devices (id, name, platform, token_hash, account_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, input.name.trim() || 'Device', input.platform.trim() || 'unknown', hash, accountId, Date.now()],
   );
   tokenCache().set(hash, id);
+  accountCache().set(hash, accountId);
   return { id, token };
 }
 
 /** Every device, newest first, revoked ones included so the page can say so. */
-export async function listPairedDevices(): Promise<PairedDevice[]> {
+export async function listPairedDevices(accountId?: string): Promise<PairedDevice[]> {
   const db = await getDb();
-  const rows = (await db.all(
-    `SELECT id, name, platform, route, rtt_ms, created_at, last_seen_at, revoked_at
-       FROM paired_devices
-      WHERE revoked_at IS NULL
-      ORDER BY created_at DESC`,
-  )) as DeviceRow[];
+  const rows = (accountId
+    ? await db.all(
+        `SELECT id, name, platform, route, rtt_ms, created_at, last_seen_at, revoked_at
+           FROM paired_devices
+          WHERE revoked_at IS NULL AND account_id = ?
+          ORDER BY created_at DESC`,
+        [accountId],
+      )
+    : await db.all(
+        `SELECT id, name, platform, route, rtt_ms, created_at, last_seen_at, revoked_at
+           FROM paired_devices
+          WHERE revoked_at IS NULL
+          ORDER BY created_at DESC`,
+      )) as DeviceRow[];
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -197,14 +238,17 @@ export async function listPairedDevices(): Promise<PairedDevice[]> {
 }
 
 /** Cut a device off. The token stops verifying on the next request. */
-export async function revokeDevice(id: string): Promise<boolean> {
+export async function revokeDevice(id: string, accountId?: string): Promise<boolean> {
   const db = await getDb();
-  const row = (await db.get('SELECT token_hash FROM paired_devices WHERE id = ?', [id])) as
-    | { token_hash: string }
-    | undefined;
+  const row = (await db.get(
+    'SELECT token_hash, account_id FROM paired_devices WHERE id = ?',
+    [id],
+  )) as { token_hash: string; account_id: string | null } | undefined;
   if (!row) return false;
+  if (accountId !== undefined && (row.account_id || 'root') !== accountId) return false;
   await db.run('UPDATE paired_devices SET revoked_at = ? WHERE id = ?', [Date.now(), id]);
   tokenCache().delete(row.token_hash);
+  accountCache().delete(row.token_hash);
   connectMarks().delete(id);
   return true;
 }

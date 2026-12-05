@@ -1,7 +1,6 @@
 import { PanelRight } from 'lucide-preact';
 import { PWAInstallButton } from '@/client/components/common/PWAInstallButton';
 import { ReloadPageButton } from '@/client/components/common/ReloadPageButton';
-import { SignOutButton } from '@/client/components/common/SignOutButton';
 import { ContextUsageButton } from '@/client/components/common/context-usage-button';
 import { HeaderPanelButtons } from '@/client/components/common/header-panel-buttons';
 import { ServerControl } from '@/client/components/common/server-control';
@@ -9,7 +8,6 @@ import type { HeaderEntries } from '@/client/components/common/header-panel-butt
 import { HeaderMoreMenu } from '@/client/components/common/header-controls/MoreMenu';
 import { WindowControls } from '@/client/components/common/window-controls';
 import { drawsWindowControls } from '@/client/lib/desktop/titlebar';
-import { useAuthEnabled, useAuthState } from '@/client/hooks/ui/auth';
 import { useViewportAtLeast } from '@/client/hooks/ui/media-query';
 import { CONTROL_BOX, CONTROL_GLYPH_PX, CONTROL_ROW_GAP } from '@/client/lib/ui/control-plate';
 import { NAVBAR_CONTROL, navbarPluginControlId, type NavbarControlId } from '@/client/hooks/ui/navbar-controls';
@@ -31,7 +29,7 @@ export type HeaderLayout = 'desktop' | 'mobile';
  * A wider phone or a rotated one gets them back — the fold is not a device
  * class, it is the width at which the row stops fitting.
  */
-const MOBILE_FULL_ROW_PX = { without: 400, withSignOut: 436 } as const;
+const MOBILE_FULL_ROW_PX = 400;
 
 export interface HeaderControlsProps {
   layout: HeaderLayout;
@@ -102,8 +100,7 @@ const ICON_SIZE: Record<HeaderLayout, number> = CONTROL_GLYPH_PX;
  *   2. Plugin header slots
  *   3. Reload page              — desktop; behind `⋯` on a phone
  *   4. Context usage
- *   5. Sign out (the lock)      — desktop; behind `⋯` on a phone
- *   6. Right side               — the editor column, the right panel and their
+ *   5. Right side               — the editor column, the right panel and their
  *                                 rail, as ONE toggle; the editor column's own
  *                                 switch lives on the panel's corner instead
  *   7. More actions (`⋯`)       — phone only, in the slot the two moved controls
@@ -113,8 +110,8 @@ const ICON_SIZE: Record<HeaderLayout, number> = CONTROL_GLYPH_PX;
  * so `split` spends the width between them instead of hugging the right one:
  *
  *   LEFT, readouts and selectors — context usage → plugin slots → install
- *   RIGHT, page actions          — server selector → reload → sign out →
- *                                  right-side toggle → page-drawn window controls
+ *   RIGHT, page actions          — server selector → reload → right-side
+ *                                  toggle → page-drawn window controls
  *
  * The right-side toggle is the last app control, so it keeps the activity
  * rail's axis. The Windows/Linux caption cluster follows it because those
@@ -129,8 +126,8 @@ const ICON_SIZE: Record<HeaderLayout, number> = CONTROL_GLYPH_PX;
  * and the session title — the only functional thing in the left group. Reload
  * and sign-out are rare (a reload is Cmd/Ctrl+R; a sign-out happens once a
  * session), while context and the right panel are read and pressed mid-turn.
- * Measured with a UI password set and all four standing in the row, the title
- * got 89px at 390 and 19px at 320 — one letter and an ellipsis.
+ * Measured with every control standing in the row, the title got 89px at 390
+ * and 19px at 320 — one letter and an ellipsis.
  *
  * The fold is therefore a WIDTH, not a layout: `MOBILE_FULL_ROW_PX` is the
  * narrowest header that still fits every control beside a full 150px picker,
@@ -155,33 +152,22 @@ export function HeaderControls({
   const isPluginHidden = (pluginId: string) => hidden.includes(navbarPluginControlId(pluginId));
   const inlineEntries = entries.inline.filter((entry) => !isPluginHidden(entry.pluginId));
   const foldedEntries = entries.folded.filter((entry) => !isPluginHidden(entry.pluginId));
-  const authEnabled = useAuthEnabled();
-  const authState = useAuthState();
-  const signOutShown = authEnabled && authState !== 'required';
-  // Called unconditionally: a hook inside the ternary below would run in a
-  // different order on the two layouts.
-  const wideRow = useViewportAtLeast(signOutShown ? MOBILE_FULL_ROW_PX.withSignOut : MOBILE_FULL_ROW_PX.without);
+  const wideRow = useViewportAtLeast(MOBILE_FULL_ROW_PX);
   const wideEnoughForAll = layout === 'desktop' || wideRow;
-  // A phone folds the two rare controls only while the row cannot hold them.
+  // A phone folds the rare reload control only while the row cannot hold it.
   const folded = layout === 'mobile' && !wideEnoughForAll;
-  // The `⋯` trigger is drawn only while it has a row to offer: with both
-  // folded controls switched off and no plugin entry folded, an empty menu is
-  // a button that opens nothing.
   const moreRows =
-    (folded && (!isHidden(NAVBAR_CONTROL.reload) || (signOutShown && !isHidden(NAVBAR_CONTROL.signout)))) ||
-    foldedEntries.length > 0;
+    (folded && !isHidden(NAVBAR_CONTROL.reload)) || foldedEntries.length > 0;
 
   const installShown = layout === 'desktop' && !isHidden(NAVBAR_CONTROL.install);
   const reloadShown = (layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.reload);
   const contextShown = !isHidden(NAVBAR_CONTROL.context);
-  const signOutInRow = (layout === 'desktop' || !folded) && !isHidden(NAVBAR_CONTROL.signout) && signOutShown;
   const rightPanelShown = !isHidden(NAVBAR_CONTROL.rightPanel);
 
   const install = installShown ? <PWAInstallButton /> : null;
   const plugins = <HeaderPanelButtons layout={layout} entries={inlineEntries} />;
   const reload = reloadShown ? <ReloadPageButton size={size} className={iconClass} /> : null;
   const context = contextShown ? <ContextUsageButton sessionId={sessionId} layout={layout} /> : null;
-  const signout = signOutInRow ? <SignOutButton size={size} className={iconClass} /> : null;
   const rightPanel = rightPanelShown ? (layout === 'mobile' ? (
     <button
       type="button"
@@ -235,7 +221,6 @@ export function HeaderControls({
         <div className={`flex items-center ${CONTROL_ROW_GAP}`}>
           <ServerControl variant="nav" />
           {reload}
-          {signout}
           {rightPanel}
           {more}
           {windowControls}
@@ -254,7 +239,6 @@ export function HeaderControls({
           row fits every control at 400px open and 436px with the lock. */}
       {reload}
       {context}
-      {signout}
       {rightPanel}
       {more}
       {windowControls}

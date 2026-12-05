@@ -147,11 +147,11 @@ function cloudflareState(port: number, configPath: string): { tunnel: TunnelStat
 }
 
 /** The whole page's payload. */
-export async function connectStatus(): Promise<ConnectStatus> {
+export async function connectStatus(accountId?: string): Promise<ConnectStatus> {
   const port = currentPort();
   const [tailscale, devices, configPath] = await Promise.all([
     tailscaleState(),
-    listPairedDevices(),
+    listPairedDevices(accountId),
     resolveCloudflaredConfigPath(),
   ]);
   const cloudflare = cloudflareState(port, configPath);

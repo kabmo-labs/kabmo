@@ -25,6 +25,8 @@ import { deleteWorkspaceFolder } from '@/shared/lib/workspace/project-settings';
 import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { WORKSPACE_BATCH_LIMIT } from '@/shared/lib/sessions/batch-limits';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
+import { ownedFolderRow } from '@/server/lib/workspace/access.server';
 
 export async function batchDeleteFolders({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
@@ -45,10 +47,20 @@ export async function batchDeleteFolders({ request }: ActionFunctionArgs) {
   }
 
   const db = await getDb();
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
   const removed: string[] = [];
   const refused: { id: string; error: string; code?: string }[] = [];
 
   for (const id of ids) {
+    const exists = await db.get('SELECT id FROM workspace_folders WHERE id = ?', [id]);
+    if (!exists) {
+      refused.push({ id, error: 'Workspace not found', code: 'not_found' });
+      continue;
+    }
+    if (!(await ownedFolderRow(db, accountId, id))) {
+      refused.push({ id, error: 'Only the owner can delete this workspace', code: 'forbidden' });
+      continue;
+    }
     // `deleteWorkspaceFolder` answers false for an id that is not a folder, and
     // takes the id as a bound parameter — there is no path built from it here.
     const deleted = await deleteWorkspaceFolder(db, id);

@@ -67,7 +67,10 @@ export function DeviceTable({ devices, busy, onRevoke, onAdd }: DeviceTableProps
   return (
     <section className="rounded-xl border border-ink/10 bg-paper">
       <header className="flex items-center justify-between gap-2 border-b border-ink/10 px-4 py-3">
-        <h4 className="text-sm font-semibold text-ink">Paired devices</h4>
+        <div>
+          <h4 className="text-sm font-semibold text-ink">Paired devices</h4>
+          <p className="text-[10.5px] text-ink/45">Only devices paired while signed in as this account.</p>
+        </div>
         <button
           type="button"
           onClick={onAdd}
@@ -80,8 +83,8 @@ export function DeviceTable({ devices, busy, onRevoke, onAdd }: DeviceTableProps
       {devices.length === 0 ? (
         <div className="px-4 py-6">
           <p className="text-[11px] leading-relaxed text-ink/60">
-            No device has been paired yet. Add one to reach this server from your phone without typing an
-            address or a password.
+            No device has been paired to this account yet. Add one to reach this server from your phone
+            without typing an address or a password.
           </p>
         </div>
       ) : (
@@ -157,7 +160,7 @@ export function DeviceTable({ devices, busy, onRevoke, onAdd }: DeviceTableProps
       )}
 
       <p className="border-t border-ink/10 px-4 py-2.5 text-[11px] leading-relaxed text-ink/55">
-        Each device holds its own token. Revoking cuts it off immediately; pair it again with a new code.
+        Each device belongs to the account that paired it. Revoking cuts it off immediately; pair it again with a new code.
       </p>
     </section>
   );

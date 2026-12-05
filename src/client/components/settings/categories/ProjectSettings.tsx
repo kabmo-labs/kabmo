@@ -119,6 +119,8 @@ export function ProjectSettings() {
                   setDeleteError(null);
                   setDeleteTarget(selected);
                 }}
+                onSharingChanged={() => state.refresh()}
+                onError={(message) => pushToast(message, 'error')}
               />
               {/* Worktrees belong to the PROJECT, not to a session: a create here
                   has no chat, and the next chat picks it from the composer. */}

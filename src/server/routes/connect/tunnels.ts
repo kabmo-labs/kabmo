@@ -17,6 +17,7 @@
 
 import { json, NO_STORE_HEADERS, type ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { connectStatus, currentPort } from '@/server/lib/connect/status.server';
+import { authenticatedAccount, isAuthEnabled } from '@/server/lib/auth/guard';
 import { findTailscale, startServe, stopServe } from '@/server/lib/connect/tailscale.server';
 import {
   cloudflaredAlive,
@@ -93,7 +94,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
   }
 
-  const status = await connectStatus();
+  const status = await connectStatus(isAuthEnabled() ? authenticatedAccount(request)?.id : undefined);
   return json(
     failure ? { ok: false, error: failure, status } : { ok: true, status },
     { status: failure ? 400 : 200, headers: NO_STORE_HEADERS },

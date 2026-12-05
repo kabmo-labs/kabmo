@@ -370,6 +370,27 @@
       "@kabmo-labs/kabmo-auth": [
         "./packages/kabmo-auth/src/password.ts"
       ],
+      "@kabmo-labs/kabmo-auth/account": [
+        "./packages/kabmo-auth/src/account.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/accounts": [
+        "./packages/kabmo-auth/src/server/accounts.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/client-address": [
+        "./packages/kabmo-auth/src/server/client-address.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/config": [
+        "./packages/kabmo-auth/src/server/config.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/public-paths": [
+        "./packages/kabmo-auth/src/server/public-paths.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/rate-limit": [
+        "./packages/kabmo-auth/src/server/rate-limit.ts"
+      ],
+      "@kabmo-labs/kabmo-auth/server/token": [
+        "./packages/kabmo-auth/src/server/token.ts"
+      ],
       "@kabmo-labs/kabmo-bytes": [
         "./packages/kabmo-bytes/src/bytes.ts"
       ],

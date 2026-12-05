@@ -25,9 +25,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { hashPassword, readSessionSecret, verifyPassword, writeSessionSecret } from '@/server/lib/auth/config';
-import { clientAddressFor, rememberClientAddress } from '@/server/lib/auth/client-address';
-import { UNKNOWN_CLIENT_KEY } from '@/server/lib/auth/rate-limit';
+import { hashPassword, readSessionSecret, verifyPassword, writeSessionSecret } from '@kabmo-labs/kabmo-auth/server/config';
+import { clientAddressFor, rememberClientAddress } from '@kabmo-labs/kabmo-auth/server/client-address';
+import { UNKNOWN_CLIENT_KEY } from '@kabmo-labs/kabmo-auth/server/rate-limit';
 import { getAuthPath } from '@kabmo-labs/kabmo-paths/paths';
 import { createDb } from '@kabmo-labs/kabmo-db/client';
 import { removeDir } from '@/test-support/remove-dir';

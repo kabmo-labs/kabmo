@@ -44,7 +44,12 @@ const bootstrap = window.__OMP_BOOTSTRAP__;
 // Both before the first render: the auth state decides whether the app or the
 // login screen is mounted, and the fetch bridge must be in place before any
 // hook issues a request, or a 401 during startup would go unnoticed.
-primeAuthState(bootstrap?.authenticated, bootstrap?.authEnabled === true);
+primeAuthState(
+  bootstrap?.authenticated,
+  bootstrap?.authEnabled === true,
+  bootstrap?.account ?? null,
+  bootstrap?.accountCount ?? 1,
+);
 installAuthFetchBridge();
 
 primeKabmoSettings(bootstrap?.appSettings);

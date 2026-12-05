@@ -146,7 +146,11 @@ export function FooterHost({ mode, width, ...footerProps }: FooterHostProps) {
           left: inset,
           bottom: inset,
           width: expanded ? unfoldedWidth : collapsedWidth,
-          height: DOCK_HEIGHT_PX,
+          // The strip may wrap to a second row at a narrow width. An expanded
+          // dock lets its content set the height; the collapsed face stays the
+          // 40px rail card this spacer reserves.
+          height: expanded ? 'auto' : DOCK_HEIGHT_PX,
+          minHeight: DOCK_HEIGHT_PX,
           margin: 0,
           transition: 'width 160ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}

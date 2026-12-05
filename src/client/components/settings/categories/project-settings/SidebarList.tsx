@@ -114,6 +114,11 @@ export function ProjectSidebarList({
                 )}
                 <span className={`text-[11.5px] truncate flex-1 ${isSelected ? 'font-medium text-ink' : 'text-ink/80'}`}>
                   {proj.name}
+                  {proj.isShared && (
+                    <span className="ml-1.5 font-normal text-[10px] text-ink/45" title={`Shared by ${proj.ownerName ?? 'another account'}`}>
+                      shared
+                    </span>
+                  )}
                 </span>
                 {typeof count === 'number' && count > 0 && (
                   <span className="shrink-0 font-mono text-[10px] text-ink/40">{count}</span>

@@ -246,6 +246,14 @@ export function schedulePublish(topic: string, produce: () => Promise<unknown>):
  */
 export function publishSidebarStatus(): void {
   schedulePublish(TOPIC_SIDEBAR_STATUS, loadSidebarStatus);
+  publishWatchedFamily('sidebar-status:', loadSidebarStatus);
+}
+
+/** Publish every watched account-scoped topic of one family. */
+function publishWatchedFamily(prefix: string, produce: () => Promise<unknown>): void {
+  for (const topic of getRealtimeHub().activeTopics()) {
+    if (topic.startsWith(prefix)) schedulePublish(topic, produce);
+  }
 }
 
 /**
@@ -259,6 +267,7 @@ export function publishSidebarStatus(): void {
  */
 export function publishSidebarActivity(): void {
   schedulePublish(TOPIC_SIDEBAR_ACTIVITY, loadSidebarActivity);
+  publishWatchedFamily('sidebar-activity:', loadSidebarActivity);
 }
 
 /**
@@ -277,4 +286,9 @@ export function publishSidebarActivity(): void {
 export function publishSidebarStructure(): void {
   invalidateOmpSidebarData();
   schedulePublish(TOPIC_SIDEBAR, loadSidebarStructure);
+  for (const topic of getRealtimeHub().activeTopics()) {
+    if (!topic.startsWith('sidebar-account:')) continue;
+    const accountId = topic.slice('sidebar-account:'.length);
+    schedulePublish(topic, () => loadSidebarStructure(accountId));
+  }
 }

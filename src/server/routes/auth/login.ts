@@ -20,15 +20,16 @@ import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { methodNotAllowed, parseJsonBody } from '@/server/lib/route-adapter';
 import { loadAuthConfig } from '@/server/lib/auth/guard';
-import { verifyPassword } from '@/server/lib/auth/config';
-import { isSecureRequest, issueSessionToken, sessionCookieHeader, sessionCookieName, SESSION_TTL_MS, TRUSTED_DEVICE_TTL_MS } from '@/server/lib/auth/token';
-import { clientAddressFor } from '@/server/lib/auth/client-address';
+import { getAccount, publicAccounts } from '@kabmo-labs/kabmo-auth/server/accounts';
+import { verifyPassword } from '@kabmo-labs/kabmo-auth/server/config';
+import { isSecureRequest, issueSessionToken, sessionCookieHeader, sessionCookieName, SESSION_TTL_MS, TRUSTED_DEVICE_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
+import { clientAddressFor } from '@kabmo-labs/kabmo-auth/server/client-address';
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
   recordLoginFailure,
   RATE_LIMIT_MAX_ATTEMPTS,
-} from '@/server/lib/auth/rate-limit';
+} from '@kabmo-labs/kabmo-auth/server/rate-limit';
 
 const LOCKED_BODY = { error: 'Invalid password', locked: true } as const;
 
@@ -56,10 +57,20 @@ export async function action({ request, params }: ActionFunctionArgs) {
     );
   }
 
-  const parsed = await parseJsonBody<{ password?: unknown; trustDevice?: unknown }>(request);
+  const parsed = await parseJsonBody<{ password?: unknown; trustDevice?: unknown; accountId?: unknown }>(request);
   const candidate = parsed.ok && typeof parsed.body?.password === 'string' ? parsed.body.password : '';
-
-  if (!candidate || !(await verifyPassword(candidate, config.passwordHash))) {
+  const requestedAccountId = parsed.ok && typeof parsed.body?.accountId === 'string' ? parsed.body.accountId : '';
+  const accounts = publicAccounts();
+  const accountId = requestedAccountId || (accounts.length === 1 ? accounts[0]?.id ?? 'root' : '');
+  if (!accountId) {
+    return json({ error: 'Choose an account to sign in', code: 'account_required' }, { status: 400, headers: rateHeaders });
+  }
+  const account = getAccount(accountId);
+  if (!account) {
+    return json(LOCKED_BODY, { status: 401, headers: rateHeaders });
+  }
+  const passwordHash = account.role === 'root' ? config.passwordHash : account.passwordHash;
+  if (!passwordHash || !candidate || !(await verifyPassword(candidate, passwordHash))) {
     const afterFailure = recordLoginFailure(clientKey);
     if (!afterFailure.allowed) {
       return json(
@@ -76,8 +87,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const ttlMs = trustDevice ? TRUSTED_DEVICE_TTL_MS : SESSION_TTL_MS;
   const token = issueSessionToken({
     sessionSecret: config.sessionSecret,
-    credentialKey: config.credentialKey,
+    credentialKey: account.role === 'root' ? config.credentialKey : account.credentialKey ?? '',
     ttlMs,
+    ...(account.role === 'member'
+      ? { accountId: account.id, epoch: account.sessionEpoch }
+      : {}),
   });
 
   return json(

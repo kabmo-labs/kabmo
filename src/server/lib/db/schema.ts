@@ -28,6 +28,8 @@ import { ensurePromptHistorySchema } from '@/server/lib/chat/schema.server';
 import { ensureSessionMcpSchema } from '@/server/lib/mcp/schema.server';
 import { ensureNotificationSchema } from '@/server/lib/notifications/schema.server';
 import { ensureConnectSchema } from '@/server/lib/connect/devices.server';
+import { ensureAccountsSchema } from '@kabmo-labs/kabmo-auth/server/accounts';
+import { ensureWorkspaceTenancySchema } from '@/server/lib/workspace/tenancy-schema.server';
 import { ensureAcpGrantSchema } from '@kabmo-labs/kabmo-acp/session-core/grants.server';
 import { migrateWorkspaceFolderColumns } from '@/shared/lib/workspace/schema-migrations';
 import { migrateSessionStreamStateColumns } from '@/shared/lib/omp/session/schema-migrations';
@@ -43,6 +45,7 @@ export async function initSchema(db: DbClient): Promise<void> {
       accent_color TEXT DEFAULT '',
       icon TEXT DEFAULT 'default',
       custom_icon_url TEXT,
+      owner_account_id TEXT DEFAULT 'root',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     
@@ -155,7 +158,10 @@ export async function initSchema(db: DbClient): Promise<void> {
     );
   `);
 
+  // Accounts must exist before workspace rows can name an owner.
+  await ensureAccountsSchema(db);
   await migrateWorkspaceFolderColumns(db);
+  await ensureWorkspaceTenancySchema(db);
   // Installs older `queued_messages` schemas carry an invalid FK (see the
   // migration module); rebuild once so real-session queue inserts work.
   await migrateQueueTableFk(db);

@@ -66,9 +66,9 @@ export const ICON_HUES: Readonly<Record<string, number>> = {
   Square: 60, SquareFunction: 220, SquarePen: 10, Star: 170, StickyNote: 100, Store: 340,
   Sun: 90, Tablet: 290, Tag: 310, Target: 200, Terminal: 210, TextSelect: 220,
   Ticket: 170, TriangleAlert: 210, Type: 170, Undo2: 310, Upload: 0, UploadCloud: 50,
-  User: 140, Variable: 330, Volume2: 270, VolumeX: 50, Wand2: 270, WandSparkles: 40,
-  Waypoints: 30, WholeWord: 240, Workflow: 240, WrapText: 340, Wrench: 0, X: 230,
-  Zap: 120, ZoomIn: 250, ZoomOut: 340,
+  User: 140, UserPlus: 140, UserRound: 220, Users: 70, Variable: 330, Volume2: 270,
+  VolumeX: 50, Wand2: 270, WandSparkles: 40, Waypoints: 30, WholeWord: 240, Workflow: 240,
+  WrapText: 340, Wrench: 0, X: 230, Zap: 120, ZoomIn: 250, ZoomOut: 340,
 };
 
 /**

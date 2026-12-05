@@ -4,31 +4,21 @@
  */
 
 /**
- * `POST /api/auth/password` — change the UI password for the running server.
+ * `POST /api/auth/password` — change the signed-in account's password.
  *
- * Not public: the gate requires a session, so the caller has already proven they
- * know the current password. It is re-verified anyway — a session outlives the
- * password it was minted for on another tab, and a password change is the one
- * action worth asking twice about.
- *
- * The change is IN MEMORY, which is what the design allows: nothing on disk can
- * hold a password, so there is nothing durable to update. It lasts until the
- * process exits; the next start gets its password from `--ui-password` or
- * `KABMO_UI_PASSWORD` again. The response says so, because a user who
- * believes they changed a stored password would be surprised by a restart.
- *
- * Every OTHER session is revoked by the change: a token carries a fingerprint of
- * the password hash, so the new hash invalidates the whole set. This browser gets
- * a replacement cookie, which is the difference between "password changed" and
- * "password changed, and you are now at the login screen".
+ * Root's password is ephemeral: the new value lives for this process and the
+ * next start takes `--ui-password` again. A member's password is persisted as
+ * argon2id and its session epoch advances, so every other cookie for that
+ * account stops verifying while the browser that asked receives a fresh one.
  */
 
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { methodNotAllowed, parseJsonBody } from '@/server/lib/route-adapter';
-import { verifyPassword } from '@/server/lib/auth/config';
-import { loadAuthConfig, replaceActivePassword } from '@/server/lib/auth/guard';
-import { issueSessionToken, isSecureRequest, readSessionCookie, sessionCookieHeader, sessionCookieName, sessionRemainingMs, SESSION_TTL_MS } from '@/server/lib/auth/token';
+import { verifyPassword } from '@kabmo-labs/kabmo-auth/server/config';
+import { authenticatedAccount, loadAuthConfig, replaceActivePassword } from '@/server/lib/auth/guard';
+import { getAccount, rootAccount, setMemberPassword } from '@kabmo-labs/kabmo-auth/server/accounts';
+import { issueSessionToken, isSecureRequest, readSessionCookie, sessionCookieHeader, sessionCookieName, sessionRemainingMs, SESSION_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
 
 /** Shortest accepted password. Below this the argon2 cost stops being the weak link. */
 export const MIN_PASSWORD_LENGTH = 8;
@@ -40,6 +30,15 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (!config) {
     return json({ error: 'UI authentication is not enabled' }, { status: 400, headers: NO_STORE_HEADERS });
   }
+  // The route is behind the gate; this fallback exists for the direct-handler
+  // contract and for a caller that already proved the credential (the password
+  // is re-verified below).
+  const session = authenticatedAccount(request) ?? {
+    id: rootAccount().id,
+    name: rootAccount().name,
+    role: 'root' as const,
+    epoch: 0,
+  };
 
   const parsed = await parseJsonBody<{ currentPassword?: unknown; newPassword?: unknown }>(request);
   if (!parsed.ok) {
@@ -48,8 +47,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
   const currentPassword = typeof parsed.body?.currentPassword === 'string' ? parsed.body.currentPassword : '';
   const newPassword = typeof parsed.body?.newPassword === 'string' ? parsed.body.newPassword : '';
-
-  if (!(await verifyPassword(currentPassword, config.passwordHash))) {
+  const account = getAccount(session.id);
+  if (!account) {
+    return json({ error: 'Account not found' }, { status: 404, headers: NO_STORE_HEADERS });
+  }
+  const currentHash = account.role === 'root' ? config.passwordHash : account.passwordHash;
+  if (!currentHash || !(await verifyPassword(currentPassword, currentHash))) {
     return json({ error: 'Current password is incorrect' }, { status: 401, headers: NO_STORE_HEADERS });
   }
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
@@ -62,35 +65,39 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return json({ error: 'New password must differ from the current one' }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
-  // Read BEFORE the change: the new password derives a new credential key, so
-  // the presented token stops verifying the moment it is applied — reading
-  // afterwards always answered "unusable" and fell back to the default, which is
-  // how a 7-day session silently became a 12-hour one.
+  // Read BEFORE the change: the presented token stops verifying the moment the
+  // credential key rotates, so reading afterwards downgraded a 7-day session.
+  const credentialKey = account.role === 'root' ? config.credentialKey : account.credentialKey ?? '';
   const ttlMs = sessionRemainingMs(readSessionCookie(request), {
     sessionSecret: config.sessionSecret,
-    credentialKey: config.credentialKey,
+    credentialKey,
+    ...(account.role === 'member' ? { accountId: account.id, epoch: account.sessionEpoch } : {}),
   }) ?? SESSION_TTL_MS;
 
-  await replaceActivePassword(newPassword);
-  const updated = loadAuthConfig();
-  if (!updated) {
+  if (account.role === 'root') {
+    await replaceActivePassword(newPassword);
+  } else if (!(await setMemberPassword(account.id, newPassword, config.sessionSecret))) {
     return json({ error: 'Could not apply the new password' }, { status: 500, headers: NO_STORE_HEADERS });
   }
 
-  // The user's own choice at the login screen, carried across the reissue.
+  const updated = loadAuthConfig();
+  const nextAccount = getAccount(account.id);
+  if (!updated || !nextAccount) {
+    return json({ error: 'Could not apply the new password' }, { status: 500, headers: NO_STORE_HEADERS });
+  }
+
   const token = issueSessionToken({
     sessionSecret: updated.sessionSecret,
-    credentialKey: updated.credentialKey,
+    credentialKey: nextAccount.role === 'root' ? updated.credentialKey : nextAccount.credentialKey ?? '',
     ttlMs,
+    ...(nextAccount.role === 'member' ? { accountId: nextAccount.id, epoch: nextAccount.sessionEpoch } : {}),
   });
 
   return json(
     {
       success: true,
       sessionsRevoked: true,
-      // Stated in the payload so the UI can say it without guessing: this
-      // password lives for this process only.
-      persistsUntilRestart: true,
+      persistsUntilRestart: nextAccount.role === 'root',
     },
     {
       headers: {

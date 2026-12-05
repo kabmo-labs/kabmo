@@ -23,7 +23,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { isSecureRequest } from '@/server/lib/auth/token';
+import { isSecureRequest } from '@kabmo-labs/kabmo-auth/server/token';
 
 export const CLIENT_COOKIE = 'kabmo_client';
 

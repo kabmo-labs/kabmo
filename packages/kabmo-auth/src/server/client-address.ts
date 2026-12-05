@@ -46,7 +46,7 @@
  * `Request` and is unaffected.
  */
 
-import { UNKNOWN_CLIENT_KEY } from '@/server/lib/auth/rate-limit';
+import { UNKNOWN_CLIENT_KEY } from './rate-limit';
 
 const addresses = new WeakMap<Request, string>();
 

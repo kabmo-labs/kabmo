@@ -9,6 +9,7 @@ export * from '@kabmo-labs/kabmo-app-contracts/waiting';
 export * from '@kabmo-labs/kabmo-app-contracts/btw';
 export * from '@kabmo-labs/kabmo-model-contracts/models';
 export * from '@/shared/types/terminal';
+export * from '@kabmo-labs/kabmo-auth/account';
 export * from '@/shared/types/settings/state';
 export * from '@kabmo-labs/kabmo-app-contracts/tokenUsage';
 export * from '@kabmo-labs/kabmo-settings/contracts/project';

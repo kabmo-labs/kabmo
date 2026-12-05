@@ -18,8 +18,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { authGate, initAuth, isAuthEnabled, isPublicPath, loadAuthConfig, revokeAllSessions } from '@/server/lib/auth/guard';
-import type { ActiveAuthConfig } from '@/server/lib/auth/config';
-import { issueSessionToken, SESSION_TTL_MS } from '@/server/lib/auth/token';
+import type { ActiveAuthConfig } from '@kabmo-labs/kabmo-auth/server/config';
+import { issueSessionToken, SESSION_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
 
 describe('public paths', () => {
   test('the endpoints the login flow needs are public', () => {

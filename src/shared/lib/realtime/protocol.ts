@@ -40,6 +40,22 @@ export const MAX_TOPICS_PER_FRAME = 64;
 /** Sidebar structure: folders and their sessions, without volatile fields. */
 export const TOPIC_SIDEBAR = 'sidebar';
 
+/** Per-account sidebar structure. The id is part of the topic so the hub's
+ *  snapshot resolver can scope the folder query without a connection context. */
+export function accountSidebarTopic(accountId: string): string {
+  return `sidebar-account:${accountId}`;
+}
+
+/** Per-account volatile sidebar status map. */
+export function accountSidebarStatusTopic(accountId: string): string {
+  return `sidebar-status:${accountId}`;
+}
+
+/** Per-account last-activity map. */
+export function accountSidebarActivityTopic(accountId: string): string {
+  return `sidebar-activity:${accountId}`;
+}
+
 /** Sidebar volatile fields only (`streamStatus`, `awaitingInput`, `runModel`).
  *  Split from `sidebar` because it changes on every stream-status write while
  *  the structure needs a JSONL scan to produce. */

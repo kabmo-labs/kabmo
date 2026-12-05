@@ -30,6 +30,7 @@ import { methodNotAllowed } from '@/server/lib/route-adapter';
 import { resolve } from 'path';
 import { homedir } from 'os';
 import { getDb } from '@/server/db.server';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
 import { defaultFolderName, registerWorkspaceFolder } from '@/server/lib/workspace/register-folder.server';
 
 /** `~` and `~/x` expanded against the OS home, then made absolute. */
@@ -75,7 +76,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 
   const db = await getDb();
-  const result = await registerWorkspaceFolder(db, { name, projectPath });
+  const ownerAccountId = authenticatedAccount(request)?.id ?? 'root';
+  const result = await registerWorkspaceFolder(db, { name, projectPath, ownerAccountId });
   if (!result.ok) {
     return json({ error: result.error, code: result.code }, { status: 400 });
   }

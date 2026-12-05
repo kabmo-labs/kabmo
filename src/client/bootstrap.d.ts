@@ -1,4 +1,5 @@
 import type { ThemePalette } from '@kabmo-labs/kabmo-app-contracts/theme';
+import type { AccountSummary } from '@kabmo-labs/kabmo-auth/account';
 
 export interface KabmoBootstrap {
   initialIsMobile: boolean;
@@ -33,6 +34,10 @@ export interface KabmoBootstrap {
    * while this fact was missing, and the only way to ask was a second request.
    */
   authEnabled?: boolean;
+  /** The account this session belongs to, when authenticated. */
+  account?: AccountSummary | null;
+  /** How many sign-in accounts exist; drives the footer's version placement. */
+  accountCount?: number;
   /**
    * The Android shell's version, when this page was requested by the APK
    * (`KabmoAndroid/<version>` in the User-Agent). Null in every browser.

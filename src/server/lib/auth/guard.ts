@@ -27,87 +27,19 @@
  * effect on the next request without a restart.
  */
 
-import { hashPassword, deriveCredentialKey, readSessionSecret, writeSessionSecret, type ActiveAuthConfig } from '@/server/lib/auth/config';
-import { readSessionCookie, verifySessionToken } from '@/server/lib/auth/token';
+import { hashPassword, deriveCredentialKey, readSessionSecret, writeSessionSecret, type ActiveAuthConfig } from '@kabmo-labs/kabmo-auth/server/config';
+import { readSessionAccount, readSessionCookie, verifySessionToken } from '@kabmo-labs/kabmo-auth/server/token';
+import { getAccount, rootAccount, type AccountRecord } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { agentGate } from '@/server/lib/auth/agent-gate.server';
 import { bearerToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
-import { markDeviceConnected, verifyDeviceToken, readDeviceCookie } from '@/server/lib/connect/devices.server';
-import { rememberClientAddress } from '@/server/lib/auth/client-address';
+import { markDeviceConnected, verifyDeviceAccount, readDeviceCookie } from '@/server/lib/connect/devices.server';
+import { rememberClientAddress } from '@kabmo-labs/kabmo-auth/server/client-address';
+import { workspaceGate } from '@/server/lib/auth/workspace-gate.server';
+import { isPublicPath, LOGIN_PATH } from '@kabmo-labs/kabmo-auth/server/public-paths';
+
+export { isPublicPath } from '@kabmo-labs/kabmo-auth/server/public-paths';
 import type { CredentialHandover } from '@/shared/lib/auth/handover';
-
-/**
- * The login screen's path. One constant because three places depend on the same
- * string agreeing: it is public (the way in), it is where an unauthenticated
- * document request is sent, and it is where a signed-in visitor must NOT stay.
- */
-const LOGIN_PATH = '/login';
-
-/** Paths that never require a session, because they ARE the way in. */
-const PUBLIC_EXACT = new Set([
-  '/api/health',
-  // The native shells' own update check. Android and iOS ask these from
-  // NATIVE code (`AppUpdateCheck.kt`, `SettingsViewController.fetchRelease`),
-  // which carries no WebView cookie — and the button exists precisely for a
-  // shell too stale to load the console, so it cannot depend on a session
-  // either. Both answer GitHub's public release list (a version and a download
-  // URL), which is the same data an unauthenticated browser can read from
-  // github.com; `/api/updates/desktop` stays gated because only the CONSOLE
-  // asks it, and the console is behind the login.
-  '/api/updates/android',
-  '/api/updates/ios',
-  '/api/auth/state',
-  '/api/auth/login',
-  '/api/auth/logout',
-  // A device redeeming a pairing code has no cookie yet — the one-time secret in
-  // the code IS its credential. Minting a code stays gated; only the redemption
-  // is public, and it is single-use with a two-minute life.
-  '/api/connect/pair/claim',
-  // The page a phone's camera opens. It carries no session and no data of its
-  // own: it reads the pairing payload from the URL fragment and posts it once.
-  '/pair',
-  LOGIN_PATH,
-  '/robots.txt',
-  '/sw.js',
-  '/manifest.webmanifest',
-  '/favicon.ico',
-  '/fonts.css',
-  '/_shell',
-]);
-
-/**
- * Prefixes whose contents are the app itself: bundle, styles, fonts, icons.
- *
- * Each ends at a real separator — `/fonts/`, `/icon.` — rather than at a word
- * stem. A bare `/icon` would also exempt `/icons-secret`, and a public prefix
- * that matches more than it names is an open door that nothing reports.
- */
-const PUBLIC_PREFIXES = [
-  '/_bun/',
-  '/_dev-assets/',
-  '/fonts/',
-  '/static/',
-  '/.well-known/',
-  // The icons are served both by their stable names (`/icon.svg`, referenced
-  // absolutely from the manifest, which Bun does not rewrite) and by the hashed
-  // names the HTML loader emits for the ones `index.html` links.
-  '/icon.',
-  '/icon-',
-  '/apple-touch-icon.',
-  '/apple-touch-icon-',
-  // The generated palette + icon-paint sheet, content-hashed (`/theme-<hash>.css`).
-  // It is the login screen's own styling, so it has to load before a credential
-  // exists — the same reason `/static/` is here.
-  '/theme-',
-];
-
-/** True when `pathname` is reachable without a session. */
-export function isPublicPath(pathname: string): boolean {
-  if (PUBLIC_EXACT.has(pathname)) return true;
-  for (const prefix of PUBLIC_PREFIXES) {
-    if (pathname.startsWith(prefix)) return true;
-  }
-  return false;
-}
+import type { AccountRole } from '@kabmo-labs/kabmo-auth/account';
 
 /**
  * The auth state of this process, or null when authentication is off.
@@ -237,6 +169,65 @@ export function isAuthEnabled(): boolean {
   return active !== null;
 }
 
+export interface AuthenticatedAccount {
+  id: string;
+  name: string;
+  role: AccountRole;
+  epoch: number;
+}
+
+/** The public summary of an account record, for the bootstrap and responses. */
+function summaryOf(record: AccountRecord): AuthenticatedAccount {
+  return { id: record.id, name: record.name, role: record.role, epoch: record.sessionEpoch };
+}
+
+/**
+ * The account a cookie or device token belongs to, or null.
+ *
+ * Synchronous by construction: the account cache is loaded at boot and updated
+ * by the account routes, so the gate costs one HMAC and one map lookup. Open
+ * instances answer the root account because there is no identity to check.
+ */
+export function authenticatedAccount(request: Request): AuthenticatedAccount | null {
+  if (!active) return summaryOf(rootAccount());
+  const token = readSessionCookie(request);
+  if (token) {
+    const claims = readSessionAccount(token);
+    if (claims) {
+      const record = getAccount(claims.accountId);
+      if (record && record.role !== 'root') {
+        if (
+          verifySessionToken(token, {
+            sessionSecret: active.sessionSecret,
+            credentialKey: record.credentialKey ?? '',
+            accountId: record.id,
+            epoch: record.sessionEpoch,
+          })
+        ) {
+          return summaryOf(record);
+        }
+      } else if (record?.role === 'root' && claims.epoch === 0) {
+        if (
+          verifySessionToken(token, {
+            sessionSecret: active.sessionSecret,
+            credentialKey: active.credentialKey,
+            accountId: 'root',
+            epoch: 0,
+          })
+        ) {
+          return summaryOf(record);
+        }
+      }
+    }
+  }
+  const device = verifyDeviceAccount(bearerToken(request)) ?? verifyDeviceAccount(readDeviceCookie(request));
+  if (device) {
+    const record = getAccount(device.accountId);
+    if (record) return summaryOf(record);
+  }
+  return null;
+}
+
 /**
  * Whether this request carries a valid session.
  *
@@ -246,20 +237,7 @@ export function isAuthEnabled(): boolean {
  */
 export function isAuthenticatedRequest(request: Request): boolean {
   if (!active) return true;
-  if (
-    verifySessionToken(readSessionCookie(request), {
-      sessionSecret: active.sessionSecret,
-      credentialKey: active.credentialKey,
-    })
-  ) {
-    return true;
-  }
-  // A paired device carries its own token, and the gate accepts it for every
-  // path — so this must agree, or the shell renders the login screen to a device
-  // that is already authenticated. Measured: after pairing, the cookie was set
-  // and every API call answered 200, while the document still drew the password
-  // form because this function only knew about session cookies.
-  return verifyDeviceToken(bearerToken(request)) !== null || verifyDeviceToken(readDeviceCookie(request)) !== null;
+  return authenticatedAccount(request) !== null;
 }
 
 /** JSON body for a rejected API call, or a redirect for a document request. */
@@ -316,8 +294,14 @@ export async function authGate(request: Request, clientAddress?: string): Promis
 
   if (!active) return undefined;
 
-  const token = readSessionCookie(request);
-  if (verifySessionToken(token, { sessionSecret: active.sessionSecret, credentialKey: active.credentialKey })) {
+  const account = authenticatedAccount(request);
+  if (account) {
+    // Verification is the only reliable "last connect" signal for a paired
+    // device; a cookie session has no device to mark.
+    const device = verifyDeviceAccount(bearerToken(request)) ?? verifyDeviceAccount(readDeviceCookie(request));
+    if (device) await markDeviceConnected(device.deviceId);
+    const denial = await workspaceGate(pathname, account.id);
+    if (denial) return denial;
     return undefined;
   }
 
@@ -336,9 +320,9 @@ export async function authGate(request: Request, clientAddress?: string): Promis
   // Verification is also the only reliable "last connect" signal: no shell
   // reports after pairing, so a timestamp written by the claim route alone
   // would show the pairing date. Throttled to one write per device per minute.
-  const deviceId = verifyDeviceToken(bearerToken(request)) ?? verifyDeviceToken(readDeviceCookie(request));
-  if (deviceId) {
-    await markDeviceConnected(deviceId);
+  const device = verifyDeviceAccount(bearerToken(request)) ?? verifyDeviceAccount(readDeviceCookie(request));
+  if (device) {
+    await markDeviceConnected(device.deviceId);
     return undefined;
   }
 

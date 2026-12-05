@@ -51,6 +51,9 @@ import { pluginDescriptor } from '@/server/lib/realtime/topics/plugin.server';
  * branch. A family whose descriptor is missing means the prefix is not served.
  */
 export const SCOPED_FAMILIES: Record<string, (scope: string) => TopicDescriptor> = {
+  'sidebar-account': (accountId) => ({ resolve: async (): Promise<SidebarPayload> => loadSidebarStructure(accountId) }),
+  'sidebar-status': () => ({ resolve: async (): Promise<SidebarStatusPayload> => loadSidebarStatus() }),
+  'sidebar-activity': () => ({ resolve: async (): Promise<SidebarActivityPayload> => loadSidebarActivity() }),
   session: sessionDescriptor,
   btw: btwDescriptor,
   git: workspaceDescriptor('git'),

@@ -49,7 +49,6 @@ export const NAVBAR_CONTROL = {
   install: 'install',
   reload: 'reload',
   context: 'context',
-  signout: 'signout',
   rightPanel: 'right-panel',
 } as const;
 
@@ -92,7 +91,6 @@ const CONTROL_TITLES: Record<NavbarControlId, string> = {
   install: 'Install app',
   reload: 'Reload page',
   context: 'Context usage',
-  signout: 'Sign out',
   'right-panel': 'Right side',
 };
 
@@ -113,7 +111,6 @@ export const NAVBAR_CONTROLS: NavbarControlItem[] = (
     NAVBAR_CONTROL.install,
     NAVBAR_CONTROL.reload,
     NAVBAR_CONTROL.context,
-    NAVBAR_CONTROL.signout,
     NAVBAR_CONTROL.rightPanel,
   ] satisfies NavbarControlId[]
 ).map((id) => ({ id, title: CONTROL_TITLES[id] }));

@@ -12,6 +12,7 @@ import { setListener } from '@/server/lib/lifecycle/listener';
 import { getDatabasePath } from '@/server/db.server';
 import { initAgentTokens } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
 import { initDeviceTokens } from '@/server/lib/connect/devices.server';
+import { initAccounts } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { logDetectedRegistry } from '@/server/lib/models/detected-registry.server';
 import { ompStartupError, ompStartupLogLines } from '@kabmo-labs/kabmo-omp/install/startup';
 import { readInstanceRecord, removeInstanceRecord, writeInstanceRecord } from '@/server/lib/lifecycle/instance';
@@ -76,6 +77,7 @@ console.log(`[kabmo] mock mode:      ${isMockMode() ? 'true (demo presets)' : 'f
 console.log(`[kabmo] ui auth:        ${authNotice}${runPassword.source === 'argv' ? ' [from argv]' : ''}`);
 for (const line of ompStartupLogLines()) console.log(`[kabmo] ${line}`);
 console.log(`[kabmo] db:             ${await getDatabasePath()}`);
+await initAccounts();
 await initAgentTokens();
 await initDeviceTokens();
 

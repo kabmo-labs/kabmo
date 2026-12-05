@@ -33,9 +33,11 @@ import { healthBindings } from '@/server/routes/health';
 import { wellKnownBindings } from '@/server/routes/well-known';
 import { notificationsBindings } from '@/server/routes/notifications';
 import { connectBindings } from '@/server/routes/connect';
+import { accountsBindings } from '@/server/routes/accounts';
 
 const allBindings: HandlerBinding[] = [
   ...authBindings,
+  ...accountsBindings,
   ...consoleBindings,
   // @deprecated pre-rename path; same handlers, kept for an old page.
   ...chamberBindings,

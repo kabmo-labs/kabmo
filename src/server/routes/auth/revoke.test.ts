@@ -21,7 +21,7 @@ import path from 'node:path';
 import { action as revoke } from '@/server/routes/auth/revoke';
 import { loader as authState } from '@/server/routes/auth/state';
 import { initAuth, loadAuthConfig } from '@/server/lib/auth/guard';
-import { issueSessionToken, TRUSTED_DEVICE_TTL_MS } from '@/server/lib/auth/token';
+import { issueSessionToken, TRUSTED_DEVICE_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
 
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'omc-auth-revoke-'));
 const PASSWORD = 'correct-horse-battery';

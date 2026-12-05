@@ -19,7 +19,7 @@
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { methodNotAllowed } from '@/server/lib/route-adapter';
-import { clearSessionCookieHeader, isSecureRequest, sessionCookieName } from '@/server/lib/auth/token';
+import { clearSessionCookieHeader, isSecureRequest, sessionCookieName } from '@kabmo-labs/kabmo-auth/server/token';
 
 export async function action({ request, params }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed({ request, params });

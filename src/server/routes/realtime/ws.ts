@@ -28,6 +28,7 @@
 import { Elysia } from 'elysia';
 import { attachObserverStream, createObserverState, type ObserverConnectionState } from '@/server/lib/observer-ws';
 import { isSameOriginUpgrade } from '@/server/lib/http/same-origin';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
 import { getRealtimeHub, type RealtimeConnection } from '@/server/lib/realtime/hub.server';
 import { isKnownTopic } from '@/server/lib/realtime/topics.server';
 import { decodeClientFrame } from '@/shared/lib/realtime/protocol';
@@ -35,7 +36,20 @@ import { decodeClientFrame } from '@/shared/lib/realtime/protocol';
 type RealtimeWsData = {
   observer?: ObserverConnectionState;
   connection?: RealtimeConnection;
+  request?: Request;
+  accountId?: string | null;
 };
+
+const ACCOUNT_TOPIC_PREFIXES = ['sidebar-account:', 'sidebar-status:', 'sidebar-activity:'] as const;
+
+/** A subscription to another account's sidebar is refused, not silently empty. */
+function maySubscribe(topic: string, accountId: string | null | undefined): boolean {
+  for (const prefix of ACCOUNT_TOPIC_PREFIXES) {
+    if (!topic.startsWith(prefix)) continue;
+    return accountId !== null && accountId !== undefined && topic.slice(prefix.length) === accountId;
+  }
+  return true;
+}
 
 export const realtimeWsRoutes = new Elysia({ prefix: '/api/realtime' }).ws('/ws', {
   beforeHandle({ request, status }) {
@@ -44,6 +58,7 @@ export const realtimeWsRoutes = new Elysia({ prefix: '/api/realtime' }).ws('/ws'
 
   open(ws) {
     const data = ws.data as unknown as RealtimeWsData;
+    data.accountId = data.request ? authenticatedAccount(data.request)?.id ?? null : null;
     const state = createObserverState();
     data.observer = state;
 
@@ -81,7 +96,7 @@ export const realtimeWsRoutes = new Elysia({ prefix: '/api/realtime' }).ws('/ws'
       case 'subscribe':
       case 'resync':
         for (const topic of frame.topics) {
-          if (!isKnownTopic(topic)) {
+          if (!isKnownTopic(topic) || !maySubscribe(topic, data.accountId)) {
             connection.send({ t: 'error', code: 'unknown_topic', message: `Unknown topic: ${topic}`, topic });
             continue;
           }

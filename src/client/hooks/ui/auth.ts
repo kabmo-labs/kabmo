@@ -27,10 +27,13 @@
  */
 
 import { useCallback, useSyncExternalStore } from 'preact/compat';
+import type { AccountSummary } from '@kabmo-labs/kabmo-auth/account';
 
 export type AuthState = 'authenticated' | 'required';
 
 let state: AuthState = 'authenticated';
+let account: AccountSummary | null = null;
+let accounts = 0;
 
 const listeners = new Set<() => void>();
 
@@ -71,9 +74,36 @@ let enabled = false;
  * that visitor still needs to know the instance is password-protected (so the
  * login screen's framing is right) without being told it is signed in.
  */
-export function primeAuthState(authenticated: boolean | undefined, authEnabled = false): void {
+export function primeAuthState(
+  authenticated: boolean | undefined,
+  authEnabled = false,
+  nextAccount: AccountSummary | null = null,
+  accountCount = 1,
+): void {
   state = authenticated === false ? 'required' : 'authenticated';
   enabled = authEnabled;
+  account = nextAccount;
+  accounts = Math.max(1, accountCount);
+}
+
+/** The signed-in account, or null on an open instance / login screen. */
+export function useAccount(): AccountSummary | null {
+  return useSyncExternalStore(subscribe, () => account);
+}
+
+/** How many accounts can sign in. `1` means the footer omits the picker state. */
+export function useAccountCount(): number {
+  return useSyncExternalStore(subscribe, () => accounts);
+}
+
+export function currentAccount(): AccountSummary | null {
+  return account;
+}
+
+export function setAccount(next: AccountSummary | null, count = accounts): void {
+  account = next;
+  accounts = Math.max(1, count);
+  emit();
 }
 
 /** Whether this instance requires a password. */
@@ -191,12 +221,12 @@ export interface LoginResult {
  * `replace`, not `reload`: the login screen is reached at `/login`, and reloading
  * there would render the workspace at a URL that still says `/login`.
  */
-export async function login(password: string, trustDevice: boolean): Promise<LoginResult> {
+export async function login(accountId: string, password: string, trustDevice: boolean): Promise<LoginResult> {
   try {
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password, trustDevice }),
+      body: JSON.stringify({ accountId, password, trustDevice }),
     });
 
     if (response.ok) {
@@ -246,6 +276,31 @@ export async function probeSession(): Promise<boolean | null> {
     if (!response.ok) return null;
     const body = (await response.json()) as { authenticated?: boolean };
     return body.authenticated !== false;
+  } catch {
+    return null;
+  }
+}
+
+export interface LoginAccounts {
+  required: boolean;
+  accounts: AccountSummary[];
+}
+
+/** The accounts the login screen may offer. Null means the read failed. */
+export async function fetchLoginAccounts(): Promise<LoginAccounts | null> {
+  try {
+    const response = await fetch('/api/auth/state', { headers: { accept: 'application/json' } });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { required?: boolean; accounts?: AccountSummary[] };
+    return {
+      required: body.required === true,
+      accounts: Array.isArray(body.accounts)
+        ? body.accounts.filter((entry) => (
+            typeof entry?.id === 'string' && typeof entry?.name === 'string'
+            && (entry.role === 'root' || entry.role === 'member')
+          ))
+        : [],
+    };
   } catch {
     return null;
   }

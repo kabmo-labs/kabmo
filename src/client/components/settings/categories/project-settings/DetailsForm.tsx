@@ -6,6 +6,7 @@ import { ProjectPathField } from '@/client/components/settings/categories/projec
 import { ProjectModelDropdown } from '@/client/components/settings/categories/project-settings/ModelDropdown';
 import { ProjectAccentPalette } from '@/client/components/settings/categories/project-settings/AccentPalette';
 import { ProjectIconGrid } from '@/client/components/settings/categories/project-settings/IconGrid';
+import { ProjectSharing } from '@/client/components/settings/categories/project-settings/ProjectSharing';
 
 interface ProjectDetailsFormProps {
   project: ProjectConfigItem;
@@ -19,6 +20,8 @@ interface ProjectDetailsFormProps {
   onUpdateFields: (fields: Partial<ProjectConfigItem>) => void;
   onReveal: () => void;
   onDeleteProject: () => void;
+  onSharingChanged: () => Promise<void> | void;
+  onError: (message: string) => void;
 }
 
 /** The right-hand pane of Settings → Projects: identity, defaults, appearance.
@@ -35,23 +38,28 @@ export function ProjectDetailsForm({
   onUpdateFields,
   onReveal,
   onDeleteProject,
+  onSharingChanged,
+  onError,
 }: ProjectDetailsFormProps) {
+  const canManage = project.canManage !== false;
   return (
     <div className="p-6 md:p-8 space-y-7">
       <ProjectDetailsHeader
         project={project}
-        canDelete={canDelete}
+        canDelete={canDelete && canManage}
         isDeleting={isDeleting}
         onDelete={onDeleteProject}
       />
 
       <ProjectNameInput
         name={project.name}
+        disabled={!canManage}
         onCommit={(name) => onUpdateField('name', name)}
       />
 
       <ProjectPathField
         path={project.path}
+        disabled={!canManage}
         onCommit={(path) => onUpdateField('path', path)}
         onReveal={onReveal}
         isRevealing={isRevealing}
@@ -60,11 +68,13 @@ export function ProjectDetailsForm({
       <ProjectModelDropdown
         model={project.model}
         models={models}
+        disabled={!canManage}
         onSelectModel={(value) => onUpdateField('model', value)}
       />
 
       <ProjectAccentPalette
         accentColor={project.accentColor}
+        disabled={!canManage}
         onSelectColor={(color) => onUpdateField('accentColor', color)}
         {...(accentColorOptions && accentColorOptions.length > 0 ? { options: accentColorOptions } : {})}
       />
@@ -76,12 +86,15 @@ export function ProjectDetailsForm({
         currentIcon={project.icon}
         customIconUrl={project.customIconUrl}
         projectName={project.name}
+        disabled={!canManage}
         onSelectIcon={(iconId) => onUpdateFields({ icon: iconId, customIconUrl: undefined })}
         onSetCustomIcon={(url) => onUpdateFields({
           customIconUrl: url,
           icon: url === undefined ? 'default' : 'custom',
         })}
       />
+
+      <ProjectSharing project={project} onChanged={onSharingChanged} onError={onError} />
     </div>
   );
 }

@@ -28,6 +28,6 @@
  * under `OMP` would file a network fact with the engine's own config.
  */
 
-export const SETTINGS_SECTIONS = ['KABMO', 'CONNECT', 'WORKSPACE', 'OMP', 'HARNESSES'] as const;
+export const SETTINGS_SECTIONS = ['KABMO', 'ACCOUNTS', 'CONNECT', 'WORKSPACE', 'OMP', 'HARNESSES'] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];

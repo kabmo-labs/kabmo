@@ -29,9 +29,9 @@ import { action as changePassword, MIN_PASSWORD_LENGTH } from '@/server/routes/a
 import { action as logout } from '@/server/routes/auth/logout';
 import { loader as authState } from '@/server/routes/auth/state';
 import { initAuth, loadAuthConfig, revokeAllSessions } from '@/server/lib/auth/guard';
-import { verifyPassword } from '@/server/lib/auth/config';
-import { issueSessionToken, SESSION_TTL_MS, TRUSTED_DEVICE_TTL_MS } from '@/server/lib/auth/token';
-import { resetLoginRateLimits } from '@/server/lib/auth/rate-limit';
+import { verifyPassword } from '@kabmo-labs/kabmo-auth/server/config';
+import { issueSessionToken, SESSION_TTL_MS, TRUSTED_DEVICE_TTL_MS } from '@kabmo-labs/kabmo-auth/server/token';
+import { resetLoginRateLimits } from '@kabmo-labs/kabmo-auth/server/rate-limit';
 
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'omc-auth-routes-'));
 const PASSWORD = 'correct-horse-battery';

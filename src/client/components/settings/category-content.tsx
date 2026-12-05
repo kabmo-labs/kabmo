@@ -39,6 +39,7 @@ import { TokenUsageSettings } from '@/client/components/settings/categories/Toke
 import { UsageSettings } from '@/client/components/settings/categories/UsageSettings';
 import { NotificationSettings } from '@/client/components/settings/categories/NotificationSettings';
 import { ConnectSettings } from '@/client/components/settings/categories/ConnectSettings';
+import { AccountSettings } from '@/client/components/settings/categories/AccountSettings';
 
 export interface CategoryContentProps {
   category: SettingsCategoryId;
@@ -70,6 +71,8 @@ export function CategoryContent({
       return <VoiceSettings settings={settings} onUpdate={onUpdate} />;
     case 'keyboard':
       return <KeyboardSettings settings={settings} onUpdate={onUpdate} />;
+    case 'accounts':
+      return <AccountSettings />;
     case 'projects':
       return <ProjectSettings />;
     case 'git':

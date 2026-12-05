@@ -15,7 +15,7 @@
  */
 
 import { useRef, useState } from 'preact/hooks';
-import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus } from 'lucide-preact';
+import { ChevronRight, FolderOpen, MoreHorizontal, Pin, Plus, Users } from 'lucide-preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { NewWorktreeModal } from '@/client/components/workspace/worktree-modal/index';
@@ -148,6 +148,13 @@ export function CategoryHeader({
         )}
         {folder.isPinned && <Pin size={11} className="text-ink/60 shrink-0 mr-1.5" />}
         <span className="truncate text-[13px] font-semibold tracking-tight">{folder.name}</span>
+        {folder.isShared && (
+          <Users
+            size={10}
+            className="shrink-0 text-ink/40"
+            aria-label={`Shared by ${folder.ownerName ?? 'another account'}`}
+          />
+        )}
       </div>
 
       {/* Workspace Actions — always drawn, matching the drawer's folder header.

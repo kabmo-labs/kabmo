@@ -80,8 +80,10 @@ export async function prepareProjectPatch(
 
   if (patch.name !== undefined) {
     const clash = await db.get<{ id: number }>(
-      'SELECT id FROM workspace_folders WHERE lower(name) = lower(?) AND id != ?',
-      [patch.name, folderId],
+      `SELECT id FROM workspace_folders
+        WHERE lower(name) = lower(?) AND id != ?
+          AND owner_account_id = (SELECT owner_account_id FROM workspace_folders WHERE id = ?)`,
+      [patch.name, folderId, folderId],
     );
     if (clash) {
       return {

@@ -4,13 +4,10 @@
  */
 
 /**
- * The phone header's `⋯` menu: the two controls that do not need a slot.
+ * The phone header's `⋯` menu: the controls that do not need a slot.
  *
- * Reload and sign-out are rare actions, and each costs 36px of a header that is
- * already sharing 320–412px between the wordmark, the session title and the
- * four controls that ARE used mid-conversation (context, panel, and whatever a
- * plugin contributes). Behind `⋯` they still cost 36px — but 36px ONCE, for
- * both, against 72px standing in the row.
+ * Reload is rare, and costs 36px of a header already sharing 320–412px between
+ * the wordmark, the session title and the controls used mid-conversation.
  *
  * This is the same answer the sidebar toolbar reached when its row ran out of
  * room (`ToolbarOverflowMenu`): hiding a control outright makes it unreachable
@@ -18,19 +15,11 @@
  * nothing on screen to say so. A menu keeps it one click away and names it in
  * words rather than as a glyph.
  *
- * ## Sign-out confirms HERE, not in the row it came from
- *
- * `SignOutButton` is a two-press control because it sits a pixel from reload.
- * A menu already costs an open and a click, so the confirmation is the first
- * row press: the row turns into `Click again to sign out` and the second press
- * ends the session. The safety property is unchanged — one stray click still
- * cannot sign the user out — and focus never leaves the menu.
  */
 
-import { Ellipsis, Lock, LockOpen, RefreshCw } from 'lucide-preact';
+import { Ellipsis, RefreshCw } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
-import { logout, useAuthEnabled, useAuthState } from '@/client/hooks/ui/auth';
 import { PluginIdProvider } from '@kabmo-labs/kabmo-ui';
 import { requestOpenPanel } from '@/shared/lib/workspace/panel-open';
 import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
@@ -56,50 +45,24 @@ export function HeaderMoreMenu({
   /** Controls the user switched off; their rows are gone from this menu too. */
   hidden?: string[];
 }) {
-  const authEnabled = useAuthEnabled();
-  const authState = useAuthState();
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   useOnClickOutside(rootRef, () => setOpen(false));
 
-  const canSignOut = authEnabled && authState !== 'required';
   // The open flag is mirrored into a ref so the Escape listener can be bound
   // ONCE, at mount. Binding it from an effect keyed on `open` lost the first
-  // keypress after the click that opened the menu — the effect had not run yet
-  // — and a menu that swallows Escape intermittently is worse than one that
-  // never does, because the user cannot tell which they are looking at.
+  // keypress after the click that opened the menu.
   const openRef = useRef(open);
   openRef.current = open;
-
-  // A menu left open while the session ends elsewhere would offer an action for
-  // a session that no longer exists — the same rule `SignOutButton` applies.
-  useEffect(() => {
-    if (!canSignOut) setConfirming(false);
-  }, [canSignOut]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || !openRef.current) return;
       setOpen(false);
-      setConfirming(false);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
-
-  const signOut = async () => {
-    if (busy) return;
-    if (!confirming) {
-      setConfirming(true);
-      return;
-    }
-    setBusy(true);
-    // `logout` reloads into the login screen; a failure still leaves no usable
-    // session, so there is nothing to recover here.
-    await logout();
-  };
 
   return (
     <div className="relative" ref={rootRef}>
@@ -163,20 +126,6 @@ export function HeaderMoreMenu({
             </button>
           ))}
 
-          {canSignOut && !hidden.includes(NAVBAR_CONTROL.signout) && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={signOut}
-              disabled={busy}
-              className={ROW_CLASS}
-              aria-expanded={confirming}
-              data-confirming={confirming ? 'true' : undefined}
-            >
-              {confirming ? <LockOpen size={14} /> : <Lock size={14} />}
-              <span>{confirming ? 'Click again to sign out' : 'Sign out'}</span>
-            </button>
-          )}
         </div>
       )}
     </div>

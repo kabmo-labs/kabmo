@@ -32,7 +32,15 @@ import { useSidebarFullReload } from '@/client/hooks/chat/omp/sidebar-reload';
 import { useNotificationEvents } from '@/client/hooks/ui/notification-events';
 
 import { realtimeClient } from '@/shared/lib/realtime/client';
-import { TOPIC_SIDEBAR, TOPIC_SIDEBAR_ACTIVITY, TOPIC_SIDEBAR_STATUS } from '@/shared/lib/realtime/protocol';
+import {
+  TOPIC_SIDEBAR,
+  TOPIC_SIDEBAR_ACTIVITY,
+  TOPIC_SIDEBAR_STATUS,
+  accountSidebarActivityTopic,
+  accountSidebarStatusTopic,
+  accountSidebarTopic,
+} from '@/shared/lib/realtime/protocol';
+import { useAccount } from '@/client/hooks/ui/auth';
 import {
   applySeenStrip,
   SESSION_TITLE_HINT_SIGNAL,
@@ -124,9 +132,13 @@ const SidebarDataContext = createContext<SidebarDataHandle | null>(null);
 import { mergeActivity, mergeStatus } from '@/client/hooks/chat/omp/session-merges';
 
 export function SidebarDataProvider({ children, initialFolders = [] }: { children: ReactNode; initialFolders?: WorkspaceFolderData[] }) {
-  const structure = useRealtimeTopic<SidebarPayload>(TOPIC_SIDEBAR);
-  const status = useRealtimeTopic<SidebarStatusPayload>(TOPIC_SIDEBAR_STATUS);
-  const activity = useRealtimeTopic<SidebarActivityPayload>(TOPIC_SIDEBAR_ACTIVITY);
+  const account = useAccount();
+  const structureTopic = account ? accountSidebarTopic(account.id) : TOPIC_SIDEBAR;
+  const statusTopic = account ? accountSidebarStatusTopic(account.id) : TOPIC_SIDEBAR_STATUS;
+  const activityTopic = account ? accountSidebarActivityTopic(account.id) : TOPIC_SIDEBAR_ACTIVITY;
+  const structure = useRealtimeTopic<SidebarPayload>(structureTopic);
+  const status = useRealtimeTopic<SidebarStatusPayload>(statusTopic);
+  const activity = useRealtimeTopic<SidebarActivityPayload>(activityTopic);
 
   // "Loading" is only true while an answer is still plausible. The channel
   // reports its own verdict, so a socket that closed before the first snapshot
@@ -187,13 +199,13 @@ export function SidebarDataProvider({ children, initialFolders = [] }: { childre
   }, [status.data, folders]);
 
   const refresh = useCallback(() => {
-    realtimeClient.refresh(TOPIC_SIDEBAR);
-    realtimeClient.refresh(TOPIC_SIDEBAR_STATUS);
+    realtimeClient.refresh(structureTopic);
+    realtimeClient.refresh(statusTopic);
     // The activity stamps are what a tool call advances, so a manual refresh
     // that skipped them would re-read the list and leave its labels where they
     // were.
-    realtimeClient.refresh(TOPIC_SIDEBAR_ACTIVITY);
-  }, []);
+    realtimeClient.refresh(activityTopic);
+  }, [structureTopic, statusTopic, activityTopic]);
 
   // The list's own beat, so a row moved by another Kabmo instance, a CLI run or
   // omp writing its session file late converges without a page reload.

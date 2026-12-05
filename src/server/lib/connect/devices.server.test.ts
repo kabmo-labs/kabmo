@@ -24,6 +24,7 @@ import {
   listPairedDevices,
   markDeviceConnected,
   mintDeviceToken,
+  revokeDevice,
 } from '@/server/lib/connect/devices.server';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
 
@@ -55,6 +56,17 @@ describe('last connect', () => {
     const at = Date.parse(listed?.lastSeenAt ?? '');
     expect(at).toBeGreaterThanOrEqual(before);
     expect(at).toBeLessThanOrEqual(Date.now());
+  });
+
+  test('each account sees and revokes only its own devices', async () => {
+    await mintDeviceToken({ name: 'Root phone', platform: 'ios', accountId: 'root' });
+    const alice = await mintDeviceToken({ name: 'Alice phone', platform: 'android', accountId: 'alice' });
+
+    expect((await listPairedDevices('root')).map((device) => device.name)).toEqual(['Root phone']);
+    expect((await listPairedDevices('alice')).map((device) => device.name)).toEqual(['Alice phone']);
+    expect(await revokeDevice(alice.id, 'root')).toBe(false);
+    expect(await revokeDevice(alice.id, 'alice')).toBe(true);
+    expect(await listPairedDevices('alice')).toHaveLength(0);
   });
 
   test('a burst of requests moves the timestamp once per window', async () => {

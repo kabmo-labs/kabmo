@@ -35,6 +35,7 @@ export const PAIRING_TTL_MS = 5 * 60 * 1000;
 export interface PendingPairing {
   pairingId: string;
   secretHash: string;
+  accountId: string;
   candidates: ConnectCandidate[];
   expiresAt: number;
   /**
@@ -71,7 +72,7 @@ function sweep(now: number): void {
 }
 
 /** Mint a pairing and return the plaintext secret exactly once. */
-export function createPairing(candidates: ConnectCandidate[]): {
+export function createPairing(candidates: ConnectCandidate[], accountId = 'root'): {
   pairingId: string;
   secret: string;
   expiresAt: string;
@@ -84,6 +85,7 @@ export function createPairing(candidates: ConnectCandidate[]): {
   store().set(pairingId, {
     pairingId,
     secretHash: hashSecret(secret),
+    accountId,
     candidates,
     expiresAt,
     qrPng: null,
@@ -124,7 +126,7 @@ export function pairingQr(pairingId: string): Uint8Array | null {
 export function consumePairing(
   pairingId: string,
   secret: string,
-): { ok: true; candidates: ConnectCandidate[] } | { ok: false; reason: string } {
+): { ok: true; candidates: ConnectCandidate[]; accountId: string } | { ok: false; reason: string } {
   const now = Date.now();
   sweep(now);
   const entry = store().get(pairingId);
@@ -137,7 +139,7 @@ export function consumePairing(
     return { ok: false, reason: 'This pairing code does not match the one this server issued.' };
   }
   store().delete(pairingId);
-  return { ok: true, candidates: entry.candidates };
+  return { ok: true, candidates: entry.candidates, accountId: entry.accountId };
 }
 
 /** Drop every pending pairing. The tests use it; a running server has no reason to. */

@@ -8,6 +8,9 @@ import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
 import { prepareProjectPatch } from '@/server/lib/workspace/project-patch.server';
+import { authenticatedAccount, isAuthEnabled } from '@/server/lib/auth/guard';
+import { getAccount } from '@kabmo-labs/kabmo-auth/server/accounts';
+import { accessibleFolderRows, folderShares } from '@/server/lib/workspace/access.server';
 
 /**
  * The fields this route accepts from a project form. Anything else in the body
@@ -32,12 +35,32 @@ function projectPatchBody(project: Record<string, unknown>): Record<string, unkn
   };
 }
 
-export async function loader({ request: _request }: LoaderFunctionArgs) {
+async function enrichProjects(accountId: string | undefined) {
+  const db = await getDb();
+  const folders = accountId
+    ? await accessibleFolderRows(db, accountId)
+    : await db.all('SELECT * FROM workspace_folders ORDER BY id ASC');
+  const projects = [];
+  for (const folder of folders) {
+    const owner = getAccount(folder.owner_account_id || 'root');
+    const isOwner = !accountId || (folder.owner_account_id || 'root') === accountId;
+    projects.push({
+      ...projectConfigFromFolder(folder),
+      ownerAccountId: folder.owner_account_id || 'root',
+      ownerName: owner?.name ?? 'Owner',
+      isShared: !isOwner,
+      canManage: isOwner,
+      ...(isOwner ? { shares: await folderShares(db, folder.id) } : {}),
+    });
+  }
+  return projects;
+}
+
+export async function loader({ request }: LoaderFunctionArgs) {
   try {
-    const db = await getDb();
-    const folders = await db.all('SELECT * FROM workspace_folders ORDER BY id ASC');
+    const accountId = isAuthEnabled() ? authenticatedAccount(request)?.id ?? 'root' : undefined;
     return json({
-      projects: folders.map(projectConfigFromFolder),
+      projects: await enrichProjects(accountId),
       accentColorOptions: PROJECT_ACCENT_OPTIONS,
     });
   } catch (error) {
@@ -52,11 +75,21 @@ export async function loader({ request: _request }: LoaderFunctionArgs) {
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const db = await getDb();
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  const enforceOwner = isAuthEnabled();
 
   if (request.method === 'DELETE') {
     const id = new URL(request.url).searchParams.get('id');
     const folderId = id?.startsWith('folder-') ? id.slice('folder-'.length) : id;
     if (!folderId) return json({ error: 'id is required' }, { status: 400 });
+    const target = await db.get<{ owner_account_id: string | null }>(
+      'SELECT owner_account_id FROM workspace_folders WHERE id = ?',
+      [folderId],
+    );
+    if (!target) return json({ error: 'Workspace not found' }, { status: 404 });
+    if (enforceOwner && (target.owner_account_id || 'root') !== accountId) {
+      return json({ error: 'Only the owner can delete this workspace' }, { status: 403 });
+    }
 
     const deleted = await deleteWorkspaceFolder(db, folderId);
     if (!deleted) return json({ error: 'Workspace not found' }, { status: 404 });
@@ -86,11 +119,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const folderId = typeof project.folderId === 'number' ? String(project.folderId) : undefined;
   if (!folderId) return json({ error: 'project.folderId is required' }, { status: 400 });
 
-  const before = await db.get<{ project_path: string | null }>(
-    'SELECT project_path FROM workspace_folders WHERE id = ?',
+  const before = await db.get<{ project_path: string | null; owner_account_id: string | null }>(
+    'SELECT project_path, owner_account_id FROM workspace_folders WHERE id = ?',
     [folderId],
   );
   if (!before) return json({ error: 'Workspace not found' }, { status: 404 });
+  if (enforceOwner && (before.owner_account_id || 'root') !== accountId) {
+    return json({ error: 'Only the owner can change this workspace' }, { status: 403 });
+  }
 
   const prepared = await prepareProjectPatch(db, folderId, projectPatchBody(project));
   if (!prepared.ok) {
@@ -114,10 +150,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   emitRealtimeSignal('sidebar-structure');
   // `changed: false` is an answer, not a failure: the form re-sent what it
   // already had, or touched a field the store deliberately ignores.
+  const enriched = folder
+    ? (await enrichProjects(accountId)).find((row) => row.folderId === Number(folderId)) ?? null
+    : null;
   return json({
     success: true,
     changed: Boolean(updated),
-    project: folder ? projectConfigFromFolder(folder) : null,
+    project: enriched,
     accentColorOptions: PROJECT_ACCENT_OPTIONS,
   });
 }

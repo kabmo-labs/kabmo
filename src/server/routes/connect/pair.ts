@@ -23,7 +23,8 @@ import { connectIdentity } from '@/server/lib/connect/identity.server';
 import { connectStatus } from '@/server/lib/connect/status.server';
 import { createPairing, attachPairingQr, consumePairing } from '@/server/lib/connect/pairing.server';
 import { mintDeviceToken, touchDevice, DEVICE_COOKIE } from '@/server/lib/connect/devices.server';
-import { isSecureRequest } from '@/server/lib/auth/token';
+import { isSecureRequest } from '@kabmo-labs/kabmo-auth/server/token';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
 import { qrMatrix } from '@/server/lib/connect/qr.server';
 import { qrPng } from '@/server/lib/connect/qr-png.server';
 import { encodePairingFragment, encodePairingPayload, PAIRING_VERSION } from '@/shared/lib/connect/payload';
@@ -74,7 +75,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
     const name = typeof body?.name === 'string' ? body.name : 'Device';
     const platform = typeof body?.platform === 'string' ? body.platform : 'unknown';
-    const device = await mintDeviceToken({ name, platform });
+    const device = await mintDeviceToken({ name, platform, accountId: consumed.accountId });
 
     const route = ROUTE_KINDS.find((kind) => kind === body?.route);
     const rttMs = typeof body?.rttMs === 'number' && Number.isFinite(body.rttMs) ? Math.round(body.rttMs) : null;
@@ -126,7 +127,7 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
 
-  const pairing = createPairing(candidates);
+  const pairing = createPairing(candidates, authenticatedAccount(request)?.id ?? 'root');
   const payload = {
     v: PAIRING_VERSION as 1,
     pairingId: pairing.pairingId,

@@ -13,7 +13,9 @@
 
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import { connectStatus } from '@/server/lib/connect/status.server';
+import { authenticatedAccount, isAuthEnabled } from '@/server/lib/auth/guard';
 
-export async function loader() {
-  return json(await connectStatus(), { headers: NO_STORE_HEADERS });
+export async function loader({ request }: { request: Request }) {
+  const accountId = isAuthEnabled() ? authenticatedAccount(request)?.id : undefined;
+  return json(await connectStatus(accountId), { headers: NO_STORE_HEADERS });
 }

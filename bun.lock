@@ -125,6 +125,10 @@
     "packages/kabmo-auth": {
       "name": "@kabmo-labs/kabmo-auth",
       "version": "1.0.0",
+      "dependencies": {
+        "@kabmo-labs/kabmo-db": "workspace:*",
+        "@kabmo-labs/kabmo-paths": "workspace:*",
+      },
     },
     "packages/kabmo-bytes": {
       "name": "@kabmo-labs/kabmo-bytes",

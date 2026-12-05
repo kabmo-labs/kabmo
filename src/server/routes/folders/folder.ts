@@ -6,6 +6,8 @@ import { deleteWorkspaceFolder, parseFolderSettingsPatch, updateWorkspaceFolder 
 import { revealInFileManager } from '@/server/lib/fs/reveal';
 import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
+import { folderAccess, ownedFolderRow } from '@/server/lib/workspace/access.server';
 
 export async function pinFolder({ request, params }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
@@ -14,11 +16,25 @@ export async function pinFolder({ request, params }: ActionFunctionArgs) {
 
   const db = await getDb();
   const folderId = params.folderId;
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  const access = await folderAccess(db, accountId, folderId);
+  if (!access) {
+    return json({ error: 'Workspace not found' }, { status: 404 });
+  }
   const formData = await request.formData();
 
   const isPinned = formData.get('isPinned') === 'true' ? 1 : 0;
 
-  await db.run('UPDATE workspace_folders SET is_pinned = ? WHERE id = ?', [isPinned, folderId]);
+  if (access.access === 'shared') {
+    await db.run(
+      `INSERT INTO workspace_folder_user_state (folder_id, account_id, is_pinned)
+       VALUES (?, ?, ?)
+       ON CONFLICT(folder_id, account_id) DO UPDATE SET is_pinned = excluded.is_pinned`,
+      [folderId, accountId, isPinned],
+    );
+  } else {
+    await db.run('UPDATE workspace_folders SET is_pinned = ? WHERE id = ?', [isPinned, folderId]);
+  }
   // Pinning reorders the sidebar: the list is the sidebar's own structure.
   emitRealtimeSignal('sidebar-structure');
 
@@ -32,11 +48,25 @@ export async function toggleFolder({ request, params }: ActionFunctionArgs) {
 
   const db = await getDb();
   const folderId = params.folderId;
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  const access = await folderAccess(db, accountId, folderId);
+  if (!access) {
+    return json({ error: 'Workspace not found' }, { status: 404 });
+  }
   const formData = await request.formData();
 
   const isExpanded = formData.get('isExpanded') === 'true' ? 1 : 0;
 
-  await db.run('UPDATE workspace_folders SET is_expanded = ? WHERE id = ?', [isExpanded, folderId]);
+  if (access.access === 'shared') {
+    await db.run(
+      `INSERT INTO workspace_folder_user_state (folder_id, account_id, is_expanded)
+       VALUES (?, ?, ?)
+       ON CONFLICT(folder_id, account_id) DO UPDATE SET is_expanded = excluded.is_expanded`,
+      [folderId, accountId, isExpanded],
+    );
+  } else {
+    await db.run('UPDATE workspace_folders SET is_expanded = ? WHERE id = ?', [isExpanded, folderId]);
+  }
   // The expansion flag rides the sidebar's folder rows, so a toggle is a
   // structure change like any other.
   emitRealtimeSignal('sidebar-structure');
@@ -60,8 +90,10 @@ export async function openFolder({ request, params }: ActionFunctionArgs) {
   if (!folderId) return json({ error: 'folderId is required' }, { status: 400 });
 
   const db = await getDb();
-  const folder = await db.get('SELECT project_path FROM workspace_folders WHERE id = ?', [folderId]);
-  if (!folder) return json({ error: 'Workspace not found' }, { status: 404 });
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  const access = await folderAccess(db, accountId, folderId);
+  if (!access) return json({ error: 'Workspace not found' }, { status: 404 });
+  const folder = access.folder;
   if (!folder.project_path) {
     // An unbound folder has no directory of its own — it is a grouping, not a
     // path — so there is nothing to open and the menu must say so.
@@ -81,6 +113,10 @@ export async function deleteFolder({ request, params }: ActionFunctionArgs) {
 
   const db = await getDb();
   const folderId = params.folderId;
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  if (!(await ownedFolderRow(db, accountId, folderId || ''))) {
+    return json({ error: 'Only the owner can delete this workspace' }, { status: 403 });
+  }
 
   const deleted = await deleteWorkspaceFolder(db, folderId || '');
   if (!deleted) return json({ error: 'Workspace not found' }, { status: 404 });
@@ -110,6 +146,10 @@ export async function updateFolderSettings({ request, params }: ActionFunctionAr
   }
 
   const db = await getDb();
+  const accountId = authenticatedAccount(request)?.id ?? 'root';
+  if (!(await ownedFolderRow(db, accountId, folderId))) {
+    return json({ error: 'Only the owner can change this workspace' }, { status: 403 });
+  }
   const patch = parseFolderSettingsPatch(body);
   const updated = await updateWorkspaceFolder(db, folderId, patch);
   if (!updated) {

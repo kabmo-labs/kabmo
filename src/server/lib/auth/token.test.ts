@@ -24,7 +24,7 @@ import {
   sessionRemainingMs,
   SESSION_TTL_MS,
   verifySessionToken,
-} from '@/server/lib/auth/token';
+} from '@kabmo-labs/kabmo-auth/server/token';
 
 const SECRET = 'test-secret-value';
 const KEY = '$argon2id$v=19$m=65536,t=2,p=1$fakehash';

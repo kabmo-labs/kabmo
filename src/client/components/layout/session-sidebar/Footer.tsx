@@ -2,6 +2,9 @@ import { Info, Keyboard, Settings, Smartphone } from 'lucide-preact';
 import packageJson from '@/../package.json';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
+import { AccountBadge } from '@/client/components/common/account-badge';
+import { SignOutButton } from '@/client/components/common/SignOutButton';
+import { useAccountCount } from '@/client/hooks/ui/auth';
 
 export interface SessionSidebarFooterProps {
   onSettings: () => void;
@@ -10,36 +13,33 @@ export interface SessionSidebarFooterProps {
   onInfo: () => void;
   updateAvailable?: boolean;
   onUpdateClick?: () => void;
-  /** The native-shell artifact to offer, or null. Set inside a shell (an update) or on an Android browser (an install). */
+  /** The native-shell artifact to offer, or null. */
   shellDownload?: ShellDownload | null;
-  /**
-   * Switch the app to the phone layout for this page session only.
-   *
-   * It lives here, not in the top navbar, because the phone's own footer draws
-   * the mirror control ("Desktop") in the same slot: one switch, one position on
-   * both layouts. Dev-only — `App` passes it only outside a production build.
-   */
   onMobileToggle?: () => void;
-  /**
-   * The collapsed FOOTER DOCK's face: only the Settings mark, so the strip fits
-   * the rail's 44px card. Hovering (or focusing) that dock expands it to the
-   * full strip. The row is the same component either way, so the controls can
-   * never drift between the dock and the open column.
-   */
+  /** The collapsed FOOTER DOCK's face: only the Settings mark. */
   compact?: boolean;
 }
 
 /**
- * The sidebar's bottom strip.
+ * The sidebar's bottom strip: Kabmo-wide actions, the signed-in account, and
+ * the version. Sign out lives here rather than in the top navbar.
  *
- * Settings and Info are real `<button>`s carrying an `aria-label`, not bare
- * `<svg onClick>` glyphs. A clickable icon with no role and no name is
- * unreachable by keyboard and invisible to assistive tech — the same rule the
- * editor and diff toolbars already follow (AGENTS.md: "a bare `<svg onClick>`
- * is unreachable by keyboard"). It is also what lets a browser spec address
- * these controls by role and name instead of by their position in the DOM.
+ * Version and the update pill sit beside About while more than one account can
+ * sign in. With only the root account they stay on the right, which is the
+ * layout this strip shipped with.
  */
-export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobileToggle, updateAvailable, onUpdateClick, shellDownload, compact = false }: SessionSidebarFooterProps) {
+export function SessionSidebarFooter({
+  onSettings,
+  onKeyBindings,
+  onInfo,
+  onMobileToggle,
+  updateAvailable,
+  onUpdateClick,
+  shellDownload,
+  compact = false,
+}: SessionSidebarFooterProps) {
+  const multiAccount = useAccountCount() > 1;
+
   const settingsButton = (
     <button
       type="button"
@@ -53,14 +53,27 @@ export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobi
   );
 
   if (compact) {
-    // The dock's 44px face. It is the SAME Settings button, not a second copy:
-    // the collapsed dock's mark and the open strip's first control must agree.
     return <div className="flex h-full items-center justify-center text-ink/60">{settingsButton}</div>;
   }
 
+  const versionInfo = (
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="font-mono text-[10px] text-ink/40">v{packageJson.version}</span>
+      {updateAvailable && (
+        <button
+          type="button"
+          onClick={onUpdateClick}
+          className="px-2 py-0.5 rounded-full border border-ink/20 text-[10px] font-semibold text-ink hover:border-ink/40"
+        >
+          update
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="h-10 px-3 border-t border-ink/10 flex items-center justify-between text-ink/60 shrink-0">
-      <div className="flex space-x-1">
+    <div className="min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-wrap items-center justify-between gap-y-1 text-ink/60 shrink-0">
+      <div className="flex flex-wrap items-center gap-1">
         {settingsButton}
         <button
           type="button"
@@ -71,30 +84,8 @@ export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobi
         >
           <Keyboard size={16} />
         </button>
-        <button
-          type="button"
-          onClick={onInfo}
-          title="About Kabmo"
-          aria-label="About Kabmo"
-          className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
-        >
-          <Info size={16} />
-        </button>
-        {shellDownload && (
-          // Next to About. Two reasons to be here, and the label says which:
-          // an installed shell that is behind (an update), or an Android browser
-          // whose reader may not know the shell exists (an install). A desktop
-          // browser and an iOS browser get neither — see `useShellDownload`.
-          //
-          // A desktop shell that reported its architecture gets a BUTTON: the
-          // shell installs the artifact itself, and a link there would be a file
-          // in Downloads instead of an updated app.
-          <ShellUpdateButton download={shellDownload} variant="icon" />
-        )}
+        {shellDownload && <ShellUpdateButton download={shellDownload} variant="icon" />}
         {onMobileToggle && (
-          // After the shell offer, which is the phone footer's own order
-          // (About · shell · Desktop): one strip, one sequence, so the layout
-          // switch keeps its place when the layout changes under it.
           <button
             type="button"
             onClick={onMobileToggle}
@@ -105,18 +96,21 @@ export function SessionSidebarFooter({ onSettings, onKeyBindings, onInfo, onMobi
             <Smartphone size={16} />
           </button>
         )}
+        <button
+          type="button"
+          onClick={onInfo}
+          title="About Kabmo"
+          aria-label="About Kabmo"
+          className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+        >
+          <Info size={16} />
+        </button>
+        {multiAccount && versionInfo}
       </div>
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-[10px] text-ink/40">v{packageJson.version}</span>
-        {updateAvailable && (
-          <button
-            type="button"
-            onClick={onUpdateClick}
-            className="px-2 py-0.5 rounded-full border border-ink/20 text-[10px] font-semibold text-ink hover:border-ink/40"
-          >
-            update
-          </button>
-        )}
+      <div className="flex shrink-0 items-center gap-2">
+        <AccountBadge />
+        <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
+        {!multiAccount && versionInfo}
       </div>
     </div>
   );

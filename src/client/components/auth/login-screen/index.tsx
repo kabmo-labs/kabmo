@@ -21,11 +21,15 @@
 import { CHECKBOX_CLASS } from '@/client/components/common/checkbox/style';
 import { useEffect, useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact/compat';
-import { Eye, EyeOff, Loader2 } from 'lucide-preact';
-import { login, probeSession } from '@/client/hooks/ui/auth';
+import { Eye, EyeOff, Loader2, Users } from 'lucide-preact';
+import { fetchLoginAccounts, login, probeSession } from '@/client/hooks/ui/auth';
 import { BrandWordmark } from '@/client/components/common/brand-wordmark';
+import { SearchSelect } from '@/client/components/common/search-select';
+import type { AccountSummary } from '@kabmo-labs/kabmo-auth/account';
 
 export const LoginScreen: FunctionComponent = () => {
+  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
+  const [accountId, setAccountId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [trustDevice, setTrustDevice] = useState(false);
@@ -50,6 +54,11 @@ export const LoginScreen: FunctionComponent = () => {
       });
     };
     leaveIfSignedIn();
+    void fetchLoginAccounts().then((result) => {
+      if (!result) return;
+      setAccounts(result.accounts);
+      setAccountId((current) => current || result.accounts[0]?.id || '');
+    });
     const handleVisibility = () => {
       if (!document.hidden) leaveIfSignedIn();
     };
@@ -62,7 +71,7 @@ export const LoginScreen: FunctionComponent = () => {
     if (!password || busy) return;
     setBusy(true);
     setError('');
-    const result = await login(password, trustDevice);
+    const result = await login(accountId || accounts[0]?.id || '', password, trustDevice);
     // A success reloads the page, so reaching here means it failed.
     setBusy(false);
     if (!result.ok) {
@@ -89,6 +98,25 @@ export const LoginScreen: FunctionComponent = () => {
           </h1>
           <p className="text-xs text-ink/60">This instance is password protected.</p>
         </div>
+
+        {accounts.length > 1 && (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-ink">Sign in as</span>
+            <SearchSelect
+              value={accountId}
+              options={accounts.map((entry) => ({ value: entry.id, label: entry.name }))}
+              triggerLabel={accounts.find((entry) => entry.id === accountId)?.name ?? 'Choose an account'}
+              placeholder="Choose an account"
+              ariaLabel="Sign in as"
+              onChange={setAccountId}
+              allowEmpty={false}
+              heading="Account"
+              searchPlaceholder="Search accounts…"
+              icon={() => <Users size={14} className="text-ink/60 flex-shrink-0" />}
+              triggerClassName="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-ink/20 hover:border-ink/40 bg-paper text-sm text-ink transition-colors cursor-pointer focus:outline-none focus:border-ink/50"
+            />
+          </div>
+        )}
 
         <div className="relative">
           <input

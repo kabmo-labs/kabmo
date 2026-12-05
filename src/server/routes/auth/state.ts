@@ -15,8 +15,8 @@
 
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
-import { loadAuthConfig } from '@/server/lib/auth/guard';
-import { readSessionCookie, verifySessionToken } from '@/server/lib/auth/token';
+import { loadAuthConfig, authenticatedAccount } from '@/server/lib/auth/guard';
+import { publicAccounts } from '@kabmo-labs/kabmo-auth/server/accounts';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const config = loadAuthConfig();
@@ -25,10 +25,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return json({ required: false, authenticated: true }, { headers: NO_STORE_HEADERS });
   }
 
-  const authenticated = verifySessionToken(readSessionCookie(request), {
-    sessionSecret: config.sessionSecret,
-    credentialKey: config.credentialKey,
-  });
+  if (authenticatedAccount(request)) {
+    return json({ required: true, authenticated: true }, { headers: NO_STORE_HEADERS });
+  }
 
-  return json({ required: true, authenticated }, { headers: NO_STORE_HEADERS });
+  // One account needs no picker. Omitting the list also keeps the pre-account
+  // response shape for every install that has never created a member.
+  const accounts = publicAccounts();
+  return json(
+    accounts.length > 1
+      ? { required: true, authenticated: false, accounts }
+      : { required: true, authenticated: false },
+    { headers: NO_STORE_HEADERS },
+  );
 }

@@ -20,22 +20,25 @@ import { listPairedDevices, revokeDevice, touchDevice } from '@/server/lib/conne
 import { bearerToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
 import { verifyDeviceToken } from '@/server/lib/connect/devices.server';
 import type { ConnectRouteKind } from '@/shared/lib/connect/types';
+import { authenticatedAccount, isAuthEnabled } from '@/server/lib/auth/guard';
 
 const ROUTE_KINDS: readonly ConnectRouteKind[] = ['cloudflare', 'lan', 'tailscale'];
 
-export async function loader() {
-  return json({ devices: await listPairedDevices() }, { headers: NO_STORE_HEADERS });
+export async function loader({ request }: { request: Request }) {
+  const accountId = isAuthEnabled() ? authenticatedAccount(request)?.id : undefined;
+  return json({ devices: await listPairedDevices(accountId) }, { headers: NO_STORE_HEADERS });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const url = new URL(request.url);
+  const accountId = isAuthEnabled() ? authenticatedAccount(request)?.id : undefined;
 
   if (request.method === 'DELETE') {
     const id = url.searchParams.get('id') ?? '';
     if (!id) return json({ error: 'Expected ?id=' }, { status: 400, headers: NO_STORE_HEADERS });
-    const revoked = await revokeDevice(id);
+    const revoked = await revokeDevice(id, accountId);
     if (!revoked) return json({ error: 'No such device' }, { status: 404, headers: NO_STORE_HEADERS });
-    return json({ ok: true, devices: await listPairedDevices() }, { headers: NO_STORE_HEADERS });
+    return json({ ok: true, devices: await listPairedDevices(accountId) }, { headers: NO_STORE_HEADERS });
   }
 
   if (request.method === 'POST') {

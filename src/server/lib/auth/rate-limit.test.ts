@@ -15,7 +15,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 import { authGate } from '@/server/lib/auth/guard';
-import { clientAddressFor } from '@/server/lib/auth/client-address';
+import { clientAddressFor } from '@kabmo-labs/kabmo-auth/server/client-address';
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
@@ -26,7 +26,7 @@ import {
   recordLoginFailure,
   resetLoginRateLimits,
   UNKNOWN_CLIENT_KEY,
-} from '@/server/lib/auth/rate-limit';
+} from '@kabmo-labs/kabmo-auth/server/rate-limit';
 
 const NOW = 1_700_000_000_000;
 

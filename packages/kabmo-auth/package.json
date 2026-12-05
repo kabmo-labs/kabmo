@@ -2,9 +2,16 @@
   "name": "@kabmo-labs/kabmo-auth",
   "version": "1.0.0",
   "type": "module",
-  "description": "Generated UI password and its environment names.",
+  "description": "UI password generation, account store, session tokens and the auth gate primitives.",
   "exports": {
-    ".": "./src/password.ts"
+    ".": "./src/password.ts",
+    "./account": "./src/account.ts",
+    "./server/accounts": "./src/server/accounts.ts",
+    "./server/client-address": "./src/server/client-address.ts",
+    "./server/config": "./src/server/config.ts",
+    "./server/public-paths": "./src/server/public-paths.ts",
+    "./server/rate-limit": "./src/server/rate-limit.ts",
+    "./server/token": "./src/server/token.ts"
   },
   "files": [
     "src"
@@ -20,5 +27,9 @@
   },
   "engines": {
     "bun": ">=1.4.0"
+  },
+  "dependencies": {
+    "@kabmo-labs/kabmo-db": "workspace:*",
+    "@kabmo-labs/kabmo-paths": "workspace:*"
   }
 }

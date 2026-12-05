@@ -43,6 +43,7 @@ import { getDb } from '@/server/db.server';
 import { pathExists } from '@kabmo-labs/kabmo-omp/paths';
 import { runGit } from '@kabmo-labs/kabmo-git/runner/git-run';
 import { expandHome } from '@/server/routes/folders/create';
+import { authenticatedAccount } from '@/server/lib/auth/guard';
 import { defaultFolderName, registerWorkspaceFolder } from '@/server/lib/workspace/register-folder.server';
 import { isGitUrl, repoSlug } from '@/shared/lib/git/url';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
@@ -99,8 +100,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
   // already cost a full download is the kind of failure a user cannot undo
   // without deleting the directory by hand.
   const db = await getDb();
+  const ownerAccountId = authenticatedAccount(request)?.id ?? 'root';
   const name = rawName || defaultFolderName(target);
-  const dup = await db.get('SELECT id FROM workspace_folders WHERE lower(name) = lower(?)', [name]);
+  const dup = await db.get(
+    'SELECT id FROM workspace_folders WHERE lower(name) = lower(?) AND owner_account_id = ?',
+    [name, ownerAccountId],
+  );
   if (dup) {
     return json(
       { error: 'A workspace with this name already exists', code: 'duplicate_name' },
@@ -117,7 +122,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return json({ error: reason, code: 'clone_failed' }, { status: 400 });
   }
 
-  const result = await registerWorkspaceFolder(db, { name, projectPath: target });
+  const result = await registerWorkspaceFolder(db, { name, projectPath: target, ownerAccountId });
   if (!result.ok) {
     // The clone succeeded, so the directory is left in place — it is a real
     // repository the user can add by hand. Only the row is refused.

@@ -98,6 +98,11 @@ export interface WorkspaceFolderData {
   accentColor?: string;
   icon?: string;
   customIconUrl?: string;
+  /** The account that owns this workspace. */
+  ownerAccountId?: string;
+  ownerName?: string;
+  /** True when the signed-in account was given access by the owner. */
+  isShared?: boolean;
   sessions: SessionItemData[];
   hasMore: boolean;
   totalSessions: number;
