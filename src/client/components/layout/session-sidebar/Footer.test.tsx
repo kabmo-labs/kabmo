@@ -106,6 +106,8 @@ describe('desktop session sidebar footer', () => {
     );
     expect(el.textContent).toContain(`v${packageJson.version}`);
     expect(el.textContent).toContain('update');
+    // The narrow form is the same control; only the word is hidden by CSS.
+    expect(el.querySelector('button[aria-label="Update available"]')).toBeTruthy();
   });
 
   // The layout switch lives in the footer on BOTH layouts: the phone draws

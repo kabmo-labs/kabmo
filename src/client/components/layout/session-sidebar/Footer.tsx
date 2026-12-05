@@ -1,5 +1,5 @@
 import { Info, Keyboard, Settings, Smartphone } from 'lucide-preact';
-import packageJson from '@/../package.json';
+import { FooterVersionInfo } from '@/client/components/common/footer-version';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 import { AccountBadge } from '@/client/components/common/account-badge';
@@ -56,20 +56,7 @@ export function SessionSidebarFooter({
     return <div className="flex h-full items-center justify-center text-ink/60">{settingsButton}</div>;
   }
 
-  const versionInfo = (
-    <div className="flex shrink-0 items-center gap-2">
-      <span className="hidden font-mono text-[10px] text-ink/40 @[320px]:inline">v{packageJson.version}</span>
-      {updateAvailable && (
-        <button
-          type="button"
-          onClick={onUpdateClick}
-          className="px-2 py-0.5 rounded-full border border-ink/20 text-[10px] font-semibold text-ink hover:border-ink/40"
-        >
-          update
-        </button>
-      )}
-    </div>
-  );
+
 
   return (
     <div className="@container min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-1 text-ink/60 shrink-0">
@@ -105,12 +92,12 @@ export function SessionSidebarFooter({
         >
           <Info size={16} />
         </button>
-        {multiAccount && versionInfo}
+        {multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
       </div>
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         <AccountBadge labelClassName="hidden @[420px]:inline" />
         <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
-        {!multiAccount && versionInfo}
+        {!multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
       </div>
     </div>
   );

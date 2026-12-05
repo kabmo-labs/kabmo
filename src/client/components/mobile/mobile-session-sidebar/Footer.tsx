@@ -1,5 +1,5 @@
 import { Info, Keyboard, Monitor, Settings } from 'lucide-preact';
-import packageJson from '@/../package.json';
+import { FooterVersionInfo } from '@/client/components/common/footer-version';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 import { AccountBadge } from '@/client/components/common/account-badge';
@@ -28,20 +28,7 @@ export function MobileSessionFooter({
 }: MobileSessionFooterProps) {
   const multiAccount = useAccountCount() > 1;
 
-  const versionInfo = (
-    <div className="flex shrink-0 items-center gap-2">
-      <span className="font-mono text-[10px] text-ink/40">v{packageJson.version}</span>
-      {updateAvailable && (
-        <button
-          type="button"
-          onClick={onUpdateClick}
-          className="px-2 py-0.5 rounded-full border border-ink/20 text-[10px] font-semibold text-ink hover:border-ink/40"
-        >
-          update
-        </button>
-      )}
-    </div>
-  );
+
 
   return (
     <div
@@ -92,13 +79,13 @@ export function MobileSessionFooter({
           <Info size={14} />
           <span className="hidden @[600px]:inline">About</span>
         </button>
-        {multiAccount && versionInfo}
+        {multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
         <AccountBadge labelClassName="hidden @[600px]:inline" />
         <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
-        {!multiAccount && versionInfo}
+        {!multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
       </div>
     </div>
   );
