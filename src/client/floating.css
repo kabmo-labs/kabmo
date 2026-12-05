@@ -447,3 +447,28 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor
   background-color: transparent;
   border-color: var(--float-hairline);
 }
+
+/* ── COMMIT HISTORY AND GRAPH ─────────────────────────────────────────────
+ * One card, like the editor: the title/search band is its first row and the
+ * commit list scrolls inside it. The notch and home indicator move to the
+ * scrim, so neither is reserved inside the card. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-history] {
+  padding: var(--float-gutter);
+  padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom));
+  padding-left: max(var(--float-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--float-gutter), env(safe-area-inset-right, 0px));
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-history-card] {
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  background-color: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  padding-top: 0;
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-history-header] {
+  background-color: transparent;
+  border-bottom-color: var(--float-hairline);
+}

@@ -233,6 +233,7 @@ export function GitCommitModal({
 
   return (
     <div
+      data-mobile-history=""
       className="fixed inset-0 z-50 modal-scrim backdrop-blur-xs flex items-center justify-center p-0 lg:p-5"
       onClick={onClose}
       role="dialog"
@@ -240,6 +241,7 @@ export function GitCommitModal({
       aria-label={output.title}
     >
       <div
+        data-mobile-history-card=""
         className="glass-overlay bg-paper border-ink/20 shadow-2xl flex flex-col overflow-hidden
           w-full h-full rounded-none border-0
           lg:w-[min(94vw,1200px)] lg:h-[88vh] lg:rounded-xl lg:border

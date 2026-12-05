@@ -44,6 +44,7 @@ export function Header({
   });
   return (
     <div
+      data-mobile-history-header=""
       className="flex flex-col gap-2 px-3 lg:px-5 py-3 border-b border-ink/10 bg-paper select-none
         pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]"
     >
