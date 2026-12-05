@@ -87,6 +87,19 @@ describe('desktop session sidebar footer', () => {
     expect(el.textContent).not.toContain('update');
   });
 
+  test('stays one icon-first row instead of wrapping', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
+    const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
+    const row = el.firstElementChild as HTMLElement;
+    expect(row.className).toContain('@container');
+    expect(row.className).toContain('flex-nowrap');
+    expect(row.className).not.toContain('flex-wrap');
+    // The name is the fallback that hides first; the icon stays.
+    expect(el.textContent).toContain('Owner');
+    expect((el.firstElementChild?.textContent ?? '').length).toBeGreaterThan(0);
+    primeAuthState(true, false);
+  });
+
   test('keeps the version beside the update pill', async () => {
     const el = await mount(
       h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop, updateAvailable: true, onUpdateClick: noop }),

@@ -14,7 +14,7 @@
 import { UserRound } from 'lucide-preact';
 import { useAccount, useAuthEnabled } from '@/client/hooks/ui/auth';
 
-export function AccountBadge({ className = '' }: { className?: string }) {
+export function AccountBadge({ className = '', labelClassName = '' }: { className?: string; labelClassName?: string }) {
   const authEnabled = useAuthEnabled();
   const account = useAccount();
   if (!authEnabled || !account) return null;
@@ -25,7 +25,7 @@ export function AccountBadge({ className = '' }: { className?: string }) {
       aria-label={`Signed in as ${account.name}`}
     >
       <UserRound size={14} className="shrink-0 text-ink/45" />
-      <span className="max-w-[112px] truncate text-[11px] font-medium text-ink/70">{account.name}</span>
+      <span className={`max-w-[112px] truncate text-[11px] font-medium text-ink/70 ${labelClassName}`}>{account.name}</span>
     </span>
   );
 }

@@ -58,7 +58,7 @@ export function SessionSidebarFooter({
 
   const versionInfo = (
     <div className="flex shrink-0 items-center gap-2">
-      <span className="font-mono text-[10px] text-ink/40">v{packageJson.version}</span>
+      <span className="hidden font-mono text-[10px] text-ink/40 @[320px]:inline">v{packageJson.version}</span>
       {updateAvailable && (
         <button
           type="button"
@@ -72,8 +72,8 @@ export function SessionSidebarFooter({
   );
 
   return (
-    <div className="min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-wrap items-center justify-between gap-y-1 text-ink/60 shrink-0">
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="@container min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-1 text-ink/60 shrink-0">
+      <div className="flex min-w-0 items-center gap-1">
         {settingsButton}
         <button
           type="button"
@@ -107,8 +107,8 @@ export function SessionSidebarFooter({
         </button>
         {multiAccount && versionInfo}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <AccountBadge />
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <AccountBadge labelClassName="hidden @[420px]:inline" />
         <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
         {!multiAccount && versionInfo}
       </div>

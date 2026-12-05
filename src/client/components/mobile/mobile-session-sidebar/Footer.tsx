@@ -45,55 +45,60 @@ export function MobileSessionFooter({
 
   return (
     <div
-      className="px-3 pt-3 border-t border-ink/10 flex flex-col gap-1.5 flex-shrink-0 bg-canvas text-xs text-ink/60"
+      className="@container px-3 pt-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 bg-canvas text-xs text-ink/60"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <AccountBadge />
-        <div className="flex shrink-0 items-center gap-2">
-          <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
-          {!multiAccount && versionInfo}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"
           onClick={onSettings}
-          className="flex items-center space-x-1 hover:text-ink transition-colors"
+          title="Settings"
+          aria-label="Settings"
+          className="flex shrink-0 items-center space-x-1 p-1 rounded hover:text-ink hover:bg-ink/5 transition-colors"
         >
           <Settings size={14} />
-          <span>Settings</span>
+          <span className="hidden @[600px]:inline">Settings</span>
         </button>
         <button
           type="button"
           onClick={onKeyBindings}
-          className="flex items-center space-x-1 hover:text-ink transition-colors"
+          title="Keyboard shortcuts"
+          aria-label="Keyboard shortcuts"
+          className="flex shrink-0 items-center space-x-1 p-1 rounded hover:text-ink hover:bg-ink/5 transition-colors"
         >
           <Keyboard size={14} />
-          <span>Keys</span>
+          <span className="hidden @[600px]:inline">Keys</span>
         </button>
         {shellDownload && <ShellUpdateButton download={shellDownload} variant="label" />}
         {onDesktopToggle && (
           <button
             type="button"
             onClick={onDesktopToggle}
-            className="flex items-center space-x-1 hover:text-ink transition-colors"
             title="Switch to desktop view"
+            aria-label="Switch to desktop view"
+            className="flex shrink-0 items-center space-x-1 p-1 rounded hover:text-ink hover:bg-ink/5 transition-colors"
           >
             <Monitor size={14} />
-            <span>Desktop</span>
+            <span className="hidden @[600px]:inline">Desktop</span>
           </button>
         )}
         <button
           type="button"
           onClick={onAbout}
-          className="flex items-center space-x-1 hover:text-ink transition-colors"
+          title="About Kabmo"
+          aria-label="About Kabmo"
+          className="flex shrink-0 items-center space-x-1 p-1 rounded hover:text-ink hover:bg-ink/5 transition-colors"
         >
           <Info size={14} />
-          <span>About</span>
+          <span className="hidden @[600px]:inline">About</span>
         </button>
         {multiAccount && versionInfo}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <AccountBadge labelClassName="hidden @[600px]:inline" />
+        <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
+        {!multiAccount && versionInfo}
       </div>
     </div>
   );
