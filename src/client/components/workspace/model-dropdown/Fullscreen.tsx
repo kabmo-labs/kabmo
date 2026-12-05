@@ -32,8 +32,8 @@
  * sized from it runs under the browser chrome. The frame carries the notch and
  * the shell's insets (`phoneFrameStyle`), so the first row's close control is
  * not under a status bar or a traffic light, and the bottom keeps
- * `env(safe-area-inset-bottom)` so the last model row is not under the home
- * indicator.
+ * the shared `--kabmo-safe-bottom` so the last model row is not under the home
+ * indicator or the APK's navigation bar.
  */
 
 import { useRef } from 'preact/hooks';
@@ -41,6 +41,7 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useKeyboardInset } from '@/client/hooks/ui/keyboard-inset';
 import { phoneFrameStyle } from '@/client/lib/ui/phone-row';
+import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
 
 interface ModelFullscreenProps {
   open: boolean;
@@ -70,9 +71,7 @@ export function ModelFullscreen({ open, children }: ModelFullscreenProps) {
       <div
         className="flex min-h-0 flex-1 flex-col"
         style={{
-          paddingBottom: keyboardInset > 0
-            ? keyboardInset
-            : 'env(safe-area-inset-bottom, 0px)',
+          paddingBottom: keyboardInset > 0 ? keyboardInset : SAFE_BOTTOM,
         }}
       >
         {children}

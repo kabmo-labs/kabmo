@@ -7,9 +7,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Base64
+import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.WebView
 import java.util.concurrent.Executors
@@ -54,6 +56,12 @@ class MainActivity : Activity() {
     private var loadedUrl: String? = null
     /** The address the WebView is showing, latched at `onLoadFinished`; see [readPalette]. */
     private var shownUrl: String? = null
+    /**
+     * The window's bottom system-bar inset in physical px, or -1 before the
+     * first dispatch. The page receives it as `--kabmo-inset-bottom`; see
+     * [ShellInsets].
+     */
+    private var bottomInsetPx = -1
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +99,19 @@ class MainActivity : Activity() {
             ),
         )
         setContentView(root)
+
+        // The root is where the SYSTEM knows the navigation bar; the WebView
+        // cannot answer on its own before Chromium 136. Listening on the root
+        // rather than on the WebView leaves the window's own dispatch intact, so
+        // a modern WebView still reports the same inset through `env()`.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            captureBottomInset(insets)
+            // Returning the same insets leaves them unconsumed, so the WebView
+            // still gets its own dispatch (a modern one reports the same value
+            // through `env()`; the stylesheet takes the larger of the two).
+            insets
+        }
+        root.requestApplyInsets()
 
         configureWebView()
 
@@ -195,6 +216,11 @@ class MainActivity : Activity() {
         // screen writes it while this Activity is paused, and the value is cheap
         // to set (a float assignment; the WebView relayouts once).
         applyZoom()
+
+        // A page that was already loaded when the window changed (a rotation,
+        // returning from Settings, or a navigation-mode switch) gets the current
+        // navigation-bar inset again; an already-correct value is a no-op.
+        publishBottomInset()
 
         // Tell the page the app is back, so the realtime channel repairs itself
         // now rather than at its next watchdog tick.
@@ -426,6 +452,35 @@ class MainActivity : Activity() {
     }
 
     /**
+     * Keep the page's nav-bar inset in step with the window.
+     *
+     * Only Android 15+ can lay the WebView under the system bars (edge-to-edge
+     * is enforced for `targetSdk` 35), so an older window has nothing to
+     * forward — its content is already inset by the framework. On 35+ the
+     * bottom inset is taken from the same mask Chromium uses (`systemBars` and
+     * `displayCutout`) and any open keyboard is subtracted: `navigationBars()`
+     * can report the IME's height, which the page already handles as a measured
+     * keyboard lift, and counting it twice would push the footer off screen.
+     */
+    private fun captureBottomInset(insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT < 35) return
+        val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        val ime = insets.getInsets(WindowInsets.Type.ime())
+        val bottom = (bars.bottom - ime.bottom).coerceAtLeast(0)
+        if (bottom == bottomInsetPx) return
+        bottomInsetPx = bottom
+        publishBottomInset()
+    }
+
+    /** Write the last captured inset into the live document, if it has one. */
+    private fun publishBottomInset() {
+        if (bottomInsetPx < 0) return
+        val script = ShellInsets.script(bottomInsetPx, resources.displayMetrics.density)
+        if (script.isEmpty()) return
+        webView.evaluateJavascript(script, null)
+    }
+
+    /**
      * Ask the page which palette it is painting, keep the answer, and settle
      * the overlay on whether the page answered at all.
      *
@@ -591,6 +646,10 @@ class MainActivity : Activity() {
                     applyLoading(LoadingState.connecting())
                 }
             },
+            // The document is committed but its bundle may not have painted;
+            // this is the earliest safe moment to put the inset in the page's
+            // inline style, so the first layout already clears the system bar.
+            onPageCommitVisible = { publishBottomInset() },
             onLoadFinished = {
                 fallbackAttempted = false
                 // Latched HERE, not read from `webView.url` later: by the time

@@ -22,6 +22,7 @@ import { useRevealPanelTab, useRevealSignal } from '@/client/hooks/workspace/pan
 import { useMobilePanelNav } from '@/client/hooks/workspace/mobile-panel-nav';
 import { VisibilityMenu } from '@/client/components/layout/VisibilityMenu';
 import { usePanelVisibilityMenu } from '@/client/hooks/workspace/panel-visibility-menu';
+import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
 
 interface MobileRightSidebarProps {
   enabled?: boolean;
@@ -315,7 +316,7 @@ export function MobileRightSidebar({
       {tabsMode ? null : (
         <div
           className="flex-1 min-h-0 overflow-hidden relative"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+          style={{ paddingBottom: SAFE_BOTTOM }}
         >
           <DrawerBody panel={activePanel} body={mobileBody} />
         </div>

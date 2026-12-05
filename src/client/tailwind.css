@@ -152,6 +152,18 @@
     --theme-warning-hover: color-mix(in srgb, var(--theme-warning) 85%, var(--theme-ink));
     color-scheme: light;
 
+    /* The bottom safe area of a phone surface.
+     *
+     * `env()` is the browser's answer, and on a `viewport-fit: cover` phone it
+     * is the home indicator or the navigation bar. Android WebView before 136
+     * reports it as `0px` even when the app is edge-to-edge on Android 15
+     * (`targetSdk` 35), so the 3-button navigation bar covered the phone
+     * footer's last row. The APK forwards the window's real navigation-bar
+     * inset as `--kabmo-inset-bottom` (CSS px, see `ShellInsets.kt`), and `max`
+     * takes whichever source answered — one value, never the two added
+     * together, so a WebView that reports both cannot pad twice. */
+    --kabmo-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--kabmo-inset-bottom, 0px));
+
     --paper-bg: var(--theme-canvas);
     --ink-primary: var(--theme-ink);
   }
@@ -197,7 +209,7 @@
  * cannot ship a `p-4` that only looks right on a desk. */
 .modal-safe {
   padding-top: max(1rem, env(safe-area-inset-top, 0px));
-  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(1rem, var(--kabmo-safe-bottom));
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }

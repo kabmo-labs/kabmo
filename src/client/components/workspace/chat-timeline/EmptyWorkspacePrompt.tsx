@@ -4,6 +4,7 @@ import type { Attachment, ChatMessageData, WorkspaceFolderData } from '@/shared/
 import { ChatInput } from '@/client/components/workspace/chat-timeline/chat-input/index';
 import { PendingTranscript } from '@/client/components/workspace/chat-timeline/PendingTranscript';
 import { ComposerDockFrame } from '@/client/components/workspace/chat-timeline/ComposerDockFrame';
+import { safeBottom } from '@/client/lib/ui/safe-area';
 import { ColumnResizeHandle } from '@/client/components/workspace/chat-timeline/ColumnResizeHandle';
 import { GeneratingIndicator } from '@/client/components/workspace/chat-timeline/GeneratingIndicator';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
@@ -247,7 +248,7 @@ export function EmptyWorkspacePrompt({
     <div
       data-chat-timeline=""
       className={`relative flex flex-col h-full bg-canvas ${docked ? '' : isMobile ? 'px-3 py-4' : 'p-8'} ${className}`}
-      style={!docked && isMobile ? { paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+      style={!docked && isMobile ? { paddingBottom: safeBottom('1rem') } : undefined}
     >
       {docked ? (
         <>

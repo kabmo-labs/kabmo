@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { ColumnResizeHandle } from '@/client/components/workspace/chat-timeline/ColumnResizeHandle';
+import { safeBottom } from '@/client/lib/ui/safe-area';
 
 interface ComposerDockFrameProps {
   isMobile: boolean;
@@ -32,7 +33,7 @@ export function ComposerDockFrame({ isMobile, children }: ComposerDockFrameProps
     <div
       data-composer-dock=""
       className={`relative border-t-0 bg-transparent flex-shrink-0 ${isMobile ? 'px-3 pt-1' : 'p-4 pt-1'}`}
-      style={isMobile ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+      style={isMobile ? { paddingBottom: safeBottom('0.75rem') } : undefined}
     >
       <ColumnResizeHandle isMobile={isMobile} />
       <div className="chat-column relative">{children}</div>

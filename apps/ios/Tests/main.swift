@@ -27,5 +27,6 @@ RouteChoiceTests.run()
 PairingLinkTests.run()
 QrImageDecoderTests.run()
 DownloadPolicyTests.run()
+ShellInsetsTests.run()
 
 Harness.finish()

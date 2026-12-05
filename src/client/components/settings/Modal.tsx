@@ -16,6 +16,7 @@ import { useHarnesses } from '@/client/hooks/models/use-harnesses';
 import { CategoryContent } from '@/client/components/settings/category-content';
 import type { CatalogTab } from '@/client/components/settings/categories/SkillCatalogSettings';
 import { SettingsBand } from '@/client/components/settings/Band';
+import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
 import { SettingsDrillProvider, useSettingsDrillState } from '@/client/components/settings/drill';
 
 export interface SettingsModalProps {
@@ -221,7 +222,7 @@ export function SettingsModal({
               padding here would inset only the detail pane. */}
           <div
             className={`flex-1 scrollbar-overlay-container w-full ${['appearance', 'voice', 'projects', 'providers', 'agents', 'behavior', 'commands', 'mcp', 'plugins', 'skills', 'skills-catalog', 'usage', 'panel-plugins', 'chats'].includes(activeCategory) ? 'p-0 flex flex-col' : 'p-6 md:p-8 flex flex-col'}`}
-            style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            style={{ paddingBottom: SAFE_BOTTOM }}
           >
             <div className="w-full h-full flex-1 flex flex-col">
               <CategoryContent
@@ -245,7 +246,7 @@ export function SettingsModal({
         <div className={`flex-1 flex-col h-full bg-canvas md:hidden min-h-0 ${isMobileDrilled ? 'hidden' : 'flex'}`}>
           <div
             className="flex-1 overflow-hidden"
-            style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            style={{ paddingBottom: SAFE_BOTTOM }}
           >
             <SettingsSidebar
               activeCategory={activeCategory}

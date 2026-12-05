@@ -5,6 +5,7 @@ import { ShellUpdateButton } from '@/client/components/common/shell-update-butto
 import { AccountBadge } from '@/client/components/common/account-badge';
 import { SignOutButton } from '@/client/components/common/SignOutButton';
 import { useAccountCount } from '@/client/hooks/ui/auth';
+import { safeBottom } from '@/client/lib/ui/safe-area';
 
 interface MobileSessionFooterProps {
   onSettings: () => void;
@@ -33,7 +34,7 @@ export function MobileSessionFooter({
   return (
     <div
       className="@container px-3 pt-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 bg-canvas text-xs text-ink/60"
-      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+      style={{ paddingBottom: safeBottom('0.75rem') }}
     >
       <div className="flex min-w-0 items-center gap-1">
         <button

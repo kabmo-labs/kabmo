@@ -119,6 +119,11 @@ final class ShellViewController: UIViewController {
     // set (one assignment; the web view relayouts once).
     applyZoom()
 
+    // A live document that was already loaded keeps the current home-indicator
+    // inset; `viewSafeAreaInsetsDidChange` covers a rotation, and a load covers
+    // the first document. An already-correct value is a no-op for the page.
+    publishBottomInset()
+
     // Tell the page the app is back, so the realtime channel repairs itself now
     // rather than at its next watchdog tick. A backgrounded `WKWebView` may never
     // deliver `visibilitychange`, and a socket the server's heartbeat reaped while
@@ -313,6 +318,9 @@ final class ShellViewController: UIViewController {
       // in Kabmo" — has been waiting since `viewDidLoad`, and this is the first
       // moment a page can take it.
       self.pageReady = true
+      // The document exists now; put the window's own inset in it before the
+      // console's first paint reads `--kabmo-safe-bottom`.
+      self.publishBottomInset()
       self.flushDocuments()
       self.flushNotificationSession()
       // The console has painted, so `window.__kabmoPalette()` answers the
@@ -487,6 +495,25 @@ final class ShellViewController: UIViewController {
   /// previewable through the settings screen.
   private func applyZoom() {
     webView.pageZoom = CGFloat(ShellSettings.pageZoom(for: settings.zoom))
+  }
+
+  /// Publish the home-indicator inset to the page.
+  ///
+  /// `ShellWebView` already makes WebKit answer `env(safe-area-inset-bottom)`
+  /// correctly, so this is normally the same number the stylesheet's `max()`
+  /// would take anyway. It is forwarded for the two cases where WebKit cannot
+  /// be relied on: a layout pass that reads `env()` before the safe area has
+  /// settled, and a future WebKit regression — the Android WebView reported
+  /// `0px` under an identical edge-to-edge layout. The value is points, which
+  /// are CSS pixels, so no density conversion is involved.
+  private func publishBottomInset() {
+    let bottom = view.safeAreaInsets.bottom
+    webView.evaluateJavaScript(ShellInsets.script(bottomPoints: Double(bottom)), completionHandler: nil)
+  }
+
+  override func viewSafeAreaInsetsDidChange() {
+    super.viewSafeAreaInsetsDidChange()
+    publishBottomInset()
   }
 
   // MARK: - Settings

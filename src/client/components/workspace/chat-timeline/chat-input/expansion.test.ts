@@ -170,7 +170,7 @@ describe('composerExpansion stretched', () => {
     expect(phone.style?.paddingBottom).toBe('336px');
     // No keyboard: the home indicator's inset is the floor.
     const idle = composerExpansion({ ...base, expanded: true, variant: 'mobile' });
-    expect(idle.style?.paddingBottom).toBe('env(safe-area-inset-bottom, 0px)');
+    expect(idle.style?.paddingBottom).toBe('var(--kabmo-safe-bottom)');
 
     const desktop = composerExpansion({ ...base, expanded: true, variant: 'desktop', keyboardInset: 336 });
     expect(desktop.style).toBeUndefined();

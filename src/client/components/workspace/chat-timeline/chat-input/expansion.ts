@@ -50,6 +50,7 @@
  */
 
 import type { CSSProperties } from 'preact';
+import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
 import type { ComposerPickerPlacement } from '@/client/components/common/ComposerPicker';
 
 export type ComposerVariant = 'desktop' | 'mobile';
@@ -161,7 +162,7 @@ export function composerExpansion({
         paddingTop: 'env(safe-area-inset-top, 0px)',
         // The keyboard's overlap is measured, so it is exact; the indicator's
         // inset is only a fallback for the no-keyboard state.
-        paddingBottom: keyboardInset > 0 ? `${keyboardInset}px` : 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: keyboardInset > 0 ? `${keyboardInset}px` : SAFE_BOTTOM,
       },
     };
   }

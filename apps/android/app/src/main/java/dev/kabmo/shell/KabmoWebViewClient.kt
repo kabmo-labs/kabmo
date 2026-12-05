@@ -34,6 +34,8 @@ import android.webkit.WebViewClient
 class KabmoWebViewClient(
     private val activity: Activity,
     private val onCertificateProblem: (String) -> Unit,
+    /** The document is committed; it has an `<html>` and can take inline styles. */
+    private val onPageCommitVisible: () -> Unit = {},
     /** The main frame finished — including the error page a failed load renders. */
     private val onLoadFinished: () -> Unit = {},
     /** A main-frame resource failed; a broken image must not count. */
@@ -61,6 +63,11 @@ class KabmoWebViewClient(
         // Reported, not decided: whether this is a reload is the state machine's
         // call (`LoadingState.isDocumentReload`), and it needs the phase.
         onLoadStarted(url, shownUrl)
+    }
+
+    override fun onPageCommitVisible(view: WebView, url: String?) {
+        super.onPageCommitVisible(view, url)
+        onPageCommitVisible()
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

@@ -13,6 +13,7 @@
 
 import { Clock3, Coins, GitFork, Hourglass, MessageSquarePlus, RotateCcw, X } from 'lucide-preact';
 import { CopyButton } from '@/client/components/common/CopyButton';
+import { safeBottom } from '@/client/lib/ui/safe-area';
 import { PluginMessageActions } from '@/client/components/workspace/chat-timeline/PluginMessageActions';
 import { SpeechButton } from '@/client/components/workspace/chat-timeline/SpeechButton';
 
@@ -57,7 +58,8 @@ export function AiMessageFooterSheet({
       onClick={onClose}
     >
       <div
-        className="glass-overlay w-full max-h-[80vh] overflow-y-auto rounded-t-2xl border border-ink/15 bg-paper pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-2xl presence-enter"
+        className="glass-overlay w-full max-h-[80vh] overflow-y-auto rounded-t-2xl border border-ink/15 bg-paper shadow-2xl presence-enter"
+        style={{ paddingBottom: safeBottom('0.75rem') }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`message-actions-${msgId}`}

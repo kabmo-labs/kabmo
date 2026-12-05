@@ -19,6 +19,7 @@
 import { Loader2 } from 'lucide-preact';
 import { VIEWER_LABELS, type ViewerKind } from '@/shared/lib/fs/document-kind';
 import type { FileEditorSaveStatus } from '@/client/hooks/editor/use-file-editor';
+import { SAFE_BOTTOM } from '@/client/lib/ui/safe-area';
 
 interface EditorStatusBarProps {
   isImage: boolean;
@@ -48,8 +49,8 @@ export function EditorStatusBar({
     <footer
       className="bg-canvas border-t border-ink/10 px-3 flex items-center justify-between text-[10px] text-ink/60 flex-shrink-0 font-mono"
       style={{
-        height: 'calc(1.75rem + env(safe-area-inset-bottom, 0px))',
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        height: `calc(1.75rem + ${SAFE_BOTTOM})`,
+        paddingBottom: SAFE_BOTTOM,
         paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
         paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
       }}
