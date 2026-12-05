@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getLanguageFromPath } from '@/shared/lib/code/language';
 import { resolveViewer } from '@/client/hooks/editor/resolve-viewer';
+import { nextImageGeneration } from '@/client/hooks/editor/image-generation';
 import { toDiskText, toLf, type LineEnding } from '@/shared/lib/code/line-endings';
 import { deviceFileFor } from '@/client/lib/launch/device-files';
 import { fileHandleFor } from '@/client/lib/launch/file-handlers';
@@ -66,6 +67,9 @@ export function useFileEditor(
   const [revision, setRevision] = useState(0);
 
   const key = target ? targetKey(target) : '';
+  // Per activation: `key` changes when the file becomes the active tab again,
+  // and a fresh mount runs the memo again — either way the URL is new.
+  const imageGeneration = useMemo(() => nextImageGeneration(), [key]);
   // An inline `content` (attachment chip) can carry CRLF too, and the buffer it
   // feeds is LF-only — normalizing here keeps `isDirty` comparing like with like.
   const content = target ? (contents[key] ?? (target.content !== undefined ? toLf(target.content) : '')) : '';
@@ -74,7 +78,7 @@ export function useFileEditor(
   // The viewer, its bytes and the image URL — see `resolve-viewer.ts` for the
   // three rules this derivation encodes (the kind comes from the path; a
   // handle-backed tab has no server path; an image keeps its own URL field).
-  const { viewerKind, isBinaryViewer, isImage, imageUrl, byteSource } = resolveViewer(target, revision);
+  const { viewerKind, isBinaryViewer, isImage, imageUrl, byteSource } = resolveViewer(target, revision, imageGeneration);
 
   // Keys whose read has been requested or served, so a re-render cannot fire a
   // duplicate fetch while the first one is still in flight.

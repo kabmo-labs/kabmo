@@ -39,12 +39,16 @@ export interface ResolvedViewer {
   viewerKind: ViewerKind;
   isBinaryViewer: boolean;
   isImage: boolean;
-  /** Raw-byte URL of the active image (cache-busted per revision), else null. */
+  /** Raw-byte URL of the active image (cache-busted per activation), else null. */
   imageUrl: string | null;
   byteSource: ByteSource;
 }
 
-export function resolveViewer(target: ViewerTarget | null, revision: number): ResolvedViewer {
+export function resolveViewer(
+  target: ViewerTarget | null,
+  revision: number,
+  imageGeneration: number,
+): ResolvedViewer {
   const viewerKind = target ? viewerKindFor(target.path ?? '') : 'code';
   const isBinaryViewer = BINARY_VIEWERS[viewerKind] === true;
 
@@ -62,10 +66,15 @@ export function resolveViewer(target: ViewerTarget | null, revision: number): Re
   const byteSource = byteSourceFor({
     path: target?.path,
     handleId: target?.handleId,
-    // An image's URL is cache-busted per revision so a refresh re-decodes the
-    // picture; the other byte viewers key their re-read on `revision` directly.
+    // An image's URL is cache-busted per ACTIVATION and per revision: the
+    // browser keys a decoded picture on the URL alone, so `no-store` does not
+    // stop it reusing the old frame after the same URL is requested again
+    // (measured in Chromium, while WebKit re-fetched). `revision` is the manual
+    // Reload lever; `imageGeneration` changes every time this file becomes the
+    // active tab, so re-opening or switching back to it cannot inherit the old
+    // picture. The other byte viewers key their re-read on `revision` directly.
     rawUrl: imageTarget
-      ? `${buildFsRawUrl({ path: imageTarget, root: target?.root, repo: target?.repo })}&v=${revision}`
+      ? `${buildFsRawUrl({ path: imageTarget, root: target?.root, repo: target?.repo })}&v=${revision}.${imageGeneration}`
       : rawUrl,
   });
 

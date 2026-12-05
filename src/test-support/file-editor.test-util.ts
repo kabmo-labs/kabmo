@@ -145,6 +145,11 @@ export interface EditorHarness {
   readonly mounted: UseFileEditorResult | null;
   settle(): Promise<void>;
   mount(target?: FileEditorTarget, options?: UseFileEditorOptions): Promise<void>;
+  /**
+   * Re-render the SAME hook instance with a new target — a tab switch, which
+   * must not remount the editor (its per-tab cache lives in hooks).
+   */
+  update(target?: FileEditorTarget, options?: UseFileEditorOptions): Promise<void>;
   /** Run a state update inside Preact's `act`, then settle. */
   run(update: () => void): Promise<void>;
   /**
@@ -170,6 +175,10 @@ export function createEditorHarness(): EditorHarness {
 
   let mounted: UseFileEditorResult | null = null;
   let container: HTMLElement;
+  // One component type for every render, so a prop change updates the hook in
+  // place; `mountCount` keys it when a test wants a real remount.
+  let Probe: (props: { target: FileEditorTarget; options: UseFileEditorOptions }) => null;
+  let mountCount = 0;
 
   async function settle() {
     for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -178,15 +187,20 @@ export function createEditorHarness(): EditorHarness {
     });
   }
 
-  async function mount(target: FileEditorTarget = TARGET, options: UseFileEditorOptions = {}) {
-    const Probe = () => {
-      mounted = useFileEditor(target, options);
-      return null;
-    };
+  async function renderTarget(target: FileEditorTarget, options: UseFileEditorOptions) {
     await act(async () => {
-      render(h(Probe, {}), container);
+      render(h(Probe, { key: mountCount, target, options }), container);
     });
     await settle();
+  }
+
+  async function mount(target: FileEditorTarget = TARGET, options: UseFileEditorOptions = {}) {
+    mountCount += 1;
+    await renderTarget(target, options);
+  }
+
+  async function update(target: FileEditorTarget = TARGET, options: UseFileEditorOptions = {}) {
+    await renderTarget(target, options);
   }
 
   const nativeFetch = Bun.fetch;
@@ -197,6 +211,10 @@ export function createEditorHarness(): EditorHarness {
     ({ useFileEditor } = await import('@/client/hooks/editor/use-file-editor'));
     ({ h, render } = await import('preact'));
     ({ act } = await import('preact/test-utils'));
+    Probe = (props) => {
+      mounted = useFileEditor(props.target, props.options);
+      return null;
+    };
   });
 
   // Every test file shares one process, so the globals go back the way they
@@ -242,6 +260,7 @@ export function createEditorHarness(): EditorHarness {
     },
     settle,
     mount,
+    update,
     run,
     runAsync,
   };

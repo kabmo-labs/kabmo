@@ -15,9 +15,10 @@
  * 3. an image keeps its own `imageUrl` field (the image viewer and the transfer
  *    path read it) while every other byte viewer takes the source object.
  *
- * The revision cache-bust is the fourth: an image's URL carries `&v=` so a
- * refresh re-decodes the picture, and the other byte viewers key their re-read
- * on `revision` directly rather than on the URL.
+ * The cache-bust is the fourth: an image's URL carries `&v=<revision>.<activation>`
+ * because a browser keys a decoded picture on the URL alone and will reuse the
+ * old frame for an identical one even under `no-store`; the other byte viewers
+ * key their re-read on `revision` directly rather than on the URL.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -56,36 +57,41 @@ function fakeHandle(name: string, bytes: Uint8Array): FileSystemFileHandle {
 
 describe('resolveViewer', () => {
   test('the viewer comes from the path', () => {
-    expect(resolveViewer({ path: 'notes.md' }, 0).viewerKind).toBe('markdown');
-    expect(resolveViewer({ path: 'report.pdf' }, 0).viewerKind).toBe('pdf');
-    expect(resolveViewer({ path: 'sheet.xlsx' }, 0).viewerKind).toBe('spreadsheet');
-    expect(resolveViewer({ path: 'data.csv' }, 0).viewerKind).toBe('csv');
-    expect(resolveViewer({ path: 'logo.svg' }, 0).viewerKind).toBe('svg');
-    expect(resolveViewer({ path: 'src/app.ts' }, 0).viewerKind).toBe('code');
-    expect(resolveViewer(null, 0).viewerKind).toBe('code');
+    expect(resolveViewer({ path: 'notes.md' }, 0, 1).viewerKind).toBe('markdown');
+    expect(resolveViewer({ path: 'report.pdf' }, 0, 1).viewerKind).toBe('pdf');
+    expect(resolveViewer({ path: 'sheet.xlsx' }, 0, 1).viewerKind).toBe('spreadsheet');
+    expect(resolveViewer({ path: 'data.csv' }, 0, 1).viewerKind).toBe('csv');
+    expect(resolveViewer({ path: 'logo.svg' }, 0, 1).viewerKind).toBe('svg');
+    expect(resolveViewer({ path: 'src/app.ts' }, 0, 1).viewerKind).toBe('code');
+    expect(resolveViewer(null, 0, 1).viewerKind).toBe('code');
   });
 
   test('a byte viewer is marked binary; a text viewer is not', () => {
     for (const path of ['report.pdf', 'brief.docx', 'book.xlsx', 'pic.png']) {
-      expect(resolveViewer({ path }, 0).isBinaryViewer).toBe(true);
+      expect(resolveViewer({ path }, 0, 1).isBinaryViewer).toBe(true);
     }
     // CSV and SVG read the TEXT buffer, so neither is a byte viewer.
     for (const path of ['data.csv', 'logo.svg', 'notes.md', 'src/app.ts']) {
-      expect(resolveViewer({ path }, 0).isBinaryViewer).toBe(false);
+      expect(resolveViewer({ path }, 0, 1).isBinaryViewer).toBe(false);
     }
   });
 
-  test('a workspace image gets its raw URL, cache-busted per revision', () => {
-    const resolved = resolveViewer({ path: 'pic.png', root: '/ws', repo: 'projects/token' }, 7);
+  test('a workspace image gets its raw URL, cache-busted per activation', () => {
+    const resolved = resolveViewer({ path: 'pic.png', root: '/ws', repo: 'projects/token' }, 7, 42);
     expect(resolved.isImage).toBe(true);
     expect(resolved.imageUrl).toBe(resolved.byteSource.url);
     expect(resolved.imageUrl).toContain('/api/fs/raw');
     expect(resolved.imageUrl).toContain('path=pic.png');
     expect(resolved.imageUrl).toContain('root=%2Fws');
     expect(resolved.imageUrl).toContain('repo=projects%2Ftoken');
-    // The revision is what re-decodes the picture on a refresh.
-    expect(resolved.imageUrl).toContain('&v=7');
-    expect(resolveViewer({ path: 'pic.png', root: '/ws' }, 8).imageUrl).toContain('&v=8');
+    // The revision is the manual Reload lever, the generation the activation.
+    expect(resolved.imageUrl).toContain('&v=7.42');
+    expect(resolveViewer({ path: 'pic.png', root: '/ws' }, 8, 42).imageUrl).toContain('&v=8.42');
+    // A tab switch back is a new activation, so it must not name the frame the
+    // browser already decoded from the previous visit.
+    expect(resolveViewer({ path: 'pic.png', root: '/ws' }, 8, 43).imageUrl).not.toBe(
+      resolveViewer({ path: 'pic.png', root: '/ws' }, 8, 42).imageUrl,
+    );
   });
 
   test('a handle-backed tab never gets a raw URL, even though it carries a path', async () => {
@@ -108,7 +114,7 @@ describe('resolveViewer', () => {
     }
     if (!handleId) throw new Error('the open did not carry a handle id');
 
-    const resolved = resolveViewer({ path: 'dropped.png', handleId }, 0);
+    const resolved = resolveViewer({ path: 'dropped.png', handleId }, 0, 1);
     // No server path → no raw URL, and the picture is drawn from the handle.
     expect(resolved.byteSource.url).toBeNull();
     expect(resolved.imageUrl).toBeNull();
@@ -124,14 +130,14 @@ describe('resolveViewer', () => {
   });
 
   test('an inline attachment (content, no path) has no byte source', () => {
-    const resolved = resolveViewer({ path: 'pic.png', content: 'not-a-path' }, 0);
+    const resolved = resolveViewer({ path: 'pic.png', content: 'not-a-path' }, 0, 1);
     expect(resolved.isImage).toBe(false);
     expect(resolved.imageUrl).toBeNull();
     expect(resolved.byteSource.url).toBeNull();
   });
 
   test('a document viewer takes the source object, not an imageUrl', () => {
-    const resolved = resolveViewer({ path: 'report.pdf', root: '/ws' }, 3);
+    const resolved = resolveViewer({ path: 'report.pdf', root: '/ws' }, 3, 1);
     expect(resolved.isImage).toBe(false);
     expect(resolved.imageUrl).toBeNull();
     expect(resolved.byteSource.url).toContain('/api/fs/raw');

@@ -287,3 +287,37 @@ describe('useFileEditor unsupported files', () => {
     expect(state.writes).toBe(0);
   });
 });
+
+describe('useFileEditor image cache-bust', () => {
+  const IMAGE = { id: 'pic', name: 'pic.png', path: 'pic.png' };
+
+  // A browser keys a decoded <img> on its URL and reuses that frame for an
+  // identical one even under `no-store` (measured in Chromium). So an image
+  // that is re-opened, or switched away from and back to, must not reuse the
+  // URL from its previous activation.
+  test('re-opening the same image yields a new URL', async () => {
+    await editor.mount(IMAGE);
+    const first = editor.mounted?.imageUrl;
+    await editor.mount(IMAGE);
+    const second = editor.mounted?.imageUrl;
+
+    expect(first).toContain('/api/fs/raw');
+    expect(first).toContain('path=pic.png');
+    expect(second).not.toBe(first);
+  });
+
+  test('switching away and back to an image yields a new URL', async () => {
+    const other = { id: 'notes', name: 'notes.md', path: 'notes.md' };
+    const state = freshState();
+    stubFetch(state);
+    await editor.mount(IMAGE);
+    const first = editor.mounted?.imageUrl;
+
+    await editor.update(other);
+    await editor.update(IMAGE);
+    const second = editor.mounted?.imageUrl;
+
+    expect(second).toContain('path=pic.png');
+    expect(second).not.toBe(first);
+  });
+});
