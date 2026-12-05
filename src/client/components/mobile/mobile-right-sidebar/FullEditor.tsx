@@ -186,6 +186,7 @@ export function MobileFullEditor({ file, missing = false, onClose, onFileSaved, 
 
   return (
     <div
+      data-mobile-editor=""
       className="fixed inset-x-0 top-0 h-dvh z-[60] bg-paper flex flex-col font-mono text-xs select-none"
       {...drop.dropProps}
       {...drop.captureDropProps}

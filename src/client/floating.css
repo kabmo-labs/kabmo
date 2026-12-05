@@ -387,3 +387,63 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
   flex: 1 1 0%;
   min-height: 0;
 }
+
+/* ── SETTINGS SHEET ───────────────────────────────────────────────────────
+ * The sheet is the same card language as the drawers: a gutter off the window,
+ * one card per screen, the notch on the card instead of inside its band.
+ * Desktop is untouched — the marker is inert above the phone breakpoint. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings] {
+  padding: var(--float-gutter);
+  padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
+  padding-left: max(var(--float-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--float-gutter), env(safe-area-inset-right, 0px));
+  align-items: stretch;
+}
+
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-card] {
+  --settings-band-height: 4rem;
+  --settings-band-padding-top: 0px;
+  background-color: var(--float-surface);
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+/* The one band is the card's own top edge, so it must not paint a second
+ * canvas strip across it. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-band],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-list],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-sidebar],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-footer] {
+  background-color: transparent;
+}
+
+/* ── EDITOR AND DIFF ──────────────────────────────────────────────────────
+ * A full-screen phone surface is a card too: the header is its first row and
+ * the status strip its last. The notch moves to the card's inset; the home
+ * indicator stays on the inner strip that already reserves it. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff] {
+  --mobile-editor-header-height: 2.5rem;
+  --mobile-editor-header-padding-top: 0px;
+  top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
+  right: max(var(--float-gutter), env(safe-area-inset-right, 0px));
+  bottom: var(--float-gutter);
+  left: max(var(--float-gutter), env(safe-area-inset-left, 0px));
+  height: auto;
+  background-color: var(--float-surface);
+  border: 1px solid var(--float-hairline);
+  border-radius: var(--float-radius);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+/* The header is the card's own top edge; the shared row is a flat canvas strip
+ * and would paint a second surface inside the card. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-header],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff-header],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-status] {
+  background-color: transparent;
+  border-color: var(--float-hairline);
+}

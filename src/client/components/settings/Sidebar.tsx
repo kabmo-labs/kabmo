@@ -130,7 +130,7 @@ export function SettingsSidebar({
 
 
   return (
-    <div className={`flex flex-col h-full bg-canvas border-r border-ink/10 text-ink select-none ${className}`}>
+    <div data-mobile-settings-sidebar="" className={`flex flex-col h-full bg-canvas border-r border-ink/10 text-ink select-none ${className}`}>
       {/* Search Bar, in the sheet's one band height so the rule under it meets
           the detail header's across the modal. */}
       <div className={`${SETTINGS_BAND} px-3`} style={{ height: SETTINGS_BAND_HEIGHT }}>
@@ -217,7 +217,7 @@ export function SettingsSidebar({
       </div>
 
       {/* Bottom Actions: Reload OMP + Restart Kabmo */}
-      <div className="p-2 border-t border-ink/10 flex-shrink-0 bg-canvas flex items-center gap-0.5">
+      <div data-mobile-settings-footer="" className="p-2 border-t border-ink/10 flex-shrink-0 bg-canvas flex items-center gap-0.5">
         <button
           type="button"
           onClick={onReloadOmp}

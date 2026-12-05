@@ -49,8 +49,11 @@ export function SettingsBand({
     <div
       className={`${SETTINGS_BAND} justify-between px-4 md:px-6`}
       style={{
-        height: SETTINGS_BAND_HEIGHT_INSET,
-        paddingTop: 'env(safe-area-inset-top, 0px)',
+        // A floating phone card carries the notch on its root, so the band
+        // falls back to the plain 4rem row there. The classic sheet keeps the
+        // inset height through the fallback.
+        height: 'var(--settings-band-height, ' + SETTINGS_BAND_HEIGHT_INSET + ')',
+        paddingTop: 'var(--settings-band-padding-top, env(safe-area-inset-top, 0px))',
         paddingLeft: 'max(1rem, env(safe-area-inset-left, 0px))',
         paddingRight: 'max(1rem, env(safe-area-inset-right, 0px))',
       }}

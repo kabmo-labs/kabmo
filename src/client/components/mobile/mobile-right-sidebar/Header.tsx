@@ -127,8 +127,16 @@ export function EditorHeader({
 
   return (
     <header
+      data-mobile-editor-header=""
       className="bg-canvas border-b border-ink/10 flex items-center justify-between gap-1 px-3 flex-shrink-0 titlebar-drag-region"
-      style={phoneRowStyle()}
+      style={{
+        ...phoneRowStyle(),
+        // The floating card owns the notch, so its header is the same 40px row
+        // the rest of the phone chrome draws. Classic keeps the phone row.
+        height:
+          'var(--mobile-editor-header-height, calc(3.5rem + env(safe-area-inset-top, 0px)))',
+        paddingTop: 'var(--mobile-editor-header-padding-top, env(safe-area-inset-top, 0px))',
+      }}
     >
       <div className="flex items-center gap-1 min-w-0 titlebar-no-drag">
         <EditorAction label="Close editor" onClick={onClose}>

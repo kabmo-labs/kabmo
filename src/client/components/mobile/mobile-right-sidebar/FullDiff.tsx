@@ -35,10 +35,17 @@ export function MobileFullDiff({ diff, onClose, onFileSaved }: MobileFullDiffPro
   const statusInfo = getGitStatusInfo(status, isStaged);
 
   return (
-    <div className="fixed inset-x-0 top-0 h-dvh z-[60] bg-paper flex flex-col">
+    <div data-mobile-diff="" className="fixed inset-x-0 top-0 h-dvh z-[60] bg-paper flex flex-col">
       <header
+        data-mobile-diff-header=""
         className="bg-canvas border-b border-ink/10 flex items-center justify-between px-3 flex-shrink-0"
-        style={phoneRowStyle()}
+        style={{
+          ...phoneRowStyle(),
+          // Same rule as the editor header: the floating card owns the notch.
+          height:
+            'var(--mobile-editor-header-height, calc(3.5rem + env(safe-area-inset-top, 0px)))',
+          paddingTop: 'var(--mobile-editor-header-padding-top, env(safe-area-inset-top, 0px))',
+        }}
       >
         <div className="flex items-center space-x-2 min-w-0 pr-2">
           <button

@@ -47,6 +47,7 @@ export function EditorStatusBar({
 }: EditorStatusBarProps) {
   return (
     <footer
+      data-mobile-editor-status=""
       className="bg-canvas border-t border-ink/10 px-3 flex items-center justify-between text-[10px] text-ink/60 flex-shrink-0 font-mono"
       style={{
         height: `calc(1.75rem + ${SAFE_BOTTOM})`,

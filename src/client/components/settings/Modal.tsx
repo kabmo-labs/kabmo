@@ -148,12 +148,14 @@ export function SettingsModal({
 
   return (
     <div
+      data-mobile-settings=""
       className={`fixed inset-0 modal-scrim backdrop-blur-[2px] z-50 flex items-center justify-center p-0 md:p-6 ${leaving ? 'presence-leaving' : 'presence-fade'}`}
       data-presence={leaving ? 'leaving' : 'open'}
       onClick={onClose}
     >
       <div
         ref={panelRef}
+        data-mobile-settings-card=""
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
@@ -186,7 +188,7 @@ export function SettingsModal({
             opened, and the drilled pane's own label when a category registers
             one (`settings/drill.tsx`). The back control appears only when there
             is somewhere to go. */}
-        <div className="md:hidden flex-shrink-0 bg-canvas">
+        <div data-mobile-settings-band="" className="md:hidden flex-shrink-0 bg-canvas">
           <SettingsBand
             root={!isMobileDrilled || drill === null}
             label={!isMobileDrilled ? 'Settings' : drill?.label ?? currentCategoryDef.label}
@@ -207,7 +209,7 @@ export function SettingsModal({
             that band; on a desktop the band is the detail column's own, naming
             the category (both panes are visible, so there is no screen to
             leave). */}
-        <div className={`flex-1 flex-col h-full overflow-hidden min-w-0 ${isMobileDrilled ? 'flex' : 'hidden md:flex'}`}>
+        <div data-mobile-settings-detail="" className={`flex-1 flex-col h-full overflow-hidden min-w-0 ${isMobileDrilled ? 'flex' : 'hidden md:flex'}`}>
           <div className="hidden md:block flex-shrink-0">
             <SettingsBand
               label={currentCategoryDef.label}
@@ -243,7 +245,7 @@ export function SettingsModal({
 
         {/* MOBILE CATEGORY LIST VIEW (When not drilled into detail). Under the
             same one band, so the root screen is a list, not a second header. */}
-        <div className={`flex-1 flex-col h-full bg-canvas md:hidden min-h-0 ${isMobileDrilled ? 'hidden' : 'flex'}`}>
+        <div data-mobile-settings-list="" className={`flex-1 flex-col h-full bg-canvas md:hidden min-h-0 ${isMobileDrilled ? 'hidden' : 'flex'}`}>
           <div
             className="flex-1 overflow-hidden"
             style={{ paddingBottom: SAFE_BOTTOM }}

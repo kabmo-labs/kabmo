@@ -275,4 +275,53 @@ describe('the phone floating chrome', () => {
     expect(header).toContain('data-mobile-header-card="tools"');
     expect(header).not.toContain('data-mobile-float="header"');
   });
+
+  test('the settings sheet and the editor are cards too, with their chrome on the card', async () => {
+    const css = await readClientCss('floating.css');
+    const sheet = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings]",
+    );
+    expect(sheet).toContain('padding: var(--float-gutter)');
+    // The scrim stays: it is the ground the card is lifted off, not the card.
+    expect(sheet).not.toContain('background-color: transparent');
+
+    const card = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-card]",
+    );
+    expect(card).toContain('border: 1px solid var(--float-hairline)');
+    expect(card).toContain('border-radius: var(--float-radius)');
+    expect(card).toContain('--settings-band-height: 4rem');
+    expect(sheet).toContain('padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
+    // The band is the card's own top edge.
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-band],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-list],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-sidebar],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-footer]",
+      ),
+    ).toContain('background-color: transparent');
+
+    const surface = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff]",
+    );
+    expect(surface).toContain('top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
+    expect(surface).toContain('bottom: var(--float-gutter)');
+    expect(surface).toContain('height: auto');
+    expect(surface).toContain('--mobile-editor-header-height: 2.5rem');
+    expect(surface).toContain('border: 1px solid var(--float-hairline)');
+
+    const [modal, band, editor, diff] = await Promise.all([
+      Bun.file(new URL('./components/settings/Modal.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/settings/Band.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-right-sidebar/FullEditor.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-right-sidebar/FullDiff.tsx', import.meta.url)).text(),
+    ]);
+    expect(modal).toContain('data-mobile-settings-card=""');
+    expect(modal).toContain('data-mobile-settings-band=""');
+    expect(band).toContain('var(--settings-band-height');
+    expect(editor).toContain('data-mobile-editor=""');
+    expect(diff).toContain('data-mobile-diff=""');
+  });
 });
