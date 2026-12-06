@@ -19,6 +19,7 @@
 
 import { useState } from 'preact/hooks';
 import { useRpc } from '@kabmo-labs/kabmo-ui';
+import { Button } from '@kabmo-labs/kabmo-ui/components';
 
 import { RPC, type Job, type LogInput, type LogTail, type RunDetail, type RunVerb } from '../protocol';
 import { Actions } from './Actions';
@@ -80,14 +81,9 @@ export function RunView({
   return (
     <div class="flex min-h-0 flex-1 flex-col">
       <div class="flex items-center gap-2 border-b border-ink/10 px-3 py-1.5">
-        <button
-          type="button"
-          onClick={onBack}
-          data-run-back=""
-          class="rounded border border-ink/15 px-1.5 py-0.5 text-[10.5px] text-ink/70 hover:bg-ink/5"
-        >
+        <Button size="sm" onClick={onBack}>
           ← Runs
-        </button>
+        </Button>
         <span class={`font-mono text-[11px] ${stateClass(run.state)}`} aria-hidden="true">
           {stateMark(run.state)}
         </span>
@@ -144,14 +140,11 @@ export function RunView({
                 <span class="flex-shrink-0 font-mono text-[10px] text-ink/40">
                   {duration(job.startedAt, job.completedAt)}
                 </span>
-                <button
-                  type="button"
-                  data-job-log={job.id}
-                  onClick={() => showLog(job)}
-                  class="flex-shrink-0 rounded border border-ink/15 px-1.5 py-0.5 text-[10px] text-ink/65 hover:bg-ink/5"
-                >
-                  Log
-                </button>
+                <span data-job-log={job.id} class="flex-shrink-0">
+                  <Button size="xs" onClick={() => showLog(job)}>
+                    Log
+                  </Button>
+                </span>
               </div>
               {openJob === job.id && job.steps.length > 0 ? (
                 <ol class="pb-1 pl-8 pr-3">

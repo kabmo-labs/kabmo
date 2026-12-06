@@ -34,6 +34,8 @@ export default definePluginApp((app) => {
     id: 'forge',
     title: 'Issues & requests',
     component: ForgePanel,
+    // The host draws the panel's title row; the plugin owns the toolbar below.
+    chrome: 'host',
     // A row carries a state badge, a title, an id, an author, a count and up to
     // two labels; below this the title is a fragment.
     minWidth: 420,

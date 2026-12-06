@@ -23,6 +23,8 @@ export default definePluginApp((app) => {
   app.rightPanel({
     id: 'runs',
     title: 'Runs',
+    // The host draws the panel's title row; the filter bar is the toolbar.
+    chrome: 'host',
     component: ActionsPanel,
     // A run row carries a state mark, a workflow name, a run number, a commit
     // subject and a branch/event/actor line; below this the subject is a

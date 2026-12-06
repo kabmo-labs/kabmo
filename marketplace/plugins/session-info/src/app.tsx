@@ -1,7 +1,7 @@
 import './styles.css';
 import { definePluginApp } from '@kabmo-labs/kabmo-sdk/app';
 import { usePanelInfo, useSessionValue } from '@kabmo-labs/kabmo-ui';
-import { Field, FieldList, Note, Panel, TextAreaField } from '@kabmo-labs/kabmo-ui/components';
+import { Field, FieldList, Note, Panel, PanelBody, TextAreaField } from '@kabmo-labs/kabmo-ui/components';
 
 /**
  * The bundled example plugin.
@@ -39,7 +39,7 @@ function SessionInfoPanel() {
   const note = useSessionValue('note');
 
   return (
-    <Panel title="Session Info">
+    <PanelBody>
       <FieldList>
         <Field label="workspace" value={info.workspacePath ?? 'none'} />
         <Field label="session" value={info.sessionId ?? 'none'} />
@@ -55,7 +55,7 @@ function SessionInfoPanel() {
           onInput={note.update}
         />
       </div>
-    </Panel>
+    </PanelBody>
   );
 }
 
@@ -157,6 +157,9 @@ export default definePluginApp((app) => {
   app.rightPanel({
     id: 'info',
     title: 'Session Info',
+    // The host draws the panel's title row; the editor takeover below keeps
+    // its own (`panel`, not `rightPanel`).
+    chrome: 'host',
     component: SessionInfoPanel,
     minWidth: 300,
     defaultFraction: 0.35,

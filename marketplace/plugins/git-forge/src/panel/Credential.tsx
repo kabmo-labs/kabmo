@@ -26,6 +26,7 @@ import { useRpc } from '@kabmo-labs/kabmo-ui';
 
 import { RPC, type ForgeCredential } from '../protocol';
 import type { Scope } from './use-forge';
+import { Button, IconButton } from '@kabmo-labs/kabmo-ui/components';
 import { Glyph, ICON } from './Glyph';
 
 interface CredentialSheetProps {
@@ -40,8 +41,6 @@ const SOURCE: Record<ForgeCredential['source'], string> = {
   cli: 'the logged-in gh / glab CLI',
   none: 'nothing: reads are anonymous',
 };
-
-const FOCUS = 'tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20';
 
 export function CredentialSheet({ scope, credential, onClose }: CredentialSheetProps) {
   const probe = useRpc<{ root: string; repo: string; probe: boolean }, ForgeCredential>(RPC.credential);
@@ -71,15 +70,14 @@ export function CredentialSheet({ scope, credential, onClose }: CredentialSheetP
       <div className="flex items-center gap-1.5">
         <Glyph path={ICON.key} size={11} />
         <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/60">Credential</span>
-        <button
-          type="button"
+        <IconButton
+          ariaLabel="Close the credential sheet"
           onClick={onClose}
-          title="Close"
-          aria-label="Close the credential sheet"
-          className={`ml-auto cursor-pointer rounded p-0.5 text-ink/50 transition-colors hover:text-ink ${FOCUS}`}
+          size="xs"
+          className="ml-auto"
         >
           <Glyph path={ICON.cross} size={11} />
-        </button>
+        </IconButton>
       </div>
 
       <p className="text-[11px] leading-relaxed text-ink/80">
@@ -88,14 +86,9 @@ export function CredentialSheet({ scope, credential, onClose }: CredentialSheetP
       <p className={`text-[10px] leading-relaxed ${write.tone}`}>{write.text}</p>
 
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => void runProbe()}
-          disabled={probe.pending || !current?.present}
-          className={`cursor-pointer rounded border border-ink/15 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-        >
+        <Button size="xs" onClick={() => void runProbe()} disabled={probe.pending || !current?.present}>
           {probe.pending ? 'Checking…' : 'Check write scope'}
-        </button>
+        </Button>
         <span className="text-[10px] text-ink/55">one request; a read-only token is what hides the verbs</span>
       </div>
 

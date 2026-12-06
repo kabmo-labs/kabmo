@@ -16,6 +16,7 @@
  * where the visible text does.
  */
 
+import { Button, RetryButton } from '@kabmo-labs/kabmo-ui/components';
 import type { LogTail } from '../protocol';
 
 export interface LogState {
@@ -44,13 +45,7 @@ export function LogView({ state, onFull, onReload }: LogViewProps) {
     return (
       <div class="px-3 py-2">
         <p class="text-[11px] text-error-text">{state.error}</p>
-        <button
-          type="button"
-          onClick={onReload}
-          class="mt-1 rounded border border-ink/15 px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5"
-        >
-          Try again
-        </button>
+        <RetryButton onClick={onReload} />
       </div>
     );
   }
@@ -60,13 +55,9 @@ export function LogView({ state, onFull, onReload }: LogViewProps) {
       <div class="flex items-center gap-2 border-y border-ink/10 bg-canvas/40 px-3 py-1 font-mono text-[10px] text-ink/50">
         <span>{bytesLabel(state.tail.bytes)}</span>
         {state.tail.truncated ? <span>· tail shown</span> : <span>· whole log</span>}
-        <button
-          type="button"
-          onClick={onFull}
-          class="ml-auto rounded border border-ink/15 px-1.5 py-0.5 text-[10px] text-ink/70 hover:bg-ink/5"
-        >
+        <Button size="xs" className="ml-auto" onClick={onFull}>
           Whole log
-        </button>
+        </Button>
       </div>
       <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words px-3 py-2 font-mono text-[10.5px] leading-[1.45] text-ink/85">
         {state.tail.text}

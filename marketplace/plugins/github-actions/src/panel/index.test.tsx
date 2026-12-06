@@ -64,7 +64,7 @@ describe('ActionsPanel', () => {
   test('a log refusal names the token instead of drawing an empty pane', async () => {
     await mount();
     await clickAndSettle(row(2));
-    await clickAndSettle(harness.container?.querySelector('[data-job-log="11"]'));
+    await clickAndSettle(harness.container?.querySelector('[data-job-log="11"] button'));
     expect(harness.calls.some((call) => call.method === 'log')).toBe(true);
     expect(harness.container?.textContent).toContain('Job logs need a token');
   });
@@ -72,7 +72,8 @@ describe('ActionsPanel', () => {
   test('a run with no matching filter says what would find one', async () => {
     harness.listOutcome = { ok: true, value: page({ runs: [], total: 0 }) };
     await mount();
-    expect(harness.container?.textContent).toContain('Clear the branch or state');
+    expect(harness.container?.textContent).toContain('No runs match this filter.');
+    expect(harness.container?.textContent).toContain('Clear search');
   });
 
   test('the verbs are absent without a token, and the reason is stated', async () => {

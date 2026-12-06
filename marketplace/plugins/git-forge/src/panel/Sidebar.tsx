@@ -30,6 +30,7 @@
  * that changes the list must not look like a fourth section.
  */
 
+import { NavList } from '@kabmo-labs/kabmo-ui/components';
 import type { ForgeList, ForgeProvider, ForgeSection } from '../protocol';
 import { Glyph, ICON } from './Glyph';
 import { countLabel, countTitle, sectionLabel, sectionShort } from './format';
@@ -52,9 +53,13 @@ const SECTION_ICON: Record<ForgeSection, string> = {
 export function Sidebar({ sections, active, list, provider, onSelect }: SidebarProps) {
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-canvas/40">
-      <div className="flex min-h-0 flex-1 flex-row overflow-x-auto scrollbar-overlay-container py-0.5 @[520px]:flex-col @[520px]:overflow-x-visible">
-        {sections.map((section) => {
-          const isActive = section === active;
+      <NavList
+        ariaLabel="Sections"
+        orientation="responsive"
+        className="min-h-0 flex-1"
+        value={active}
+        onChange={(next) => onSelect(next as ForgeSection)}
+        items={sections.map((section) => {
           const data = list?.sections[section];
           const count = countLabel(data);
           const name = sectionLabel(section, provider);
@@ -62,41 +67,26 @@ export function Sidebar({ sections, active, list, provider, onSelect }: SidebarP
           // label are in the DOM (the breakpoint decides which is drawn), so
           // without this the accessible name concatenates them — measured as
           // `IssuesIssues2+`, which a screen reader reads as two words and a
-          // count with no separation. The count is part of the name because it
-          // is the reason the row exists.
+          // count with no separation.
           const accessibleName = count ? `${name}, ${count} items` : name;
-          return (
-            <button
-              key={section}
-              type="button"
-              onClick={() => onSelect(section)}
-              title={name}
-              aria-label={accessibleName}
-              aria-current={isActive ? 'true' : undefined}
-              className={`flex flex-shrink-0 tap-target cursor-pointer items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none ring-inset focus-visible:ring-2 focus-visible:ring-ink/20 @[520px]:w-full @[520px]:whitespace-normal ${
-                isActive ? 'bg-ink/8 font-medium text-ink' : 'text-ink/70 hover:bg-ink/5 hover:text-ink'
-              }`}
-            >
-              <Glyph path={SECTION_ICON[section]} size={11} />
-              <span aria-hidden="true" className="hidden truncate @[520px]:inline">
-                {name}
-              </span>
-              <span aria-hidden="true" className="@[520px]:hidden">
-                {sectionShort(section, provider)}
-              </span>
+          return {
+            value: section,
+            label: name,
+            shortLabel: sectionShort(section, provider),
+            ariaLabel: accessibleName,
+            title: name,
+            icon: <Glyph path={SECTION_ICON[section]} size={11} />,
+            hint: (
               <span
-                aria-hidden="true"
                 title={countTitle(data)}
-                className={`ml-auto flex-shrink-0 pl-1 font-mono text-[10px] tabular-nums ${
-                  data?.failed ? 'text-error-text' : 'text-ink/60'
-                }`}
+                className={`pl-1 tabular-nums ${data?.failed ? 'text-error-text' : 'text-ink/60'}`}
               >
                 {count}
               </span>
-            </button>
-          );
+            ),
+          };
         })}
-      </div>
+      />
     </div>
   );
 }

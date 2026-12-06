@@ -30,6 +30,7 @@
 
 
 import type { ComponentChildren } from 'preact';
+import { IconButton } from '@kabmo-labs/kabmo-ui/components';
 
 import { formatBytes, formatPercent } from './format';
 import type { GroupSummary, ProcessRow, StatsSnapshot } from './sampler';
@@ -147,15 +148,16 @@ function ProcessRowView({
             `kabmo stop` — the refusal is stated by omission, and the server
             half refuses it too. */}
         {row.pid === serverPid ? null : (
-          <button
-            type="button"
-            onClick={() => onRequestKill(row)}
-            aria-label={`Stop pid ${row.pid}`}
+          <IconButton
+            ariaLabel={`Stop pid ${row.pid}`}
             title={`Stop pid ${row.pid}`}
-            class="inline-flex h-4 w-4 items-center justify-center rounded text-[11px] leading-none text-ink/30 hover:bg-error/10 hover:text-error"
+            variant="danger"
+            size="xs"
+            className="h-4 w-4 leading-none"
+            onClick={() => onRequestKill(row)}
           >
             ×
-          </button>
+          </IconButton>
         )}
       </td>
     </tr>

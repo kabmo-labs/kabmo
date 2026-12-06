@@ -6,13 +6,12 @@
 /**
  * The add/edit dialog for a user's own command.
  *
- * ## Why the dialog shell is written here
+ * ## The shell is the host's
  *
- * Kabmo's own modals sit on `src/client/components/common/Modal.tsx`, and
- * a plugin bundle cannot import Kabmo source — `@/…` does not resolve in it.
- * So the shell is reproduced with the same classes and the same ARIA pair
- * (`role="dialog"` + `aria-modal`), which is what makes it read as one of the
- * app's dialogs to a screen reader rather than as a floating div.
+ * This used to reproduce Kabmo's modal markup because a plugin bundle cannot
+ * import the host's source. The kit's `Dialog` now renders the host's own shell
+ * through the service seam, so the scrim, focus trap, Escape handling and close
+ * button are the app's — not a copy that can drift.
  *
  * ## The two fields that decide what actually runs
  *
@@ -29,6 +28,7 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Button, Dialog, Section } from '@kabmo-labs/kabmo-ui/components';
 
 import type { CustomCommand, CustomScope } from '../protocol';
 
@@ -78,21 +78,28 @@ export function CustomForm({ editing, root, defaultCwd, onCancel, onSubmit, erro
       ? 'This workspace has no root to scope the command to.'
       : null;
 
+  const footer = (
+    <div className="px-5 py-3 border-t border-ink/10 flex items-center justify-end gap-2 flex-shrink-0">
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={reason !== null}
+        title={reason ?? (editing ? 'Save this command' : 'Add this command')}
+      >
+        {editing ? 'Save' : 'Add'}
+      </Button>
+    </div>
+  );
+
   return (
-    <div
-      className="fixed inset-0 bg-ink/40 backdrop-blur-[2px] z-[60] flex items-center justify-center p-4"
-      style={{
-        paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))',
-        paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
-      }}
-      onClick={onCancel}
-    >
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={editing ? 'Edit command' : 'Add command'}
-        onClick={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
+    <Dialog
+      title={editing ? 'Edit command' : 'Add command'}
+      onClose={onCancel}
+      maxWidthClass="max-w-md"
+      form={{
+        className: 'flex flex-col gap-3',
+        onSubmit: (event) => {
           event.preventDefault();
           if (reason) return;
           onSubmit({
@@ -101,14 +108,11 @@ export function CustomForm({ editing, root, defaultCwd, onCancel, onSubmit, erro
             cwd: cwd.trim() || '.',
             previousId: editing?.id ?? null,
           });
-        }}
-        className="bg-paper border border-ink/15 rounded-xl shadow-2xl w-full max-w-md max-h-full flex flex-col overflow-hidden text-ink"
-      >
-        <div className="px-5 py-4 border-b border-ink/10 flex-shrink-0">
-          <h2 className="text-sm font-semibold text-ink">{editing ? 'Edit command' : 'Add command'}</h2>
-        </div>
-
-        <div className="px-5 py-4 flex flex-col gap-3 min-h-0 overflow-y-auto scrollbar-overlay-container">
+        },
+      }}
+      footer={footer}
+    >
+        <div className="px-5 py-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-[10px] uppercase font-mono text-ink/40">Command</span>
             <input
@@ -125,8 +129,7 @@ export function CustomForm({ editing, root, defaultCwd, onCancel, onSubmit, erro
             <span className="text-[11px] text-ink/50">Runs through `sh -c`, so pipes and `&amp;&amp;` work.</span>
           </label>
 
-          <fieldset className="flex flex-col gap-1">
-            <legend className="text-[10px] uppercase font-mono text-ink/40">Available in</legend>
+          <Section legend="Available in" className="gap-1">
             {/* Native radios, not buttons with `aria-pressed`: a mutually
                 exclusive choice is what a radio group IS, and the platform then
                 gives arrow-key navigation, one Tab stop and the right
@@ -150,7 +153,7 @@ export function CustomForm({ editing, root, defaultCwd, onCancel, onSubmit, erro
                 onSelect={() => setScope('global')}
               />
             </div>
-          </fieldset>
+          </Section>
 
           <label className="flex flex-col gap-1">
             <span className="text-[10px] uppercase font-mono text-ink/40">Directory</span>
@@ -166,27 +169,7 @@ export function CustomForm({ editing, root, defaultCwd, onCancel, onSubmit, erro
 
           {error ? <p className="text-[11px] text-error">{error}</p> : null}
         </div>
-
-        <div className="px-5 py-3 border-t border-ink/10 flex items-center justify-end gap-2 flex-shrink-0">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-3 py-1.5 text-xs rounded border border-ink/15 text-ink hover:bg-ink/5 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={reason !== null}
-            title={reason ?? (editing ? 'Save this command' : 'Add this command')}
-            className="px-3 py-1.5 text-xs rounded border border-ink bg-ink text-canvas hover:opacity-90 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
-          >
-            {editing ? 'Save' : 'Add'}
-          </button>
-        </div>
-
-      </form>
-    </div>
+    </Dialog>
   );
 }
 

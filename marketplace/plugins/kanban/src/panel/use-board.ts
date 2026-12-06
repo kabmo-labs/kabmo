@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useRpc, useRealtime, useSessionState, usePanelInfo } from '@kabmo-labs/kabmo-ui';
+import { toast } from '@kabmo-labs/kabmo-ui/components';
 
 import type { BoardRead, BoardSignal, CardSummary } from '../protocol';
 
@@ -111,6 +112,7 @@ export function useBoard(): BoardState {
     if (outcome.ok) {
       setSnapshot(outcome.value as BoardRead);
       setError(null);
+      toast('Board created', 'success');
     } else {
       setError(outcome.error.message);
     }

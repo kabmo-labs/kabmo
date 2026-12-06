@@ -32,6 +32,7 @@
  * workspace seen for the first time shows its commands rather than hiding them.
  */
 
+import { IconButton } from '@kabmo-labs/kabmo-ui/components';
 import { useId } from 'preact/hooks';
 
 import { CommandRow } from './Row';
@@ -141,15 +142,15 @@ function CommandGroupSection({
             </span>
           ) : null}
           {onAdd ? (
-            <button
-              type="button"
+            <IconButton
+              ariaLabel="Add your own command"
               onClick={onAdd}
               title="Add your own command"
-              aria-label="Add your own command"
-              className="ml-auto flex-shrink-0 p-1 rounded text-ink/50 hover:text-ink hover:bg-ink/5 transition-colors cursor-pointer"
+              size="sm"
+              className="ml-auto"
             >
               <Glyph path={ICON.plus} />
-            </button>
+            </IconButton>
           ) : null}
         </div>
       ) : (

@@ -44,7 +44,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { definePluginApp } from '@kabmo-labs/kabmo-sdk/app';
 import {
-  usePanelHost,
   usePanelInfo,
   usePluginId,
   useRealtime,
@@ -71,9 +70,6 @@ const NO_FLAGS: Record<string, boolean> = {};
 function CommandRunnerPanel() {
   const pluginId = usePluginId();
   const info = usePanelInfo();
-  // The host's own "draw your header" flag: the phone's drawer renders its own
-  // tab strip above the view, so a second header would name the same panel twice.
-  const host = usePanelHost();
   const repo = useRepoScope();
   const list = useRpc<{ root: string; repo: string }, CommandListing>(RPC.list);
   const start = useRpc<Record<string, unknown>, { runId: string }>(RPC.start);
@@ -273,7 +269,6 @@ function CommandRunnerPanel() {
       background={background}
       logs={logs}
       scope={scope}
-      showHeader={host.showHeader !== false}
       onToggleGroup={handleToggleGroup}
       onToggleBackground={handleToggleBackground}
       onRefresh={refresh}
@@ -300,6 +295,8 @@ export default definePluginApp((app) => {
     // VIEW: `Runner` here would read `Runner — Runner`.
     title: 'Commands',
     component: CommandRunnerPanel,
+    // The host draws the panel's title row, so every plugin's chrome matches.
+    chrome: 'host',
     // A command row plus its label and status needs room before it wraps.
     minWidth: 420,
   });

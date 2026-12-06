@@ -27,6 +27,8 @@ export default definePluginApp((app) => {
     id: 'board',
     title: 'Kanban',
     component: KanbanPanel,
+    // The host draws the panel's title row; the board owns its toolbar.
+    chrome: 'host',
     // A lane is 200 px and a card needs ~180 of it; below this the board is one
     // lane and a scrollbar, which is what the phone gets anyway.
     minWidth: 420,

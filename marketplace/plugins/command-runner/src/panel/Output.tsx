@@ -41,6 +41,7 @@
  * the old tail is gone, and the new run's output is what the reader asked for.
  */
 
+import { Button } from '@kabmo-labs/kabmo-ui/components';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { RunLog, RunSummary } from '../protocol';
@@ -120,14 +121,9 @@ export function RunOutput({ run, log, onStop }: RunOutputProps) {
           <span className="ml-auto">{formatBytes(bytes)}</span>
         )}
         {run.status === 'running' ? (
-          <button
-            type="button"
-            onClick={() => onStop(run.id)}
-            title={`Stop ${run.label}`}
-            className="px-1.5 rounded border border-error/40 text-error hover:bg-error/10 transition-colors cursor-pointer"
-          >
+          <Button variant="danger" size="xs" onClick={() => onStop(run.id)} title={`Stop ${run.label}`}>
             Stop
-          </button>
+          </Button>
         ) : null}
       </div>
 

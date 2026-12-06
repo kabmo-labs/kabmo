@@ -19,6 +19,7 @@
  * full timestamp: a compact `3d` is a scan aid, not the only copy of the date.
  */
 
+import { ListRow } from '@kabmo-labs/kabmo-ui/components';
 import type { ForgeItem } from '../protocol';
 import { LabelChips, StateBadge } from './Badge';
 import { Glyph, ICON } from './Glyph';
@@ -38,16 +39,13 @@ export function ItemRow({ item, selected, onOpen }: RowProps) {
   // `Open`--cpu-prof` pins every sampled callee…30m#42377jdalton7bugperf+1`.
   const accessibleName = `${STATE_LABEL[item.state]} ${itemIdLabel(item)}: ${item.title} by ${item.author}`;
   return (
-    <button
-      type="button"
-      data-forge-row
+    <ListRow
+      data={{ 'data-forge-row': '' }}
       onClick={onOpen}
+      selected={selected}
       title={`${itemIdLabel(item)} ${item.title}`}
-      aria-label={accessibleName}
-      aria-current={selected ? 'true' : undefined}
-      className={`flex w-full cursor-pointer flex-col gap-1 border-b border-ink/8 px-2.5 py-2 text-left transition-colors focus-visible:outline-none ring-inset focus-visible:ring-2 focus-visible:ring-ink/20 ${
-        selected ? 'bg-ink/8' : 'hover:bg-ink/5'
-      }`}
+      ariaLabel={accessibleName}
+      className="gap-1"
     >
       <span aria-hidden="true" className="flex items-center gap-1.5">
         <StateBadge state={item.state} />
@@ -69,6 +67,6 @@ export function ItemRow({ item, selected, onOpen }: RowProps) {
           <LabelChips labels={item.labels} />
         </span>
       </span>
-    </button>
+    </ListRow>
   );
 }

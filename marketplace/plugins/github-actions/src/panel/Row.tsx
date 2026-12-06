@@ -17,6 +17,7 @@
  * to the person who pressed re-run.
  */
 
+import { ListRow } from '@kabmo-labs/kabmo-ui/components';
 import type { RunRow } from '../protocol';
 import { age, stateClass, stateLabel, stateMark } from './format';
 
@@ -28,12 +29,10 @@ interface RowProps {
 export function RunRowView({ run, onOpen }: RowProps) {
   const attempt = run.attempt > 1 ? ` (${run.attempt})` : '';
   return (
-    <button
-      type="button"
-      data-action-row={run.id}
+    <ListRow
+      data={{ 'data-action-row': String(run.id) }}
       onClick={() => onOpen(run)}
       title={`${stateLabel(run.state)} · ${run.status}${run.conclusion ? ` / ${run.conclusion}` : ''}`}
-      class="flex w-full flex-col gap-0.5 border-b border-ink/5 px-3 py-2 text-left hover:bg-ink/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
     >
       <span class="flex items-center gap-1.5 text-[12px] text-ink">
         <span class={`w-3 flex-shrink-0 font-mono text-[11px] ${stateClass(run.state)}`} aria-hidden="true">
@@ -54,6 +53,6 @@ export function RunRowView({ run, onOpen }: RowProps) {
         <span>·</span>
         <span class="truncate">{run.actor}</span>
       </span>
-    </button>
+    </ListRow>
   );
 }

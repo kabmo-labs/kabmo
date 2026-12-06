@@ -27,7 +27,7 @@
  */
 
 import type { ForgeItem, ForgeList, ForgeProvider, ForgeSection } from '../protocol';
-import { Note } from '@kabmo-labs/kabmo-ui/components';
+import { Note, ResultState, RetryButton } from '@kabmo-labs/kabmo-ui/components';
 
 import { Glyph, ICON } from './Glyph';
 import { ItemRow } from './Row';
@@ -97,46 +97,14 @@ function SkeletonRows() {
   );
 }
 
-/** A centred state: a mark, a sentence, and the one action that helps. */
-function StateBlock({
-  icon,
-  title,
-  hint,
-  action,
-}: {
-  icon: string;
-  title: string;
-  hint?: string;
-  action?: preact.ComponentChildren;
-}) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-      <span className="text-ink/40">
-        <Glyph path={icon} size={20} />
-      </span>
-      <p className="text-[11px] leading-relaxed text-ink/70">{title}</p>
-      {hint && <p className="max-w-xs text-[10px] leading-relaxed text-ink/55">{hint}</p>}
-      {action}
-    </div>
-  );
-}
-
 export function ItemList({ list, provider, section, selectedId, loading, error, onOpen, onRetry }: ListProps) {
   if (error && !list) {
     return (
-      <StateBlock
-        icon={ICON.warning}
-        title={error}
-        action={
-          <button
-            type="button"
-            onClick={onRetry}
-            className="mt-1 tap-target cursor-pointer rounded border border-ink/20 px-2.5 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-          >
-            Try again
-          </button>
-        }
-      />
+      <ResultState title={error} action={<RetryButton onClick={onRetry} />}>
+        <span className="text-ink/40">
+          <Glyph path={ICON.warning} size={20} />
+        </span>
+      </ResultState>
     );
   }
 
@@ -148,7 +116,13 @@ export function ItemList({ list, provider, section, selectedId, loading, error, 
         </div>
       );
     }
-    return <StateBlock icon={ICON.forge} title="No repository selected." hint="Pick a repository above to read its forge." />;
+    return (
+      <ResultState title="No repository selected." description="Pick a repository above to read its forge.">
+        <span className="text-ink/40">
+          <Glyph path={ICON.forge} size={20} />
+        </span>
+      </ResultState>
+    );
   }
 
   const data = list.sections[section];
@@ -180,26 +154,24 @@ export function ItemList({ list, provider, section, selectedId, loading, error, 
         // The server already pushed the sentence into `notes` (shown above), so
         // this is the same fact in the place the list would have been: a failed
         // read is not an empty section, and only one of them is actionable.
-        <StateBlock
-          icon={ICON.warning}
+        <ResultState
           title={`The ${name} could not be read.`}
-          hint="The note above names the reason."
-          action={
-            <button
-              type="button"
-              onClick={onRetry}
-              className="mt-1 tap-target cursor-pointer rounded border border-ink/20 px-2.5 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-            >
-              Try again
-            </button>
-          }
-        />
+          description="The note above names the reason."
+          action={<RetryButton onClick={onRetry} />}
+        >
+          <span className="text-ink/40">
+            <Glyph path={ICON.warning} size={20} />
+          </span>
+        </ResultState>
       ) : data.items.length === 0 ? (
-        <StateBlock
-          icon={ICON.inbox}
+        <ResultState
           title={`No ${name} for this repository.`}
-          hint={list.filter.state === 'open' ? 'Try the Closed or All filter.' : undefined}
-        />
+          description={list.filter.state === 'open' ? 'Try the Closed or All filter.' : undefined}
+        >
+          <span className="text-ink/40">
+            <Glyph path={ICON.inbox} size={20} />
+          </span>
+        </ResultState>
       ) : (
         <div
           className="min-h-0 flex-1 overflow-y-auto scrollbar-overlay-container"

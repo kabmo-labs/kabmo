@@ -118,9 +118,11 @@ describe('KillConfirm', () => {
 
   test('Cancel holds focus on open, so Enter cannot kill anything', async () => {
     const { container } = await dialogFor();
-    const buttons = [...container.querySelectorAll('button')];
-    expect(document.activeElement).toBe(buttons[0]);
-    expect(buttons[0].textContent).toBe('Cancel');
+    // The host shell (and the kit fallback) adds a header Close button, so the
+    // check names the control rather than assuming it is the first button.
+    const cancel = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Cancel');
+    expect(cancel).toBeDefined();
+    expect(document.activeElement).toBe(cancel ?? null);
   });
 
   test('Escape cancels', async () => {
@@ -153,7 +155,7 @@ describe('KillConfirm', () => {
     expect(calls.confirm).toBe(1);
 
     const backdrop = container.querySelector('.fixed');
-    backdrop?.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+    backdrop?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(calls.cancel).toBe(1);
   });
 });

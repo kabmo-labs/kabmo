@@ -19,6 +19,8 @@
  * second click cannot queue a second sample while the first is in flight.
  */
 
+import { IconButton } from '@kabmo-labs/kabmo-ui/components';
+
 interface RefreshButtonProps {
   onRefresh: () => void;
   refreshing: boolean;
@@ -28,13 +30,13 @@ interface RefreshButtonProps {
 
 export function RefreshButton({ onRefresh, refreshing, className = '' }: RefreshButtonProps) {
   return (
-    <button
-      type="button"
+    <IconButton
+      ariaLabel="Refresh stats"
       onClick={onRefresh}
       disabled={refreshing}
       title="Take a sample now"
-      aria-label="Refresh stats"
-      class={`p-1 rounded text-ink/45 hover:text-ink hover:bg-ink/5 transition-colors disabled:opacity-50 disabled:cursor-default ${className}`}
+      size="sm"
+      className={className}
     >
       <svg
         width="12"
@@ -53,6 +55,6 @@ export function RefreshButton({ onRefresh, refreshing, className = '' }: Refresh
         <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
         <path d="M8 16H3v5" />
       </svg>
-    </button>
+    </IconButton>
   );
 }

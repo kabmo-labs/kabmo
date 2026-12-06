@@ -13,6 +13,7 @@
  * sheet is the detail.
  */
 
+import { Card } from '@kabmo-labs/kabmo-ui/components';
 import type { CardSummary } from '../protocol';
 
 /** Priority as the tag a reader scans for: P0 is the loudest. */
@@ -58,18 +59,13 @@ export function CardTile({
 }: CardTileProps) {
   const session = sessionState === 'none' ? null : sessionState;
   return (
-    <button
-      type="button"
+    <Card
+      onClick={() => onOpen(card.id)}
       draggable
       onDragStart={() => onDragStart(card.id)}
       onDragEnd={onDragEnd}
-      onClick={() => onOpen(card.id)}
-      class={[
-        'w-full text-left rounded-lg border px-2.5 py-2 flex flex-col gap-1',
-        'bg-paper border-ink/10 hover:border-ink/25 transition-colors',
-        dragging ? 'opacity-40' : '',
-      ].join(' ')}
-      aria-label={`${card.title} — ${priorityLabel(card.priority)}`}
+      className={`px-2.5 py-2 gap-1 ${dragging ? 'opacity-40' : ''}`}
+      ariaLabel={`${card.title} — ${priorityLabel(card.priority)}`}
     >
       <span class="flex items-center gap-2 min-w-0">
         <span class="text-[10px] font-mono text-ink/40 flex-none">{card.id}</span>
@@ -92,6 +88,6 @@ export function CardTile({
         {showWorkspace ? <span class="truncate">{workspaceLabel(card.workspace)}</span> : null}
         <span class="truncate">{promptPreview(card)}</span>
       </span>
-    </button>
+    </Card>
   );
 }

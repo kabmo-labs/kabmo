@@ -28,7 +28,7 @@
  * reply, so both are drawn as a muted line rather than as a message with a body.
  */
 
-import { Markdown } from '@kabmo-labs/kabmo-ui/components';
+import { IconButton, Markdown, RetryButton } from '@kabmo-labs/kabmo-ui/components';
 
 import type { ForgeComment, ForgeCredential, ForgeDetail, ForgeItem } from '../protocol';
 import { LabelChips, StateBadge } from './Badge';
@@ -108,15 +108,15 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-shrink-0 items-start gap-1.5 border-b border-ink/10 px-2.5 py-2">
-        <button
-          type="button"
+        <IconButton
+          ariaLabel="Back to the list"
           onClick={onBack}
           title="Back to the list"
-          aria-label="Back to the list"
-          className={`mt-0.5 flex-shrink-0 cursor-pointer rounded p-1 text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink ${FOCUS}`}
+          size="sm"
+          className={`mt-0.5 ${FOCUS}`}
         >
           <Glyph path={ICON.back} size={13} />
-        </button>
+        </IconButton>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <StateBadge state={item.state} />
@@ -145,13 +145,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
         {error && (
           <div className="flex flex-col items-start gap-1.5 px-2.5 py-2">
             <p className="text-[11px] leading-relaxed text-error-text">{error}</p>
-            <button
-              type="button"
-              onClick={onRetry}
-              className={`cursor-pointer rounded border border-ink/20 px-2.5 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 ${FOCUS}`}
-            >
-              Try again
-            </button>
+            <RetryButton onClick={onRetry} />
           </div>
         )}
 

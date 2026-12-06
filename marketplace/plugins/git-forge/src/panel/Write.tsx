@@ -33,6 +33,7 @@
  * and a message that scrolls away is one the reader has to reproduce.
  */
 
+import { Button } from '@kabmo-labs/kabmo-ui/components';
 import { useState } from 'preact/hooks';
 
 import type { ForgeCapabilities, ForgeCredential, ForgeItem, ForgeMergeMethod, ForgeWrite } from '../protocol';
@@ -63,8 +64,6 @@ const MERGE_METHODS: Array<{ value: ForgeMergeMethod; label: string; hint: strin
   { value: 'squash', label: 'Squash', hint: 'One commit on the target branch; the branch history is not kept.' },
   { value: 'rebase', label: 'Rebase', hint: 'Replays the commits onto the target, with no merge commit.' },
 ];
-
-const FOCUS = 'tap-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20';
 
 /** The sentence a confirmation shows before an irreversible verb runs. */
 export function consequence(item: ForgeItem, pending: Pending, method: ForgeMergeMethod): string {
@@ -163,55 +162,52 @@ export function WriteBar({ item, capabilities, write }: WriteProps) {
             className="w-full resize-y rounded border border-ink/15 bg-canvas px-2 py-1.5 text-[11px] leading-relaxed text-ink outline-none placeholder-ink/40 focus:border-ink/40"
           />
           <div className="flex flex-wrap items-center gap-1">
-            <button
-              type="button"
+            <Button
+              size="xs"
               onClick={() => void submitComment()}
               disabled={write.pending || body.trim().length === 0}
-              aria-label={`Post a comment on ${label}`}
-              className={`cursor-pointer rounded border border-ink/15 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+              ariaLabel={`Post a comment on ${label}`}
             >
               Comment
-            </button>
+            </Button>
 
             {caps.review && !closed && (
               <>
                 {verdicts.includes('approve') && (
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
                     onClick={() => setPending('approve')}
                     disabled={write.pending}
-                    aria-label={`Approve ${label}`}
-                    className={`cursor-pointer rounded border border-ink/15 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                    ariaLabel={`Approve ${label}`}
                   >
                     Approve
-                  </button>
+                  </Button>
                 )}
                 {verdicts.includes('request_changes') && (
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
                     onClick={() => setPending('request_changes')}
                     disabled={write.pending}
-                    aria-label={`Request changes on ${label}`}
-                    className={`cursor-pointer rounded border border-ink/15 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                    ariaLabel={`Request changes on ${label}`}
                   >
                     Request changes
-                  </button>
+                  </Button>
                 )}
               </>
             )}
 
             <div className="ml-auto flex items-center gap-1">
               {canMerge && !closed && (
-                <button
-                  type="button"
+                <Button
+                  size="xs"
+                  variant="primary"
                   onClick={() => setPending('merge')}
                   disabled={write.pending}
-                  aria-label={`Merge ${label}`}
-                  className={`flex cursor-pointer items-center gap-1 rounded border border-ink/20 bg-ink px-2 py-1 text-[10px] text-canvas transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                  ariaLabel={`Merge ${label}`}
                 >
                   <Glyph path={ICON.merge} size={10} />
                   Merge
-                </button>
+                </Button>
               )}
 
               {/*
@@ -221,15 +217,14 @@ export function WriteBar({ item, capabilities, write }: WriteProps) {
                 to anything else that addresses a control by name.
               */}
               {caps.state && (
-                <button
-                  type="button"
+                <Button
+                  size="xs"
                   onClick={() => setPending(closed ? 'reopen' : 'close')}
                   disabled={write.pending}
-                  aria-label={`${closed ? 'Reopen' : 'Close'} ${label}`}
-                  className={`cursor-pointer rounded border border-ink/15 px-2 py-1 text-[10px] text-ink transition-colors hover:bg-ink/5 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                  ariaLabel={`${closed ? 'Reopen' : 'Close'} ${label}`}
                 >
                   {closed ? 'Reopen' : 'Close'}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -264,21 +259,12 @@ export function WriteBar({ item, capabilities, write }: WriteProps) {
             </div>
           )}
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => void confirm()}
-              disabled={write.pending}
-              className={`cursor-pointer rounded bg-ink px-2 py-1 text-[10px] text-canvas transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-            >
+            <Button size="xs" variant="primary" onClick={() => void confirm()} disabled={write.pending}>
               {CONFIRM_LABEL[pending]}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPending(null)}
-              className={`cursor-pointer rounded px-2 py-1 text-[10px] text-ink/60 transition-colors hover:text-ink ${FOCUS}`}
-            >
+            </Button>
+            <Button size="xs" onClick={() => setPending(null)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}

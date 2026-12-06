@@ -190,7 +190,6 @@ export function ForgePanel(_props: ForgePanelProps) {
     <div className="@container flex h-full min-h-0 w-full flex-col bg-paper text-xs text-ink">
       <Header
         scope={repo}
-        showHeader={host.showHeader !== false}
         section={section}
         list={list.list}
         provider={provider}

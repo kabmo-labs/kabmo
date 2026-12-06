@@ -29,13 +29,14 @@
  * while the reader assumes GitHub, and the vocabulary in the sidebar (MRs vs
  * PRs) is derived from the same fact.
  *
- * `showHeader` is the host's own flag: the phone's drawer draws its own tab strip
- * above the view, so a title row here would name the same panel twice. The scope
- * row stays, because it holds controls rather than a name.
+ * The TITLE row belongs to the host (`chrome: 'host'`); these are the toolbar
+ * rows below it. The scope and filter rows stay here because they hold
+ * controls, not a name.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RepoPicker, type RepoScopeHandle } from '@kabmo-labs/kabmo-ui';
+import { Button, IconButton, PanelToolbar, Segmented } from '@kabmo-labs/kabmo-ui/components';
 
 import {
   DEFAULT_FILTER,
@@ -54,7 +55,6 @@ import type { Scope } from './use-forge';
 
 interface HeaderProps {
   scope: RepoScopeHandle;
-  showHeader: boolean;
   section: ForgeSection;
   list: ForgeList | null;
   provider: ForgeProvider;
@@ -88,7 +88,6 @@ const CONTROL = 'tap-target cursor-pointer focus-visible:outline-none focus-visi
 
 export function Header({
   scope,
-  showHeader,
   section,
   list,
   provider,
@@ -134,55 +133,32 @@ export function Header({
   }, [label, query, filter.state, filter.mine]);
 
   const refresh = (
-    <button
-      type="button"
-      onClick={onRefresh}
-      disabled={loading}
-      title="Re-read from the host"
-      aria-label="Re-read from the host"
-      className={`flex-shrink-0 cursor-pointer rounded p-1 text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink disabled:cursor-default disabled:opacity-50 ${CONTROL}`}
-    >
+    <IconButton ariaLabel="Re-read from the host" onClick={onRefresh} disabled={loading}>
       <span className={loading ? 'inline-flex animate-spin' : 'inline-flex'}>
         <Glyph path={ICON.refresh} size={13} />
       </span>
-    </button>
+    </IconButton>
   );
 
   const credentialButton = (
-    <button
-      type="button"
+    <IconButton
+      ariaLabel="Credential details"
+      ariaExpanded={credentialOpen}
       onClick={() => setCredentialOpen((value) => !value)}
-      aria-expanded={credentialOpen}
+      variant={credential?.present ? 'success' : 'warning'}
       title={
         credential?.present
           ? `Credential: ${credential.source}. Open for details.`
           : 'No credential: public repositories only. Open for details.'
       }
-      aria-label="Credential details"
-      className={`flex-shrink-0 cursor-pointer rounded p-1 transition-colors hover:bg-ink/5 ${CONTROL} ${
-        credential?.present ? 'text-success-text' : 'text-warning-text'
-      }`}
     >
       <Glyph path={ICON.key} size={12} />
-    </button>
+    </IconButton>
   );
 
   return (
     <div className="flex flex-shrink-0 flex-col border-b border-ink/10">
-      {showHeader && (
-        <div className="flex h-10 items-center justify-between gap-2 px-3">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Glyph path={ICON.forge} size={14} />
-            <span className="truncate text-xs font-semibold uppercase tracking-wider text-ink">Forge</span>
-          </div>
-          <div className="flex items-center gap-0.5">
-            {refresh}
-            {credentialButton}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center gap-1.5 px-2 pt-1.5">
+      <PanelToolbar>
         <RepoPicker scope={scope} className="min-w-0" />
         {list && (
           <span
@@ -204,27 +180,20 @@ export function Header({
             <Glyph path={ICON.external} size={13} />
           </a>
         )}
-        {!showHeader && refresh}
-        {!showHeader && credentialButton}
-      </div>
+        <div className="ml-auto flex items-center gap-0.5">
+          {refresh}
+          {credentialButton}
+        </div>
+      </PanelToolbar>
 
       {filterable ? (
-        <div className="flex items-center gap-1.5 px-2 py-1.5">
-          <div className="flex flex-shrink-0 items-center rounded border border-ink/15 p-px" role="group" aria-label="State filter">
-            {STATES.map((state) => (
-              <button
-                key={state.value}
-                type="button"
-                onClick={() => onFilter({ ...filter, state: state.value })}
-                aria-pressed={filter.state === state.value}
-                className={`cursor-pointer rounded-sm px-1.5 py-0.5 text-[10px] transition-colors ${CONTROL} ${
-                  filter.state === state.value ? 'bg-ink/10 font-medium text-ink' : 'text-ink/60 hover:text-ink'
-                }`}
-              >
-                {state.label}
-              </button>
-            ))}
-          </div>
+        <PanelToolbar>
+          <Segmented
+            value={filter.state}
+            options={STATES}
+            ariaLabel="State filter"
+            onChange={(state) => onFilter({ ...filter, state: state as typeof filter.state })}
+          />
 
           {canMine && (
             <button
@@ -253,15 +222,15 @@ export function Header({
               className="min-w-0 flex-1 bg-transparent text-[11px] text-ink outline-none placeholder-ink/40"
             />
             {query && (
-              <button
-                type="button"
+              <IconButton
+                ariaLabel="Clear the search"
                 onClick={() => setQuery('')}
                 title="Clear the search"
-                aria-label="Clear the search"
-                className={`flex-shrink-0 cursor-pointer rounded p-0.5 text-ink/50 hover:text-ink ${CONTROL}`}
+                size="xs"
+                className={CONTROL}
               >
                 <Glyph path={ICON.cross} size={10} />
-              </button>
+              </IconButton>
             )}
           </div>
 
@@ -278,9 +247,9 @@ export function Header({
             <Glyph path={ICON.filter} size={11} />
             {narrowed && <span className="font-medium">filtered</span>}
           </button>
-        </div>
+        </PanelToolbar>
       ) : (
-        <div className="px-2 pb-1.5 text-[10px] text-ink/55">Newest first. Releases are not filtered.</div>
+        <div className="px-3 py-1.5 text-[10px] text-ink/55">Newest first. Releases are not filtered.</div>
       )}
 
       {expanded && filterable && (
@@ -294,17 +263,17 @@ export function Header({
             className="w-full rounded border border-ink/15 bg-canvas px-1.5 py-1 text-[11px] text-ink outline-none placeholder-ink/40 focus:border-ink/40"
           />
           {narrowed && (
-            <button
-              type="button"
+            <Button
+              size="xs"
               onClick={() => {
                 setLabel('');
                 setQuery('');
                 onFilter(DEFAULT_FILTER);
               }}
-              className={`self-start cursor-pointer text-[10px] text-ink/60 underline underline-offset-2 hover:text-ink ${CONTROL}`}
+              className={`self-start underline underline-offset-2 ${CONTROL}`}
             >
               Clear every filter
-            </button>
+            </Button>
           )}
         </div>
       )}

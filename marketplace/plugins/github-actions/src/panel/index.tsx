@@ -22,6 +22,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RepoPicker, usePanelHost, useRepoScope, useRpc, useSessionState } from '@kabmo-labs/kabmo-ui';
+import { Alert, Button, EmptySearch, LoadingOverlay, PanelToolbar, Picker, ResultState } from '@kabmo-labs/kabmo-ui/components';
 
 import {
   RPC,
@@ -147,25 +148,21 @@ export function ActionsPanel() {
   };
 
   if (!root) {
-    return <p class="px-3 py-3 text-[11px] text-ink/55">Open a workspace folder to read its Actions runs.</p>;
+    return <ResultState title="No workspace" description="Open a workspace folder to read its Actions runs." />;
   }
 
   if (selected !== null) {
     if (detailError) {
       return (
-        <div class="px-3 py-3">
-          <p class="text-[11px] text-error-text">{detailError}</p>
-          <button
-            type="button"
-            onClick={() => setSelected(null)}
-            class="mt-2 rounded border border-ink/15 px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5"
-          >
-            ← Runs
-          </button>
-        </div>
+        <ResultState
+          tone="error"
+          title="Could not read the run."
+          description={detailError}
+          action={<Button size="xs" onClick={() => setSelected(null)}>← Runs</Button>}
+        />
       );
     }
-    if (!detail) return <p class="px-3 py-3 text-[11px] text-ink/50">Reading the run…</p>;
+    if (!detail) return <LoadingOverlay label="Reading the run…" />;
     return (
       <RunView
         detail={detail}
@@ -183,7 +180,7 @@ export function ActionsPanel() {
 
   return (
     <div class="flex min-h-0 h-full flex-col">
-      <div class="flex flex-wrap items-center gap-1.5 border-b border-ink/10 px-3 py-1.5">
+      <PanelToolbar wrap>
         {/* The SHARED picker, not a copy: a repo chosen here moves Files, Search,
             Source Control, Terminal and Forge, and theirs moves this one. */}
         <RepoPicker scope={scope} className="max-w-[50%]" />
@@ -200,44 +197,41 @@ export function ActionsPanel() {
           }}
           class="w-24 rounded border border-ink/15 bg-transparent px-1.5 py-0.5 font-mono text-[10.5px] text-ink placeholder:text-ink/35 focus:border-ink/30 focus:outline-none"
         />
-        <select
+        <Picker
           value={filter.status}
-          aria-label="State"
-          onChange={(event) => setFilter({ ...filter, status: (event.currentTarget as HTMLSelectElement).value })}
-          class="rounded border border-ink/15 bg-transparent px-1 py-0.5 text-[10.5px] text-ink focus:border-ink/30 focus:outline-none"
-        >
-          {STATUSES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          options={STATUSES}
+          placeholder="All states"
+          ariaLabel="State"
+          searchable={false}
+          allowEmpty={false}
+          onChange={(value) => setFilter({ ...filter, status: value })}
+        />
         <span class="font-mono text-[10px] text-ink/40">
           {page ? `${page.runs.length}${page.total !== null ? `/${page.total}` : ''}` : ''}
         </span>
-        <button
-          type="button"
-          onClick={readList}
-          class="ml-auto rounded border border-ink/15 px-1.5 py-0.5 text-[10.5px] text-ink/70 hover:bg-ink/5"
-        >
-          Refresh
-        </button>
-      </div>
+        <div class="ml-auto">
+          <Button size="xs" onClick={readList}>
+            Refresh
+          </Button>
+        </div>
+      </PanelToolbar>
 
       {page?.notes.map((note) => (
         <p key={note} class="border-b border-ink/5 bg-canvas/40 px-3 py-1 text-[10.5px] text-ink/55">
           {note}
         </p>
       ))}
-      {error ? <p class="px-3 py-2 text-[11px] text-error-text">{error}</p> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
 
       <div class="min-h-0 flex-1 overflow-auto">
         {loading && !page ? (
-          <p class="px-3 py-3 text-[11px] text-ink/45">Reading runs…</p>
+          <LoadingOverlay label="Reading runs…" />
         ) : page && page.runs.length === 0 && !error ? (
-          <p class="px-3 py-3 text-[11px] text-ink/55">
-            No runs match this filter. Clear the branch or state to see every run.
-          </p>
+          <EmptySearch
+            query={[filter.branch, filter.status].filter(Boolean).join(' ')}
+            message="No runs match this filter."
+            onClear={() => setFilter(NO_FILTER)}
+          />
         ) : (
           page?.runs.map((row) => <RunRowView key={row.id} run={row} onOpen={(runRow) => setSelected(runRow.id)} />)
         )}

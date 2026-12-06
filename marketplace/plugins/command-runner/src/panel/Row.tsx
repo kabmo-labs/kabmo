@@ -44,6 +44,7 @@
  * unreachable on a phone.
  */
 
+import { IconButton } from '@kabmo-labs/kabmo-ui/components';
 import { useEffect, useId, useState } from 'preact/hooks';
 
 import type { Command, RunLog, RunSummary } from '../protocol';
@@ -190,65 +191,45 @@ export function CommandRow({
             coarse pointer, so a phone is not left with two invisible controls
             it can press but cannot see. */}
         {command.custom && onEdit ? (
-          <button
-            type="button"
+          <IconButton
+            ariaLabel={`Edit ${command.label}`}
             onClick={() => onEdit(command)}
-            title={`Edit ${command.label}`}
-            aria-label={`Edit ${command.label}`}
-            className="flex-shrink-0 p-1 rounded text-ink/35 hover:text-ink hover:bg-ink/5 transition-colors cursor-pointer opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 touch-visible"
+            className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 touch-visible"
           >
             <Glyph path={ICON.edit} />
-          </button>
+          </IconButton>
         ) : null}
 
         {command.custom && onRemove ? (
-          <button
-            type="button"
+          <IconButton
+            ariaLabel={`Delete ${command.label}`}
+            variant="danger"
             onClick={() => onRemove(command)}
-            title={`Delete ${command.label}`}
-            aria-label={`Delete ${command.label}`}
-            className="flex-shrink-0 p-1 rounded text-ink/35 hover:text-error hover:bg-error/10 transition-colors cursor-pointer opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 touch-visible"
+            className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 touch-visible"
           >
             <Glyph path={ICON.trash} />
-          </button>
+          </IconButton>
         ) : null}
 
         {/* The one toggle left: how a run is TRACKED, not what is displayed. */}
-        <button
-          type="button"
-          onClick={() => onToggleBackground(command.id, !background)}
-          aria-pressed={background}
-          /* The name must not begin with `Run`/`Stop` like the control beside
-             it. It used to (`Run <label> as a background job …`), which gave two
-             buttons in one row the same accessible name up to the suffix — so a
-             screen reader announced two controls beginning "Run bun run dev",
-             and the e2e spec had to disambiguate with `exact: true` to click the
-             right one. A name that starts with what the button DOES
-             (`Keep … running in the background`) is unambiguous for both. */
-          aria-label={`Keep ${command.label} running in the background — currently ${background ? 'on' : 'off'}, click to turn ${background ? 'off' : 'on'}`}
+        <IconButton
+          ariaLabel={`Keep ${command.label} running in the background — currently ${background ? 'on' : 'off'}, click to turn ${background ? 'off' : 'on'}`}
           title={background ? `Stop tracking ${command.label} as a job` : `Run ${command.label} as a background job`}
-          className={`flex-shrink-0 p-1 rounded transition-colors cursor-pointer ${
-            background ? 'bg-ink text-paper' : 'text-ink/35 hover:text-ink hover:bg-ink/5'
-          }`}
+          pressed={background}
+          onClick={() => onToggleBackground(command.id, !background)}
         >
           <Glyph path={ICON.background} />
-        </button>
+        </IconButton>
 
         {/* Run / Stop, icon-only. A running command's glyph is the square, so the
             one control says which of the two things a click will do. */}
-        <button
-          type="button"
+        <IconButton
+          ariaLabel={running ? `Stop ${command.label}` : `Run ${command.label}`}
+          variant={running ? 'danger' : 'outline'}
           onClick={() => (running ? onStop(run!.id) : handleRun())}
-          title={running ? `Stop ${command.label}` : `Run ${command.label}`}
-          aria-label={running ? `Stop ${command.label}` : `Run ${command.label}`}
-          className={`flex-shrink-0 p-1 rounded border transition-colors cursor-pointer ${
-            running
-              ? 'border-error/40 text-error hover:bg-error/10'
-              : 'border-ink/20 text-ink/70 hover:text-ink hover:bg-ink/5'
-          }`}
         >
           <Glyph path={running ? ICON.stop : ICON.play} />
-        </button>
+        </IconButton>
       </div>
 
       {/* Mounted in both states so the reveal animates; `inert` while hidden so

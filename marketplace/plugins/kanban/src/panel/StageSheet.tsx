@@ -17,6 +17,7 @@
  */
 
 import { useState } from 'preact/hooks';
+import { Button, Checkbox, Picker, Section, Sheet } from '@kabmo-labs/kabmo-ui/components';
 
 import { MAX_PROMPT_CHARS, type AgentSpec, type Board, type Stage } from '../protocol';
 import type { Catalogs } from './catalogs';
@@ -95,32 +96,33 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
   };
 
   return (
-    <aside class="flex flex-col h-full min-h-0 w-full md:w-[460px] md:flex-none border-l border-ink/10 bg-paper">
-      <header class="flex items-center gap-2 px-3 h-10 flex-none border-b border-ink/10">
-        <span class="text-xs font-medium text-ink">Stages</span>
-        <span class="text-[10px] text-ink/45">a hidden stage with cards keeps showing</span>
-        <button type="button" class="ml-auto text-ink/50 hover:text-ink px-1" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
-      </header>
-
-      <div class="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-4">
-        <fieldset class="flex flex-col gap-2">
-          <legend class="text-[10px] uppercase font-mono text-ink/40">Board defaults</legend>
+    <Sheet
+      title="Stages"
+      onClose={onClose}
+      widthClass="md:w-[460px]"
+      footer={
+        <Button variant="primary" size="sm" disabled={busy} onClick={() => void save()}>
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+      }
+    >
+      <div class="px-3 py-3 flex flex-col gap-4">
+        <p class="text-[10px] text-ink/45">A hidden stage with cards keeps showing.</p>
+        <Section legend="Board defaults">
           <label class="flex flex-col gap-1">
             <span class="text-[10px] text-ink/45">Harness</span>
-            <select
-              class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+            <Picker
               value={typeof defaults.harness === 'string' ? defaults.harness : ''}
-              onChange={(event) => setDefaults({ ...defaults, harness: event.currentTarget.value || undefined })}
-            >
-              <option value="">host default (omp-rpc)</option>
-              {catalogs.harnesses.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'host default (omp-rpc)' },
+                ...catalogs.harnesses.map((entry) => ({ value: entry.id, label: entry.label })),
+              ]}
+              placeholder="host default (omp-rpc)"
+              ariaLabel="Board harness"
+              searchable={false}
+              allowEmpty={false}
+              onChange={(value) => setDefaults({ ...defaults, harness: value || undefined })}
+            />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-[10px] text-ink/45">System prompt every stage inherits</span>
@@ -131,13 +133,12 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
               onInput={(event) => setDefaults({ ...defaults, prompt: event.currentTarget.value || undefined })}
             />
           </label>
-        </fieldset>
+        </Section>
 
         {drafts.map((stage) => {
           const spec = specOf(stage);
           return (
-            <fieldset key={stage.id} class="flex flex-col gap-2 border-t border-ink/10 pt-3">
-              <legend class="text-[10px] uppercase font-mono text-ink/40">{stage.id}</legend>
+            <Section key={stage.id} legend={stage.id} className="border-t border-ink/10 pt-3">
               <div class="flex gap-2 items-end">
                 <label class="flex-1 flex flex-col gap-1">
                   <span class="text-[10px] text-ink/45">Label</span>
@@ -151,24 +152,18 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
                   />
                 </label>
                 <label class="flex items-center gap-1 text-[11px] text-ink/60">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={stage.hidden}
-                    onChange={(event) => {
-                      const hidden = event.currentTarget.checked;
-                      edit(stage.id, (entry) => ({ ...entry, hidden }));
-                    }}
+                    ariaLabel="hidden"
+                    onChange={(hidden) => edit(stage.id, (entry) => ({ ...entry, hidden }))}
                   />
                   hidden
                 </label>
                 <label class="flex items-center gap-1 text-[11px] text-ink/60">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={stage.session}
-                    onChange={(event) => {
-                      const session = event.currentTarget.checked;
-                      edit(stage.id, (entry) => ({ ...entry, session }));
-                    }}
+                    ariaLabel="runs a session"
+                    onChange={(session) => edit(stage.id, (entry) => ({ ...entry, session }))}
                   />
                   runs a session
                 </label>
@@ -177,18 +172,18 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
               <div class="flex gap-2">
                 <label class="flex-1 flex flex-col gap-1">
                   <span class="text-[10px] text-ink/45">Harness</span>
-                  <select
-                    class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+                  <Picker
                     value={spec.harness}
-                    onChange={(event) => setAgentField(stage.id, 'harness', event.currentTarget.value)}
-                  >
-                    <option value="">inherit</option>
-                    {catalogs.harnesses.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'inherit' },
+                      ...catalogs.harnesses.map((entry) => ({ value: entry.id, label: entry.label })),
+                    ]}
+                    placeholder="inherit"
+                    ariaLabel="Stage harness"
+                    searchable={false}
+                    allowEmpty={false}
+                    onChange={(value) => setAgentField(stage.id, 'harness', value)}
+                  />
                 </label>
                 <label class="flex-1 flex flex-col gap-1">
                   <span class="text-[10px] text-ink/45">Thinking</span>
@@ -201,16 +196,20 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
                 </label>
                 <label class="flex-1 flex flex-col gap-1">
                   <span class="text-[10px] text-ink/45">Access</span>
-                  <select
-                    class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+                  <Picker
                     value={spec.access}
-                    onChange={(event) => setAgentField(stage.id, 'access', event.currentTarget.value)}
-                  >
-                    <option value="">inherit</option>
-                    <option value="always-ask">always-ask</option>
-                    <option value="write">write</option>
-                    <option value="yolo">yolo</option>
-                  </select>
+                    options={[
+                      { value: '', label: 'inherit' },
+                      { value: 'always-ask', label: 'always-ask' },
+                      { value: 'write', label: 'write' },
+                      { value: 'yolo', label: 'yolo' },
+                    ]}
+                    placeholder="inherit"
+                    ariaLabel="Access"
+                    searchable={false}
+                    allowEmpty={false}
+                    onChange={(value) => setAgentField(stage.id, 'access', value)}
+                  />
                 </label>
               </div>
 
@@ -226,7 +225,7 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
                   onInput={(event) => setAgentField(stage.id, 'prompt', event.currentTarget.value)}
                 />
               </label>
-            </fieldset>
+            </Section>
           );
         })}
 
@@ -234,16 +233,6 @@ export function StageSheet({ board, catalogs, onClose, onSave, onSaveDefaults }:
         {notice ? <p class="text-[11px] text-ink/50">{notice}</p> : null}
       </div>
 
-      <footer class="flex items-center gap-2 px-3 h-11 flex-none border-t border-ink/10">
-        <button
-          type="button"
-          class="rounded-md border border-ink/20 bg-ink/5 px-2 py-1 text-[11px] text-ink disabled:opacity-40"
-          disabled={busy}
-          onClick={() => void save()}
-        >
-          {busy ? 'Saving…' : 'Save'}
-        </button>
-      </footer>
-    </aside>
+    </Sheet>
   );
 }

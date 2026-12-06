@@ -30,6 +30,7 @@
 
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { experimental_useSidebarThreads, usePanelInfo } from '@kabmo-labs/kabmo-ui';
+import { Button, LoadingOverlay, PanelToolbar, ResultState, RetryButton, Segmented } from '@kabmo-labs/kabmo-ui/components';
 
 import type { Card, CardSummary, ResolvedAgent, Stage } from '../protocol';
 import { useBoard, type Lens } from './use-board';
@@ -123,36 +124,34 @@ export function KanbanPanel() {
     [writes],
   );
 
-  // The board is the plugin's only surface, so every state it can be in is here.
+  // The board is the plugin's only surface. Its TITLE is the host's; every
+  // state therefore starts below that header instead of drawing another one.
   if (board.isLoading) {
-    return <p class="p-3 text-xs text-ink/45">Reading the board…</p>;
+    return <LoadingOverlay label="Reading the board…" />;
   }
 
   if (board.error) {
     return (
-      <div class="flex flex-col gap-2 p-3">
-        <p class="text-xs text-ink">Could not read the board.</p>
-        <p class="text-[11px] text-[var(--theme-error)]">{board.error}</p>
-        <button type="button" class="self-start rounded-md border border-ink/20 px-2 py-1 text-[11px]" onClick={board.reload}>
-          Retry
-        </button>
-      </div>
+      <ResultState
+        tone="error"
+        title="Could not read the board."
+        description={board.error}
+        action={<RetryButton onClick={board.reload} />}
+      />
     );
   }
 
   if (!live) {
     return (
-      <div class="flex flex-col gap-2 p-3">
-        <p class="text-xs text-ink">No board yet.</p>
-        <p class="text-[11px] text-ink/50">It will be created in this Kabmo's data directory.</p>
-        <button
-          type="button"
-          class="self-start rounded-md border border-ink/20 bg-ink/5 px-2 py-1 text-[11px]"
-          onClick={() => void board.createBoard()}
-        >
-          Create board
-        </button>
-      </div>
+      <ResultState
+        title="No board yet."
+        description="It will be created in this Kabmo's data directory."
+        action={
+          <Button variant="primary" onClick={() => void board.createBoard()}>
+            Create board
+          </Button>
+        }
+      />
     );
   }
 
@@ -162,40 +161,26 @@ export function KanbanPanel() {
   return (
     <div class="flex h-full min-h-0 w-full bg-paper text-ink">
       <div class="flex flex-col flex-1 min-w-0 min-h-0">
-        <header class="flex items-center gap-2 px-2.5 h-10 flex-none border-b border-ink/10">
-          <span class="text-xs font-semibold">Kanban</span>
+        <PanelToolbar>
           <span class="text-[10px] text-ink/40">{live.cards.length}</span>
-          <div class="flex items-center gap-1 ml-2">
-            {(['all', 'workspace', 'unfiled'] as const).map((lens) => (
-              <button
-                key={lens}
-                type="button"
-                class={[
-                  'rounded-full border px-2 py-0.5 text-[10px]',
-                  board.lens === lens ? 'border-ink/30 bg-ink/5 text-ink' : 'border-ink/10 text-ink/55',
-                ].join(' ')}
-                aria-pressed={board.lens === lens}
-                onClick={() => board.setLens(lens)}
-              >
-                {lensLabel(lens, board.counts)}
-              </button>
-            ))}
+          <div class="ml-auto flex items-center gap-1">
+              <Segmented
+                value={board.lens}
+                options={(['all', 'workspace', 'unfiled'] as const).map((lens) => ({
+                  value: lens,
+                  label: lensLabel(lens, board.counts),
+                }))}
+                ariaLabel="Lens"
+                onChange={(lens) => board.setLens(lens as Lens)}
+              />
+              <Button size="xs" onClick={() => setStagesOpen(true)}>
+                Stages…
+              </Button>
+              <Button size="xs" onClick={board.reload}>
+                Refresh
+              </Button>
           </div>
-          <button
-            type="button"
-            class="ml-auto rounded-md border border-ink/15 px-2 py-0.5 text-[10px] text-ink/70"
-            onClick={() => setStagesOpen(true)}
-          >
-            Stages…
-          </button>
-          <button
-            type="button"
-            class="rounded-md border border-ink/15 px-2 py-0.5 text-[10px] text-ink/70"
-            onClick={board.reload}
-          >
-            Refresh
-          </button>
-        </header>
+        </PanelToolbar>
 
         {live.errors.length > 0 ? (
           <ul class="px-2.5 py-1.5 border-b border-ink/10 flex flex-col gap-0.5">

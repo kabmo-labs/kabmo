@@ -17,6 +17,7 @@
  *   an inline two-step, so the panel needs no portal to be honest.
  */
 
+import { Button } from '@kabmo-labs/kabmo-ui/components';
 import { useState } from 'preact/hooks';
 
 import type { RunVerb } from '../protocol';
@@ -70,34 +71,25 @@ export function Actions({ verbs, reason, busy, running, total, onAct }: ActionsP
         pending === verb ? (
           <span class="flex items-center gap-1.5" data-confirm={verb}>
             <span class="text-[10.5px] text-ink/65">{consequence(verb)}</span>
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               disabled={busy}
               onClick={() => {
                 setPending(null);
                 onAct(verb);
               }}
-              class="rounded border border-error-text/40 px-1.5 py-0.5 text-[10.5px] text-error-text hover:bg-error-text/10 disabled:opacity-50"
             >
               Yes, {LABELS[verb].toLowerCase()}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPending(null)}
-              class="rounded px-1.5 py-0.5 text-[10.5px] text-ink/60 hover:bg-ink/5"
-            >
+            </Button>
+            <Button size="sm" onClick={() => setPending(null)}>
               Keep
-            </button>
+            </Button>
           </span>
         ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setPending(verb)}
-            class="rounded border border-ink/15 px-1.5 py-0.5 text-[10.5px] text-ink/70 hover:bg-ink/5 disabled:opacity-50"
-          >
+          <Button size="sm" disabled={busy} onClick={() => setPending(verb)}>
             {LABELS[verb]}
-          </button>
+          </Button>
         ),
       )}
     </div>

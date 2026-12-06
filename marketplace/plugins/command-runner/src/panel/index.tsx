@@ -46,8 +46,6 @@ export interface PanelViewProps {
   logs: Record<string, RunLog>;
   /** The scope every request carries, or null with no workspace. */
   scope: { root: string; repo: string } | null;
-  /** False in the phone's drawer, which draws its own tab strip above the view. */
-  showHeader: boolean;
   onToggleGroup: (file: string, collapsed: boolean) => void;
   onToggleBackground: (commandId: string, next: boolean) => void;
   onRefresh: () => void;
@@ -82,7 +80,6 @@ export function PanelView({
   background,
   logs,
   scope,
-  showHeader,
   onToggleGroup,
   onToggleBackground,
   onRefresh,
@@ -103,7 +100,7 @@ export function PanelView({
 
   return (
     <div className="flex flex-col h-full w-full bg-paper text-ink">
-      <PanelHeader scope={repo} showHeader={showHeader} onRefresh={onRefresh} />
+      <PanelHeader scope={repo} onRefresh={onRefresh} />
 
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-overlay-container">
         {!scope ? (

@@ -21,6 +21,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Button, Picker, Section, Sheet } from '@kabmo-labs/kabmo-ui/components';
 import { experimental_useSidebarThreadActions } from '@kabmo-labs/kabmo-ui';
 
 import { MAX_IMAGES, type AgentOrigin, type Card, type ResolvedAgent, type Stage } from '../protocol';
@@ -123,17 +124,35 @@ export function CardSheet(props: CardSheetProps) {
   const startDisabled = busy !== null || !card.workspace || !prompt.trim();
 
   return (
-    <aside class="flex flex-col h-full min-h-0 w-full md:w-[420px] md:flex-none border-l border-ink/10 bg-paper">
-      <header class="flex items-center gap-2 px-3 h-10 flex-none border-b border-ink/10">
-        <span class="text-[10px] font-mono text-ink/45">{card.id}</span>
-        <span class="text-xs text-ink/70 truncate">{stageLabel(stages, card.status)}</span>
-        <span class="ml-auto text-[10px] font-mono text-ink/60">P{priority}</span>
-        <button type="button" class="text-ink/50 hover:text-ink px-1" aria-label="Close" onClick={props.onClose}>
-          ×
-        </button>
-      </header>
-
-      <div class="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-3">
+    <Sheet
+      title={stageLabel(stages, card.status)}
+      meta={
+        <>
+          <span class="font-mono">{card.id}</span>
+          <span class="font-mono">P{priority}</span>
+        </>
+      }
+      onClose={props.onClose}
+      widthClass="md:w-[420px]"
+      footer={
+        <div class="flex w-full items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={busy !== null}
+            onClick={() => void run('Card', () => props.onSave(patch(), card.updatedAt))}
+          >
+            {busy === 'Card' ? 'Saving…' : 'Save'}
+          </Button>
+          <div class="ml-auto">
+            <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => void run('Delete', () => props.onDelete())}>
+              Delete
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div class="px-3 py-3 flex flex-col gap-3">
         <label class="flex flex-col gap-1">
           <span class="text-[10px] uppercase font-mono text-ink/40">Title</span>
           <input
@@ -146,31 +165,30 @@ export function CardSheet(props: CardSheetProps) {
         <div class="flex gap-2">
           <label class="flex-1 flex flex-col gap-1">
             <span class="text-[10px] uppercase font-mono text-ink/40">Stage</span>
-            <select
-              class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+            <Picker
               value={card.status}
-              onChange={(event) => void run('Stage', () => props.onMove(event.currentTarget.value, card.updatedAt))}
-            >
-              {stages.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
+              options={stages.map((entry) => ({ value: entry.id, label: entry.label }))}
+              placeholder="Stage"
+              ariaLabel="Stage"
+              searchable={false}
+              allowEmpty={false}
+              onChange={(value) => void run('Stage', () => props.onMove(value, card.updatedAt))}
+            />
           </label>
           <label class="flex-1 flex flex-col gap-1">
             <span class="text-[10px] uppercase font-mono text-ink/40">Priority</span>
-            <select
-              class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+            <Picker
               value={String(priority)}
-              onChange={(event) => setPriority(Number(event.currentTarget.value))}
-            >
-              {['P0 urgent', 'P1 high', 'P2 medium', 'P3 low', 'P4 backlog'].map((label, index) => (
-                <option key={label} value={String(index)}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              options={['P0 urgent', 'P1 high', 'P2 medium', 'P3 low', 'P4 backlog'].map((label, index) => ({
+                value: String(index),
+                label,
+              }))}
+              placeholder="Priority"
+              ariaLabel="Priority"
+              searchable={false}
+              allowEmpty={false}
+              onChange={(value) => setPriority(Number(value))}
+            />
           </label>
         </div>
 
@@ -197,38 +215,37 @@ export function CardSheet(props: CardSheetProps) {
           {card.task.images.length} of {MAX_IMAGES} images · images are attached when work starts
         </span>
 
-        <fieldset class="flex flex-col gap-2 border-t border-ink/10 pt-3">
-          <legend class="text-[10px] uppercase font-mono text-ink/40">Agent</legend>
+        <Section legend="Agent" className="border-t border-ink/10 pt-3">
           <div class="flex gap-2">
             <label class="flex-1 flex flex-col gap-1">
               <span class="text-[10px] text-ink/45">Harness · {originLabel(resolved.origin.harness, stage)}</span>
-              <select
-                class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+              <Picker
                 value={harness}
-                onChange={(event) => setHarness(event.currentTarget.value)}
-              >
-                <option value="">inherit ({resolved.harness})</option>
-                {catalogs.harnesses.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: `inherit (${resolved.harness})` },
+                  ...catalogs.harnesses.map((entry) => ({ value: entry.id, label: entry.label })),
+                ]}
+                placeholder="inherit"
+                ariaLabel={`Harness · ${originLabel(resolved.origin.harness, stage)}`}
+                searchable={false}
+                allowEmpty={false}
+                onChange={setHarness}
+              />
             </label>
             <label class="flex-1 flex flex-col gap-1">
               <span class="text-[10px] text-ink/45">Thinking · {originLabel(resolved.origin.thinking, stage)}</span>
-              <select
-                class="rounded-md border border-ink/15 bg-paper px-2 py-1 text-xs text-ink"
+              <Picker
                 value={thinking}
-                onChange={(event) => setThinking(event.currentTarget.value)}
-              >
-                <option value="">inherit ({resolved.thinking ?? 'harness default'})</option>
-                {thinkingLevels.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: `inherit (${resolved.thinking ?? 'harness default'})` },
+                  ...thinkingLevels.map((level) => ({ value: level, label: level })),
+                ]}
+                placeholder="inherit"
+                ariaLabel={`Thinking · ${originLabel(resolved.origin.thinking, stage)}`}
+                searchable={false}
+                allowEmpty={false}
+                onChange={setThinking}
+              />
             </label>
           </div>
           <p class="text-[10px] text-ink/40">
@@ -240,80 +257,53 @@ export function CardSheet(props: CardSheetProps) {
             Stage prompt: {resolved.prompt ? `${resolved.prompt.length} chars` : 'none'} ·{' '}
             {resolved.promptDelivery === 'appended' ? 'appended to omp’s system prompt' : 'prepended to the first turn'}
           </p>
-        </fieldset>
+        </Section>
 
-        <fieldset class="flex flex-col gap-2 border-t border-ink/10 pt-3">
-          <legend class="text-[10px] uppercase font-mono text-ink/40">Session</legend>
+        <Section legend="Session" className="border-t border-ink/10 pt-3">
           {card.sessionId ? (
             <>
               <p class="text-[11px] font-mono text-ink/70">
                 {card.sessionId.slice(0, 8)}… · {sessionState}
               </p>
               <div class="flex gap-2">
-                <button
-                  type="button"
-                  class="rounded-md border border-ink/15 px-2 py-1 text-[11px] text-ink"
+                <Button
+                  size="sm"
                   onClick={() => {
                     if (card.sessionId) actions.open(card.sessionId);
                   }}
                 >
                   Open chat
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md border border-ink/15 px-2 py-1 text-[11px] text-ink"
-                  disabled={busy !== null}
-                  onClick={() => void run('Unlink', () => props.onLinkSession(null))}
-                >
+                </Button>
+                <Button size="sm" disabled={busy !== null} onClick={() => void run('Unlink', () => props.onLinkSession(null))}>
                   Unlink
-                </button>
+                </Button>
               </div>
             </>
           ) : (
             <div class="flex gap-2">
-              <button
-                type="button"
-                class="rounded-md border border-ink/20 bg-ink/5 px-2 py-1 text-[11px] text-ink disabled:opacity-40"
+              <Button
+                size="sm"
+                variant="primary"
                 disabled={startDisabled}
                 title={card.workspace ? undefined : 'Pick a workspace first'}
                 onClick={() => void run('Start work', () => props.onStartWork(card, resolved))}
               >
                 {busy === 'Start work' ? 'Starting…' : 'Start work'}
-              </button>
-              <button
-                type="button"
-                class="rounded-md border border-ink/15 px-2 py-1 text-[11px] text-ink disabled:opacity-40"
+              </Button>
+              <Button
+                size="sm"
                 disabled={!activeSessionId || busy !== null}
                 onClick={() => void run('Link', () => props.onLinkSession(activeSessionId))}
               >
                 Link this chat
-              </button>
+              </Button>
             </div>
           )}
-        </fieldset>
+        </Section>
 
         {error ? <p class="text-[11px] text-[var(--theme-error)]">{error}</p> : null}
         {notice ? <p class="text-[11px] text-ink/50">{notice}</p> : null}
       </div>
-
-      <footer class="flex items-center gap-2 px-3 h-11 flex-none border-t border-ink/10">
-        <button
-          type="button"
-          class="rounded-md border border-ink/20 bg-ink/5 px-2 py-1 text-[11px] text-ink disabled:opacity-40"
-          disabled={busy !== null}
-          onClick={() => void run('Card', () => props.onSave(patch(), card.updatedAt))}
-        >
-          {busy === 'Card' ? 'Saving…' : 'Save'}
-        </button>
-        <button
-          type="button"
-          class="ml-auto rounded-md border border-ink/15 px-2 py-1 text-[11px] text-[var(--theme-error)]"
-          disabled={busy !== null}
-          onClick={() => void run('Delete', () => props.onDelete())}
-        >
-          Delete
-        </button>
-      </footer>
-    </aside>
+    </Sheet>
   );
 }

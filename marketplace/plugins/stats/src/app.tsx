@@ -28,7 +28,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { definePluginApp } from '@kabmo-labs/kabmo-sdk/app';
 import { usePanelHost, useRealtime, useRpc } from '@kabmo-labs/kabmo-ui';
-import { Empty, Note, Panel } from '@kabmo-labs/kabmo-ui/components';
+import { Empty, Note, PanelBody } from '@kabmo-labs/kabmo-ui/components';
 
 import { KillConfirm } from './KillConfirm';
 import { ProcessTable } from './ProcessTable';
@@ -127,7 +127,7 @@ function StatsPanel() {
 
   if (!snapshot && serverDown) {
     return (
-      <Panel title="Stats">
+      <PanelBody>
         <div class="flex flex-col gap-2 p-2">
           <Note tone="error">The Stats server half is not running, so nothing is being measured.</Note>
           <Note>
@@ -135,28 +135,28 @@ function StatsPanel() {
             start loads it. If it is already running, check the plugin is enabled in Settings → Plugins Kabmo.
           </Note>
         </div>
-      </Panel>
+      </PanelBody>
     );
   }
 
   if (!snapshot) {
     return (
-      <Panel title="Stats">
+      <PanelBody>
         <Empty>Sampling the process table…</Empty>
-      </Panel>
+      </PanelBody>
     );
   }
 
   if (!snapshot.probe.supported && snapshot.rows.length === 0) {
     return (
-      <Panel title="Stats">
+      <PanelBody>
         <Note tone="error">{snapshot.error ?? `No process probe for ${snapshot.probe.name}.`}</Note>
-      </Panel>
+      </PanelBody>
     );
   }
 
   return (
-    <Panel title="Stats">
+    <PanelBody>
       <div class="-m-3 p-2 flex flex-col">
         <TotalsBar snapshot={snapshot} onRefresh={() => void refreshNow()} refreshing={refreshing} />
 
@@ -227,7 +227,7 @@ function StatsPanel() {
           />
         ) : null}
       </div>
-    </Panel>
+    </PanelBody>
   );
 }
 
@@ -237,6 +237,8 @@ export default definePluginApp((app) => {
     // The bar shows `<title> — <plugin name>`, so this is the half that names
     // the VIEW: `Stats` here would read `Stats — Stats`.
     title: 'Resources',
+    // The host draws the panel's title row.
+    chrome: 'host',
     component: StatsPanel,
     // Telemetry tables need room before they wrap — the same floor the
     // Kabmo's own Context view takes.
