@@ -14,7 +14,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { getDb } from '@/server/db.server';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
@@ -79,11 +79,14 @@ describe('parseProviderIcons', () => {
 
     expect(parsed.get('acme')).toEqual({ kind: 'icon', name: 'openai' });
     expect(parsed.get('bare')).toEqual({ kind: 'icon', name: 'openai' });
+    // The parser resolves a relative picture against the file's directory and
+    // joins `~/…` under the home directory; both are `node:path`, so the
+    // expected string is the platform's spelling, not a POSIX literal.
     expect(parsed.get('gateway')).toEqual({
       kind: 'image',
-      path: '/work/agent/provider-icons/gateway.png',
+      path: resolve('/work/agent', 'provider-icons/gateway.png'),
     });
-    expect(parsed.get('home')).toEqual({ kind: 'image', path: '/Users/me/icons/home.png' });
+    expect(parsed.get('home')).toEqual({ kind: 'image', path: join('/Users/me', 'icons/home.png') });
     expect(parsed.has('blank')).toBe(false);
     expect(parsed.has('pathlike')).toBe(false);
     expect(parsed.has('object')).toBe(false);
