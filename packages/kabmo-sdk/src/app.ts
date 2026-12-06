@@ -88,12 +88,28 @@ export interface PanelSizing {
   defaultFraction?: number;
 }
 
+/**
+ * Who draws a panel's title row.
+ *
+ * `'host'` opts into Kabmo's chrome: the host draws the icon, name and frame,
+ * and the plugin body starts below it. That is what makes the title row
+ * identical across plugins instead of a convention each author follows.
+ *
+ * `'plugin'` (the default) keeps the old contract: the component owns its whole
+ * surface, including the title. It stays the default because a plugin built
+ * before this option existed would otherwise get a second, host-drawn title
+ * above its own.
+ */
+export type PanelChrome = 'host' | 'plugin';
+
 export interface RightPanelRegistration extends SlotRegistration, PanelSizing {
   component: ComponentType<RightPanelProps>;
+  chrome?: PanelChrome;
 }
 
 export interface PanelRegistration extends SlotRegistration, PanelSizing {
   component: ComponentType<PanelProps>;
+  chrome?: PanelChrome;
 }
 
 /**

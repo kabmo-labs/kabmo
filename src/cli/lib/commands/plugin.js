@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { error, fail, log, ok, printJson, isJson } from '@/cli/lib/output.js';
+import { error, fail, log, ok, printJson, isJson, warn } from '@/cli/lib/output.js';
 import { joinPath, resolvePath } from '@/cli/lib/path-utils.js';
 import { buildPanelPlugin } from '@/server/lib/panels/build.server';
 import { discoverPanelPlugins } from '@/server/lib/panels/registry.server';
@@ -61,6 +61,7 @@ async function build(dir, ctx) {
     printJson({ dir: target, ...result });
   } else if (result.status === 'built') {
     ok(`Built ${manifest.id} (${manifest.app ?? ''}${manifest.server ? `, ${manifest.server}` : ''})`);
+    for (const warning of result.warnings ?? []) warn(`${manifest.id}: ${warning}`);
   } else {
     error(`${result.status}: ${result.reason}`);
   }
@@ -212,22 +213,24 @@ async function scaffold(dir, ctx) {
 
 const APP_TEMPLATE = `import { definePluginApp } from '@kabmo-labs/kabmo-sdk/app';
 import { usePanelInfo } from '@kabmo-labs/kabmo-ui';
-import { Panel, Field, FieldList } from '@kabmo-labs/kabmo-ui/components';
+import { PanelBody, Field, FieldList } from '@kabmo-labs/kabmo-ui/components';
 
 function MyPanel() {
   const info = usePanelInfo();
   return (
-    <Panel title="My Panel">
+    <PanelBody>
       <FieldList>
         <Field label="session" value={info.sessionId ?? 'none'} />
         <Field label="workspace" value={info.workspacePath ?? 'none'} />
       </FieldList>
-    </Panel>
+    </PanelBody>
   );
 }
 
 export default definePluginApp((app) => {
-  app.rightPanel({ id: 'main', title: 'My Panel', component: MyPanel });
+  // \`chrome: 'host'\` makes the host draw this panel's title row, so every
+  // plugin's chrome is the same instead of each author's own header.
+  app.rightPanel({ id: 'main', title: 'My Panel', component: MyPanel, chrome: 'host' });
 });
 `;
 

@@ -57,6 +57,8 @@ export interface PluginSlots {
   titles: Partial<Record<SlotName, string>>;
   /** Sizing the bundle declared for its panels, where it declared any. */
   sizing: Partial<Record<'rightPanel' | 'panel', { minWidth?: number; defaultFraction?: number }>>;
+  /** Who draws each panel's title row; absent means the plugin does. */
+  chrome: Partial<Record<'rightPanel' | 'panel', 'host' | 'plugin'>>;
   /**
    * The header's dropdown, when it declared one.
    *
@@ -157,6 +159,7 @@ export function registerPluginBundle(pluginId: string, module: unknown): void {
   const components: PluginSlots['components'] = {};
   const titles: PluginSlots['titles'] = {};
   const sizing: PluginSlots['sizing'] = {};
+  const chrome: PluginSlots['chrome'] = {};
   let headerDropdown: unknown;
   let headerOpensPanel: 'rightPanel' | 'panel' | undefined;
 
@@ -172,6 +175,7 @@ export function registerPluginBundle(pluginId: string, module: unknown): void {
     id: string,
     title?: string,
     size?: { minWidth?: number; defaultFraction?: number },
+    panelChrome?: 'host' | 'plugin',
   ) => {
     if (typeof component !== 'function' && typeof component !== 'object') {
       throw new Error(`${slot} "${id}" has no component`);
@@ -180,14 +184,15 @@ export function registerPluginBundle(pluginId: string, module: unknown): void {
     components[slot] = component;
     if (title) titles[slot] = title;
     if (size && (slot === 'rightPanel' || slot === 'panel')) sizing[slot] = size;
+    if (panelChrome && (slot === 'rightPanel' || slot === 'panel')) chrome[slot] = panelChrome;
   };
 
   const app: PluginApp = {
     pluginId,
-    rightPanel: ({ id, title, component, minWidth, defaultFraction }) =>
-      register('rightPanel', component, id, title, { minWidth, defaultFraction }),
-    panel: ({ id, title, component, minWidth, defaultFraction }) =>
-      register('panel', component, id, title, { minWidth, defaultFraction }),
+    rightPanel: ({ id, title, component, minWidth, defaultFraction, chrome: panelChrome }) =>
+      register('rightPanel', component, id, title, { minWidth, defaultFraction }, panelChrome),
+    panel: ({ id, title, component, minWidth, defaultFraction, chrome: panelChrome }) =>
+      register('panel', component, id, title, { minWidth, defaultFraction }, panelChrome),
     headerPanel: ({ id, title, component, dropdown, opensPanel }) => {
       register('headerPanel', component, id, title);
       if (dropdown && opensPanel) {
@@ -241,16 +246,37 @@ export function registerPluginBundle(pluginId: string, module: unknown): void {
     return;
   }
 
+  if (components.rightPanel && chrome.rightPanel !== 'host') warnMissingChrome(pluginId);
+
   const slots = new Map(state.slots);
   slots.set(pluginId, {
     pluginId,
     components,
     titles,
     sizing,
+    chrome,
     ...(headerDropdown ? { headerDropdown } : {}),
     ...(headerOpensPanel ? { headerOpensPanel } : {}),
   });
   publish({ slots, failures: state.failures.filter((entry) => entry.pluginId !== pluginId) });
+}
+
+/**
+ * One warning per plugin, for a bundle that predates host chrome.
+ *
+ * This is a MIGRATION note, not a refusal: the plugin still renders under the
+ * old contract. Re-registering the bundle on every rebuild must not repeat it,
+ * so the set is module-scoped and cleared by `resetPluginSlots`.
+ */
+const warnedMissingChrome = new Set<string>();
+
+function warnMissingChrome(pluginId: string): void {
+  if (warnedMissingChrome.has(pluginId)) return;
+  warnedMissingChrome.add(pluginId);
+  console.warn(
+    `[plugin:${pluginId}] rightPanel has no chrome: 'host'; it draws its own title row. ` +
+      `Register chrome: 'host' and remove the local header to match the host's panels.`,
+  );
 }
 
 /** Record a bundle that could not load. Reported in the pane, never silent. */
@@ -263,5 +289,6 @@ export function failPluginBundle(pluginId: string, reason: string): void {
 
 /** Drop everything — used by the loader before a re-import, and by tests. */
 export function resetPluginSlots(): void {
+  warnedMissingChrome.clear();
   publish(EMPTY);
 }

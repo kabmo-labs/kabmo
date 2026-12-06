@@ -48,6 +48,40 @@ describe('registerPluginBundle', () => {
     expect(pluginSlotState().failures).toEqual([]);
   });
 
+  test('warns once when a right panel predates host chrome', () => {
+    const warnings: string[] = [];
+    const original = console.warn;
+    console.warn = (message: unknown) => warnings.push(String(message));
+    try {
+      const legacy = definePluginApp((app) => app.rightPanel({ id: 'r', component: Noop }));
+      registerPluginBundle('legacy', { default: legacy });
+      // A rebuild re-runs setup; the migration note must not repeat.
+      registerPluginBundle('legacy', { default: legacy });
+    } finally {
+      console.warn = original;
+    }
+
+    const chromeWarnings = warnings.filter((line) => line.includes("chrome: 'host'"));
+    expect(chromeWarnings).toHaveLength(1);
+    expect(chromeWarnings[0]).toContain('[plugin:legacy]');
+  });
+
+  test('records host chrome, and leaves the old contract as the default', () => {
+    registerPluginBundle('demo', {
+      default: definePluginApp((app) =>
+        app.rightPanel({ id: 'r', component: Noop, chrome: 'host' }),
+      ),
+    });
+    registerPluginBundle('own', {
+      default: definePluginApp((app) => app.rightPanel({ id: 'r', component: Noop })),
+    });
+
+    expect(pluginSlotState().slots.get('demo')!.chrome.rightPanel).toBe('host');
+    // Absent is `'plugin'`: a bundle built before the option existed keeps
+    // drawing its own header instead of getting a second one from the host.
+    expect(pluginSlotState().slots.get('own')!.chrome.rightPanel).toBeUndefined();
+  });
+
   test('reads each slot through its own accessor', () => {
     registerPluginBundle(
       'demo',

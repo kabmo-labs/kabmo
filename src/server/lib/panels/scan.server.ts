@@ -30,6 +30,7 @@ import { toManifest } from '@/server/lib/panels/manifest';
 import { pluginSettingsDefinitions } from '@/server/lib/panels/settings-schema.server';
 import { bundleUrl, cssUrl, iconUrl, readmeUrlFor } from '@/server/lib/panels/assets.server';
 import { readGitOrigin } from '@/server/lib/panels/git-clone.server';
+import { resolvePluginCssPath } from '@/server/lib/panels/css.server';
 import { describeIncompatibility, type RunningVersions } from '@/server/lib/panels/compat.server';
 
 /** What one pass produced, in the four shapes the payload needs. */
@@ -171,13 +172,12 @@ export async function scanInstalledPlugins(options: {
       name: manifest.name,
       version: manifest.version,
       appUrl: await bundleUrl(pluginDir, manifest.app),
-      // Only when the plugin DECLARED a stylesheet and the file is actually
-      // there. A manifest that names a `css` the build did not emit would
-      // otherwise put a 404 URL in the payload and a console error on every
-      // load, for a stylesheet the plugin does not have.
-      ...(manifest.css && (await pathExists(join(pluginDir, manifest.css)))
-        ? { cssUrl: await cssUrl(pluginDir, manifest.css) }
-        : {}),
+      // The GENERATED stylesheet first, then whatever the manifest declared.
+      // A plugin built by Kabmo has `dist/plugin.css` carrying its own compiled
+      // Tailwind; a hand-built one keeps the file it named. A manifest naming a
+      // `css` that neither produced is a 404 in the payload otherwise, so it is
+      // omitted instead.
+      ...(await pluginCssUrl(pluginDir, manifest.css)),
       ...(manifest.icon ? { iconUrl: await iconUrl(pluginDir, manifest.icon) } : {}),
       // The plugin's own mark colour, so the activity bar can paint its brand
       // instead of a hue hashed from its name.
@@ -187,4 +187,10 @@ export async function scanInstalledPlugins(options: {
   }
 
   return scanned;
+}
+
+/** The payload's `cssUrl`, from the stylesheet that actually exists. */
+async function pluginCssUrl(pluginDir: string, declared: string | undefined): Promise<{ cssUrl?: string }> {
+  const css = resolvePluginCssPath(pluginDir, declared);
+  return css ? { cssUrl: await cssUrl(pluginDir, css) } : {};
 }

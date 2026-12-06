@@ -43,6 +43,7 @@ import {
 } from '@/client/lib/plugins/sidebar-bridge';
 import { repoScopeServices } from '@/client/lib/plugins/repo-scope-service';
 import { awaitPluginPlatformReady } from '@/client/lib/plugins/readiness';
+import { HostCheckbox, HostDialog, HostPicker, hostToast } from '@/client/lib/plugins/kit-components';
 
 /**
  * Read a text file inside the active workspace, through Kabmo's own fs
@@ -151,6 +152,13 @@ export function installUiKit(): void {
     // The Kabmo's markdown renderer, so a plugin does not bundle a second
     // copy of the marked / KaTeX / mermaid / Shiki pipeline.
     markdown: () => MarkdownRenderer,
+    // The controls a plugin cannot draw the same way twice: the host's modal
+    // shell, checkbox and searchable picker, plus its toast stack. The kit's
+    // wrappers render these through the same service seam as Markdown.
+    dialog: () => HostDialog,
+    checkbox: () => HostCheckbox,
+    picker: () => HostPicker,
+    toast: hostToast,
 
     // The participant seam: RPC, the plugin's own topic, and the composer.
     // The id arrives as an ARGUMENT, supplied by the kit hook from the context

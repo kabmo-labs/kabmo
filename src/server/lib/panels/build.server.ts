@@ -56,6 +56,8 @@ import {
   buildServerBundle,
   findSource,
 } from '@/server/lib/panels/build-targets.server';
+import { buildPluginStylesheet } from '@/server/lib/panels/css.server';
+import { pluginSourceWarnings } from '@/server/lib/panels/source-warnings.server';
 
 /** Where a built plugin's output lands, relative to the plugin root. */
 export const PLUGIN_BUILD_DIR = 'dist';
@@ -83,6 +85,8 @@ export interface PluginBuildResult {
   reason?: string;
   /** Output directory relative to the plugin root, when built. */
   outDir?: string;
+  /** Source patterns that build, but drift from the kit's contract. */
+  warnings?: string[];
 }
 
 const INSTALL_TIMEOUT_MS = 300_000;
@@ -142,7 +146,9 @@ async function declaresDependencies(root: string): Promise<boolean> {
  * - **The Kabmo's bundler.** One `Bun.build` per declared entry: the app
  *   entry shimmed for the browser, the server entry bundled for Bun. A plugin
  *   may declare either or both, and each half is built only when its source is
- *   present.
+ *   present. An app entry also gets `dist/plugin.css`: Tailwind compiled from
+ *   the plugin's own sources plus the UI kit, so its classes are not left to
+ *   whatever the host's stylesheet happened to contain.
  *
  * The `dist/` purge happens only when Kabmo is about to WRITE something.
  * A server-only plugin whose server half is emitted by its own tooling has
@@ -199,6 +205,16 @@ export async function buildPanelPlugin(root: string, manifest: PanelPluginManife
           : await buildServerBundle(root, bundle.source, outdir);
       if (!outcome.ok) return { status: 'failed', reason: describeBundleError(outcome.error) };
     }
+
+    // Tailwind for the plugin's OWN source, after the JS build so its emitted
+    // CSS exists and can be appended. This is what makes a plugin's classes
+    // real: the host's stylesheet was generated before the plugin existed, so
+    // it cannot carry them. A plugin with its own build script owns this step,
+    // which is why it is inside the `else` arm.
+    if (appSource) {
+      const css = await buildPluginStylesheet(root, manifest);
+      if (!css.ok) return { status: 'failed', reason: `stylesheet: ${css.reason}` };
+    }
   }
 
   for (const entry of [manifest.app, manifest.server]) {
@@ -207,7 +223,8 @@ export async function buildPanelPlugin(root: string, manifest: PanelPluginManife
       return { status: 'failed', reason: `the build produced no ${entry}` };
     }
   }
-  return { status: 'built', outDir: PLUGIN_BUILD_DIR };
+  const warnings = await pluginSourceWarnings(root);
+  return { status: 'built', outDir: PLUGIN_BUILD_DIR, ...(warnings.length ? { warnings } : {}) };
 }
 
 /**

@@ -113,6 +113,28 @@ describe('the css route', () => {
     expect(body.indexOf('@import')).toBeLessThan(body.indexOf('@scope'));
   });
 
+  test('serves the GENERATED stylesheet even when the manifest declares none', async () => {
+    // Every plugin Kabmo builds gets `dist/plugin.css`; the manifest no longer
+    // has to name a stylesheet for its classes to work.
+    writePlugin('demo', getMarketplacePluginsDir());
+    fs.writeFileSync(join(getMarketplacePluginsDir(), 'demo', 'dist', 'plugin.css'), '.compiled { color: blue; }');
+    invalidatePanelScan();
+
+    const response = await call(cssLoader, { plugin: 'demo.css' });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('.compiled { color: blue; }');
+  });
+
+  test('the generated stylesheet wins over a declared one', async () => {
+    writeCssPlugin('.authored { color: red; }');
+    fs.writeFileSync(join(getMarketplacePluginsDir(), 'demo', 'dist', 'plugin.css'), '.compiled { color: blue; }');
+    invalidatePanelScan();
+
+    const body = await (await call(cssLoader, { plugin: 'demo.css' })).text();
+    expect(body).toContain('.compiled { color: blue; }');
+    expect(body).not.toContain('.authored { color: red; }');
+  });
+
   test('404s a plugin that declares no stylesheet', async () => {
     writePlugin('demo', getMarketplacePluginsDir());
     invalidatePanelScan();

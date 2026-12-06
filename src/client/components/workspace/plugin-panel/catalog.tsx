@@ -39,6 +39,7 @@ import { usePanelOrder } from '@/client/hooks/workspace/panel-order';
 import { useLeftDock } from '@/client/hooks/workspace/left-dock';
 import { PluginIdProvider } from '@kabmo-labs/kabmo-ui';
 import { PluginRenderBoundary } from '@/client/components/common/plugin-render-boundary';
+import { PluginPanelChrome } from '@/client/components/workspace/plugin-panel/chrome';
 import { rightPanelOf } from '@/client/lib/plugins/slots';
 import { pluginEnablementKey, pluginPanelKey } from '@/shared/lib/workspace/panel-ids';
 import { SESSIONS_VIEW_ID, panelSideOf, type PanelSide } from '@/shared/lib/workspace/left-dock';
@@ -197,13 +198,29 @@ export function usePanelCatalog(side: PanelCatalogSide = 'right'): ResolvedPanel
         // its panel renders — the scope is what `useRpc`/`useRealtime` read.
         // The boundary is the other half: a plugin component that throws must
         // fail inside its own column, never in the host's root diff.
-        render: (props) => (
-          <PluginIdProvider pluginId={panel.pluginId}>
+        render: (props) => {
+          const body = <Component sessionId={props.sessionId ?? null} workspacePath={null} />;
+          // A plugin that opted into host chrome gets the title row drawn for
+          // it; one that did not keeps owning its own surface.
+          const hosted = entry?.chrome?.rightPanel === 'host';
+          return (
             <PluginRenderBoundary pluginId={panel.pluginId} surface="its panel">
-              <Component sessionId={props.sessionId ?? null} workspacePath={null} />
+              {hosted ? (
+                <PluginPanelChrome
+                  panelId={key}
+                  title={panel.name}
+                  {...(panel.iconUrl ? { iconUrl: panel.iconUrl } : {})}
+                  {...(panel.color ? { color: panel.color } : {})}
+                  showTitle={props.showHeader !== false}
+                >
+                  <PluginIdProvider pluginId={panel.pluginId}>{body}</PluginIdProvider>
+                </PluginPanelChrome>
+              ) : (
+                <PluginIdProvider pluginId={panel.pluginId}>{body}</PluginIdProvider>
+              )}
             </PluginRenderBoundary>
-          </PluginIdProvider>
-        ),
+          );
+        },
       };
       // `editor` is not a column this catalog draws: the takeover has its own
       // list (`usePanelSlotPlugins`) and its own rail in the editor column.

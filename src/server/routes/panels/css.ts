@@ -43,8 +43,8 @@ import { json, type LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { findPluginDir } from '@/server/lib/panels/registry.server';
 import { readPluginManifest } from '@/server/lib/panels/files.server';
 import { toManifest } from '@/server/lib/panels/manifest';
-import { pathExists } from '@kabmo-labs/kabmo-omp/paths';
 import { scopePluginCss } from '@/shared/lib/panels/css-scope';
+import { resolvePluginCssPath } from '@/server/lib/panels/css.server';
 import { join } from 'path';
 
 /** Strip the `.css` suffix the route adds for a readable URL. */
@@ -66,18 +66,16 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const read = await readPluginManifest(dir);
   if (read.kind !== 'manifest') return json({ error: 'Plugin declares no stylesheet' }, { status: 404 });
   const manifest = toManifest(read.value, dir);
-  if ('error' in manifest || !manifest.css) {
+  if ('error' in manifest) {
     return json({ error: 'Plugin declares no stylesheet' }, { status: 404 });
   }
 
-  const target = join(dir, manifest.css);
-  if (!(await pathExists(target))) {
-    return json({ error: `Stylesheet not built: ${manifest.css}` }, { status: 404 });
-  }
+  const cssPath = resolvePluginCssPath(dir, manifest.css);
+  if (!cssPath) return json({ error: 'Stylesheet not built' }, { status: 404 });
 
   // Read as TEXT, not streamed as a file: the scope wrapper is a transform, so
   // the bytes served are not the bytes on disk.
-  const css = await Bun.file(target).text();
+  const css = await Bun.file(join(dir, cssPath)).text();
   return new Response(scopePluginCss(css, manifest.id), {
     headers: {
       'content-type': 'text/css; charset=utf-8',

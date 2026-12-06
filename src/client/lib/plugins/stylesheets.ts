@@ -4,19 +4,18 @@
  */
 
 /**
- * A plugin's stylesheet, loaded while it has a live content-script generation.
+ * A plugin's stylesheet, loaded while the plugin is live.
  *
- * This is the second half of `contentScripts`, and it exists because a plugin's
- * imported CSS is otherwise INERT: `Bun.build` emits it beside the bundle and
- * the emitted JS never references it, so nothing fetches it. The manifest
- * declares it and the host loads it here.
+ * A plugin's CSS is otherwise INERT: `Bun.build` emits it beside the bundle and
+ * the emitted JS never references it, so nothing fetches it. The server builds
+ * it (`dist/plugin.css`) and the registry publishes its URL; this module is the
+ * half that puts a `<link>` in the document.
  *
- * The lifecycle is deliberately tied to the CONTENT-SCRIPT generation rather
- * than to a slot being rendered, because that is what bb does and it is the
- * honest scope: a plugin that ships an app-shell stylesheet needs it exactly
- * while its app-shell code is mounted. A plugin with no content scripts gets no
- * stylesheet — it renders in the host's document with the host's own utilities,
- * which is the documented path and needs no CSS of its own.
+ * The lifecycle is tied to the plugin's presence in the registry, NOT to a
+ * content script. Every plugin surface — panel, header readout, editor takeover
+ * — renders markup with the plugin's own classes, so a panel-only plugin needs
+ * its sheet exactly as much as one with a content script. The link is removed
+ * when the plugin leaves the payload (disabled, removed, or failed).
  *
  * Two properties are load-bearing:
  *

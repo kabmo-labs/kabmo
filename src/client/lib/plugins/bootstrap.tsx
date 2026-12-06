@@ -47,42 +47,37 @@ export function PluginBootstrap({ workspacePath }: { workspacePath: string | nul
 }
 
 /**
- * Load a plugin's declared stylesheet while it has a live content-script
- * generation, and unload it when it does not.
+ * Load every live plugin's stylesheet, and unload it when the plugin goes.
  *
- * A plugin's imported CSS is otherwise inert (see `stylesheets.ts`), so this is
- * what makes `css` in the manifest do anything. The gate is the content-script
- * registration itself: a plugin that ships app-shell styling mounts app-shell
- * code, and one that renders only into a slot uses the host's own utilities and
- * needs no stylesheet of its own.
+ * A plugin's imported CSS is otherwise inert (see `stylesheets.ts`), so the
+ * registry's `cssUrl` is what makes a stylesheet do anything at all. It is
+ * loaded for EVERY panel, not only one with a content script: the stylesheet is
+ * now the plugin's own compiled Tailwind (`dist/plugin.css`), and a plugin that
+ * renders only into a slot still needs the utilities its markup names. Gating
+ * that on a content script was how a panel-only plugin ended up with no CSS.
  *
  * Reconciled from the whole registry payload rather than per plugin, so a
  * plugin that was disabled or removed loses its `<link>` in the same pass. The
- * RULES are scoped now (the server wraps every stylesheet in
+ * RULES are scoped (the server wraps every stylesheet in
  * `@scope ([data-plugin-surface="<id>"])`), but the link still has to go: a
  * switched-off plugin must stop shipping bytes, and an unloaded one must not
  * keep a stale stylesheet alive.
  */
 function usePluginStylesheets(): void {
   const { panels } = usePanelRegistry();
-  const rows = useListSlotRows<ContentScriptRegistration>('contentScript');
   // A stable signature: the same live set must not churn the links on every
   // render, and a rebuild's new URL is already handled by the loader.
-  const livePlugins = [...new Set(rows.map((row) => row.pluginId))].sort().join('|');
   const signature = panels
     .map((panel) => `${panel.pluginId}:${panel.cssUrl ?? ''}`)
     .sort()
     .join('|');
 
   useEffect(() => {
-    const withContentScripts = new Set(livePlugins ? livePlugins.split('|') : []);
     reconcilePluginStylesheets(
-      panels
-        .filter((panel) => withContentScripts.has(panel.pluginId))
-        .map((panel) => ({ pluginId: panel.pluginId, cssUrl: panel.cssUrl })),
+      panels.map((panel) => ({ pluginId: panel.pluginId, cssUrl: panel.cssUrl })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, livePlugins]);
+  }, [signature]);
 }
 
 /**

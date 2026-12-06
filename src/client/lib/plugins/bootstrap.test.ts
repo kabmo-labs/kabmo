@@ -174,6 +174,26 @@ describe('PluginBootstrap', () => {
     expect(surface?.querySelector('#demo-node')).not.toBeNull();
   });
 
+  test('loads a panel-only plugin stylesheet — no content script required', async () => {
+    // The registry advertises a stylesheet for a plugin that registers no
+    // content script. The old gate filtered on content scripts, so this link
+    // never appeared and every class in the panel's compiled Tailwind was dead.
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      render(
+        h(SessionStateProvider, { sessionId: 's1', children: h(PluginBootstrap, { workspacePath: null }) }),
+        container,
+      );
+    });
+    await server.waitForTopic(TOPIC_PANELS, (value) => value !== null);
+
+    const link = () =>
+      document.head.querySelector<HTMLLinkElement>('link[data-plugin-stylesheet="demo"]');
+    await waitFor(() => link() !== null);
+    expect(link()?.getAttribute('href')).toBe('/api/panels/css/demo.css');
+  });
+
   test('disabling the plugin unmounts its content script without a reload', async () => {
     await mountWithContentScript();
     expect(generations()).toHaveLength(1);

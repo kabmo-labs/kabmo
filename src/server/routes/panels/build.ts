@@ -68,5 +68,5 @@ export async function action({ request }: ActionFunctionArgs) {
       { status: 400 },
     );
   }
-  return json({ ok: true, ...(await discoverPanelPlugins()) });
+  return json({ ok: true, ...(result.warnings ? { warnings: result.warnings } : {}), ...(await discoverPanelPlugins()) });
 }
