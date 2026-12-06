@@ -39,6 +39,7 @@ interface PanelHeaderProps {
 export function PanelHeader({ left, right, className = '' }: PanelHeaderProps) {
   return (
     <div
+      data-panel-header=""
       className={`${CONTROL_ROW_HEIGHT.desktop} flex-shrink-0 px-3 border-b border-ink/10 bg-paper flex items-center justify-between gap-2 select-none ${className}`}
     >
       <div className="flex items-center gap-2 min-w-0">{left}</div>

@@ -254,6 +254,13 @@ export function GitBranchToolbar({
           title="View Options"
           aria-label="View Options"
           aria-expanded={showOptions}
+          /* The phone drawer's panel header reload is a 36px box; this row's
+             last control is 21px (13px glyph + `p-1`). Sharing the row's right
+             padding puts its CENTRE 7.5px right of the reload, so the drawer
+             rule in `floating.css` shifts this marked action by that
+             half-difference. The rule is phone-drawer only: a desktop panel
+             header is 26px and must keep its own density. */
+          data-panel-trailing-action=""
           className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
         >
           <MoreHorizontal size={13} />

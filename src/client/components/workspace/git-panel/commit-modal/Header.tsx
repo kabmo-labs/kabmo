@@ -123,11 +123,15 @@ export function Header({
           <button
             type="button"
             onClick={onClose}
-            className="tap-target p-2 -mr-1 rounded-md hover:bg-ink/5 text-muted hover:text-ink transition-colors cursor-pointer"
+            /* The same 36px box and the same 12px card inset as the phone
+               drawer's close mark, so the two X's share a centre (and a right
+               edge). `tap-target`'s 44px box put this centre 4px right of the
+               drawer's, and its `-mr-1` another 4px. */
+            className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md hover:bg-ink/5 text-muted hover:text-ink transition-colors cursor-pointer"
             title="Close modal"
             aria-label="Close commit history"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
       </div>

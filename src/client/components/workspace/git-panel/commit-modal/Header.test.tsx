@@ -108,4 +108,18 @@ describe('commit modal header', () => {
     expect(el.querySelector('button[aria-label="Close commit history"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="Refresh commit history"]')).toBeTruthy();
   });
+
+  test('the close glyph is the phone header control box', async () => {
+    const el = await mount(false);
+    // The phone drawer's close mark is a 36px box inset 12px inside its card.
+    // This control has to be the same box: `tap-target`'s 44px box put its
+    // centre 4px right of the drawer's, and the old `-mr-1` another 4px.
+    const close = el.querySelector('button[aria-label="Close commit history"]') as HTMLElement;
+    expect(close.className).toContain('w-9');
+    expect(close.className).toContain('h-9');
+    expect(close.className).toContain('items-center');
+    expect(close.className).toContain('justify-center');
+    expect(close.className).not.toContain('tap-target');
+    expect(close.className).not.toContain('-mr-1');
+  });
 });

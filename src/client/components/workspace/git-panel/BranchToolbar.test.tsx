@@ -127,4 +127,14 @@ describe('GitBranchToolbar Sync spinner', () => {
 
     expect(syncButton().disabled).toBe(true);
   });
+
+  test('the trailing three-dot is marked for the phone header axis', () => {
+    mount();
+    // The phone panel header's reload is a 36px box; this row's last control is
+    // 21px. The drawer rule in `floating.css` shifts this marked action by
+    // (36 - 21) / 2, so its centre lands on the reload's axis. A desktop header
+    // is 26px and keeps its own density, so the offset cannot be a utility.
+    const options = container.querySelector<HTMLButtonElement>('button[aria-label="View Options"]');
+    expect(options?.hasAttribute('data-panel-trailing-action')).toBe(true);
+  });
 });

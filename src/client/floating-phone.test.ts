@@ -138,6 +138,80 @@ describe('the phone floating chrome', () => {
     expect(header).not.toContain('data-mobile-float="header"');
   });
 
+  test('the phone cards take the composer gutter, and the header cards its inset', async () => {
+    const css = await readClientCss('floating.css');
+    const floatingWindow = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile]",
+    );
+    expect(floatingWindow).toContain('--float-gutter: 0.75rem');
+    // The right drawer's close control is one card gutter + hairline inside the
+    // window; the panel headers and the floating jump control read this.
+    expect(floatingWindow).toContain('--mobile-panel-edge: calc(var(--float-gutter) + 1px)');
+    expect(ruleBody(css, '.app-window[data-mobile]')).toContain('--mobile-panel-edge: 0px');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card]",
+      ),
+    ).toContain('padding-inline: 0.75rem');
+    // The menu card is one glyph-only control, not a labelled row: its 4px
+    // inset plus the hamburger's own 8px bearing is the drawer's 12px line.
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card='menu']",
+      ),
+    ).toContain('padding-inline: 0.25rem');
+    // A drawer panel's reload/refresh mark is the same 36px box as the drawer's
+    // close control, so their glyph centres (and edges) share one axis.
+    expect(
+      ruleBody(
+        css,
+        ".app-window[data-mobile] [data-mobile-float='drawer'] [data-panel-header] [data-header-button]",
+      ),
+    ).toContain('width: 2.25rem');
+    expect(
+      ruleBody(
+        css,
+        ".app-window[data-mobile] [data-mobile-float='drawer'] [data-panel-trailing-action]",
+      ),
+    ).toContain('margin-right: 7.5px');
+    expect(
+      ruleBody(css, '.app-window[data-mobile] [data-mobile-settings-band]'),
+    ).toContain('--settings-band-inset: 0.75rem');
+    expect(
+      ruleBody(css, '.app-window[data-mobile] [data-mobile-settings-band]'),
+    ).toContain('--settings-band-height: calc(2.5rem - 2px)');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='classic'] .app-window[data-mobile] [data-mobile-settings-band]",
+      ),
+    ).toContain('calc(3.5rem - 2px + env(safe-area-inset-top, 0px))');
+    expect(
+      ruleBody(css, '.app-window[data-mobile] [data-mobile-history-header]'),
+    ).toContain('padding-top: 0');
+    expect(
+      ruleBody(
+        css,
+        '.app-window[data-mobile] [data-mobile-history-header] > div:first-child',
+      ),
+    ).toContain('height: calc(2.5rem - 2px)');
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='classic'] .app-window[data-mobile] [data-mobile-history-header] > div:first-child",
+      ),
+    ).toContain('height: 3.5rem');
+    expect(
+      ruleBody(
+        css,
+        ".app-window[data-mobile] [data-mobile-settings-band] button[aria-label='Close settings']",
+      ),
+    ).toContain('width: 2.25rem');
+  });
+
   test('the settings sheet and the editor are cards too, with their chrome on the card', async () => {
     const css = await readClientCss('floating.css');
     const sheet = ruleBody(
@@ -154,7 +228,7 @@ describe('the phone floating chrome', () => {
     );
     expect(card).toContain('border: 1px solid var(--float-hairline)');
     expect(card).toContain('border-radius: var(--float-radius)');
-    expect(card).toContain('--settings-band-height: 4rem');
+    expect(card).toContain('--settings-band-padding-top: 0px');
     expect(sheet).toContain('padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
     // The band is the card's own top edge.
     expect(

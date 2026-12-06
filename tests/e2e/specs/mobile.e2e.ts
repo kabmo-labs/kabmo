@@ -19,6 +19,7 @@
 
 import { test, expect, openApp } from '../fixtures/app';
 import { seedWorkspace } from '../fixtures/seed';
+import { seedRepoWorkspace } from '../fixtures/repo-workspace';
 import { TESTID } from '../fixtures/selectors';
 import { expectIndicatorSurvivesLongPhrase } from '../fixtures/indicator';
 
@@ -769,6 +770,311 @@ test.describe('mobile layout', () => {
     // platform and 8px on a classic one. What IS stable is that both framed
     // blocks inside the scroller end on the same edge.
     expect(frames.bubble!.right).toBe(frames.toolCard!.right);
+
+    workspace.dispose();
+  });
+
+  /**
+   * The phone's floating cards sit on the composer's gutter, the menu glyph
+   * starts on the left drawer's wordmark, and the header's right-panel toggle
+   * shares the right drawer's close-control axis.
+   *
+   * The composer is `px-3` (12px) inside its dock, while the floating cards
+   * used the desktop's 5px gutter: measured at 412px the drawer card sat at 5
+   * and the composer at 12, and the header's panel toggle ended at 406 while
+   * the drawer's close control ended at 394. The menu card then drew its 20px
+   * glyph 8px right of the wordmark because the card carried a label's 12px
+   * inset around a control that has its own bearing in a 36px box. A class list
+   * cannot show any of them; they are flex boxes resolved by a browser.
+   */
+  test('puts the floating cards on the composer gutter and the header controls on the drawer lines', async ({ app }) => {
+    const composer = app.locator('[data-composer-style]');
+    await expect(composer).toBeVisible();
+    const width = await app.evaluate(() => window.innerWidth);
+
+    const measure = (selector: string) => app.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { left: Math.round(b.left), right: Math.round(b.right) };
+    }, selector);
+
+    const closed = await app.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right) };
+      };
+      return {
+        composer: rect(document.querySelector('[data-composer-style]')),
+        rightToggle: rect(document.querySelector('button[aria-label="Open Right Panel"]')),
+        menuGlyph: rect(document.querySelector('[data-mobile-header-card="menu"] button svg')),
+      };
+    });
+
+    // The composer's own gutter: `ComposerDockFrame` is `px-3` on a phone.
+    expect(closed.composer!.left).toBe(12);
+    expect(closed.composer!.right).toBe(width - 12);
+
+    // A glyph-only menu card sits on the drawer's wordmark, not on the label
+    // inset: 4px of card padding + the hamburger's 8px bearing = the 25px line.
+    await app.getByRole('button', { name: 'Open Sessions' }).click();
+    const closeSidebar = app.getByRole('button', { name: 'Close sidebar' });
+    await expect(closeSidebar).toBeVisible();
+    const wordmark = await measure('[data-mobile-drawer-card="header"] span.font-bold');
+    expect(closed.menuGlyph!.left).toBe(wordmark!.left);
+    await closeSidebar.click();
+    await expect(app.getByRole('button', { name: 'Open Sessions' })).toBeVisible();
+
+    await app.getByRole('button', { name: 'Open Right Panel' }).click();
+    const close = app.getByRole('button', { name: 'Close right sidebar' });
+    await expect(close).toBeVisible();
+
+    const open = await app.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right) };
+      };
+      const closeButton = document.querySelector('button[aria-label="Close right sidebar"]');
+      return {
+        drawer: rect(closeButton?.closest('[data-mobile-float="drawer"]')),
+        close: rect(closeButton),
+      };
+    });
+
+    // The card's margin is the composer's, and the two panel controls end on
+    // one line (both rows inset their controls by the same 12px).
+    expect(open.drawer!.left).toBe(closed.composer!.left);
+    expect(open.drawer!.right).toBe(closed.composer!.right);
+    expect(open.close!.right).toBe(closed.rightToggle!.right);
+  });
+
+  /**
+   * The settings band is a CARD HEADER on a phone, so it sits on the left
+   * drawer's line: its title starts on the wordmark and its X on the close
+   * control. Measured before this at 412x915: the sheet inset 16px against the
+   * drawer's 12 (title 4px right), and its 30px close box put the glyph centre
+   * 3px off the drawer's 36px close.
+   */
+  test('puts the settings band on the left drawer header line', async ({ app }) => {
+    await app.getByRole('button', { name: 'Open Sessions' }).click();
+    const leftClose = app.getByRole('button', { name: 'Close sidebar' });
+    await expect(leftClose).toBeVisible();
+
+    const left = await app.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right) };
+      };
+      return {
+        close: rect(document.querySelector('[data-mobile-drawer-card="header"] button[aria-label="Close sidebar"]')),
+        wordmark: rect(document.querySelector('[data-mobile-drawer-card="header"] span.font-bold')),
+      };
+    });
+
+    await app.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(app.getByRole('button', { name: 'Close settings' })).toBeVisible();
+
+    const settings = await app.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right) };
+      };
+      return {
+        close: rect(document.querySelector('[data-mobile-settings-band] button[aria-label="Close settings"]')),
+        title: rect(document.querySelector('[data-mobile-settings-band] h3')),
+      };
+    });
+
+    expect(settings.close!.left).toBe(left.close!.left);
+    expect(settings.close!.right).toBe(left.close!.right);
+    expect(settings.title!.left).toBe(left.wordmark!.left);
+  });
+
+  /**
+   * The drawer's panel reload, the floating jump control and the drawer's own
+   * close share ONE axis; the jump control can then be moved and the position
+   * survives as a GLOBAL setting.
+   *
+   * Real mode is deliberate: the mock presets carry demo transcripts with no
+   * files behind them, and selecting one makes the server answer a resource
+   * with 404. A spawned session has a real user turn (so the jump control
+   * exists) and a real workspace (so the Files panel draws its header).
+   */
+  test('puts the drawer reload, jump control and close on one axis, and moves the jump control', async ({ harness, page }) => {
+    const server = await harness('real');
+    // A repository, not a bare directory: the Source Control view's trailing
+    // three-dot lives in the branch toolbar, which only exists in a repo.
+    const workspace = await seedRepoWorkspace(server, 'e2e-mobile-axis');
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await expect(page.getByText('e2e-mobile-axis').first()).toBeVisible();
+
+    const input = page.locator(`[data-testid="${TESTID.composerInput}"]`);
+    await input.fill('tool:bash then answer');
+    await page.getByRole('button', { name: /send message/i }).first().click();
+    await expect(page.getByRole('button', { name: /^Expand Bash/ }).first()).toBeVisible({ timeout: 30_000 });
+
+    const jump = page.getByRole('button', { name: /Jump to your message/ });
+    await expect(jump).toBeVisible();
+
+    const before = await page.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right) };
+      };
+      return {
+        jump: rect(document.querySelector('button[aria-label^="Jump to your message"]')),
+        rightToggle: rect(document.querySelector('button[aria-label="Open Right Panel"]')),
+      };
+    });
+    expect(before.jump!.right).toBe(before.rightToggle!.right);
+
+    // Hold past the long-press threshold, then move: a plain drag on the first
+    // pixel would be a slightly-moved TAP, which must still open the list.
+    const box = await jump.boundingBox();
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(500);
+    await page.mouse.move(box!.x + box!.width / 2 - 120, box!.y + box!.height / 2 + 160, { steps: 8 });
+    await page.mouse.up();
+
+    const after = await page.evaluate(() => {
+      const el = document.querySelector('button[aria-label^="Jump to your message"]');
+      const b = el?.getBoundingClientRect();
+      return {
+        left: b ? Math.round(b.left) : null,
+        styleLeft: (el?.parentElement as HTMLElement | null)?.style.left ?? '',
+      };
+    });
+    expect(after.left).not.toBe(before.jump!.left);
+    expect(after.styleLeft).not.toBe('');
+
+    // The stored slot is app_settings (global), not session UI state.
+    await expect.poll(async () => page.evaluate(async () => {
+      const response = await fetch('/api/settings');
+      const body = await response.json();
+      return body.settings?.omp_mobile_turn_jump_position;
+    })).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
+
+    await page.getByRole('button', { name: 'Open Right Panel' }).click();
+    const close = page.getByRole('button', { name: 'Close right sidebar' });
+    await expect(close).toBeVisible();
+    const refresh = page.getByRole('button', { name: 'Refresh', exact: true }).first();
+    await expect(refresh).toBeVisible();
+
+    const axes = await page.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { left: Math.round(b.left), right: Math.round(b.right), cx: Math.round(b.left + b.width / 2) };
+      };
+      const closeButton = document.querySelector('button[aria-label="Close right sidebar"]');
+      const drawer = closeButton?.closest('[data-mobile-float="drawer"]');
+      const refreshButton = [...(drawer?.querySelectorAll('button') ?? [])]
+        .find((button) => button.getAttribute('aria-label') === 'Refresh');
+      return { close: rect(closeButton), refresh: rect(refreshButton) };
+    });
+    expect(axes.refresh!.cx).toBe(axes.close!.cx);
+    expect(axes.refresh!.right).toBe(axes.close!.right);
+
+    // The view's own rightmost action is the Source Control branch bar's
+    // three-dot. Its box is 21px (13px glyph + `p-1`), so sharing the row's
+    // right padding put its centre 7.5px right of the 36px reload above it;
+    // the trailing margin in `BranchToolbar` is that half-difference.
+    await page.getByRole('button', { name: 'Source Control' }).click();
+    await expect(page.getByRole('button', { name: 'View Options' })).toBeVisible();
+    const bodyAxis = await page.evaluate(() => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { right: Math.round(b.right), cx: Math.round(b.left + b.width / 2) };
+      };
+      const closeButton = document.querySelector('button[aria-label="Close right sidebar"]');
+      const drawer = closeButton?.closest('[data-mobile-float="drawer"]');
+      const refreshButton = [...(drawer?.querySelectorAll('button') ?? [])]
+        .find((button) => button.getAttribute('aria-label') === 'Refresh');
+      const viewOptions = drawer?.querySelector('button[aria-label="View Options"]');
+      return { close: rect(closeButton), refresh: rect(refreshButton), viewOptions: rect(viewOptions) };
+    });
+    expect(bodyAxis.viewOptions!.cx).toBe(bodyAxis.refresh!.cx);
+    expect(bodyAxis.viewOptions!.cx).toBe(bodyAxis.close!.cx);
+
+    workspace.dispose();
+  });
+
+  /**
+   * The settings X, the commit-history X and the left drawer's X are ONE column.
+   *
+   * Measured at 412x915 before this: the drawer's mark was a 36px box but the
+   * history card kept `tap-target` (44px) with `-mr-1`, so its centre sat 4px
+   * right of the drawer's; the settings band's 36px box was 1px left in the
+   * classic chrome, where the sheet owns a side border the drawer header does
+   * not. Both chromes are measured because they fail differently.
+   */
+  test('puts the settings and history close marks on the left drawer close column', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedRepoWorkspace(server, 'e2e-mobile-x');
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await expect(page.getByText('e2e-mobile-x').first()).toBeVisible();
+
+    const read = (selector: string) => page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return {
+        left: Math.round(b.left),
+        right: Math.round(b.right),
+        cy: Math.round(b.top + b.height / 2),
+      };
+    }, selector);
+
+    const measure = async (chrome: 'floating' | 'classic') => {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-mobile-chrome', value), chrome);
+      await page.waitForTimeout(400);
+
+      await page.getByRole('button', { name: 'Open Sessions' }).click();
+      await page.waitForTimeout(500);
+      const drawerClose = await read('[data-mobile-drawer-card="header"] button[aria-label="Close sidebar"]');
+
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Close settings' })).toBeVisible();
+      const settingsClose = await read('[data-mobile-settings-band] button[aria-label="Close settings"]');
+      await page.getByRole('button', { name: 'Close settings' }).click();
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: 'Close sidebar' }).click();
+      await page.waitForTimeout(500);
+
+      await page.getByRole('button', { name: 'Open Right Panel' }).click();
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Source Control' }).click();
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Commit History' }).click();
+      await expect(page.getByRole('button', { name: 'Close commit history' })).toBeVisible();
+      const historyClose = await read('button[aria-label="Close commit history"]');
+
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+      await page.getByRole('button', { name: 'Close right sidebar' }).click();
+      await page.waitForTimeout(400);
+
+      return { drawerClose, settingsClose, historyClose };
+    };
+
+    for (const chrome of ['floating', 'classic'] as const) {
+      const marks = await measure(chrome);
+      expect(marks.settingsClose!.left).toBe(marks.drawerClose!.left);
+      expect(marks.settingsClose!.right).toBe(marks.drawerClose!.right);
+      expect(marks.historyClose!.left).toBe(marks.drawerClose!.left);
+      expect(marks.historyClose!.right).toBe(marks.drawerClose!.right);
+      // Horizontal line too: the three headers are the same 40px row.
+      expect(marks.settingsClose!.cy).toBe(marks.drawerClose!.cy);
+      expect(marks.historyClose!.cy).toBe(marks.drawerClose!.cy);
+    }
 
     workspace.dispose();
   });

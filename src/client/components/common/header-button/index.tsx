@@ -49,6 +49,7 @@ export function HeaderButton({ label, onClick, disabled, busy, pressed, children
       aria-label={label}
       aria-busy={busy || undefined}
       aria-pressed={pressed === undefined ? undefined : pressed}
+      data-header-button=""
       className={`flex-shrink-0 rounded-md p-1.5 transition-colors disabled:opacity-50 ${pressedClass}`}
     >
       {children}

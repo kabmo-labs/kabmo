@@ -54,8 +54,11 @@ export function SettingsBand({
         // inset height through the fallback.
         height: 'var(--settings-band-height, ' + SETTINGS_BAND_HEIGHT_INSET + ')',
         paddingTop: 'var(--settings-band-padding-top, env(safe-area-inset-top, 0px))',
-        paddingLeft: 'max(1rem, env(safe-area-inset-left, 0px))',
-        paddingRight: 'max(1rem, env(safe-area-inset-right, 0px))',
+        // The phone's card gutter is 12px (`--settings-band-inset` from
+        // floating.css), so the band's title and close control share the
+        // drawer headers' line; a desktop pane keeps the 16px inset.
+        paddingLeft: 'max(var(--settings-band-inset, 1rem), env(safe-area-inset-left, 0px))',
+        paddingRight: 'max(var(--settings-band-inset, 1rem), env(safe-area-inset-right, 0px))',
       }}
     >
       <div className="flex items-center gap-2 min-w-0">

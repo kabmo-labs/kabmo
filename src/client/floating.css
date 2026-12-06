@@ -285,6 +285,22 @@ html[data-chrome='floating'] .app-window[data-desktop] .chat-title-overlay {
  * header is its own card. The chat timeline keeps the ground: it is not a card.
  */
 
+/* A phone card takes the COMPOSER's gutter, not the desktop's 5px. The docked
+ * composer is `px-3` (`ComposerDockFrame`), so a drawer card on the desktop
+ * gutter sat 7px closer to the window edge than the card under it. The override
+ * is scoped to the phone window: the desktop keeps `FLOATING_GUTTER_PX`. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] {
+  --float-gutter: 0.75rem;
+  /* How far the right drawer's close control sits inside the window: the card
+   * gutter plus its hairline. The flat chrome states 0 below; the floating
+   * jump control and the drawer panel headers read the same number. */
+  --mobile-panel-edge: calc(var(--float-gutter) + 1px);
+}
+
+.app-window[data-mobile] {
+  --mobile-panel-edge: 0px;
+}
+
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-screen='drawer'] {
   padding: var(--float-gutter);
 }
@@ -334,10 +350,22 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header
   height: 2.5rem;
   flex-shrink: 0;
   margin-top: var(--float-gutter);
+  /* The drawer headers are `px-3` inside their card, so the card's controls sit
+   * one border + 12px from the card edge. Without the same inset here the
+   * right-panel toggle ended 12px right of the right drawer's close control. */
+  padding-inline: 0.75rem;
   border: 1px solid var(--float-hairline);
   border-radius: var(--float-radius);
   background-color: var(--float-surface);
   box-shadow: var(--float-shadow);
+}
+
+/* The menu card holds ONE glyph-only control, so a LABEL's inset is the wrong
+ * one: the 20px hamburger centres in its 36px box and already carries an 8px
+ * bearing. At 12px of card padding its ink sat at 33 against the left drawer's
+ * wordmark at 25; 4px + the bearing lands both on the drawer's 25px line. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-card='menu'] {
+  padding-inline: 0.25rem;
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header-title] {
@@ -351,6 +379,30 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-header
     var(--theme-canvas) 75%,
     transparent 100%
   );
+}
+
+/* A view's own header action (the Refresh/Reload mark) is the same 36px box as
+ * the drawer's close mark, so both glyphs centre on one axis. The shared
+ * `HeaderButton` is 26px (14px glyph + `p-1.5`), which put its centre 3-5px off
+ * the close control depending on the drawer's chrome. The desktop panel header
+ * keeps its own density; only a phone drawer reads this. */
+.app-window[data-mobile] [data-mobile-float='drawer'] [data-panel-header] [data-header-button] {
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A panel view's own trailing action is often denser than the header's 36px
+ * reload (the Git branch bar's three-dot is 21px: a 13px glyph plus `p-1`). With
+ * both on the row's shared right padding their CENTRES differ by 7.5px, so the
+ * marked action takes that half-difference as a trailing margin. Scoped to a
+ * phone drawer: a desktop panel header is 26px and keeps its density. */
+.app-window[data-mobile] [data-mobile-float='drawer'] [data-panel-trailing-action] {
+  margin-right: 7.5px;
 }
 
 /* The LEFT drawer is three cards (app-name header, panel, footer); the RIGHT
@@ -406,13 +458,81 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settin
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-card] {
-  --settings-band-height: 4rem;
   --settings-band-padding-top: 0px;
   background-color: var(--float-surface);
   border: 1px solid var(--float-hairline);
   border-radius: var(--float-radius);
   box-shadow: var(--float-shadow);
   overflow: hidden;
+}
+
+/* The settings band is a CARD HEADER on a phone, so it takes the drawer
+ * headers' line: 12px inside the card instead of the sheet's 16px, and a 36px
+ * close box instead of 30px. Before this its title started 4px right of the
+ * left drawer's wordmark and its X centre sat 3px off that header's close. The
+ * desktop pane keeps the `Band` default (16px / 30px). */
+.app-window[data-mobile] [data-mobile-settings-band] {
+  --settings-band-inset: 0.75rem;
+  /* The drawer header's 40px row, less the card's 1px hairline at each side. */
+  --settings-band-height: calc(2.5rem - 2px);
+}
+.app-window[data-mobile] [data-mobile-settings-band] button[aria-label='Close settings'] {
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A phone CARD's close mark is the drawer header's 36px box, inset 12px inside
+ * the card. In the floating chrome every one of these surfaces is inside the
+ * same 1px hairline, so 12px lands them all on one window edge. The classic
+ * SETTINGS sheet owns a side border that the flat drawer header does not, so
+ * its mark takes that hairline back: without this the settings X sat 1px left
+ * of the left drawer's. The classic history card has no side border on a
+ * phone, so it needs no compensation. */
+html[data-mobile-chrome='classic'] .app-window[data-mobile] [data-mobile-settings-band] button[aria-label='Close settings'] {
+  margin-right: -1px;
+}
+
+/* The settings band and the history card's first row are CARD HEADERS on a
+ * phone, so they take the drawer header's row: 40px in the floating chrome and
+ * the 56px title bar in the classic one. At their old 64px / 44px heights their
+ * X marks sat 13px / 15px BELOW the left drawer's in floating; a smaller header
+ * is what puts the three on one horizontal line. Both sit inside a 1px card
+ * hairline in floating (hence the 2px subtraction); the classic band also
+ * carries the notch in its height because the sheet is full screen. */
+html[data-mobile-chrome='classic'] .app-window[data-mobile] [data-mobile-settings-band] {
+  --settings-band-height: calc(3.5rem - 2px + env(safe-area-inset-top, 0px));
+}
+/* The shrunken band holds the category name, not its one-line description. */
+.app-window[data-mobile] [data-mobile-settings-band] p {
+  display: none;
+}
+
+.app-window[data-mobile] [data-mobile-history-header] {
+  padding-top: 0;
+}
+.app-window[data-mobile] [data-mobile-history-header] > div:first-child {
+  height: calc(2.5rem - 2px);
+}
+html[data-mobile-chrome='classic'] .app-window[data-mobile] [data-mobile-history-header] > div:first-child {
+  height: 3.5rem;
+}
+/* The four controls in that row are the drawer header's 36px boxes; the
+ * `tap-target` 44px floor would otherwise make the row 44px again. */
+.app-window[data-mobile] [data-mobile-history-header] > div:first-child button {
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* The one band is the card's own top edge, so it must not paint a second

@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { ListOrdered } from 'lucide-preact';
 import { Modal } from '@/client/components/common/Modal';
 import { formatMessageStamp } from '@kabmo-labs/kabmo-format/time';
+import { useTurnJumpDrag } from '@/client/hooks/chat/timeline/turn-jump-drag';
 import type { UserTurnRef } from '@/shared/types';
 
 interface MobileTurnJumpProps {
@@ -34,6 +35,8 @@ interface MobileTurnJumpProps {
  */
 export function MobileTurnJump({ turns, jumping, onJumpTurn }: MobileTurnJumpProps) {
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const drag = useTurnJumpDrag(anchorRef);
   if (turns.length === 0) return null;
 
   const rows = turns.map((turn, idx) => ({ turn, idx })).reverse();
@@ -45,15 +48,32 @@ export function MobileTurnJump({ turns, jumping, onJumpTurn }: MobileTurnJumpPro
 
   return (
     <>
-      <div className="absolute top-3 right-3 z-20">
+      <div
+        ref={anchorRef}
+        className="absolute z-20"
+        // The default corner is the right drawer's close axis (`--mobile-panel-edge`
+        // plus the card's 12px inset); a dragged control is placed by the hook.
+        style={drag.style ?? {
+          top: '0.75rem',
+          right: 'calc(var(--mobile-panel-edge, 0px) + 0.75rem)',
+        }}
+      >
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            // A drag also produces the gesture's click; it must not open the list.
+            if (drag.consumeClick()) return;
+            setOpen(true);
+          }}
+          onPointerDown={drag.onPointerDown}
+          onPointerMove={drag.onPointerMove}
+          onPointerUp={drag.onPointerUp}
+          onPointerCancel={drag.onPointerCancel}
           disabled={jumping}
           aria-label={`Jump to your message (${turns.length} turns)`}
           aria-busy={jumping}
-          title="Jump to your message"
-          className={`flex items-center justify-center w-9 h-9 rounded-full border border-ink/20 bg-paper text-ink/60 shadow-sm transition-all ${jumping ? 'animate-pulse' : 'hover:text-ink hover:bg-ink/5'}`}
+          title="Jump to your message — long-press and drag to move"
+          className={`flex items-center justify-center w-9 h-9 rounded-full border border-ink/20 bg-paper text-ink/60 shadow-sm transition-all touch-none ${jumping ? 'animate-pulse' : 'hover:text-ink hover:bg-ink/5'} ${drag.dragging ? 'cursor-grabbing ring-2 ring-ink/20' : ''}`}
         >
           <ListOrdered size={16} />
         </button>

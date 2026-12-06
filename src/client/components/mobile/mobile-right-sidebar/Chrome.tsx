@@ -28,6 +28,7 @@ import type { PanelBodyProps } from '@/client/components/workspace/panels/builti
 import { PanelChips } from '@/client/components/mobile/panel-chips';
 import { dragRegionProps } from '@/client/lib/desktop/titlebar';
 import { phoneRowStyle } from '@/client/lib/ui/phone-row';
+import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
 import type { VisibilityMenuSurfaceProps } from '@/client/hooks/ui/visibility-menu-trigger';
 
 export function DrawerHeader({
@@ -78,7 +79,11 @@ export function DrawerHeader({
       <button
         type="button"
         onClick={onClose}
-        className="p-1.5 rounded-lg hover:bg-ink/5 active:bg-ink/10 text-ink transition-colors flex-shrink-0 ml-2 titlebar-no-drag"
+        /* The 36px phone control box, the same one the tab-strip close action
+           and the chat header's right-panel toggle use. At `p-1.5` around a
+           20px glyph this box was 32px, so its centre sat 2px off the panel
+           header's reload mark and the history card's close. */
+        className={`${CONTROL_BOX.mobile} flex-none rounded-lg hover:bg-ink/5 active:bg-ink/10 text-ink transition-colors cursor-pointer titlebar-no-drag`}
         title="Close right sidebar"
         aria-label="Close right sidebar"
       >
