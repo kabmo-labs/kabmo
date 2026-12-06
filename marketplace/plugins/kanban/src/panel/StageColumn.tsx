@@ -11,7 +11,7 @@
  * renders what it is given, plus the "no cards" placeholder and the cap notice.
  */
 
-import { ColumnHeader, IconButton } from '@kabmo-labs/kabmo-ui/components';
+import { ColumnHeader, HeaderButton } from '@kabmo-labs/kabmo-ui/components';
 import type { CardSummary, Stage } from '../protocol';
 import { CardTile } from './CardTile';
 
@@ -75,25 +75,23 @@ export function StageColumn({
         count={cards.length}
         meta={
           stage.session ? (
-            <span class="text-[9px] uppercase font-mono text-ink/35" title="Cards here run a chat session">
+            <span class="text-[10px] uppercase font-mono text-ink/45" title="Cards here run a chat session">
               session
             </span>
           ) : null
         }
         actions={
-          <IconButton
-            ariaLabel={`New card in ${stage.label}`}
-            title={`New card in ${stage.label}`}
-            size="xs"
+          <HeaderButton
+            label={`New card in ${stage.label}`}
             onClick={() => onAddCard(stage.id)}
           >
-            +
-          </IconButton>
+            <span class="text-sm leading-none">+</span>
+          </HeaderButton>
         }
       />
       <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2 flex flex-col gap-2">
         {cards.length === 0 ? (
-          <p class="text-[11px] text-ink/35 text-center py-6 border border-dashed border-ink/10 rounded-lg">
+          <p class="text-[11px] text-ink/40 text-center py-6 border border-dashed border-ink/10 rounded-lg">
             No cards
           </p>
         ) : null}

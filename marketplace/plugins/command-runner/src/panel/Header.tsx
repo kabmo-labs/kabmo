@@ -12,9 +12,7 @@
  */
 
 import { RepoPicker, type RepoScopeHandle } from '@kabmo-labs/kabmo-ui';
-import { IconButton, PanelToolbar } from '@kabmo-labs/kabmo-ui/components';
-
-import { Glyph, ICON } from './Glyph';
+import { PanelToolbar, RefreshButton } from '@kabmo-labs/kabmo-ui/components';
 
 export interface PanelHeaderProps {
   /** The shared nested-repo scope, from `useRepoScope()`. */
@@ -26,15 +24,7 @@ export function PanelHeader({ scope, onRefresh }: PanelHeaderProps) {
   return (
     <PanelToolbar>
       <RepoPicker scope={scope} className="min-w-0" />
-      <IconButton
-        ariaLabel="Rescan this repository"
-        onClick={onRefresh}
-        title="Rescan this repository"
-        size="sm"
-        className="ml-auto"
-      >
-        <Glyph path={ICON.refresh} />
-      </IconButton>
+      <RefreshButton label="Rescan this repository" onClick={onRefresh} className="ml-auto" />
     </PanelToolbar>
   );
 }

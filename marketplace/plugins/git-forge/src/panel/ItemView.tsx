@@ -57,14 +57,14 @@ const FOCUS = 'tap-target focus-visible:outline-none focus-visible:ring-2 focus-
 function Comment({ comment }: { comment: ForgeComment }) {
   if (comment.system) {
     return (
-      <div className="flex items-baseline gap-1.5 border-t border-ink/8 px-2.5 py-1">
+      <div className="flex items-baseline gap-1.5 border-t border-ink/10 px-3 py-1">
         <span className="flex-shrink-0 text-[10px] font-medium text-ink/60">{comment.author}</span>
         <span className="min-w-0 flex-1 text-[10px] italic text-ink/55">{comment.body}</span>
       </div>
     );
   }
   return (
-    <div className="border-t border-ink/8 px-2.5 py-2">
+    <div className="border-t border-ink/10 px-3 py-2">
       <div className="flex items-center gap-1.5 text-[10px] text-ink/60">
         <span className="font-medium text-ink/80">{comment.author}</span>
         {comment.bot && (
@@ -94,7 +94,7 @@ function Comment({ comment }: { comment: ForgeComment }) {
 /** The body's loading shape, so the panel does not jump when the read lands. */
 function DetailSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-2 px-2.5 py-3">
+    <div aria-hidden="true" className="flex flex-col gap-2 px-3 py-3">
       <span className="h-2.5 w-32 animate-pulse rounded bg-ink/10" />
       <span className="h-2.5 w-full animate-pulse rounded bg-ink/5" />
       <span className="h-2.5 w-40 animate-pulse rounded bg-ink/5" />
@@ -107,7 +107,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
   const capabilities = detail?.capabilities ?? null;
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-shrink-0 items-start gap-1.5 border-b border-ink/10 px-2.5 py-2">
+      <div className="flex flex-shrink-0 items-start gap-1.5 border-b border-ink/10 px-3 py-2">
         <IconButton
           ariaLabel="Back to the list"
           onClick={onBack}
@@ -143,7 +143,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
 
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-overlay-container">
         {error && (
-          <div className="flex flex-col items-start gap-1.5 px-2.5 py-2">
+          <div className="flex flex-col items-start gap-1.5 px-3 py-2">
             <p className="text-[11px] leading-relaxed text-error-text">{error}</p>
             <RetryButton onClick={onRetry} />
           </div>
@@ -154,7 +154,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
         {detail && (
           <>
             {detail.facts.length > 0 && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-ink/8 px-2.5 py-2">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-ink/10 px-3 py-2">
                 {detail.facts.map((fact) => (
                   <span key={fact.label} className="flex items-baseline gap-1 text-[10px]">
                     <span className="uppercase tracking-wider text-ink/55">{fact.label}</span>
@@ -164,7 +164,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
               </div>
             )}
 
-            <div className="px-2.5 py-2.5">
+            <div className="px-3 py-2.5">
               {detail.body.trim() ? (
                 <Markdown content={detail.body} className="prose-content text-xs" />
               ) : (
@@ -177,7 +177,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
 
             {detail.comments.length > 0 && (
               <div className="border-t border-ink/10">
-                <div className="flex items-baseline gap-1.5 px-2.5 py-1.5">
+                <div className="flex items-baseline gap-1.5 px-3 py-1.5">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">Conversation</span>
                   <span className="font-mono text-[10px] tabular-nums text-ink/55">{detail.comments.length}</span>
                 </div>
@@ -188,7 +188,7 @@ export function ItemView({ item, detail, loading, error, credential, write, onBa
             )}
 
             {detail.notes.length > 0 && (
-              <div className="flex flex-col gap-0.5 border-t border-ink/8 px-2.5 py-1.5">
+              <div className="flex flex-col gap-0.5 border-t border-ink/10 px-3 py-1.5">
                 {detail.notes.map((note) => (
                   <p key={note} className="text-[10px] leading-relaxed text-ink/60">
                     {note}

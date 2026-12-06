@@ -32,7 +32,7 @@
  * workspace seen for the first time shows its commands rather than hiding them.
  */
 
-import { IconButton } from '@kabmo-labs/kabmo-ui/components';
+import { HeaderButton } from '@kabmo-labs/kabmo-ui/components';
 import { useId } from 'preact/hooks';
 
 import { CommandRow } from './Row';
@@ -129,7 +129,7 @@ function CommandGroupSection({
   return (
     <section>
       {isCustom ? (
-        <div className="sticky top-0 z-10 w-full flex items-center gap-1 px-3 py-1.5 bg-paper/95 backdrop-blur border-b border-ink/5">
+        <div className="sticky top-0 z-10 w-full flex items-center gap-1 px-3 py-1.5 bg-paper border-b border-ink/5">
           <span className="w-3 text-center font-mono" aria-hidden="true">
             ▾
           </span>
@@ -137,20 +137,14 @@ function CommandGroupSection({
             {group.file}
           </span>
           {group.commands.length > 0 ? (
-            <span className="flex-shrink-0 font-normal border border-ink/20 rounded-full px-1.5 text-[9px] text-ink/50">
+            <span className="flex-shrink-0 font-normal border border-ink/20 rounded-full px-1.5 text-[10px] text-ink/50">
               {group.commands.length}
             </span>
           ) : null}
           {onAdd ? (
-            <IconButton
-              ariaLabel="Add your own command"
-              onClick={onAdd}
-              title="Add your own command"
-              size="sm"
-              className="ml-auto"
-            >
-              <Glyph path={ICON.plus} />
-            </IconButton>
+            <HeaderButton label="Add your own command" onClick={onAdd} className="ml-auto">
+              <Glyph path={ICON.plus} size={14} />
+            </HeaderButton>
           ) : null}
         </div>
       ) : (
@@ -165,7 +159,7 @@ function CommandGroupSection({
         aria-expanded={!collapsed}
         aria-controls={bodyId}
         title={collapsed ? `Show ${group.file}` : `Hide ${group.file}`}
-        className="sticky top-0 z-10 w-full flex items-center gap-1 px-3 py-1.5 bg-paper/95 backdrop-blur border-b border-ink/5 hover:bg-ink/5 transition-colors text-left cursor-pointer"
+        className="sticky top-0 z-10 w-full flex items-center gap-1 px-3 py-1.5 bg-paper border-b border-ink/5 hover:bg-ink/5 transition-colors text-left cursor-pointer"
       >
         {/* The same disclosure mark as a command row and the git sections, in
             `font-mono` so it is the same SIZE: the identical codepoint at the
@@ -182,7 +176,7 @@ function CommandGroupSection({
           {group.file}
         </span>
         {group.commands.length > 0 ? (
-          <span className="ml-auto flex-shrink-0 font-normal border border-ink/20 rounded-full px-1.5 text-[9px] text-ink/50">
+          <span className="ml-auto flex-shrink-0 font-normal border border-ink/20 rounded-full px-1.5 text-[10px] text-ink/50">
             {group.commands.length}
           </span>
         ) : null}

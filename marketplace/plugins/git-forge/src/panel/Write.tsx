@@ -150,7 +150,7 @@ export function WriteBar({ item, capabilities, write }: WriteProps) {
   };
 
   return (
-    <div className="flex flex-shrink-0 flex-col gap-1.5 border-t border-ink/10 bg-paper px-2.5 py-2" onKeyDown={onKeyDown}>
+    <div className="flex flex-shrink-0 flex-col gap-1.5 border-t border-ink/10 bg-paper px-3 py-2" onKeyDown={onKeyDown}>
       {caps?.comment && (
         <div className="flex flex-col gap-1.5">
           <textarea

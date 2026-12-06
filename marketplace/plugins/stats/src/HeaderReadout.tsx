@@ -71,7 +71,7 @@ function useDocumentVisible(): boolean {
 function ReadoutCell({ label, value, title }: { label: string; value: string; title: string }) {
   return (
     <span class="flex flex-col leading-none" title={title}>
-      <span class="text-[9px] uppercase font-mono text-ink/40 tracking-wide">{label}</span>
+      <span class="text-[10px] uppercase font-mono text-ink/40 tracking-wide">{label}</span>
       <span class="text-[12px] font-mono font-semibold text-ink tabular-nums">{value}</span>
     </span>
   );

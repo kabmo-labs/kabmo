@@ -30,7 +30,7 @@
 
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { experimental_useSidebarThreads, usePanelInfo } from '@kabmo-labs/kabmo-ui';
-import { Button, LoadingOverlay, PanelToolbar, ResultState, RetryButton, Segmented } from '@kabmo-labs/kabmo-ui/components';
+import { Button, LoadingOverlay, PanelToolbar, RefreshButton, ResultState, RetryButton, Segmented } from '@kabmo-labs/kabmo-ui/components';
 
 import type { Card, CardSummary, ResolvedAgent, Stage } from '../protocol';
 import { useBoard, type Lens } from './use-board';
@@ -176,16 +176,14 @@ export function KanbanPanel() {
               <Button size="xs" onClick={() => setStagesOpen(true)}>
                 Stages…
               </Button>
-              <Button size="xs" onClick={board.reload}>
-                Refresh
-              </Button>
+              <RefreshButton label="Refresh board" onClick={board.reload} />
           </div>
         </PanelToolbar>
 
         {live.errors.length > 0 ? (
-          <ul class="px-2.5 py-1.5 border-b border-ink/10 flex flex-col gap-0.5">
+          <ul class="px-3 py-1.5 border-b border-ink/10 flex flex-col gap-0.5">
             {live.errors.map((entry) => (
-              <li key={entry.path} class="text-[10px] text-[var(--theme-error)] font-mono">
+              <li key={entry.path} class="text-[10px] text-error-text font-mono">
                 {entry.path} — {entry.message}
               </li>
             ))}
@@ -193,7 +191,7 @@ export function KanbanPanel() {
         ) : null}
 
         {notice ? (
-          <p class="px-2.5 py-1.5 border-b border-ink/10 text-[11px] text-ink/60" role="status">
+          <p class="px-3 py-1.5 border-b border-ink/10 text-[11px] text-ink/60" role="status">
             {notice}
           </p>
         ) : null}

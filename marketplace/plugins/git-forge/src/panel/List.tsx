@@ -81,7 +81,7 @@ function SkeletonRows() {
   return (
     <div aria-hidden="true" className="flex flex-col">
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="flex flex-col gap-1.5 border-b border-ink/8 px-2.5 py-2">
+        <div key={index} className="flex flex-col gap-1.5 border-b border-ink/5 px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-10 flex-shrink-0 animate-pulse rounded bg-ink/10" />
             <span className="h-2.5 flex-1 animate-pulse rounded bg-ink/10" />
@@ -134,7 +134,7 @@ export function ItemList({ list, provider, section, selectedId, loading, error, 
         // A refresh that failed over a list that is still on screen is REPORTED
         // rather than silently left as the old rows: the reader would otherwise
         // be reading a snapshot of unknown age.
-        <div className="flex flex-shrink-0 items-start gap-1.5 border-b border-ink/10 px-2.5 py-1.5" role="status">
+        <div className="flex flex-shrink-0 items-start gap-1.5 border-b border-ink/10 px-3 py-1.5" role="status">
           <span className="mt-0.5 flex-shrink-0 text-error-text">
             <Glyph path={ICON.warning} size={11} />
           </span>
@@ -143,7 +143,7 @@ export function ItemList({ list, provider, section, selectedId, loading, error, 
       )}
 
       {list.notes.length > 0 && (
-        <div className="flex flex-shrink-0 flex-col gap-0.5 border-b border-ink/10 px-2.5 py-1.5">
+        <div className="flex flex-shrink-0 flex-col gap-0.5 border-b border-ink/10 px-3 py-1.5">
           {list.notes.map((note) => (
             <Note key={note}>{note}</Note>
           ))}
@@ -182,7 +182,7 @@ export function ItemList({ list, provider, section, selectedId, loading, error, 
             <ItemRow key={`${section}:${item.id}`} item={item} selected={item.id === selectedId} onOpen={() => onOpen(item)} />
           ))}
           {data.truncated && (
-            <p className="px-2.5 py-2 text-[10px] leading-relaxed text-ink/55">
+            <p className="px-3 py-2 text-[10px] leading-relaxed text-ink/55">
               Showing the first {data.items.length}. The host returned a full page; raise "Items per section" in the
               plugin settings to read more.
             </p>

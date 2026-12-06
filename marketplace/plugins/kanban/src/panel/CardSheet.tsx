@@ -301,7 +301,7 @@ export function CardSheet(props: CardSheetProps) {
           )}
         </Section>
 
-        {error ? <p class="text-[11px] text-[var(--theme-error)]">{error}</p> : null}
+        {error ? <p class="text-[11px] text-error-text">{error}</p> : null}
         {notice ? <p class="text-[11px] text-ink/50">{notice}</p> : null}
       </div>
     </Sheet>

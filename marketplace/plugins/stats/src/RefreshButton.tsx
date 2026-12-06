@@ -4,22 +4,16 @@
  */
 
 /**
- * The panel's refresh control: the glyph and the button.
+ * The panel's refresh control: the name, the tooltip and the busy policy.
  *
- * The glyph is `RefreshCw` from `lucide-preact` — the same mark the host's own
- * `RefreshButton` draws for the Files panel — transcribed rather than imported,
- * and that is a build fact rather than a preference: the kit ships no icon set,
- * and a plugin's `node_modules` carries only the two `@kabmo-labs/*` packages
- * the host links into it, so a `lucide-preact` import would make this plugin's
- * build depend on a package it was never given. The four subpaths are kept as
- * four `<path>` elements, exactly as lucide draws them: merging them changes how
- * the overlapping round caps at the arrow tips are composited.
- *
- * The button owns its own `disabled` state from the caller's `refreshing`, so a
- * second click cannot queue a second sample while the first is in flight.
+ * The mark itself is the kit's `RefreshButton` — the same `RefreshCw` geometry
+ * and `lucide-refresh-cw` key the host draws, so the colour icon mode tints it
+ * exactly like a built-in panel's. This wrapper only adds what is specific to
+ * Stats: its accessible name, its "take a sample now" tooltip, and the
+ * `disabled` state that stops a second click queueing a sample mid-flight.
  */
 
-import { IconButton } from '@kabmo-labs/kabmo-ui/components';
+import { RefreshButton as KitRefreshButton } from '@kabmo-labs/kabmo-ui/components';
 
 interface RefreshButtonProps {
   onRefresh: () => void;
@@ -30,31 +24,13 @@ interface RefreshButtonProps {
 
 export function RefreshButton({ onRefresh, refreshing, className = '' }: RefreshButtonProps) {
   return (
-    <IconButton
-      ariaLabel="Refresh stats"
-      onClick={onRefresh}
-      disabled={refreshing}
+    <KitRefreshButton
+      label="Refresh stats"
       title="Take a sample now"
-      size="sm"
+      onClick={onRefresh}
+      busy={refreshing}
+      disabled={refreshing}
       className={className}
-    >
-      <svg
-        width="12"
-        height="12"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        class={refreshing ? 'lucide lucide-refresh-cw animate-spin' : 'lucide lucide-refresh-cw'}
-        aria-hidden="true"
-      >
-        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-        <path d="M21 3v5h-5" />
-        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-        <path d="M8 16H3v5" />
-      </svg>
-    </IconButton>
+    />
   );
 }

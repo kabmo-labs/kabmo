@@ -106,7 +106,7 @@ export function RunOutput({ run, log, onStop }: RunOutputProps) {
 
   return (
     <div className="px-3 pb-2 pt-0.5">
-      <div className="flex items-center gap-2 text-[9px] font-mono text-ink/45">
+      <div className="flex items-center gap-2 text-[10px] font-mono text-ink/45">
         <span>{describeOutcome(run, log)}</span>
         {run.status === 'running' ? (
           <span>{formatElapsed(Date.now() - run.startedAt)}</span>

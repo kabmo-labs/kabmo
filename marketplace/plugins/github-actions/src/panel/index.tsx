@@ -22,7 +22,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RepoPicker, usePanelHost, useRepoScope, useRpc, useSessionState } from '@kabmo-labs/kabmo-ui';
-import { Alert, Button, EmptySearch, LoadingOverlay, PanelToolbar, Picker, ResultState } from '@kabmo-labs/kabmo-ui/components';
+import { Alert, Button, EmptySearch, LoadingOverlay, PanelToolbar, Picker, RefreshButton, ResultState } from '@kabmo-labs/kabmo-ui/components';
 
 import {
   RPC,
@@ -210,9 +210,7 @@ export function ActionsPanel() {
           {page ? `${page.runs.length}${page.total !== null ? `/${page.total}` : ''}` : ''}
         </span>
         <div class="ml-auto">
-          <Button size="xs" onClick={readList}>
-            Refresh
-          </Button>
+          <RefreshButton label="Refresh runs" onClick={readList} busy={loading} disabled={loading} />
         </div>
       </PanelToolbar>
 

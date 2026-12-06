@@ -54,6 +54,7 @@
 
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { usePanelHost, useRepoScope, useSessionState } from '@kabmo-labs/kabmo-ui';
+import { Empty } from '@kabmo-labs/kabmo-ui/components';
 
 import { DEFAULT_FILTER, type ForgeFilter, type ForgeItem, type ForgeSection } from '../protocol';
 import { Header } from './Header';
@@ -177,11 +178,7 @@ export function ForgePanel(_props: ForgePanelProps) {
   // repository, so with no workspace there is nothing to read and the panel must
   // say so rather than sit on a spinner no request will ever answer.
   if (!enabled) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center bg-paper text-ink/55">
-        <span className="text-[11px]">No session selected</span>
-      </div>
-    );
+    return <Empty>No workspace folder is active. Open a folder to read its forge.</Empty>;
   }
 
   const showingDetail = Boolean(selected);

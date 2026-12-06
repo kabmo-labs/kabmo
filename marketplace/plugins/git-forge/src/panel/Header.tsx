@@ -4,16 +4,14 @@
  */
 
 /**
- * The panel's header: what it is, then the scope, then the filter.
+ * The panel's header: one toolbar under the host's title row.
  *
- * The panel is 320–560px wide, so the header is three rows and each row is one
- * idea:
- *
- * - the TITLE row names the panel and carries the refresh and the credential,
- *   which act on the whole read;
- * - the SCOPE row is the shared repo picker, the provider chip and the link out;
- * - the FILTER row is the state segment, "assigned to me", the search field and
- *   the label disclosure.
+ * The host draws the name (`chrome: 'host'`), so this file owns only the
+ * controls. They share ONE 40px row, wrapping as the column narrows: the shared
+ * repo picker, the provider chip and the link out, then the state segment,
+ * "assigned to me", the search field and the label disclosure, with refresh and
+ * credential on the trailing edge. A second stacked toolbar is what made this
+ * panel's chrome taller than every built-in view beside it.
  *
  * **Search is a field, not a hidden mode.** Finding an issue by its text is the
  * most common thing a reader does here, and it used to sit behind a funnel icon
@@ -29,14 +27,13 @@
  * while the reader assumes GitHub, and the vocabulary in the sidebar (MRs vs
  * PRs) is derived from the same fact.
  *
- * The TITLE row belongs to the host (`chrome: 'host'`); these are the toolbar
- * rows below it. The scope and filter rows stay here because they hold
- * controls, not a name.
+ * The TITLE row belongs to the host (`chrome: 'host'`); this toolbar stays here
+ * because it holds controls, not a name.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RepoPicker, type RepoScopeHandle } from '@kabmo-labs/kabmo-ui';
-import { Button, IconButton, PanelToolbar, Segmented } from '@kabmo-labs/kabmo-ui/components';
+import { Button, HeaderButton, IconButton, PanelToolbar, RefreshButton, Segmented } from '@kabmo-labs/kabmo-ui/components';
 
 import {
   DEFAULT_FILTER,
@@ -133,32 +130,30 @@ export function Header({
   }, [label, query, filter.state, filter.mine]);
 
   const refresh = (
-    <IconButton ariaLabel="Re-read from the host" onClick={onRefresh} disabled={loading}>
-      <span className={loading ? 'inline-flex animate-spin' : 'inline-flex'}>
-        <Glyph path={ICON.refresh} size={13} />
-      </span>
-    </IconButton>
+    <RefreshButton label="Re-read from the host" onClick={onRefresh} disabled={loading} busy={loading} />
   );
 
   const credentialButton = (
-    <IconButton
-      ariaLabel="Credential details"
+    <HeaderButton
+      label="Credential details"
+      pressed={credentialOpen}
       ariaExpanded={credentialOpen}
       onClick={() => setCredentialOpen((value) => !value)}
-      variant={credential?.present ? 'success' : 'warning'}
       title={
         credential?.present
           ? `Credential: ${credential.source}. Open for details.`
           : 'No credential: public repositories only. Open for details.'
       }
     >
-      <Glyph path={ICON.key} size={12} />
-    </IconButton>
+      <span className={credential?.present ? 'text-success-text' : 'text-warning-text'}>
+        <Glyph path={ICON.key} size={14} />
+      </span>
+    </HeaderButton>
   );
 
   return (
-    <div className="flex flex-shrink-0 flex-col border-b border-ink/10">
-      <PanelToolbar>
+    <div className="flex flex-shrink-0 flex-col">
+      <PanelToolbar wrap>
         <RepoPicker scope={scope} className="min-w-0" />
         {list && (
           <span
@@ -175,82 +170,83 @@ export function Header({
             rel="noopener noreferrer"
             title="Open the repository on its host"
             aria-label="Open the repository on its host"
-            className={`flex-shrink-0 cursor-pointer rounded p-1 text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink ${CONTROL}`}
+            className={`flex-shrink-0 cursor-pointer rounded-md p-1.5 text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink ${CONTROL}`}
           >
-            <Glyph path={ICON.external} size={13} />
+            <Glyph path={ICON.external} size={14} />
           </a>
         )}
+
+        {filterable ? (
+          <>
+            <Segmented
+              value={filter.state}
+              options={STATES}
+              ariaLabel="State filter"
+              onChange={(state) => onFilter({ ...filter, state: state as typeof filter.state })}
+            />
+
+            {canMine && (
+              <button
+                type="button"
+                onClick={() => onFilter({ ...filter, mine: !filter.mine })}
+                aria-pressed={filter.mine}
+                title="Only items assigned to me"
+                className={`flex-shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
+                  filter.mine ? 'border-ink/30 bg-ink/10 font-medium text-ink' : 'border-ink/15 text-ink/60 hover:text-ink'
+                }`}
+              >
+                Mine
+              </button>
+            )}
+
+            <div className="flex min-w-[140px] flex-1 items-center gap-1 rounded-md border border-ink/15 bg-canvas px-2 py-1 focus-within:border-ink/40">
+              <span className="flex-shrink-0 text-ink/40">
+                <Glyph path={ICON.search} size={11} />
+              </span>
+              <input
+                type="text"
+                value={query}
+                onInput={(event) => setQuery(event.currentTarget.value)}
+                placeholder="Search"
+                aria-label="Search titles and bodies"
+                className="min-w-0 flex-1 bg-transparent text-[11px] text-ink outline-none placeholder-ink/40"
+              />
+              {query && (
+                <IconButton
+                  ariaLabel="Clear the search"
+                  onClick={() => setQuery('')}
+                  title="Clear the search"
+                  size="xs"
+                  className={CONTROL}
+                >
+                  <Glyph path={ICON.cross} size={10} />
+                </IconButton>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              title="Label filter"
+              aria-label="Label filter"
+              className={`flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
+                narrowed ? 'text-ink' : 'text-ink/60 hover:text-ink'
+              }`}
+            >
+              <Glyph path={ICON.filter} size={11} />
+              {narrowed && <span className="font-medium">filtered</span>}
+            </button>
+          </>
+        ) : (
+          <span className="text-[10px] text-ink/55">Newest first. Releases are not filtered.</span>
+        )}
+
         <div className="ml-auto flex items-center gap-0.5">
           {refresh}
           {credentialButton}
         </div>
       </PanelToolbar>
-
-      {filterable ? (
-        <PanelToolbar>
-          <Segmented
-            value={filter.state}
-            options={STATES}
-            ariaLabel="State filter"
-            onChange={(state) => onFilter({ ...filter, state: state as typeof filter.state })}
-          />
-
-          {canMine && (
-            <button
-              type="button"
-              onClick={() => onFilter({ ...filter, mine: !filter.mine })}
-              aria-pressed={filter.mine}
-              title="Only items assigned to me"
-              className={`flex-shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
-                filter.mine ? 'border-ink/30 bg-ink/10 font-medium text-ink' : 'border-ink/15 text-ink/60 hover:text-ink'
-              }`}
-            >
-              Mine
-            </button>
-          )}
-
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-ink/15 bg-canvas px-2 py-1 focus-within:border-ink/40">
-            <span className="flex-shrink-0 text-ink/40">
-              <Glyph path={ICON.search} size={11} />
-            </span>
-            <input
-              type="text"
-              value={query}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Search"
-              aria-label="Search titles and bodies"
-              className="min-w-0 flex-1 bg-transparent text-[11px] text-ink outline-none placeholder-ink/40"
-            />
-            {query && (
-              <IconButton
-                ariaLabel="Clear the search"
-                onClick={() => setQuery('')}
-                title="Clear the search"
-                size="xs"
-                className={CONTROL}
-              >
-                <Glyph path={ICON.cross} size={10} />
-              </IconButton>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
-            title="Label filter"
-            aria-label="Label filter"
-            className={`flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
-              narrowed ? 'text-ink' : 'text-ink/60 hover:text-ink'
-            }`}
-          >
-            <Glyph path={ICON.filter} size={11} />
-            {narrowed && <span className="font-medium">filtered</span>}
-          </button>
-        </PanelToolbar>
-      ) : (
-        <div className="px-3 py-1.5 text-[10px] text-ink/55">Newest first. Releases are not filtered.</div>
-      )}
 
       {expanded && filterable && (
         <div className="flex flex-col gap-1 px-2 pb-1.5">

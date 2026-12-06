@@ -133,7 +133,7 @@ export function RunView({
                   type="button"
                   data-job={job.id}
                   onClick={() => (openJob === job.id ? setOpenJob(null) : setOpenJob(job.id))}
-                  class="min-w-0 flex-1 truncate text-left text-[11.5px] text-ink hover:underline"
+                  class="min-w-0 flex-1 truncate text-left text-[11px] text-ink hover:underline"
                 >
                   {job.name}
                 </button>

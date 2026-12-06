@@ -54,8 +54,8 @@ function FileRow({ file }: { file: ForgeFile }) {
   const expandable = file.patch.trim().length > 0;
 
   return (
-    <div className="border-b border-ink/8 last:border-b-0">
-      <div className="flex items-center gap-1.5 px-2.5 py-1">
+    <div className="border-b border-ink/5 last:border-b-0">
+      <div className="flex items-center gap-1.5 px-3 py-1">
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -79,7 +79,7 @@ function FileRow({ file }: { file: ForgeFile }) {
       {expandable && (
         <div id={bodyId} data-expanded={open} inert={!open} className="section-reveal">
           <div className="min-h-0 overflow-hidden">
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all bg-canvas/60 px-2.5 py-1.5 font-mono text-[10px] leading-[1.4] text-ink/80">
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all bg-canvas/60 px-3 py-1.5 font-mono text-[10px] leading-[1.4] text-ink/80">
               {file.patch}
             </pre>
           </div>
@@ -99,7 +99,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className={`flex w-full cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-ink/5 ${FOCUS}`}
+        className={`flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left transition-colors hover:bg-ink/5 ${FOCUS}`}
       >
         <span aria-hidden="true" className="w-3 flex-shrink-0 font-mono text-ink/50">
           {open ? '▾' : '▸'}
@@ -130,7 +130,7 @@ export function ChangeCommits({ commits }: { commits: readonly ForgeCommit[] }) 
   return (
     <Section title="Commits" count={commits.length}>
       {commits.map((commit) => (
-        <div key={commit.sha} className="flex items-baseline gap-1.5 border-b border-ink/8 px-2.5 py-1 last:border-b-0">
+        <div key={commit.sha} className="flex items-baseline gap-1.5 border-b border-ink/5 px-3 py-1 last:border-b-0">
           <Glyph path={ICON.commit} size={10} />
           <span className="min-w-0 flex-1 truncate text-[11px] text-ink/80" title={commit.message}>
             {commit.message}
