@@ -15,7 +15,6 @@
 
 import { afterEach, beforeEach, expect } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { watch } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnUpdateWorker } from '@/server/lib/harness/update-spawn.server';
@@ -62,13 +61,23 @@ function probeJob(): HarnessUpdateJob {
   };
 }
 
-/** The worker is a separate process: the record it writes is the completion signal. */
+/**
+ * The worker is a separate process: the record it writes is the completion
+ * signal. Polled rather than watched because a watcher that registers after the
+ * first write — or a platform whose `fs.watch` drops the event — leaves this
+ * suite at its timeout instead of failing on the record; the poll also proves
+ * the finished record exists on disk rather than that an event fired. Real time
+ * is unavoidable here: the signal is a DETACHED OS process writing a file, not
+ * an in-process promise, so fake timers cannot advance it.
+ */
 async function waitForFinish(statusPath: string): Promise<HarnessUpdateJob | null> {
-  for await (const _ of watch(dir)) {
+  const deadline = Date.now() + 15_000;
+  for (;;) {
     const record = await readUpdateJob(statusPath);
     if (record?.finishedAt) return record;
+    if (Date.now() >= deadline) return null;
+    await Bun.sleep(50);
   }
-  return null;
 }
 
 testPosix('the detached worker gets the repaired toolchain PATH', async () => {
@@ -85,4 +94,4 @@ testPosix('the detached worker gets the repaired toolchain PATH', async () => {
   const path = readFileSync(probe, 'utf8');
   expect(path.split(':')).toContain('/opt/homebrew/bin');
   expect(path.split(':')).toContain(`${Bun.env.HOME}/.bun/bin`);
-});
+}, 20_000);
