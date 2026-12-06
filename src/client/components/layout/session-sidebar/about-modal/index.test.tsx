@@ -146,4 +146,34 @@ describe('the About card frame', () => {
     await act(async () => { list.dispatchEvent(new Event('scroll')); });
     expect(jump()).toBeNull();
   });
+
+  test('the jump is instant when the OS asks for reduced motion', async () => {
+    const originalMatchMedia = window.matchMedia;
+    const reducedMatchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: reducedMatchMedia });
+    try {
+      const panel = await mountCard();
+      const list = panel.querySelector('[data-about-list]') as HTMLElement;
+      Object.defineProperty(list, 'scrollHeight', { value: 800, configurable: true });
+      Object.defineProperty(list, 'clientHeight', { value: 400, configurable: true });
+      const calls: ScrollToOptions[] = [];
+      Object.defineProperty(list, 'scrollTo', { value: (options: ScrollToOptions) => calls.push(options), configurable: true });
+      await act(async () => { list.dispatchEvent(new Event('scroll')); });
+
+      const control = panel.querySelector('button[aria-label="Scroll to the end of the agents list"]') as HTMLButtonElement;
+      await act(async () => { control.click(); });
+      expect(calls).toEqual([{ top: 800, behavior: 'instant' }]);
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });
+    }
+  });
 });

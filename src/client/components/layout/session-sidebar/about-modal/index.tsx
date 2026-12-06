@@ -213,10 +213,18 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
             </div>
             {/* The roster's own edge is the card's edge, and a row cut in half
                 there looks like the end of the list. This floats OVER the last
-                visible row only while `useScrollableBelow` says something is
-                still hidden, and names the count the reader cannot see. */}
+                visible rows only while `useScrollableBelow` says something is
+                still hidden; the fade is what keeps the pill legible over a
+                row's text and says the content continues under it. */}
+            {/* The fade is a theme VARIABLE, not a gradient utility: a utility
+                only exists once Tailwind's scanner has seen it, and a dev server
+                started before this line served a sheet without it (measured:
+                `background-image: none` while the built sheet had the rule). */}
             {scrollableBelow && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-2 pt-8"
+                style={{ backgroundImage: 'linear-gradient(to top, var(--theme-paper), transparent)' }}
+              >
                 <button
                   type="button"
                   onClick={() => {
