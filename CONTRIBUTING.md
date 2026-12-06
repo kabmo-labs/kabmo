@@ -124,6 +124,13 @@ substitute for reading the diff — both are required.
 reach at run time — a type-only refactor, a fixture — change no reachable behavior, so no live run and
 no screenshot is demanded for them. The sections still have to be filled in.
 
+**Plugin UI contract.** A bundled plugin's source is checked by
+`bun test marketplace/plugins/contract.test.ts` on every run: no native `<select>`, no raw
+`type="checkbox"`, no `fixed inset-0`, no `<header>`, and every `rightPanel` must set
+`chrome: 'host'`. `kabmo plugin build` prints the same findings as warnings and names the kit
+component to use. A new control belongs in `@kabmo-labs/kabmo-ui/components` first; a plugin-local
+copy is the defect this test exists to catch.
+
 **Two axes worth stating explicitly.** Kabmo runs in two data modes (`MOCK=true` uses simulated
 data and needs no `omp` install; `MOCK=false` shells out to the real `omp` binary), and a bug can exist
 in one without existing in the other. It also runs in more than one shape — a daemon from

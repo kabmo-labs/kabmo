@@ -30,7 +30,7 @@ Two packages are the plugin-facing surface Kabmo provides:
 | `@kabmo-labs/kabmo-sdk/testing` | A fake host for the plugin's own tests — no Kabmo process needed. |
 | `@kabmo-labs/kabmo-sdk/testing/app` | `loadPluginApp` / `renderSlot` / `renderPanel`, for testing the components. |
 | `@kabmo-labs/kabmo-ui` | The hooks: `usePanelInfo`, `usePanelHost`, `useTheme`, `useSessionValue`, `useSessionState`, `useWorkspaceFile`, `useKabmoFetch`, `useRpc`, `useRealtime`, `useComposer`, plus the two providers (`PanelHostProvider`, `PluginIdProvider`). |
-| `@kabmo-labs/kabmo-ui/components` | `Panel`, `Field`, `FieldList`, `TextAreaField`, `Button`, `Empty`, `Note`, and `Markdown` (rendered through Kabmo's own pipeline). |
+| `@kabmo-labs/kabmo-ui/components` | `Panel`, `PanelHeader`, `PanelBody`, `PanelToolbar`, `Sheet`, `Section`, `ColumnHeader`, `ListRow`, `Card`, `CardHeader`, `CardBody`, `CardFooter`, `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `ProgressBar`, `Meter`, `DescriptionList`, `KeyValueList`, `CodeBlock`, `DiffView`, `Timeline`, `TimelineItem`, `Sparkline`, `Stat`, `Alert`, `InlineError`, `LoadingOverlay`, `StatusDot`, `StatusBadge`, `RetryButton`, `ProgressToast`, `EmptySearch`, `ResultState`, `Image`, `Stack`, `Grid`, `SplitPane`, `ResizablePanel`, `ScrollArea`, `StickyHeader`, `Divider`, `Kbd`, `CopyButton`, `FileIcon`, `Dialog`, `AlertDialog`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Tabs`, `TabList`, `TabPanel`, `NavList`, `NavItem`, `SidebarNav`, `Breadcrumb`, `Pagination`, `TreeView`, `MenuBar`, `AnchorNav`, `LinkButton`, `BackButton`, `PageHeader`, `PageFooter`, `ToolbarGroup`, `Table`, `DataTable`, `TableRow`, `TableCell`, `DropdownMenu`, `ContextMenu`, `ActionMenu`, `CommandMenu`, `CommandPalette`, `ConfirmDialog`, `DialogActions`, `Popconfirm`, `BottomSheet`, `Lightbox`, `Coachmark`, `ToastAction`, `NotificationCenter`, `Banner`, `Callout`, `Picker`, `Combobox`, `Checkbox`, `Segmented`, `Button`, `IconButton`, `Switch`, `Toggle`, `RadioGroup`, `Slider`, `NumberInput`, `SearchInput`, `TextField`, `TagsInput`, `FileInput`, `ColorPicker`, `DatePicker`, `TimePicker`, `Stepper`, `FormField`, `FormActions`, `FieldHint`, `FieldError`, `InputGroup`, `Field`, `FieldList`, `TextAreaField`, `Empty`, `Note`, `Markdown`, and `toast`. |
 
 They are published on npm (`@kabmo-labs/kabmo-sdk`, `@kabmo-labs/kabmo-ui`), and the
 Kabmo links them into a plugin's `node_modules` before building. Kabmo also
@@ -416,6 +416,7 @@ Settings are declared in a separate `settings-schema.json` at the plugin root
 | `version` | yes | Free-form string; displayed, not parsed. |
 | `app` | one of `app`/`server` | The BUILT ESM bundle, relative to the plugin root — conventionally `dist/app.js`. Its default export must be a `definePluginApp(...)` definition. |
 | `server` | one of `app`/`server` | The BUILT server entry, conventionally `dist/server.js`. Its default export is a `KabmoPluginApi` factory. Built for Bun, not for the browser. |
+| `css` | no | The plugin's authored stylesheet, relative to the plugin root. Kabmo appends it after the plugin's compiled Tailwind into `dist/plugin.css`; a plugin built by its own script is served the declared file as-is. |
 | `settings` | no | **Legacy.** Declared settings used to live here; they now live in `settings-schema.json` at the plugin root. The inline key is still read when that file is absent, so a plugin written before the file existed keeps its form. |
 | `engines` | no | `{ kabmo?, pluginSdk? }` — version RANGES (`^0.0.1`, `>=0.0.1 <1`, `*`). Absent means "any". A range the running host does not satisfy refuses the plugin BY NAME, naming both sides. The pre-rename spelling `engines.ompchamber` is accepted and read as `kabmo`. |
 | `capabilities` | no | Host capabilities the plugin requires. Today only `panel` exists — the list is what the host actually provides, so declaring something not yet shipped is refused rather than silently ignored. |
@@ -607,8 +608,8 @@ module error.
 
 | Method | Where it appears | Props |
 |---|---|---|
-| `app.rightPanel({ id, title, component, minWidth?, defaultFraction? })` | A button in a panel activity bar; the view opens in that panel. The RIGHT column unless the user places it on the left dock (`Settings → Plugins Kabmo → Left dock`), which is a per-install preference and needs no change on your side. | `{ sessionId, workspacePath }` |
-| `app.panel({ id, title, component, minWidth?, defaultFraction? })` | The editor COLUMN, taken over whole. | `{ sessionId, workspacePath }` |
+| `app.rightPanel({ id, title, component, chrome?, minWidth?, defaultFraction? })` | A button in a panel activity bar; the view opens in that panel. The RIGHT column unless the user places it on the left dock (`Settings → Plugins Kabmo → Left dock`), which is a per-install preference and needs no change on your side. | `{ sessionId, workspacePath }` |
+| `app.panel({ id, title, component, chrome?, minWidth?, defaultFraction? })` | The editor COLUMN, taken over whole. | `{ sessionId, workspacePath }` |
 | `app.headerPanel({ id, title, component, dropdown?, opensPanel? })` | An entry in the navbar, on BOTH layouts. `opensPanel` makes it an ACTION that opens one of your own panels. | `{ sessionId, workspacePath }` |
 | `app.settingsSection({ id, title, component })` | A block in Settings → Plugins Kabmo, under the plugin's row. | `{ pluginId }` |
 
@@ -1029,30 +1030,171 @@ Two behaviours the kit exists to encode:
 ### Styling
 
 Use Kabmo's Tailwind utilities and theme variables directly — `bg-paper`,
-`text-ink`, `border-ink/10`, `text-error`. A plugin renders in the host's
-document, so those classes are already in the stylesheet and the palette applies
-for free. There is no stylesheet to import and no `oc-*` class layer any more.
+`text-ink`, `border-ink/10`, `text-error-text`, `max-w-[37rem]`. Every class a
+plugin writes gets a rule: Kabmo **compiles Tailwind for the plugin itself**,
+from the plugin's `src/`, `components/` and root entry files plus the UI kit,
+against the host's own `@theme` block. The result is `dist/plugin.css`, served
+scoped and loaded for every live plugin surface.
 
-A plugin added to `~/.kabmo/marketplace/` is **outside the project root**,
-so Tailwind's scan does not see its own class names. Prefer the kit's components
-(`Panel`, `Field`, `FieldList`, `TextAreaField`, `Button`, `Empty`, `Note`) and
-inline styles for anything the kit does not cover.
+That is what makes an installed plugin independent of the host's stylesheet:
+before this pipeline, Tailwind ran only over the app's own sources, and a class
+the app never used (an arbitrary value, a newer utility) silently matched
+nothing. The plugin's compiled sheet also carries the theme variables on its own
+scope root, so the palette applies for free.
 
-**Importing a stylesheet works, but you must DECLARE it.** `import './styles.css'`
-makes `Bun.build` emit the CSS as a sibling of the bundle (`dist/app.js` beside
-`dist/app.css`), and the emitted JS never references it — so a stylesheet that
-is not declared is built, served by nothing, and silently not applied. Name it in
-the manifest and the host loads it:
+Use the kit's components (`Panel`, `PanelHeader`, `PanelBody`, `PanelToolbar`,
+`Sheet`, `Dialog`, `Picker`, `Checkbox`, `Segmented`, `Field`, `FieldList`,
+`TextAreaField`, `Button`, `Empty`, `Note`, `Markdown`) for shared chrome. The
+kit's classes are scanned with the plugin's, so the components look the same in
+every plugin.
+
+**A literal class is what Tailwind sees.** `class={`bg-${tone}`}` cannot be
+generated; write the classes out (`tone === 'error' ? 'bg-error' : 'bg-paper'`)
+or put the rule in the stylesheet below.
+
+**Authored CSS is optional, and appended after the utilities.**
+`import './styles.css'` makes `Bun.build` emit the CSS beside the bundle
+(`dist/app.css`), and the emitted JS never references it — so name the file in
+the manifest, or import it and let Kabmo concatenate the emitted sheet:
 
 ```json
-"kabmo": { "app": "dist/app.js", "css": "dist/app.css" }
+"kabmo": { "app": "dist/app.js", "css": "panel.css" }
 ```
 
-The host loads it as a `<link>` **for as long as the plugin has a live content
-script**, and removes it when the last generation goes — a disabled or removed
-plugin stops styling the document. So a stylesheet needs a `contentScript`; a
-plugin that renders only into a slot uses the host's utilities (above) and needs
-none.
+`css` names the plugin's OWN source (or the emitted file); Kabmo writes the union
+into `dist/plugin.css` and the host serves that, so a rule here does not need a
+`contentScript` and a panel-only plugin is styled like any other. A plugin built
+by its own `build` script owns this step and keeps its declared file.
+
+
+### Controls
+
+Three controls belong to the host, and each one is rendered through the same
+service seam as `Markdown` — the kit wrapper calls the host's component:
+
+```tsx
+import { Checkbox, Dialog, Picker, toast } from '@kabmo-labs/kabmo-ui/components';
+
+<Dialog title="Add command" onClose={close} form={{ onSubmit: save }} footer={<Actions />}>
+  <TheFields />
+</Dialog>
+
+<Picker
+  value={harness}
+  options={[{ value: '', label: 'inherit' }, ...harnesses]}
+  placeholder="inherit"
+  ariaLabel="Harness"
+  searchable={false}
+  allowEmpty={false}
+  onChange={setHarness}
+/>
+
+<Checkbox checked={hidden} ariaLabel="hidden" onChange={setHidden} />
+
+<Segmented value={lens} options={lenses} ariaLabel="Lens" onChange={setLens} />
+
+toast('Saved', 'success');
+```
+
+- **`Dialog`** is the app's own modal shell: scrim, focus trap, Escape, close
+  button and a bounded scroll body. Do not reproduce that markup with
+  `fixed inset-0` — the copies drifted on z-index, safe-area padding and
+  keyboard behaviour.
+- **`Picker`** is the one picker. A native `<select>` is a defect: it cannot
+  search, its popup is the OS's, and nine of them in the bundled plugins were
+  nine different field styles. `allowEmpty={false}` when the empty value is not
+  itself an option; `searchable={false}` only for a short fixed list.
+- **`Checkbox`** carries the palette's own box; the visible label stays with the
+  caller, the accessible name is passed as `ariaLabel`.
+- **`Segmented`** is the single-choice control for a short fixed set (a lens, a
+  state filter). Do not draw chips with a second border/selected style.
+- **`Button`** carries the padding and tone for every action: `variant`
+  (`default`, `primary`, `danger`), `size` (`xs`, `sm`, `md`), `type="submit"`,
+  and a forwarded `ref` for an initial-focus control. Do not write a one-off
+  `px-2 py-1 text-[11px] rounded border` button.
+- **`IconButton`** is the icon-only action: `ariaLabel` is required (the glyph is
+  not a name), with `ghost`/`outline`/`danger` and `xs`/`sm`/`md`. Do not write
+  `p-1 rounded hover:bg-ink/5` inline.
+- **`Sheet`** is the side-detail surface: the panel's own header metrics, one
+  close control, a scrolling body and an optional footer. A card/stage detail
+  is a `Sheet`, not a second `<aside>` with its own header.
+- **`Section`** is a `<fieldset>` with the kit's micro-header; grouped form
+  fields use it instead of re-declaring the legend classes.
+- **`ColumnHeader`** is the header of a lane or sub-list inside a panel: name,
+  count, an optional chip and one trailing action.
+- **`ListRow`** is one row in a list: the kit owns padding, separator, hover and
+  selected state; the caller owns the row's content. Interactive rows are
+  buttons, static rows are divs, and a `data` map carries the host's own
+  `data-*` hooks.
+- **`toast`** puts the sentence in the host's notification stack, with the app's
+  tone colours and auto-dismiss rules.
+
+### Layout
+
+**Let the host draw the title row.** Register a right panel with
+`chrome: 'host'`:
+
+```tsx
+app.rightPanel({ id: 'main', title: 'Forge', component: ForgePanel, chrome: 'host' });
+```
+
+The host then draws the plugin's mark and name (`h-10`, `px-3`, uppercase
+tracked text) and your component owns only the body below it. That is the
+contract that makes every panel's chrome identical; a kit primitive can be
+ignored, a host-drawn header cannot.
+
+A host-chrome body starts with the kit's `PanelBody` (the same scroll container
+`Panel` uses) and puts its controls in `PanelToolbar` rows:
+
+```tsx
+<>
+  <PanelToolbar>
+    <RepoPicker scope={scope} />
+    <RefreshButton />
+  </PanelToolbar>
+  <PanelBody>
+    <TheList />
+  </PanelBody>
+</>
+```
+
+`PanelToolbar` fixes the padding, gap and separator; the plugin supplies only
+the controls. Do not hand-roll a toolbar row either — the plugins that did
+drifted in exactly these numbers (`px-2`/`px-2.5`/`px-3`, `py-1`/`py-1.5`).
+
+A plugin that keeps `chrome: 'plugin'` (the default, for a bundle built before
+this option existed) draws its own surface. Use `Panel` for that contract: it
+renders `PanelHeader` over `PanelBody`, so those two still share one
+implementation with the host. `PanelHeader` also takes `show={false}` for the
+phone's drawer, which hides the NAME row but keeps its toolbar children.
+
+**The default stays `'plugin'` until the SDK's next major.** A bundle built
+before this option existed sends no `chrome`, and an unannounced switch to
+`'host'` would put a second title above its own. New plugins — and the
+`kabmo plugin new` scaffold — set `chrome: 'host'`; existing bundles migrate by
+deleting their local header and registering the flag.
+
+The scroll container belongs to the view's own body: a full-height
+`flex min-h-0 flex-col` shell, with `min-h-0 overflow-auto` on the region that
+scrolls. A panel with a fixed toolbar above a scrolling list must keep those two
+as siblings, or the toolbar scrolls away with the content.
+
+### Consistency contract
+
+A bundled plugin is held to these mechanically; a third-party one is held to them by review:
+
+- no native `<select>` — use `Picker`;
+- no raw `type="checkbox"` — use `Checkbox`;
+- no `fixed inset-0` scrim — use `Dialog` or `Sheet`;
+- no `<header>` in a plugin — use `PanelHeader`, `Sheet` or `ColumnHeader`;
+- every `rightPanel` sets `chrome: 'host'`, so the title row is the host's.
+
+`src/server/lib/panels/plugin-ui-contract.test.ts` enforces them on every
+`bun test`, `kabmo plugin build` prints the offending file and the control to
+use, and the browser console warns once per plugin whose `rightPanel` omits
+`chrome: 'host'`. The warnings are advisory:
+a plugin that genuinely needs a control the kit lacks still builds, and the fix is to add that
+control to the kit rather than a second local copy.
 
 ### Scoping
 
