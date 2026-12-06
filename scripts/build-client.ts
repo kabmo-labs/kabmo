@@ -36,6 +36,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import cssPlugin from '@/server/lib/bundler/css';
+import { SERVER_EXTERNALS } from '@/server/lib/bundler/server-externals';
 
 const ROOT = join(import.meta.dir, '..');
 const OUTDIR = ROOT;
@@ -81,22 +82,14 @@ try {
 
   // 2. The server: one file. It is what `script/build.js` and the CLI run from
   //    `dist/client/index.js`, and it reads the shell the first build wrote.
-  //    `*.html` stays external — the dev-only branch that imports it resolves
-  //    through Bun at runtime, and production never takes it.
-  //
-  //    `sherpa-onnx-node` is external for a measured reason: it is a native
-  //    addon whose entry `require`s a platform package by a RELATIVE path
-  //    (`./node_modules/sherpa-onnx-darwin-arm64/sherpa-onnx.node`). Bundled
-  //    into `dist/client/index.js`, that path resolves against `dist/client/`
-  //    and the addon reports "Could not find sherpa-onnx-node" — measured by
-  //    starting the built server and calling `/api/tts/models`. Left external,
-  //    it is resolved from `node_modules` at run time, which is where the
-  //    dependency is installed.
+  //    The specifiers that must resolve at runtime instead of build time — the
+  //    TTS native addon and the Tailwind/PostCSS stack — are named, with their
+  //    measurements, in `SERVER_EXTERNALS`.
   await run('server', {
     entrypoints: [join(ROOT, 'src', 'server', 'index.ts')],
     minify: true,
     splitting: false,
-    external: ['*.html', 'sherpa-onnx-node'],
+    external: [...SERVER_EXTERNALS],
     naming: {
       entry: `${PREFIX}/[name].[ext]`,
       chunk: `${PREFIX}/[name]-[hash].[ext]`,
