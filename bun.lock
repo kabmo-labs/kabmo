@@ -93,7 +93,7 @@
     },
     "packages/kabmo-acp": {
       "name": "@kabmo-labs/kabmo-acp",
-      "version": "1.2.2",
+      "version": "1.3.0",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
@@ -113,7 +113,7 @@
     },
     "packages/kabmo-app-contracts": {
       "name": "@kabmo-labs/kabmo-app-contracts",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "dependencies": {
         "@kabmo-labs/kabmo-chat": "workspace:*",
         "@kabmo-labs/kabmo-harness": "workspace:*",
@@ -124,7 +124,7 @@
     },
     "packages/kabmo-auth": {
       "name": "@kabmo-labs/kabmo-auth",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@kabmo-labs/kabmo-db": "workspace:*",
         "@kabmo-labs/kabmo-paths": "workspace:*",
@@ -136,7 +136,7 @@
     },
     "packages/kabmo-chat": {
       "name": "@kabmo-labs/kabmo-chat",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-format": "workspace:*",
@@ -182,7 +182,7 @@
     },
     "packages/kabmo-harness": {
       "name": "@kabmo-labs/kabmo-harness",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "dependencies": {
         "@kabmo-labs/kabmo-acp": "workspace:*",
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
@@ -225,7 +225,7 @@
     },
     "packages/kabmo-omp": {
       "name": "@kabmo-labs/kabmo-omp",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
@@ -294,7 +294,7 @@
     },
     "packages/kabmo-sdk": {
       "name": "@kabmo-labs/kabmo-sdk",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "peerDependencies": {
         "@kabmo-labs/kabmo-ui": "*",
         "happy-dom": "*",
@@ -318,7 +318,7 @@
     },
     "packages/kabmo-settings": {
       "name": "@kabmo-labs/kabmo-settings",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "dependencies": {
         "@kabmo-labs/kabmo-db": "workspace:*",
         "@kabmo-labs/kabmo-runtime-flags": "workspace:*",
@@ -326,7 +326,7 @@
     },
     "packages/kabmo-ui": {
       "name": "@kabmo-labs/kabmo-ui",
-      "version": "0.0.5",
+      "version": "0.1.0",
       "dependencies": {
         "@kabmo-labs/kabmo-sdk": "workspace:*",
         "preact": "^10.29.8",

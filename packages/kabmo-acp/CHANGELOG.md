@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.2.2...kabmo-acp/v1.3.0) — 2026-12-06
+
+### Added
+
+* **acp:** show omp's tool intent from _meta ([5c65b66](https://github.com/kabmo-labs/kabmo/commit/5c65b66c4ab1f7e5cee5ca838f2aee55a82c5bb0)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.2.2](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.2.1...kabmo-acp/v1.2.2) — 2026-12-03
 
 ### Fixed

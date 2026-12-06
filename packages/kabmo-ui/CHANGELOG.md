@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.0.5...kabmo-ui/v0.1.0) — 2026-12-06
+
+### Added
+
+* **plugin-ui:** add the shared component kit ([f8154af](https://github.com/kabmo-labs/kabmo/commit/f8154afdb53f714b724225a3186ee280b6e92f41)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.0.5](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.0.4...kabmo-ui/v0.0.5) — 2026-12-02
 
 ### Fixed

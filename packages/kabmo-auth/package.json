@@ -1,6 +1,6 @@
 {
   "name": "@kabmo-labs/kabmo-auth",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "UI password generation, account store, session tokens and the auth gate primitives.",
   "exports": {
