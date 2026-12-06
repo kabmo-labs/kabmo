@@ -1138,7 +1138,42 @@ fi
 # pty signal exit, Windows eval/ACP cwd, eval `log()` output, snapcompact text
 # for DeepSeek V4.1 Flash, secret detection on mixed-script text, folded-ask
 # highlight).
-OMP_VERSION="${OMP_VERSION:-19.4.5}"
+#
+# 19.4.6 (2026-12-06) is a fixes-only PATCH: `rpc-wire.schema.json` (78
+# commands / 312 definitions), `builtin-names.ts`, `model-roles.ts`,
+# `settings-defs.ts`, `all-settings.ts` and the slash registry are
+# byte-identical to 19.4.5, and the regenerated schema is byte-identical too
+# (688 settings / 519 panel entries), so no settings row, RPC command or
+# TUI-only guard moves. No provider id or `/login` display name moved either.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `agent://` no longer answers "No final output yet" for a main agent or a
+#     finished `/tan`. Kabmo renders a task notice's
+#     `<preview full-output="agent://…">` as local preview text and never
+#     resolves the handle, so the published report does not change what it
+#     shows (`task-result-parser.ts`).
+#   - "Background job limit reached" now names the running jobs' holders
+#     ("Main" 20, "Scout" 12; N without an owner). Kabmo surfaces a failed
+#     spawn's message as-is.
+#   - A session waiting on a keyring prompt no longer holds `agent.db`'s write
+#     lock, and the `database is locked` failure now names older sessions. That
+#     is the failure a second Kabmo-spawned session used to hit; the fix is the
+#     reason to take the release.
+#   - The macOS `computer` `apps.open` result adds `inFrontOf` and the eval
+#     result now carries the cell's `log()` lines; both are result text Kabmo
+#     renders, not fields it parses.
+#
+# Not adopted, deliberately: the `/tree` Branches bookkeeping fix, `/resume`
+# tree unfolding, the rewind sibling column and Tern's split-point map (omp's
+# TUI navigation); the `omp auth key` rekey error output, browser relay
+# ProcessSingleton naming, Ghidra console suppression, ACP Windows cwd,
+# Windows resume speed and `process.connected` fixes, OSC 7577 resume ordering,
+# bash builtin non-UTF-8 operands, background drag reporting, remaining find/
+# compiler/compaction/subagent-report repairs (host-side, omp-TUI or
+# model-facing); bare `mcp://` catalog listing and the Windows path secret
+# detection (Kabmo has no `mcp://` reader and its composer never runs omp's
+# paste detection).
+OMP_VERSION="${OMP_VERSION:-19.4.6}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
