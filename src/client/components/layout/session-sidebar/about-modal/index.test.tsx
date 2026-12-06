@@ -13,8 +13,9 @@
  *
  * Two things are guarded here, and both are properties of the TREE rather than
  * of a stylesheet: the card is a bounded floating card sized by the same width
- * cap the composer's model picker uses, and the card carries exactly ONE scroll
- * container (its body) — the harness list must not be a second one.
+ * cap the composer's model picker uses, and the harness LIST is the card's only
+ * scroll container — the identity block above it and the update/link strip below
+ * it stay outside, so a long roster never scrolls the header or the footer.
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
@@ -109,14 +110,40 @@ describe('the About card frame', () => {
     expect(panel.classList.contains('max-h-full')).toBe(true);
   });
 
-  test('exactly ONE scroll container inside the card', async () => {
+  test('the harness list is the card’s ONE scroll container', async () => {
     const panel = await mountCard();
     const scrollers = panel.querySelectorAll('.scrollbar-overlay-container');
     expect(scrollers).toHaveLength(1);
-    // …and the harness list is not it.
-    const list = panel.querySelector('[data-harness-rows]');
-    expect(list).not.toBeNull();
-    expect(list!.classList.contains('scrollbar-overlay-container')).toBe(false);
-    expect(list!.classList.contains('overflow-y-auto')).toBe(false);
+    const scroller = scrollers[0] as HTMLElement;
+    // The roster lives inside it — and the identity block above and the footer
+    // strip below live OUTSIDE it, so a long roster scrolls under a pinned
+    // header and footer instead of carrying them off screen.
+    expect(scroller.querySelector('[data-harness-rows]')).not.toBeNull();
+    expect(scroller.contains(panel.querySelector('[data-about-header]'))).toBe(false);
+    expect(scroller.contains(panel.querySelector('[data-about-footer]'))).toBe(false);
+  });
+
+  test('a jump control appears only while rows sit below the fold', async () => {
+    const panel = await mountCard();
+    const list = panel.querySelector('[data-about-list]') as HTMLElement;
+    const jump = () => panel.querySelector('button[aria-label="Scroll to the end of the agents list"]');
+    // Nothing overflows yet (happy-dom has no layout): no control to press.
+    expect(jump()).toBeNull();
+
+    Object.defineProperty(list, 'scrollHeight', { value: 800, configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 400, configurable: true });
+    const calls: ScrollToOptions[] = [];
+    Object.defineProperty(list, 'scrollTo', { value: (options: ScrollToOptions) => calls.push(options), configurable: true });
+    await act(async () => { list.dispatchEvent(new Event('scroll')); });
+
+    const control = jump() as HTMLButtonElement | null;
+    expect(control).not.toBeNull();
+    await act(async () => { control!.click(); });
+    expect(calls).toEqual([{ top: 800, behavior: 'smooth' }]);
+
+    // At the tail the control retracts: there is nothing left to jump to.
+    Object.defineProperty(list, 'scrollTop', { value: 400, configurable: true });
+    await act(async () => { list.dispatchEvent(new Event('scroll')); });
+    expect(jump()).toBeNull();
   });
 });

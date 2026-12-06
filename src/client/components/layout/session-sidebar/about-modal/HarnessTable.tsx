@@ -134,8 +134,9 @@ export function HarnessTable({
         // ONE list, no scroll cap of its own. It used to be `max-h-[46vh]
         // overflow-y-auto` on a phone, which scroll-trapped fourteen rows inside
         // a card that had most of the screen empty below them — two nested
-        // scrollers, and the inner one had no reason to exist. The About panel's
-        // own body is the single scroller now, so the list simply grows.
+        // scrollers, and the inner one had no reason to exist. The About card's
+        // harness-list wrapper is the single scroller now (the card's header and
+        // footer sit outside it), so the list simply grows.
         <div data-harness-rows="" className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
           {entries.map((entry) => (
             <HarnessRow

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import { Heart, X } from 'lucide-preact';
+import { Heart, ArrowDown, X } from 'lucide-preact';
 import packageJson from '@/../package.json';
 import type { UseUpdatesResult } from '@/client/hooks/ui/updates';
 import type { ToastTone } from '@/shared/lib/ui/toast-duration';
@@ -17,6 +17,8 @@ import { useHarnessUpdate } from '@/client/hooks/models/use-harness-update';
 import { UpdateLogDialog } from '@/client/components/layout/session-sidebar/about-modal/UpdateLogDialog';
 import { useDialogBehaviour } from '@/client/hooks/ui/dialog-behaviour';
 import { usePresence } from '@/client/hooks/ui/presence';
+import { useScrollableBelow } from '@/client/hooks/ui/scroll-bottom-hint';
+import { usePrefersReducedMotion } from '@/client/hooks/ui/media-query';
 import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import { UPDATE_POPUP_OPEN_EVENT } from '@/shared/lib/updates/popup-state';
 import type { UpdateTarget } from '@kabmo-labs/kabmo-app-contracts/updates';
@@ -80,6 +82,12 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
 
   const presence = usePresence(isOpen, OVERLAY_EXIT_MS);
 
+  // The harness list's own box, so the jump control knows whether anything sits
+  // below the fold. It is the card's ONE scroller (see the markup below).
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const scrollableBelow = useScrollableBelow(listRef, presence.mounted);
+  const reducedMotion = usePrefersReducedMotion();
+
   if (!presence.mounted) return null;
 
   // The record the open log panel renders. Looked up per harness, so a settled
@@ -139,43 +147,51 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
             <X size={18} className="stroke-[2.5]" />
           </button>
 
-          {/* ONE scroller for the WHOLE card, at both sizes: the harness table
-              used to cap itself at `46vh` and scroll on a phone while the card
-              still had most of the screen empty below it. The body is the only
-              place a scroll can happen now, and only when the content genuinely
-              outgrows the card. On a desktop the card sizes itself to the content
-              instead of asking the reader to scroll a dialog. */}
-          <div className="min-h-0 flex-1 scrollbar-overlay-container overflow-y-auto p-5 md:flex-none md:overflow-visible md:p-6">
-            <header className="flex items-center gap-3 pr-10">
-              <img src="/icon.svg" alt="Kabmo" width={44} height={44} draggable={false} />
-              <div className="min-w-0">
-                <h2 className="flex items-center text-lg font-bold tracking-tight">
-                  <BrandWordmark className="text-lg" />
-                </h2>
-                {/* Version lines: each circle-i opens the release notes for the
-                    version that is RUNNING; the updates section answers what an
-                    update would install. */}
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-ink/55">
-                  <VersionLine
-                    label={`Kabmo v${packageJson.version}`}
-                    notesLabel="What's new in Kabmo"
-                    onNotes={() => setNotesTarget('kabmo')}
-                  />
-                  <VersionLine
-                    label={`Oh-My-Pi ${updates.info?.omp.current ?? '…'}`}
-                    notesLabel="What's new in Oh-My-Pi"
-                    onNotes={() => setNotesTarget('omp')}
-                  />
-                </div>
+          {/* The identity block is OUTSIDE the scroller: a long roster must not
+              carry the wordmark, the version lines or the close control off
+              screen. Its `pb-4` is the gap the old `mt-5` on the table gave. */}
+          <header
+            data-about-header=""
+            className="flex shrink-0 items-center gap-3 px-5 pb-4 pr-10 pt-5 md:px-6 md:pb-4 md:pr-10 md:pt-6"
+          >
+            <img src="/icon.svg" alt="Kabmo" width={44} height={44} draggable={false} />
+            <div className="min-w-0">
+              <h2 className="flex items-center text-lg font-bold tracking-tight">
+                <BrandWordmark className="text-lg" />
+              </h2>
+              {/* Version lines: each circle-i opens the release notes for the
+                  version that is RUNNING; the updates section answers what an
+                  update would install. */}
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-ink/55">
+                <VersionLine
+                  label={`Kabmo v${packageJson.version}`}
+                  notesLabel="What's new in Kabmo"
+                  onNotes={() => setNotesTarget('kabmo')}
+                />
+                <VersionLine
+                  label={`Oh-My-Pi ${updates.info?.omp.current ?? '…'}`}
+                  notesLabel="What's new in Oh-My-Pi"
+                  onNotes={() => setNotesTarget('omp')}
+                />
               </div>
-            </header>
+            </div>
+          </header>
 
-            {/* The AGENTS own the card's width in a two-column list; the update
-                controls and links sit in ONE merged strip under them. A rail
-                beside the table was tried and measured: it squeezed each row's
-                three cells into 280px while the rail held two short blocks, so
-                the content paid for the sidebar. */}
-            <div className="mt-5">
+          {/* The harness list is the card's ONE scroller. The card's identity
+              above and the strip below stay put: a fourteen-row roster used
+              to scroll the whole body, taking the wordmark, the version lines
+              and the footer's links off screen with it.
+              `min-h-0` (no `flex-1`) is the shared `Modal` shell's pattern: the
+              list takes its content height while the card is short, and is the
+              one item that shrinks once `max-h` clamps the card — header and
+              footer are `shrink-0`. The list itself has no height cap, so it is
+              never a second scroll. */}
+          <div className="relative flex min-h-0 flex-col">
+            <div
+              ref={listRef}
+              data-about-list=""
+              className="min-h-0 scrollbar-overlay-container px-5 md:px-6"
+            >
               <HarnessTable
                 harnesses={harnesses}
                 versions={versions.rows}
@@ -195,21 +211,45 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
                 }}
               />
             </div>
+            {/* The roster's own edge is the card's edge, and a row cut in half
+                there looks like the end of the list. This floats OVER the last
+                visible row only while `useScrollableBelow` says something is
+                still hidden, and names the count the reader cannot see. */}
+            {scrollableBelow && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const list = listRef.current;
+                    if (!list) return;
+                    list.scrollTo({ top: list.scrollHeight, behavior: reducedMotion ? 'instant' : 'smooth' });
+                  }}
+                  aria-label="Scroll to the end of the agents list"
+                  className="pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/20 bg-paper px-3 py-1.5 text-[11px] font-medium text-ink/70 shadow-sm transition-colors hover:border-ink/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                >
+                  <ArrowDown size={12} aria-hidden="true" />
+                  More agents
+                </button>
+              </div>
+            )}
+          </div>
 
-            {/* ONE stacked strip, as it has always been: the Kabmo-side update
-                controls, then the project's links directly UNDER them. Side by
-                side was tried and is wrong — the two are different subjects, and
-                a reader who wants "check for updates" should not have to decide
-                which column it lives in. */}
-            {/* No `border-t` here: `UpdateSection` already draws `border-y`, and
-                two rules 16px apart read as a mistake. */}
-            <div className="mt-5">
-              <UpdateSection updates={updates} onToast={onToast} />
-              <SocialLinks />
-            </div>
+          {/* Pinned below the scroller. ONE stacked strip, as it has always
+              been: the Kabmo-side update controls, then the project's links
+              directly UNDER them. Side by side was tried and is wrong — the
+              two are different subjects, and a reader who wants "check for
+              updates" should not have to decide which column it lives in. */}
+          {/* No `border-t` here: `UpdateSection` already draws `border-y`, and
+              two rules 16px apart read as a mistake. */}
+          <div className="shrink-0 px-5 pb-5 pt-4 md:px-6 md:pb-6">
+            <UpdateSection updates={updates} onToast={onToast} />
+            <SocialLinks />
 
             {/* Footer */}
-            <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-ink/10 pt-3 text-[11px] font-normal text-ink/50">
+            <p
+              data-about-footer=""
+              className="mt-6 flex items-center justify-center gap-1.5 border-t border-ink/10 pt-3 text-[11px] font-normal text-ink/50"
+            >
               <Heart size={12} className="shrink-0 fill-current text-error-text" aria-hidden="true" />
               Made with love for the community
             </p>

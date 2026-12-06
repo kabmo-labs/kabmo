@@ -133,8 +133,8 @@ export function updateJob(overrides: Partial<HarnessUpdateJob> = {}): HarnessUpd
 /** The rows, which are the direct children of the grid that draws them. */
 export function harnessRows(el: HTMLElement): HTMLElement[] {
   // `data-harness-rows`, not the grid's scrollbar class: the list stopped being
-  // the scroller (the About card's body is), and a selector tied to a scrolling
-  // affordance silently returned no rows once it did.
+  // the scroller (the About card's harness-list wrapper is), and a selector tied
+  // to a scrolling affordance silently returned no rows once it did.
   const grid = el.querySelector('[data-harness-rows]');
   return grid ? Array.from(grid.children) as HTMLElement[] : [];
 }
