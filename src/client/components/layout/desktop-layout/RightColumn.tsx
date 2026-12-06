@@ -274,6 +274,8 @@ export function RightColumn({
           onClose,
           layout: 'desktop',
           tabsMode,
+          // The strip's chip names the view; a plugin's host-drawn title would repeat it.
+          showHeader: !tabsMode,
         };
         // `glass-chrome` + `data-panel-chrome` on the SLOT, not on each view:
         // the right panel is column chrome, exactly like the session sidebar,

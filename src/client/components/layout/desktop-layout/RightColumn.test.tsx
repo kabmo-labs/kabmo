@@ -31,6 +31,7 @@ import { useSessionState } from '@/client/hooks/workspace/session-state';
 import { useRightOpenRequest, type RightOpenRequest } from '@/client/hooks/workspace/right-open-request';
 import type { PanelPeekHandle } from '@/client/hooks/workspace/panel-peek';
 import type { ResolvedPanel } from '@/client/components/workspace/plugin-panel/catalog';
+import type { PanelBodyProps } from '@/client/components/workspace/plugin-panel/resolve';
 import {
   getSessionState,
   getSessionValue,
@@ -45,6 +46,8 @@ const STATS = 'plugin:stats:rightPanel';
 let container: HTMLElement;
 let requestPanel: ((panelKey: string) => void) | null = null;
 let request: RightOpenRequest | null = null;
+/** The props each panel's render received, keyed by panel id. */
+const bodies = new Map<string, PanelBodyProps>();
 
 function panel(id: string, label: string, builtin: boolean): ResolvedPanel {
   return {
@@ -59,7 +62,10 @@ function panel(id: string, label: string, builtin: boolean): ResolvedPanel {
     minWidth: 200,
     defaultWidth: 420,
     defaultFraction: 0.3,
-    render: () => h('div', { 'data-body': id }, `${label} body`),
+    render: (props) => {
+      bodies.set(id, props);
+      return h('div', { 'data-body': id }, `${label} body`);
+    },
   };
 }
 
@@ -158,6 +164,7 @@ beforeEach(() => {
   resetSessionStateStore();
   requestPanel = null;
   request = null;
+  bodies.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   hydrateSession('s-a', {
@@ -190,6 +197,11 @@ describe('an explicit open request beside the strip mirror', () => {
     expect(activeTab()).toBe(STATS);
     expect(getSessionValue<string>('s-a', 'layout.activeRightPanel')).toBe(STATS);
     expect(container.textContent).toContain('Resources body');
+    // The chip above the panel already names it. A plugin that keeps its
+    // host-drawn title row here would draw the same name twice, which is what
+    // built-in views stopped doing through `PanelHeading`.
+    expect(bodies.get(STATS)?.showHeader).toBe(false);
+    expect(bodies.get(STATS)?.tabsMode).toBe(true);
 
     // A pending request would be re-applied by the next commit (and by the next
     // session). Settled means the nonce stops moving.
