@@ -1056,13 +1056,22 @@ test.describe('mobile layout', () => {
       await page.getByRole('button', { name: 'Commit History' }).click();
       await expect(page.getByRole('button', { name: 'Close commit history' })).toBeVisible();
       const historyClose = await read('button[aria-label="Close commit history"]');
+      const activeMode = await page.evaluate(() => {
+        const button = document.querySelector('[data-mobile-history-header] button[aria-pressed="true"]');
+        const glyph = button?.querySelector('svg');
+        const pill = glyph?.parentElement;
+        if (!button || !pill) return null;
+        const b = button.getBoundingClientRect();
+        const p = pill.getBoundingClientRect();
+        return { button: Math.round(b.width), pill: Math.round(p.width), pillHeight: Math.round(p.height) };
+      });
 
       await page.keyboard.press('Escape');
       await page.waitForTimeout(400);
       await page.getByRole('button', { name: 'Close right sidebar' }).click();
       await page.waitForTimeout(400);
 
-      return { drawerClose, settingsClose, historyClose };
+      return { drawerClose, settingsClose, historyClose, activeMode };
     };
 
     for (const chrome of ['floating', 'classic'] as const) {
@@ -1074,6 +1083,11 @@ test.describe('mobile layout', () => {
       // Horizontal line too: the three headers are the same 40px row.
       expect(marks.settingsClose!.cy).toBe(marks.drawerClose!.cy);
       expect(marks.historyClose!.cy).toBe(marks.drawerClose!.cy);
+      // The selected mode's fill is a 21px pill around the 13px glyph, inside
+      // the 36px control box — not a 36px block.
+      expect(marks.activeMode!.pill).toBe(21);
+      expect(marks.activeMode!.pillHeight).toBe(21);
+      expect(marks.activeMode!.pill).toBeLessThan(marks.activeMode!.button);
     }
 
     workspace.dispose();

@@ -92,8 +92,14 @@ describe('commit modal header', () => {
     expect(switcher?.classList.contains('lg:bg-ink/5')).toBe(true);
 
     const active = el.querySelector('button[aria-label="History view"]');
-    expect(active?.classList.contains('bg-ink/5')).toBe(true);
-    // Centred, so the glyph sits in the middle of the active rect instead of
+    // The selected fill is a 21px pill around the glyph (`p-1` + the 13px
+    // mark), not the 36px phone control box: a 36px block around a 13px glyph
+    // read too heavy.
+    expect(active?.classList.contains('bg-ink/5')).toBe(false);
+    const pill = active?.querySelector('svg')?.parentElement;
+    expect(pill?.classList.contains('bg-ink/5')).toBe(true);
+    expect(pill?.classList.contains('p-1')).toBe(true);
+    // Centred, so the glyph sits in the middle of the control box instead of
     // being pushed left by the (hidden) label's padding.
     expect(active?.classList.contains('justify-center')).toBe(true);
 

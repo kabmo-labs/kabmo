@@ -68,11 +68,12 @@ export function Header({
 
         {/* Action Controls on the Right */}
         <div className="flex items-center gap-1.5 lg:gap-2 flex-shrink-0">
-          {/* Mode Switcher. The phone drops the segmented-control plate: three
-              icon-only controls in a row read as one cluster, and the plate
-              plus the refresh border made them look like three separate
-              widgets. The active tab keeps its own rect, with the glyph
-              centred in it. */}
+          {/* Mode Switcher. The phone drops the segmented-control plate: the
+              controls are icon-only and their active state is a small pill
+              around the GLYPH (21px), not the 36px touch box the drawer header
+              gives every action — a 36px fill around a 13px mark read as a
+              block instead of a selected tab. Desktop keeps the segmented
+              plate and its paper fill. */}
           <div className="flex items-center text-xs lg:bg-ink/5 lg:p-0.5 lg:rounded-lg lg:border lg:border-ink/10">
             <button
               type="button"
@@ -82,11 +83,17 @@ export function Header({
               aria-pressed={!isGraphMode}
               className={`tap-target flex items-center justify-center gap-1.5 p-2 rounded-md font-medium transition-colors cursor-pointer lg:px-2.5 lg:py-1 ${
                 !isGraphMode
-                  ? 'bg-ink/5 text-ink lg:bg-paper lg:shadow-xs'
+                  ? 'text-ink lg:bg-paper lg:shadow-xs'
                   : 'text-ink/80 lg:hover:text-ink lg:hover:bg-ink/5'
               }`}
             >
-              <History size={13} aria-hidden="true" />
+              <span
+                className={`flex items-center justify-center rounded-md p-1 lg:p-0 ${
+                  !isGraphMode ? 'bg-ink/5 lg:bg-transparent' : ''
+                }`}
+              >
+                <History size={13} aria-hidden="true" />
+              </span>
               <span className="hidden lg:inline">History</span>
             </button>
             <button
@@ -97,11 +104,17 @@ export function Header({
               aria-pressed={isGraphMode}
               className={`tap-target flex items-center justify-center gap-1.5 p-2 rounded-md font-medium transition-colors cursor-pointer lg:px-2.5 lg:py-1 ${
                 isGraphMode
-                  ? 'bg-ink/5 text-ink lg:bg-paper lg:shadow-xs'
+                  ? 'text-ink lg:bg-paper lg:shadow-xs'
                   : 'text-ink/80 lg:hover:text-ink lg:hover:bg-ink/5'
               }`}
             >
-              <GitMerge size={13} aria-hidden="true" />
+              <span
+                className={`flex items-center justify-center rounded-md p-1 lg:p-0 ${
+                  isGraphMode ? 'bg-ink/5 lg:bg-transparent' : ''
+                }`}
+              >
+                <GitMerge size={13} aria-hidden="true" />
+              </span>
               <span className="hidden lg:inline">Graph</span>
             </button>
           </div>
