@@ -35,6 +35,12 @@ export function Glyph({ path, size = 12 }: { path: string | readonly string[]; s
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      // The host's colour mode paints a glyph by its `lucide-<name>` class —
+      // that class is how the app maps a glyph to its hue, or to the signal it
+      // stands for (`trash-2` red, `clock` warning). These shapes are lucide's
+      // own geometry, so carrying its class is what makes this toolbar take the
+      // same colours the built-in panels' icons do instead of staying mono.
+      class={lucideClassOf(path)}
       aria-hidden="true"
     >
       {(typeof path === 'string' ? [path] : path).map((d) => (
@@ -76,3 +82,27 @@ export const ICON = {
   /** The panel's own mark, matching `icon.svg`: a framed play button. */
   runner: 'M3 3h18v18H3zM9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z',
 } as const;
+
+/**
+ * The lucide icon each shape was copied from, keyed by the path itself.
+ *
+ * The key is the geometry, not the `ICON` key, so a call site keeps passing
+ * `path={ICON.x}` and nothing has to learn a second table. A multi-subpath mark
+ * (the refresh arrow) is keyed by its joined subpaths.
+ */
+const LUCIDE_NAME: Record<string, string> = {
+  [ICON.play]: 'play',
+  [ICON.stop]: 'square',
+  [ICON.output]: 'align-left',
+  [ICON.background]: 'clock',
+  [ICON.refresh.join('|')]: 'refresh-cw',
+  [ICON.edit]: 'pencil',
+  [ICON.trash]: 'trash-2',
+  [ICON.plus]: 'plus',
+};
+
+/** The host's colour-mode key for a glyph, or undefined for an unmapped mark. */
+function lucideClassOf(path: string | readonly string[]): string | undefined {
+  const name = LUCIDE_NAME[typeof path === 'string' ? path : path.join('|')];
+  return name ? `lucide lucide-${name}` : undefined;
+}

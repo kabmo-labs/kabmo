@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { BookOpen, Download, Loader2, Store } from 'lucide-preact';
 import type { PanelCatalogEntry } from '@/shared/types';
-import { PluginMark } from '@/client/components/settings/categories/panel-plugins/PluginMark';
+import { PluginMark } from '@/client/components/common/plugin-mark';
 import { PluginReadmeModal } from '@/client/components/settings/categories/panel-plugins/ReadmeModal';
 import {
   AuthorLine,

@@ -25,7 +25,7 @@
  */
 
 import { Files } from 'lucide-preact';
-import { PluginMark } from '@/client/components/settings/categories/panel-plugins/PluginMark';
+import { PluginMark } from '@/client/components/common/plugin-mark';
 import type { ResolvedPluginPanel } from '@/client/components/workspace/plugin-panel/resolve';
 
 interface EditorPluginRailProps {

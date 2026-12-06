@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
-import { AlertCircle, Download, Plus, Search, Trash2, X } from 'lucide-preact';
+import { AlertCircle, GitBranch, Plus, Search, Store, Trash2, X } from 'lucide-preact';
 import { SearchSelect } from '@/client/components/common/search-select';
 import { PluginPaneHeader } from '@/client/components/settings/categories/plugin-settings/PaneHeader';
+import { CatalogCard } from '@/client/components/settings/categories/plugin-settings/CatalogCard';
 import { RefreshButton } from '@/client/components/common/header-button';
 import type { PluginCatalogItem, PluginItem, PluginMarketplaceItem } from '@/shared/types';
 
@@ -112,7 +113,13 @@ export function PluginMarketplacePane({
       </form>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-ink">Configured</h3>
+        <header className="flex items-center gap-2">
+          <GitBranch size={14} className="text-ink/50 flex-shrink-0" />
+          <h3 className="text-sm font-medium text-ink">Marketplaces</h3>
+          <span className="ml-auto text-[11px] text-ink/50">
+            {marketplaces.length === 0 ? '' : `${marketplaces.length} configured`}
+          </span>
+        </header>
         {marketplaces.length === 0 ? (
           <p className="text-[11px] text-ink/50 leading-relaxed">
             No marketplaces configured. Add one above — for example
@@ -197,106 +204,56 @@ export function PluginMarketplacePane({
 
       {catalog.length > 0 && (
         <section className="space-y-2">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
-              Available plugins
-              <span className="ml-1.5 font-mono text-[10px] text-ink/45">
-                {filtered.length}/{catalog.length}
-              </span>
-            </h3>
-            <div className="flex items-center gap-2">
-              <SearchSelect
-                ariaLabel="Marketplace"
-                value={marketplaceFilter}
-                onChange={setMarketplaceFilter}
-                placeholder="All marketplaces"
-                triggerClassName="px-2 py-1 rounded-lg border border-ink/15 bg-paper text-[11px] text-ink cursor-pointer focus:outline-none focus:border-ink/40"
-                options={marketplaces.map((marketplace) => ({
-                  value: marketplace.name,
-                  label: marketplace.name,
-                }))}
+          <header className="flex items-center gap-2">
+            <Store size={14} className="text-ink/50 flex-shrink-0" />
+            <h3 className="text-sm font-medium text-ink">Available plugins</h3>
+            <span className="ml-auto text-[11px] text-ink/50">
+              {filtered.length} of {catalog.length}
+            </span>
+          </header>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <SearchSelect
+              ariaLabel="Marketplace"
+              value={marketplaceFilter}
+              onChange={setMarketplaceFilter}
+              placeholder="All marketplaces"
+              triggerClassName="px-2 py-1 rounded-lg border border-ink/15 bg-paper text-[11px] text-ink cursor-pointer focus:outline-none focus:border-ink/40"
+              options={marketplaces.map((marketplace) => ({
+                value: marketplace.name,
+                label: marketplace.name,
+              }))}
+            />
+            <div className="relative flex items-center">
+              <Search size={12} className="absolute left-2 text-ink/40 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onInput={(event) => setQuery(event.currentTarget.value)}
+                placeholder="Filter"
+                className="w-40 pl-6 pr-2 py-1 rounded-lg border border-ink/15 bg-paper text-[11px] text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40"
               />
-              <div className="relative flex items-center">
-                <Search size={12} className="absolute left-2 text-ink/40 pointer-events-none" />
-                <input
-                  type="text"
-                  value={query}
-                  onInput={(event) => setQuery(event.currentTarget.value)}
-                  placeholder="Filter"
-                  className="w-40 pl-6 pr-2 py-1 rounded-lg border border-ink/15 bg-paper text-[11px] text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40"
-                />
-              </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-ink/10 divide-y divide-ink/5 max-h-[420px] overflow-y-auto scrollbar-overlay-container">
-            {filtered.length === 0 ? (
-              <p className="px-3 py-6 text-[11px] text-ink/50 text-center">No plugin matches this filter.</p>
-            ) : (
-              filtered.map((item) => (
-                <CatalogRow
+          {filtered.length === 0 ? (
+            <p className="py-6 text-[11px] text-ink/50 text-center">No plugin matches this filter.</p>
+          ) : (
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
+              {filtered.map((item) => (
+                <CatalogCard
                   key={`${item.marketplace}::${item.name}`}
                   item={item}
                   installed={installedIds.has(`${item.name}@${item.marketplace}`)}
                   disabled={isBusy}
+                  busy={busy}
                   workspace={workspace}
                   run={run}
                 />
-              ))
-            )}
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
-
-function CatalogRow({
-  item,
-  installed,
-  disabled,
-  workspace,
-  run,
-}: {
-  item: PluginCatalogItem;
-  installed: boolean;
-  disabled: boolean;
-  workspace: string | null;
-  run: (label: string, body: Record<string, unknown>) => Promise<boolean>;
-}) {
-  const spec = `${item.name}@${item.marketplace}`;
-  return (
-    <div className="flex items-start gap-3 px-3 py-2.5">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-medium text-ink font-mono truncate">{item.name}</span>
-          {item.category && (
-            <span className="text-[10px] px-1 rounded bg-ink/5 text-ink/50 border border-ink/10">
-              {item.category}
-            </span>
+              ))}
+            </div>
           )}
-          {item.version && <span className="text-[10px] font-mono text-ink/45">{item.version}</span>}
-        </div>
-        <p className="text-[11px] text-ink/60 leading-snug mt-0.5 line-clamp-2">{item.description}</p>
-        <p className="text-[10px] font-mono text-ink/40">{item.marketplace}</p>
-      </div>
-      {installed ? (
-        <span className="text-[10px] text-ink/45 flex-shrink-0 mt-0.5">installed</span>
-      ) : (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() =>
-            void run(`Installing ${spec}`, {
-              type: 'install',
-              spec,
-              ...(workspace ? { root: workspace } : { scope: 'user' }),
-            })
-          }
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ink/20 text-[11px] text-ink/70 hover:text-ink hover:border-ink/40 transition-colors cursor-pointer flex-shrink-0 disabled:opacity-40"
-        >
-          <Download size={12} /> Install
-        </button>
+        </section>
       )}
     </div>
   );

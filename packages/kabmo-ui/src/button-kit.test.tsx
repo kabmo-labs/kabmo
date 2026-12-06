@@ -67,6 +67,11 @@ describe('actions', () => {
     expect(button.getAttribute('aria-label')).toBe('Merge #12');
     expect(button.className).toContain('self-start');
     expect(button.className).toContain('bg-ink');
+    // The HOST's frame, not a smaller one of the kit's own: `rounded-lg` with
+    // `px-3 py-1.5` is what a settings action row draws. A square-cornered,
+    // half-size button made every plugin panel read as a different product
+    // beside the built-in views.
+    expect(button.className).toContain('rounded-lg');
     await act(async () => button.click());
     expect(clicked).toBe(1);
   });
@@ -87,5 +92,8 @@ describe('actions', () => {
     expect(button.getAttribute('title')).toBe('Add a card');
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(button.getAttribute('aria-controls')).toBe('body');
+    // The icon frame is `common/header-button`'s: a 6px radius with a 6px pad.
+    expect(button.className).toContain('rounded-md');
+    expect(button.className).toContain('p-1.5');
   });
 });

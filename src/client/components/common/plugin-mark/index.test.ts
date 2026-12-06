@@ -20,7 +20,7 @@ import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import type { ComponentChild } from 'preact';
 import { act } from 'preact/test-utils';
-import { PluginMark } from '@/client/components/settings/categories/panel-plugins/PluginMark';
+import { PluginMark } from '@/client/components/common/plugin-mark';
 import { ICON_TONES } from '@/shared/lib/icons/tint-hues.generated';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event'] as const;

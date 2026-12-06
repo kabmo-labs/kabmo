@@ -53,7 +53,7 @@ export function Sheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            class="p-1 rounded text-ink/40 hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
+            class="rounded-md p-1.5 text-ink/40 hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
           >
             ×
           </button>
@@ -86,7 +86,7 @@ interface SegmentedProps {
  */
 export function Segmented({ value, options, onChange, ariaLabel }: SegmentedProps) {
   return (
-    <div class="flex flex-shrink-0 items-center rounded border border-ink/15 p-px" role="group" aria-label={ariaLabel}>
+    <div class="flex flex-shrink-0 items-center gap-1 rounded-lg border border-ink/10 bg-ink/5 p-0.5" role="group" aria-label={ariaLabel}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -94,8 +94,8 @@ export function Segmented({ value, options, onChange, ariaLabel }: SegmentedProp
           disabled={option.disabled}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          class={`cursor-pointer rounded-sm px-1.5 py-0.5 text-[10px] transition-colors disabled:cursor-default disabled:opacity-40 ${
-            option.value === value ? 'bg-ink/10 font-medium text-ink' : 'text-ink/60 hover:text-ink'
+          class={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors disabled:cursor-default disabled:opacity-40 ${
+            option.value === value ? 'bg-paper text-ink shadow-2xs' : 'text-ink/60 hover:text-ink'
           }`}
         >
           {option.label}

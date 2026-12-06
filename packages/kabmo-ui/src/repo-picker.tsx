@@ -57,7 +57,12 @@ function Glyph({ path, size = 12, spin = false }: { path: string; size?: number;
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class={spin ? 'animate-spin flex-shrink-0' : 'flex-shrink-0'}
+      // The host's colour mode paints a glyph by its `lucide-<name>` class —
+      // that class is how the app maps a glyph to its hue, or to the signal it
+      // stands for (`check` success). This kit copies the host's own lucide
+      // geometry, so carrying its class is what keeps a plugin's picker the
+      // same colour as the host picker beside it.
+      class={`lucide lucide-${ICON_NAME[path] ?? 'circle'} ${spin ? 'animate-spin flex-shrink-0' : 'flex-shrink-0'}`}
       aria-hidden="true"
     >
       <path d={path} />
@@ -73,6 +78,16 @@ const ICON = {
   check: 'M20 6L9 17l-5-5',
   manage: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
 } as const;
+
+/** The lucide icon each shape is, which is also the host's colour-mode key. */
+const ICON_NAME: Record<string, string> = {
+  [ICON.folder]: 'folder',
+  [ICON.chevron]: 'chevron-down',
+  [ICON.search]: 'search',
+  [ICON.refresh]: 'refresh-cw',
+  [ICON.check]: 'check',
+  [ICON.manage]: 'settings',
+};
 
 /**
  * Width the list opens at, and the padding kept between it and the viewport.

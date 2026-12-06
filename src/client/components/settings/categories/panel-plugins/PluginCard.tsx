@@ -27,7 +27,7 @@
 import { ArrowDownToLine, Hammer, Loader2, BookOpen, SlidersHorizontal } from 'lucide-preact';
 import type { PanelGitStatus, PanelPluginStatus } from '@/shared/types';
 import { pluginUpdate } from '@/shared/lib/panels/update';
-import { PluginMark } from '@/client/components/settings/categories/panel-plugins/PluginMark';
+import { PluginMark } from '@/client/components/common/plugin-mark';
 import { RemovePluginButton } from '@/client/components/settings/categories/panel-plugins/InstallForm';
 import { GitFreshness } from '@/client/components/settings/categories/panel-plugins/GitFreshness';
 import {

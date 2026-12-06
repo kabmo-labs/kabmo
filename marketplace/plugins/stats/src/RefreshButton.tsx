@@ -47,7 +47,7 @@ export function RefreshButton({ onRefresh, refreshing, className = '' }: Refresh
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
-        class={refreshing ? 'animate-spin' : undefined}
+        class={refreshing ? 'lucide lucide-refresh-cw animate-spin' : 'lucide lucide-refresh-cw'}
         aria-hidden="true"
       >
         <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />

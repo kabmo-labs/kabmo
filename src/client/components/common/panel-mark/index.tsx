@@ -36,7 +36,7 @@ import { hashHue, iconTone, PAPER_BUCKET_SAMPLE } from '@/shared/lib/icons/tint'
 import { PAPER_BUCKETS } from '@/shared/lib/icons/icon-tone';
 import { usePanelHues } from '@/client/hooks/workspace/panel-hues';
 import { panelHueOf } from '@/shared/lib/workspace/panel-hues';
-import { PluginMark } from '@/client/components/settings/categories/panel-plugins/PluginMark';
+import { PluginMark } from '@/client/components/common/plugin-mark';
 
 interface PanelMarkProps {
   /** The panel id a BUILT-IN view's hue is keyed by. */

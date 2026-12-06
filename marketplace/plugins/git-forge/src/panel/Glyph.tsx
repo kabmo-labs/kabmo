@@ -35,6 +35,12 @@ export function Glyph({ path, size = 12 }: { path: string | readonly string[]; s
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      // The host's colour mode paints a glyph by its `lucide-<name>` class —
+      // that class is how the app maps a glyph to its hue, or to the signal it
+      // stands for (`alert-triangle` red, `circle-check` success). These shapes
+      // are lucide's own geometry, so carrying its class is what makes this
+      // toolbar take the same colours the built-in panels' icons do.
+      class={lucideClassOf(path)}
       aria-hidden="true"
     >
       {(typeof path === 'string' ? [path] : path).map((d) => (
@@ -103,3 +109,43 @@ export const ICON = {
   /** A merge arrow — "merge this". */
   merge: 'M8 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 12V3M8 12c6 0 8-3 8-6',
 } as const;
+
+/**
+ * The lucide icon each shape was copied from, keyed by the path itself.
+ *
+ * The key is the geometry, not the `ICON` key, so a call site keeps passing
+ * `path={ICON.x}` and nothing has to learn a second table. A multi-subpath mark
+ * is keyed by its joined subpaths.
+ */
+const LUCIDE_NAME: Record<string, string> = {
+  [ICON.forge]: 'git-fork',
+  [ICON.refresh.join('|')]: 'refresh-cw',
+  [ICON.back]: 'arrow-left',
+  [ICON.external]: 'external-link',
+  [ICON.comment]: 'message-square',
+  [ICON.issueOpen]: 'circle-plus',
+  [ICON.issueClosed]: 'circle-check',
+  [ICON.circle]: 'circle',
+  [ICON.draft]: 'circle-dashed',
+  [ICON.pull]: 'git-pull-request',
+  [ICON.release]: 'tag',
+  [ICON.filter]: 'filter',
+  [ICON.search]: 'search',
+  [ICON.chevron]: 'chevron-down',
+  [ICON.check]: 'circle-check',
+  [ICON.cross]: 'x',
+  [ICON.clock]: 'clock',
+  [ICON.dash]: 'minus',
+  [ICON.warning]: 'alert-triangle',
+  [ICON.file]: 'file',
+  [ICON.commit]: 'git-commit-vertical',
+  [ICON.commentAdd]: 'message-square-plus',
+  [ICON.key]: 'key',
+  [ICON.merge]: 'git-merge',
+};
+
+/** The host's colour-mode key for a glyph, or undefined for an unmapped mark. */
+function lucideClassOf(path: string | readonly string[]): string | undefined {
+  const name = LUCIDE_NAME[typeof path === 'string' ? path : path.join('|')];
+  return name ? `lucide lucide-${name}` : undefined;
+}

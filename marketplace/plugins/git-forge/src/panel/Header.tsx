@@ -201,7 +201,7 @@ export function Header({
               onClick={() => onFilter({ ...filter, mine: !filter.mine })}
               aria-pressed={filter.mine}
               title="Only items assigned to me"
-              className={`flex-shrink-0 cursor-pointer rounded border px-1.5 py-0.5 text-[10px] transition-colors ${CONTROL} ${
+              className={`flex-shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
                 filter.mine ? 'border-ink/30 bg-ink/10 font-medium text-ink' : 'border-ink/15 text-ink/60 hover:text-ink'
               }`}
             >
@@ -209,7 +209,7 @@ export function Header({
             </button>
           )}
 
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded border border-ink/15 bg-canvas px-1.5 py-1 focus-within:border-ink/40">
+          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-ink/15 bg-canvas px-2 py-1 focus-within:border-ink/40">
             <span className="flex-shrink-0 text-ink/40">
               <Glyph path={ICON.search} size={11} />
             </span>
@@ -240,7 +240,7 @@ export function Header({
             aria-expanded={expanded}
             title="Label filter"
             aria-label="Label filter"
-            className={`flex flex-shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition-colors ${CONTROL} ${
+            className={`flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${CONTROL} ${
               narrowed ? 'text-ink' : 'text-ink/60 hover:text-ink'
             }`}
           >
