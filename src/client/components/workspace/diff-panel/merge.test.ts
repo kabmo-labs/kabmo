@@ -99,6 +99,50 @@ describe('chunk position', () => {
   });
 });
 
+/**
+ * A pair long enough that `collapseUnchanged` hides most of it — the setting
+ * both the diff panel and the chat card draw with (`collapse: 'diff'`).
+ */
+function longPair() {
+  const lines = Array.from({ length: 300 }, (_, i) => `const value${i + 1} = ${i + 1};`);
+  const changed = (value: number) =>
+    lines.map((line, i) => (i === 200 ? `const value201 = ${value};` : line)).join('\n');
+  return { original: lines.join('\n'), next: changed(9999), restated: changed(7777) };
+}
+
+describe('collapsed unchanged stretches', () => {
+  test('a re-stated pair keeps its gaps, so a padded card patch cannot show only blank rows', () => {
+    const parent = document.createElement('div');
+    host.appendChild(parent);
+    const { original, next, restated } = longPair();
+    const handle = mountUnifiedDiff(parent, {
+      original,
+      next,
+      language: 'typescript',
+      wordWrap: false,
+      collapse: 'diff',
+      scrollTestId: 'diff-scroller',
+      onScroller: () => {},
+    });
+    const gaps = () => parent.querySelectorAll('.cm-collapsedLines').length;
+    // The mount hides the unchanged stretches, which is why a chat card built
+    // from a deep hunk shows the hunk rather than the blank padding above it.
+    expect(gaps()).toBe(2);
+    // Re-stating the pair is what a streaming edit does on every frame. The
+    // gaps are a StateField built at init and only mapped through changes, so
+    // the re-init must happen AFTER the document replacement: one transaction
+    // mapping the whole document over them deleted every gap (measured, page
+    // scrollHeight 224 -> 5450) and the card's visible rows all went blank until
+    // a view-mode toggle remounted the editor.
+    handle.setDocuments(original, restated);
+    // happy-dom renders only part of the rebuilt viewport, so the claim is that
+    // the gaps still exist at all — the bug deleted every one of them.
+    expect(gaps()).toBeGreaterThan(0);
+    expect(handle.counts()).toEqual({ additions: 1, deletions: 1 });
+    handle.destroy();
+  });
+});
+
 describe('counts', () => {
   test('both shapes report the pair on screen', () => {
     for (const kind of ['unified', 'split'] as const) {

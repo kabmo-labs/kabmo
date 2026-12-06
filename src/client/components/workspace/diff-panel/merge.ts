@@ -241,13 +241,28 @@ export function mountUnifiedDiff(parent: HTMLElement, options: DiffViewOptions):
   return {
     setDocuments(nextOriginal, next) {
       original = nextOriginal;
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: next },
-        // The merge extension reads `original` from its own configuration, so a
-        // new pair means reconfiguring it — a document-only dispatch would keep
-        // comparing against the previous side.
-        effects: collapse.reconfigure(unified(original)),
-      });
+      // TWO transactions, in this order, and the split is load-bearing.
+      //
+      // The collapsed-unchanged gaps are a StateField whose value is BUILT at
+      // init and then only mapped through document changes. A reconfigure
+      // re-inits it against the state the transaction STARTED from — so with
+      // the document replacement in the same transaction, every gap decoration
+      // is built for the previous document and then deleted by the mapping of
+      // a change that covers the whole document. Measured in Chromium on a
+      // 300-line pair whose only change is line 201: the mount drew two gaps
+      // (`197 unchanged lines`, `96 unchanged lines`, 7 rows, scrollHeight
+      // 224); the same pair re-stated with both in one transaction drew NO
+      // gaps and every row (scrollHeight 5450) — and because `DiffView`
+      // reconstructs a card's sides from the patch with blank padding up to each
+      // hunk, that is a card whose visible rows are all blank until a
+      // view-mode toggle remounts the editor. A fresh mount of the new pair was
+      // correct again.
+      //
+      // The document goes in FIRST so the second dispatch's re-init sees the new
+      // one; the reconfigure then rebuilds `originalDoc`, the chunks and the
+      // gaps together.
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      view.dispatch({ effects: collapse.reconfigure(unified(original)) });
     },
     setCollapse(mode) {
       options.collapse = mode;
