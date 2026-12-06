@@ -4,6 +4,50 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.62.0](https://github.com/kabmo-labs/kabmo/compare/v0.61.0...v0.62.0) — 2026-12-06
+
+### Added
+
+* **acp:** show omp's tool intent from _meta ([5c65b66](https://github.com/kabmo-labs/kabmo/commit/5c65b66c4ab1f7e5cee5ca838f2aee55a82c5bb0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **auth:** add multi-account workspaces and per-account connect ([e1dd4c9](https://github.com/kabmo-labs/kabmo/commit/e1dd4c99bed005da6ab9415b2f81a426868cd96f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** default the transcript to the tui tool style ([4da5b7e](https://github.com/kabmo-labs/kabmo/commit/4da5b7eaa0184eb978a2832000c837c7a91e5efa)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** move the closed rail's expand toggle out from under native window controls ([6903dc7](https://github.com/kabmo-labs/kabmo/commit/6903dc7cffa536ed3286b84c1dd8a45b2e701409)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** connect only the left drawer tabs ([44fc44e](https://github.com/kabmo-labs/kabmo/commit/44fc44ea47a80ad56a45280b696a3cbf377bfc7f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** connect the right drawer tab on floating chrome ([73f8457](https://github.com/kabmo-labs/kabmo/commit/73f84572386ddc9b397e53fd7019403d0e6da14f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugin-ui:** add the shared component kit ([f8154af](https://github.com/kabmo-labs/kabmo/commit/f8154afdb53f714b724225a3186ee280b6e92f41)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugin-ui:** migrate bundled plugins to the shared kit ([91c4ab2](https://github.com/kabmo-labs/kabmo/commit/91c4ab2eb15a0ae8a8670b9b6251624b9a3c81d0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugin-ui:** render plugin panels through the host chrome ([dda5c03](https://github.com/kabmo-labs/kabmo/commit/dda5c036a48a13d9711ae01d61f125d8018002b8)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **providers:** render provider icons assigned in models.yml ([55e73fd](https://github.com/kabmo-labs/kabmo/commit/55e73fd65107dbbc3ebed8501835ddf903362c86)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ui:** float the phone chrome and group its chrome cards ([2c63d5c](https://github.com/kabmo-labs/kabmo/commit/2c63d5c9053f2fafd298d512db7ead2ca31f1fc1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ui:** float the phone commit history and graph ([b697257](https://github.com/kabmo-labs/kabmo/commit/b697257e99e3ac2b8e61b3889fdb2f293e027905)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ui:** float the phone settings sheet and editor ([50ef36c](https://github.com/kabmo-labs/kabmo/commit/50ef36c05113d6a18dd879c15392c9b6f3a5cb5c)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **viewer:** pinch to zoom the editor and chat image previews ([8473b81](https://github.com/kabmo-labs/kabmo/commit/8473b81576f95355f6523bcc19a6f1b327743186)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **workspace:** connect desktop tabs and keep mobile chips ([9c8a99f](https://github.com/kabmo-labs/kabmo/commit/9c8a99fa45c6e2f2150d39bef5394dafa6c0bda7)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **plugin:** document the shared kit and host chrome ([a3008bd](https://github.com/kabmo-labs/kabmo/commit/a3008bdc9538d431de857ee12a3ee748497f0669)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **readme:** lead with install and recapture the media ([c2add53](https://github.com/kabmo-labs/kabmo/commit/c2add539d30b7db9bd8c1e17c79b636e8b19d5c7)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **readme:** recapture the screenshots and recordings ([c340338](https://github.com/kabmo-labs/kabmo/commit/c340338683a65a0252333c49392b89626f7bf86a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **appearance:** restore hairline as the default border style ([1f23c47](https://github.com/kabmo-labs/kabmo/commit/1f23c479beedcf5bac4b948b9963c98db0b187a5)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** keep prompt delivery in the session it was typed in ([d9b1a3e](https://github.com/kabmo-labs/kabmo/commit/d9b1a3ebd9cac68c01d009cbc0e453691e289456)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** keep the first transcript row clear of the session title ([2c4980e](https://github.com/kabmo-labs/kabmo/commit/2c4980e2a54f1f2e2c4637d2eab7bfcbf8db9996)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** keep the wide column width through the CSS bundle ([353a5d9](https://github.com/kabmo-labs/kabmo/commit/353a5d9f848ac543605862cb79c2ca59f63699e9)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **editor:** reload a re-opened image instead of reusing the decoded frame ([774d5b0](https://github.com/kabmo-labs/kabmo/commit/774d5b0b82b29d5ec95669bdb74872029902df5e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **glass:** blend the session title into the frosted plane ([ced86f6](https://github.com/kabmo-labs/kabmo/commit/ced86f6c39fddff1fe807278e307f550cfc5b1a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **harness:** spawn the update worker with the toolchain PATH ([d8ca003](https://github.com/kabmo-labs/kabmo/commit/d8ca0030fcea963c4c1abc9ee3c2353156b7bfa1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** keep the sidebar footer on one icon-first row ([127b499](https://github.com/kabmo-labs/kabmo/commit/127b499e518c0aed7bbc493174a8131f8dab6e3b)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** show the footer update offer as an icon when narrow ([c220aa3](https://github.com/kabmo-labs/kabmo/commit/c220aa309ca054de4ac4e8529cc4bdec9483f6a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** keep bottom surfaces above the Android navigation bar ([88ba6ab](https://github.com/kabmo-labs/kabmo/commit/88ba6ab2bda43bc5007d4af3935386c3a8633c46)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** let the stretched composer's draft fill the card ([e253caf](https://github.com/kabmo-labs/kabmo/commit/e253caf0c59c75b2debbd78e4167ba563e6e0735)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** match the drawer header and footer cards to the session list ([de56703](https://github.com/kabmo-labs/kabmo/commit/de56703a8b63996541111a52f2933316e9f33fe6)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **omp:** read spilled tool output from the session local root ([e6accf7](https://github.com/kabmo-labs/kabmo/commit/e6accf7dff54890c5416a3599a671196ad57115b)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **providers:** keep hand-set models.yml fields when a provider is edited ([ca80993](https://github.com/kabmo-labs/kabmo/commit/ca809939d9fcba77c1449b438ef5d10f65e12895)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** align workspace folder accent and sticky surface ([bd1f6f0](https://github.com/kabmo-labs/kabmo/commit/bd1f6f056150a8235b34d3b4f73ffc3ac9f8f080)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.61.0](https://github.com/kabmo-labs/kabmo/compare/v0.60.0...v0.61.0) — 2026-12-04
 
 ### Added
