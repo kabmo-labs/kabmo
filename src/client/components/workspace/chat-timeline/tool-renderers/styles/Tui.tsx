@@ -8,7 +8,7 @@
  *
  * omp's terminal writes a call as a status line, not as a box: the glyph in the
  * state's tone, the tool name in the title colour, `: subject` in the muted
- * colour, the outcome in brackets, then the quiet facts joined by ` · `
+ * colour, the quiet facts joined by ` · `, then the outcome in brackets
  * (`renderStatusLine` in `@oh-my-pi/pi-tui`). Framed boxes are reserved for
  * tools whose OUTPUT is a bordered pane (bash, eval); the tool line itself is
  * prose. This style follows that split — no border, no fill, no card — and the
@@ -156,27 +156,24 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
           {view.subtitle && (
             <>
               <span className="shrink-0 text-ink/25">:</span>
-              {/* The subject FILLS the gap up to the trailing group, which is
-                  flush right; the browser ellipsizes it at that group's edge.
-                  The row must not pre-clip the text (a literal `…` sat far
-                  from `[done]` and left the group short of the row's edge). */}
+              {/* The subject FILLS the gap up to the facts, which are flush
+                  right; the browser ellipsizes it at that edge. The row must
+                  not pre-clip the text (a literal `…` sat far from `[done]`
+                  and left the group short of the row's edge). */}
               <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta-text">{view.subtitle}</span>
             </>
           )}
-          {/* `ml-auto` on the OUTCOME, not on the toggle: a subject-less call
-              (`eval` names its cell in the title, `todo`/`ask` have none) still
-              pins `[done]` and the facts to the right edge. With a subject
-              present, its `flex-1` already consumes the free space. Two auto
-              margins would SPLIT that space, parking the outcome mid-row. */}
-          <span className={`ml-auto shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
           {facts.length > 0 && (
-            // Facts end the HEAD (the chip and the toggle glyph follow it) and
+            // Facts end the HEAD (the outcome and the toggle glyph follow) and
             // they clip as a unit, so a long `exit 1 · 412 B` can never widen
             // the row past the panel — measured at 390 the unbounded group ran
-            // the section to 459/362. The whole group carries the tooltip with
-            // every fact, so a clipped tail is still recoverable.
+            // the section to 459/362. `ml-auto` keeps them flush right on a
+            // subject-less call (`eval` names its cell in the title, `todo`/
+            // `ask` have none); a subject's `flex-1` already consumes the free
+            // space. The whole group carries the tooltip with every fact, so a
+            // clipped tail is still recoverable.
             <span
-              className="min-w-0 shrink truncate font-mono text-[10px]"
+              className="ml-auto min-w-0 shrink truncate font-mono text-[10px]"
               title={facts.map((fact) => fact.label).join(' · ')}
             >
               <span className="text-ink/25">· </span>
@@ -185,6 +182,11 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
           )}
         </button>
         <ToolRowActions tool={tool} isReminder={view.isReminder} isMobile={isMobile} />
+        {/* The outcome sits at the row's RIGHT edge, immediately before the
+            toggle — the position the card's badge occupies. Inside the head it
+            preceded the facts, so the label slid left with their width and two
+            rows never lined up. */}
+        <span className={`shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
         {/* Pointer-only repeat of the head's toggle: the chip must sit LEFT of
             the glyph, and a button cannot nest inside the row's own button. The
             head still owns `aria-expanded`, so this span is hidden from AT. */}

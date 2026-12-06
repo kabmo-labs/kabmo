@@ -7,7 +7,7 @@
  * The `tui` style — omp's terminal transcript, drawn as coloured text.
  *
  * The style is deliberately NOT a card: omp's terminal writes a call as a
- * status line (`✔ Bash: bun test [done] · 599ms`), and the colour carries what
+ * status line (`✔ Bash: bun test · 599ms [done]`), and the colour carries what
  * a box would otherwise carry with borders. These are the properties that make
  * it that line rather than a recoloured card.
  *
@@ -19,7 +19,7 @@
  *   defect — the head then reads as one undifferentiated run of text.
  * - Facts are terminal text (`599ms · exit 0`), not pills, and a diff keeps
  *   `+4` green and `−1` red inside one statement.
- * - The trailing group (`[done]`, facts, toggle) is FLUSH RIGHT: the subject
+ * - The trailing group (facts, `[done]`, toggle) is FLUSH RIGHT: the subject
  *   fills the gap and the browser ellipsizes it there. The subject is never
  *   pre-clipped — a literal `…` mid-row left the group short of the edge.
  * - The head is the toggle, with the SHARED wording (`toolToggleLabel`), so
@@ -157,6 +157,15 @@ function headClasses(el: HTMLElement): string[] {
   return Array.from(head(el).children).map((child) => (child as HTMLElement).className);
 }
 
+/** The bracketed outcome — the row's last word, beside the toggle glyph. */
+function outcomeSpan(el: HTMLElement): HTMLElement {
+  const found = Array.from(row(el).querySelectorAll('span')).find((node) =>
+    /^\[(done|failed|running|aborted|skipped)\]$/.test(node.textContent ?? ''),
+  );
+  if (!found) throw new Error('no outcome span in the row');
+  return found as HTMLElement;
+}
+
 describe('the tui style', () => {
   test('the section announces the style and draws a LINE, not a card', async () => {
     const el = await mount([OK_TOOL]);
@@ -173,49 +182,56 @@ describe('the tui style', () => {
     expect(frame.className).not.toContain('bg-');
   });
 
-  test('the head is one status line: glyph, title, subject, bracketed outcome', async () => {
+  test('the row is one status line: glyph, title, subject, facts, outcome', async () => {
     const el = await mount([OK_TOOL]);
     const text = head(el).textContent ?? '';
     expect(text).toContain('Bash');
     expect(text).toContain(':');
     expect(text).toContain('bun test');
-    // A one-line head carries the outcome as a word, not as the card's badge.
-    expect(text).toContain('[done]');
+    // The outcome is the line's last word, on the row rather than inside the
+    // expand control, so it can sit beside the toggle.
+    expect(row(el).textContent).toContain('[done]');
     // …and the same word for a screen reader, from the shared glyph table.
     expect(head(el).querySelector('.sr-only')?.textContent).toBe('Done');
   });
 
-  test('the subject fills up to a flush-right outcome, facts and toggle', async () => {
+  test('the outcome sits beside the toggle, after the facts', async () => {
+    const el = await mount([OK_TOOL]);
+    const outcome = outcomeSpan(el);
+    // Document order is the visual order on one flex line: the facts end the
+    // head, and the outcome is the last text before the toggle.
+    const headEl = head(el);
+    expect(headEl.textContent).toContain('· 599ms');
+    expect(headEl.nextElementSibling).toBe(outcome);
+    expect(outcome.nextElementSibling?.textContent).toContain('▸');
+  });
+
+  test('the subject fills up to the facts, which own the auto margin', async () => {
     const el = await mount([LONG_COMMAND_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
     const subject = children.find((node) => node.className.includes('text-meta-text'));
     if (!subject) throw new Error('no subject span in the head');
-    // The subject fills the gap so the browser ellipsizes it at the trailing
-    // group's edge; a shrinking box left that group short of the row's edge.
+    // The subject fills the gap so the browser ellipsizes it at the facts'
+    // edge; a shrinking box left that group short of the row's edge.
     expect(subject.className).toContain('flex-1');
     expect(subject.className).toContain('truncate');
     // No literal `…` from the header: the full command reaches the row.
     expect(subject.textContent).toBe(LONG_COMMAND);
     expect(subject.textContent?.endsWith('…')).toBe(false);
-    expect(subject.nextElementSibling?.textContent).toContain('[done]');
-    // The outcome owns the auto margin, so the trailing group sits flush right.
-    const outcome = children.find((node) => node.textContent === '[done]');
-    if (!outcome) throw new Error('no outcome span in the head');
-    expect(outcome.className).toContain('ml-auto');
-    // A second auto margin would split the free space and park the outcome
-    // mid-row. The toggle glyph moved OUT of the head (the chip sits left of
-    // it), so uniqueness of the auto margin is the invariant, not its position.
-    expect(children.filter((node) => node.className.includes('ml-auto'))).toHaveLength(1);
+    // The outcome stays outside the head, so the subject's width cannot move it.
+    expect(children.some((node) => node.textContent === '[done]')).toBe(false);
   });
 
   test('a subject-less call (eval) still pins its outcome to the right edge', async () => {
     const el = await mount([EVAL_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
     expect(children.some((node) => node.className.includes('text-meta-text'))).toBe(false);
-    const outcome = children.find((node) => node.textContent === '[done]');
-    if (!outcome) throw new Error('no outcome span in the head');
-    expect(outcome.className).toContain('ml-auto');
-    expect(children.filter((node) => node.className.includes('ml-auto'))).toHaveLength(1);
+    // The head takes the free space itself (`flex-1`); the outcome and the
+    // toggle follow it at the row's right edge.
+    expect(head(el).className).toContain('flex-1');
+    const outcome = outcomeSpan(el);
+    expect(head(el).nextElementSibling).toBe(outcome);
+    expect(outcome.nextElementSibling?.textContent).toContain('▸');
   });
 
   test('title and subject are different colours', async () => {
@@ -232,18 +248,18 @@ describe('the tui style', () => {
 
   test('the outcome colour follows the call state', async () => {
     const ok = await mount([OK_TOOL]);
-    expect(head(ok).textContent).toContain('[done]');
-    expect(headClasses(ok).some((cls) => cls.includes('text-success-text'))).toBe(true);
+    expect(outcomeSpan(ok).textContent).toBe('[done]');
+    expect(outcomeSpan(ok).className).toContain('text-success-text');
 
     render(null, container);
     const failed = await mount([FAILED_TOOL]);
-    expect(head(failed).textContent).toContain('[failed]');
-    expect(headClasses(failed).some((cls) => cls.includes('text-error-text'))).toBe(true);
+    expect(outcomeSpan(failed).textContent).toBe('[failed]');
+    expect(outcomeSpan(failed).className).toContain('text-error-text');
 
     render(null, container);
     const running = await mount([RUNNING_TOOL]);
-    expect(head(running).textContent).toContain('[running]');
-    expect(headClasses(running).some((cls) => cls.includes('text-info-text'))).toBe(true);
+    expect(outcomeSpan(running).textContent).toBe('[running]');
+    expect(outcomeSpan(running).className).toContain('text-info-text');
   });
 
   test('the collapsed line states the facts as terminal text', async () => {
