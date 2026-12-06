@@ -229,6 +229,9 @@ describe('native pickers and form structure', () => {
     );
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
     expect(container.querySelector('input[type="color"]')).not.toBeNull();
+    expect((container.querySelector('input[type="text"]') as HTMLInputElement).getAttribute('aria-label')).toBe(
+      'Colour hex value',
+    );
     expect(container.querySelector('input[type="date"]')).not.toBeNull();
     expect(container.querySelector('input[type="time"]')).not.toBeNull();
   });
@@ -272,5 +275,47 @@ describe('native pickers and form structure', () => {
     down.click();
     up.click();
     expect(seen).toEqual([1, 3]);
+  });
+
+  test('Stepper ignores an empty or invalid field instead of writing 0/NaN', async () => {
+    const seen: number[] = [];
+    render(h(Stepper, { label: 'Count', value: 2, onChange: (next) => seen.push(next) }), container);
+    const field = container.querySelector('input') as HTMLInputElement;
+    await act(async () => {
+      field.value = '';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(seen).toEqual([]);
+    await act(async () => {
+      field.value = '3';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(seen).toEqual([3]);
+  });
+
+  test('FormField labels the control it wraps without a caller id', () => {
+    render(h(FormField, { label: 'Name', children: h('input', { id: 'inner' }) }), container);
+    const label = container.querySelector('label') as HTMLLabelElement;
+    expect(label.querySelector('input')).not.toBeNull();
+    expect(label.getAttribute('for')).toBeNull();
+  });
+
+  test('Combobox closes its list when the press starts outside it', async () => {
+    render(
+      h(Combobox, {
+        value: 'a',
+        options: [{ value: 'a', label: 'Alpha' }],
+        onChange: () => {},
+        ariaLabel: 'Pick one',
+      }),
+      container,
+    );
+    const field = container.querySelector('input') as HTMLInputElement;
+    await act(async () => field.focus());
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+    await act(async () => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
   });
 });

@@ -34,6 +34,9 @@ export interface ProgressBarProps {
 
 /** A determinate progress bar with its accessible value. */
 export function ProgressBar({ value, max = 100, label, tone = 'info', showValue = false }: ProgressBarProps) {
+  // ARIA's range is closed: a value above max or a NaN is an invalid control.
+  const ceiling = Number.isFinite(max) && max > 0 ? max : 0;
+  const now = Number.isFinite(value) ? Math.min(Math.max(0, value), ceiling) : 0;
   return (
     <div class="flex flex-col gap-1">
       <div class="flex items-center justify-between text-[10px] text-ink/50">
@@ -44,8 +47,8 @@ export function ProgressBar({ value, max = 100, label, tone = 'info', showValue 
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={value}
+        aria-valuemax={ceiling}
+        aria-valuenow={now}
         class="h-1.5 w-full overflow-hidden rounded-full bg-ink/10"
       >
         <div class={`h-full rounded-full transition-[width] ${BAR_TONE[tone]}`} style={{ width: `${pct(value, max)}%` }} />
@@ -131,7 +134,7 @@ export function CodeBlock({ content, language, wrap = false }: CodeBlockProps) {
   return (
     <div class="flex flex-col overflow-hidden rounded-md border border-ink/15 bg-canvas">
       {language ? (
-        <div class="border-b border-ink/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-ink/40">{language}</div>
+        <div class="border-b border-ink/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink/40">{language}</div>
       ) : null}
       <pre class={`max-h-72 overflow-auto px-2 py-1.5 font-mono text-[10.5px] leading-[1.45] text-ink/85 ${wrap ? 'whitespace-pre-wrap break-words' : ''}`}>
         <code>{content}</code>
@@ -247,7 +250,7 @@ const SPARK_STROKE: Record<DisplayTone, string> = {
 
 /** A tiny line chart; no axes, the shape is the fact. */
 export function Sparkline({ values, ariaLabel, width = 96, height = 20, tone = 'info' }: SparklineProps) {
-  if (values.length === 0) return <span aria-label={ariaLabel} />;
+  if (values.length === 0) return <span role="img" aria-label={ariaLabel} />;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;

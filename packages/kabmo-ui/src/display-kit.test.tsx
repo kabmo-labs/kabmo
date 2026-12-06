@@ -97,6 +97,21 @@ describe('card', () => {
     await act(async () => card.click());
     expect(opened).toBe(1);
   });
+
+  test('a control in the card keeps its own click', async () => {
+    let opened = 0;
+    let refreshed = 0;
+    render(
+      h(Card, {
+        onClick: () => { opened += 1; },
+        children: h('button', { id: 'refresh', onClick: () => { refreshed += 1; } }, 'Refresh'),
+      }),
+      container,
+    );
+    await act(async () => (container.querySelector('#refresh') as HTMLButtonElement).click());
+    expect(refreshed).toBe(1);
+    expect(opened).toBe(0);
+  });
 });
 
 describe('marks', () => {
@@ -129,6 +144,7 @@ describe('marks', () => {
     );
     expect(container.textContent).toContain('AL');
     expect(container.textContent).toContain('+1');
+    expect(container.querySelector('[role="img"][aria-label="Ada Lovelace"]')).not.toBeNull();
   });
 
   test('Skeleton and Spinner are the two loading marks', () => {

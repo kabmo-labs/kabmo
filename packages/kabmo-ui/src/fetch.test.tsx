@@ -159,6 +159,20 @@ describe('useKabmoFetch', () => {
     expect(read()).toBe('null|loading|ok');
   });
 
+  test('a response for the previous URL cannot land after the hook goes inactive', async () => {
+    await act(async () => render(h(Probe, { url: '/api/a' }), container));
+    await settle();
+    expect(requests).toHaveLength(1);
+
+    // Same panel, new URL, and the view is hidden: no second request is made,
+    // so only the sequence guard can stop the first answer from being written.
+    await act(async () => render(h(Probe, { url: '/api/b', enabled: false }), container));
+    await settle();
+    await act(async () => requests[0].resolve({ value: 1 }));
+    await settle();
+    expect(read()).toBe('null|idle|ok');
+  });
+
   test('a disabled or absent URL makes no request at all', async () => {
     await act(async () => render(h(Probe, { url: '/api/a', enabled: false }), container));
     await settle();

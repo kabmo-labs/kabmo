@@ -15,7 +15,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import { useEscape } from './overlay-utils';
+import { useEscape, useOutsideClick } from './overlay-utils';
+import { useFocusTrap } from './focus-trap';
 import { Button } from './buttons';
 import { Dialog } from './primitives';
 
@@ -27,18 +28,27 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
-function useOutsideClick(open: boolean, ref: { current: HTMLElement | null }, close: () => void): void {
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open, close, ref]);
-}
-
 function MenuRows({ items, close }: { items: readonly MenuItem[]; close: () => void }) {
+  /** Move focus among the enabled rows, as a `menu` role promises. */
+  const move = (event: KeyboardEvent) => {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const menu = (event.currentTarget as HTMLElement).parentElement;
+    const rows = [...(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? [])];
+    if (rows.length === 0) return;
+    const index = rows.indexOf(event.currentTarget as HTMLButtonElement);
+    const next =
+      event.key === 'ArrowDown'
+        ? Math.min(rows.length - 1, index + 1)
+        : event.key === 'ArrowUp'
+          ? Math.max(0, index - 1)
+          : event.key === 'Home'
+            ? 0
+            : rows.length - 1;
+    rows[next]?.focus();
+  };
+
   return (
     <>
       {items.map((item) => (
@@ -47,6 +57,7 @@ function MenuRows({ items, close }: { items: readonly MenuItem[]; close: () => v
           type="button"
           role="menuitem"
           disabled={item.disabled}
+          onKeyDown={move}
           onClick={() => {
             item.onSelect();
             close();
@@ -73,9 +84,15 @@ export interface DropdownMenuProps {
 export function DropdownMenu({ label, items, trigger, align = 'start' }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   useEscape(open, close);
   useOutsideClick(open, ref, close);
+  // A menu opened from the keyboard lands on its first action.
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([disabled])')?.focus();
+  }, [open]);
 
   return (
     <span ref={ref} class="relative inline-flex">
@@ -93,6 +110,7 @@ export function DropdownMenu({ label, items, trigger, align = 'start' }: Dropdow
         <div
           role="menu"
           aria-label={label}
+          ref={menuRef}
           class={`absolute top-full z-40 mt-1 min-w-40 rounded-md border border-ink/15 bg-paper p-1 shadow-xl ${
             align === 'end' ? 'right-0' : 'left-0'
           }`}
@@ -124,6 +142,7 @@ export interface ContextMenuProps {
 /** A menu at the pointer, opened by right-clicking its children. */
 export function ContextMenu({ items, children, label = 'Context menu' }: ContextMenuProps) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const close = () => setAt(null);
   useEscape(at !== null, close);
 
@@ -131,6 +150,7 @@ export function ContextMenu({ items, children, label = 'Context menu' }: Context
     if (at === null) return;
     const onPointerDown = () => close();
     document.addEventListener('pointerdown', onPointerDown);
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([disabled])')?.focus();
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [at]);
 
@@ -148,6 +168,7 @@ export function ContextMenu({ items, children, label = 'Context menu' }: Context
             <div
               role="menu"
               aria-label={label}
+              ref={menuRef}
               style={{ left: `${at.x}px`, top: `${at.y}px` }}
               class="fixed z-[70] min-w-40 rounded-md border border-ink/15 bg-paper p-1 shadow-xl"
               onPointerDown={(event) => event.stopPropagation()}
@@ -222,16 +243,20 @@ export interface DrawerProps {
 
 /** A side panel over the page, portalled out of any transformed ancestor. */
 export function Drawer({ open, title, onClose, children, footer, side = 'right', widthClass = 'w-96' }: DrawerProps) {
+  const box = useRef<HTMLElement>(null);
   useEscape(open, onClose);
+  useFocusTrap(open, box);
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div class="fixed inset-0 z-[60] flex bg-ink/35" onClick={onClose}>
       <aside
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        class={`flex h-full max-w-full flex-col border-ink/10 bg-paper text-ink shadow-2xl ${widthClass} ${
+        class={`flex h-full max-w-full flex-col border-ink/10 bg-paper text-ink shadow-2xl outline-none ${widthClass} ${
           side === 'right' ? 'ml-auto border-l' : 'mr-auto border-r'
         }`}
         onClick={(event) => event.stopPropagation()}

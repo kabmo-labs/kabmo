@@ -14,7 +14,8 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import { useEscape } from './overlay-utils';
+import { useEscape, useOutsideClick } from './overlay-utils';
+import { useFocusTrap } from './focus-trap';
 import { Button } from './buttons';
 import { AlertDialog } from './menus';
 
@@ -69,6 +70,7 @@ export function Popconfirm({
   const ref = useRef<HTMLSpanElement>(null);
   const close = () => setOpen(false);
   useEscape(open, close);
+  useOutsideClick(open, ref, close);
 
   return (
     <span ref={ref} class="relative inline-flex">
@@ -196,12 +198,16 @@ export interface CommandPaletteProps {
 
 /** A modal command list over the page. */
 export function CommandPalette({ open, onClose, commands, placeholder, emptyText }: CommandPaletteProps) {
+  const box = useRef<HTMLDivElement>(null);
   useEscape(open, onClose);
+  useFocusTrap(open, box);
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div class="fixed inset-0 z-[70] flex items-start justify-center bg-ink/35 p-4 pt-[15vh]" onClick={onClose}>
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"

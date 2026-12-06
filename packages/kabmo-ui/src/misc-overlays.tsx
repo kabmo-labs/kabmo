@@ -14,8 +14,10 @@
  */
 
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { useEscape } from './overlay-utils';
+import { useFocusTrap } from './focus-trap';
 import { Button } from './buttons';
 import { Drawer } from './menus';
 
@@ -29,16 +31,20 @@ export interface BottomSheetProps {
 
 /** A sheet that rises from the bottom of the viewport. */
 export function BottomSheet({ open, title, onClose, children, footer }: BottomSheetProps) {
+  const box = useRef<HTMLElement>(null);
   useEscape(open, onClose);
+  useFocusTrap(open, box);
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div class="fixed inset-0 z-[60] flex items-end bg-ink/35" onClick={onClose}>
       <section
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        class="flex max-h-[80vh] w-full flex-col rounded-t-xl border border-ink/15 bg-paper text-ink shadow-2xl"
+        class="flex max-h-[80vh] w-full flex-col rounded-t-xl border border-ink/15 bg-paper text-ink shadow-2xl outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <header class="flex h-10 flex-none items-center gap-2 border-b border-ink/10 px-3">
@@ -70,11 +76,15 @@ export interface LightboxProps {
 
 /** A full-screen image viewer. */
 export function Lightbox({ open, src, alt, caption, onClose }: LightboxProps) {
+  const box = useRef<HTMLDivElement>(null);
   useEscape(open, onClose);
+  useFocusTrap(open, box);
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
+      ref={box}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={alt}

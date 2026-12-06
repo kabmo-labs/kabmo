@@ -193,7 +193,10 @@ export interface ImageProps {
 
 /** An image that shows a text fallback when it cannot load. */
 export function Image({ src, alt, fallback, className }: ImageProps) {
-  const [failed, setFailed] = useState(false);
+  // The SOURCE that failed, not a boolean: a new `src` is a new attempt, and
+  // the fallback must not stick after one broken URL.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
   if (failed) {
     return (
       <span class={`inline-flex items-center justify-center rounded border border-ink/15 bg-ink/5 px-2 py-1 text-[10px] text-ink/45 ${className ?? ''}`}>
@@ -201,5 +204,5 @@ export function Image({ src, alt, fallback, className }: ImageProps) {
       </span>
     );
   }
-  return <img src={src} alt={alt} class={className} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} class={className} onError={() => setFailedSrc(src)} />;
 }

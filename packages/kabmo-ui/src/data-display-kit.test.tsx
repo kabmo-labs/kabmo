@@ -68,6 +68,13 @@ describe('progress and facts', () => {
     expect(container.textContent).toContain('50%');
   });
 
+  test('ProgressBar clamps a value outside its range for ARIA', () => {
+    render(h(ProgressBar, { label: 'Jobs', value: 120, max: 100 }), container);
+    const bar = container.querySelector('[role="progressbar"]') as HTMLElement;
+    expect(bar.getAttribute('aria-valuenow')).toBe('100');
+    expect(bar.getAttribute('aria-valuemax')).toBe('100');
+  });
+
   test('Meter and Stat render their numbers', () => {
     render(
       h('div', {}, [
@@ -151,8 +158,9 @@ describe('charts', () => {
     expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Load');
   });
 
-  test('Sparkline with no values renders no chart', () => {
+  test('Sparkline with no values renders no chart but keeps its name', () => {
     render(h(Sparkline, { values: [], ariaLabel: 'Load' }), container);
     expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Load');
   });
 });

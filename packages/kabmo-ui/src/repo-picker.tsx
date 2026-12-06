@@ -272,18 +272,26 @@ export function RepoPicker({ scope, className, disabled = false, onManage, manag
               value={query}
               onInput={(event) => setQuery(event.currentTarget.value)}
               placeholder="Search repos..."
+              aria-label="Search repositories"
               title="Search repositories"
               class="w-full bg-transparent outline-none text-xs text-ink placeholder-ink/40"
               autoFocus
             />
             {query && (
-              <button type="button" onClick={() => setQuery('')} title="Clear search" class="text-ink/40 hover:text-ink">
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                title="Clear search"
+                class="text-ink/40 hover:text-ink"
+              >
                 ×
               </button>
             )}
             <button
               type="button"
               onClick={() => scope.refresh()}
+              aria-label="Refresh nested repos"
               title="Refresh nested repos"
               disabled={scope.scanning}
               class="text-ink/40 hover:text-ink transition-colors disabled:opacity-40"

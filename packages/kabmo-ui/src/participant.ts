@@ -73,10 +73,20 @@ export function useRpc<In = unknown, Out = unknown>(method: string): RpcState<In
       const services = requireServices();
       const mine = ++sequence.current;
       setPending(true);
-      const outcome: PluginRpcOutcome =
-        services.callRpc && pluginId
-          ? await services.callRpc(pluginId, method, input)
-          : { ok: false, error: { code: 'no_plugin', message: 'This component is not inside a plugin.' } };
+      let outcome: PluginRpcOutcome;
+      try {
+        outcome =
+          services.callRpc && pluginId
+            ? await services.callRpc(pluginId, method, input)
+            : { ok: false, error: { code: 'no_plugin', message: 'This component is not inside a plugin.' } };
+      } catch (cause) {
+        // The host maps transport failures to an outcome, but this hook is a
+        // public contract: a thrown call must not leave `pending` stuck forever.
+        outcome = {
+          ok: false,
+          error: { code: 'transport', message: cause instanceof Error ? cause.message : String(cause) },
+        };
+      }
       if (mine !== sequence.current) return outcome;
       setPending(false);
       if (outcome.ok) {

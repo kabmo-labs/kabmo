@@ -18,6 +18,7 @@ import {
   Drawer,
   DropdownMenu,
   HoverCard,
+  Popconfirm,
   Popover,
   Tooltip,
 } from '@kabmo-labs/kabmo-ui/components';
@@ -76,6 +77,9 @@ describe('hover overlays', () => {
     });
     expect(container.querySelector('[role="tooltip"]')?.textContent).toBe('Tip text');
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Card text');
+    // The description is on the focusable child, not on a wrapper.
+    const trigger = container.querySelector('button') as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-describedby')).toBe(container.querySelector('[role="tooltip"]')?.id ?? null);
   });
 
   test('Popover toggles its panel', async () => {
@@ -84,6 +88,34 @@ describe('hover overlays', () => {
     await act(async () => trigger.click());
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Panel');
     await act(async () => trigger.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('Popover closes when the press starts outside it', async () => {
+    render(h(Popover, { trigger: 'Open', ariaLabel: 'Details', children: h('p', {}, 'Panel') }), container);
+    await act(async () => (container.querySelector('button') as HTMLButtonElement).click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    await act(async () => {
+      document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('Popconfirm closes when the press starts outside it', async () => {
+    render(
+      h(Popconfirm, {
+        label: 'Archive',
+        message: 'Archive this?',
+        onConfirm: () => {},
+        children: h('button', {}, 'Archive'),
+      }),
+      container,
+    );
+    await act(async () => (container.querySelector('button') as HTMLButtonElement).click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    await act(async () => {
+      document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 });
@@ -189,5 +221,34 @@ describe('dialogs', () => {
     const close = document.querySelector('button[aria-label="Close"]') as HTMLButtonElement;
     await act(async () => close.click());
     expect(closed).toBe(1);
+  });
+
+  test('Drawer moves focus inside, locks the page and restores focus on close', async () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'open';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    await act(async () => {
+      render(
+        h(Drawer, {
+          open: true,
+          title: 'Details',
+          onClose: () => {},
+          children: h('p', {}, 'Body'),
+        }),
+        container,
+      );
+    });
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await act(async () => {
+      render(null, container);
+    });
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
   });
 });

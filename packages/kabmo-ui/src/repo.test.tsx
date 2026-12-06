@@ -28,7 +28,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { configureUiKit, useRepoScope, type RepoScope, type UiKitServices } from '@kabmo-labs/kabmo-ui';
+import { configureUiKit, RepoPicker, useRepoScope, type RepoScope, type UiKitServices } from '@kabmo-labs/kabmo-ui';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -214,5 +214,35 @@ describe('useRepoScope', () => {
 
     // A leaked listener would re-render a torn-down panel on every host write.
     expect(listeners).toHaveLength(0);
+  });
+
+  test('the picker names its search, clear and refresh controls', async () => {
+    scope = {
+      root: '/ws',
+      repo: '.',
+      rows: [{ repo: '.', label: 'Workspace', short: 'ws' }],
+      scanning: false,
+      ready: true,
+    };
+    function Picker() {
+      const handle = useRepoScope();
+      return h(RepoPicker, { scope: handle });
+    }
+
+    await act(async () => render(h(Picker, {}), container));
+    await settle();
+    await act(async () => {
+      (container.querySelector('button[title="Switch git project"]') as HTMLButtonElement).click();
+    });
+    await settle();
+
+    expect(document.querySelector('input[aria-label="Search repositories"]')).not.toBeNull();
+    expect(document.querySelector('button[aria-label="Refresh nested repos"]')).not.toBeNull();
+    const search = document.querySelector('input[aria-label="Search repositories"]') as HTMLInputElement;
+    await act(async () => {
+      search.value = 'work';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(document.querySelector('button[aria-label="Clear search"]')).not.toBeNull();
   });
 });

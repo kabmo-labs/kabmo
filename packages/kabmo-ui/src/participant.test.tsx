@@ -129,6 +129,26 @@ describe('useRpc', () => {
     expect(rpc.get().error?.code).toBe('unknown_method');
   });
 
+  test('a thrown transport call settles pending and becomes an outcome', async () => {
+    const services = makeUiKitServices();
+    configureUiKit({
+      ...services,
+      callRpc: async () => {
+        throw new Error('network down');
+      },
+    });
+    const rpc = mount(() => useRpc('list'));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await rpc.get().call(null);
+    });
+
+    expect(outcome).toEqual({ ok: false, error: { code: 'transport', message: 'network down' } });
+    expect(rpc.get().error?.code).toBe('transport');
+    expect(rpc.get().pending).toBe(false);
+  });
+
   test('a superseded call does not overwrite the newer one', async () => {
     // The first call answers LATE; the second, immediately.
     let releaseFirst: (() => void) | null = null;

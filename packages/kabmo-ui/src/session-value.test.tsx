@@ -28,7 +28,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { configureUiKit, useSessionValue, type PanelContext, type UiKitServices } from '@kabmo-labs/kabmo-ui';
+import { configureUiKit, useSessionState, useSessionValue, type PanelContext, type UiKitServices } from '@kabmo-labs/kabmo-ui';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'Event', 'MouseEvent', 'KeyboardEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -38,6 +38,7 @@ const CONTEXT: PanelContext = { sessionId: 's1', workspacePath: '/ws', theme: 'p
 /** The store behind the fake seam: one slot per session+key, as the host has. */
 function makeServices() {
   const store = new Map<string, string>();
+  const json = new Map<string, unknown>();
   const listeners = new Map<string, Set<() => void>>();
   const slotKey = (key: string) => `${CONTEXT.sessionId}:${key}`;
 
@@ -55,6 +56,11 @@ function makeServices() {
       listeners.set(slotKey(key), bucket);
       return () => bucket.delete(listener);
     },
+    getSessionJson: <T,>(_sessionId: string | null, key: string) => json.get(slotKey(key)) as T | undefined,
+    setSessionJson: (_sessionId, key, value) => {
+      json.set(slotKey(key), value);
+    },
+    subscribeSessionJson: () => () => {},
     readWorkspaceFile: async () => '',
   };
 
@@ -158,5 +164,56 @@ describe('useSessionValue', () => {
     setTimeout(() => settled.resolve(), 40);
     await settled.promise;
     expect(store.get(`${CONTEXT.sessionId}:note`)).toBe('from elsewhere');
+  });
+
+  test('a pending write survives the unmount that hides the panel', async () => {
+    const { services, store } = makeServices();
+    configureUiKit(services);
+
+    function Field() {
+      const { value, update } = useSessionValue('note', 10_000);
+      return h('input', {
+        id: 'field',
+        value: value ?? '',
+        onInput: (event: Event) => update((event.target as HTMLInputElement).value),
+      });
+    }
+
+    await act(async () => {
+      render(h(Field, {}), container);
+    });
+    const field = container.querySelector('#field') as HTMLInputElement;
+    await act(async () => {
+      field.value = 'typed then left';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    // The debounce has not fired yet, so the store still holds nothing.
+    expect(store.get(`${CONTEXT.sessionId}:note`)).toBeUndefined();
+
+    await act(async () => {
+      render(null, container);
+    });
+    expect(store.get(`${CONTEXT.sessionId}:note`)).toBe('typed then left');
+  });
+});
+
+describe('useSessionState', () => {
+  test('an inline fallback does not reset the value on every render', async () => {
+    const { services } = makeServices();
+    configureUiKit(services);
+
+    function Probe() {
+      // A literal object: a new identity on every render, which used to re-run
+      // the read effect and overwrite the state with the fallback each time.
+      const [value, setValue] = useSessionState<{ n: number }>('state', { n: 0 });
+      return h('button', { id: 'state', onClick: () => setValue({ n: 2 }) }, String(value.n));
+    }
+
+    await act(async () => {
+      render(h(Probe, {}), container);
+    });
+    expect(container.textContent).toBe('0');
+    await act(async () => (container.querySelector('#state') as HTMLButtonElement).click());
+    expect(container.textContent).toBe('2');
   });
 });

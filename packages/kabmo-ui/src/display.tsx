@@ -10,6 +10,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
+import { fromNestedControl, keyFromNestedControl } from './dom-guard';
 
 export interface CardProps {
   children: ComponentChildren;
@@ -57,11 +58,17 @@ export function Card({
       role="button"
       tabIndex={0}
       aria-label={ariaLabel}
-      onClick={onClick}
+      onClick={(event) => {
+        // A button in the card's content keeps its own click; the whole-card
+        // target must not also fire.
+        if (fromNestedControl(event)) return;
+        onClick();
+      }}
       draggable={dragProps.draggable}
       onDragStart={dragProps.onDragStart}
       onDragEnd={dragProps.onDragEnd}
       onKeyDown={(event) => {
+        if (keyFromNestedControl(event)) return;
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
         onClick();
@@ -151,7 +158,7 @@ export interface AvatarProps {
   size?: 'xs' | 'sm' | 'md';
 }
 
-const AVATAR_SIZE = { xs: 'h-5 w-5 text-[9px]', sm: 'h-6 w-6 text-[10px]', md: 'h-8 w-8 text-xs' };
+const AVATAR_SIZE = { xs: 'h-5 w-5 text-[10px]', sm: 'h-6 w-6 text-[10px]', md: 'h-8 w-8 text-xs' };
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -162,6 +169,7 @@ function initials(name: string): string {
 export function Avatar({ name, src, size = 'sm' }: AvatarProps) {
   return (
     <span
+      role="img"
       class={`inline-flex flex-none items-center justify-center overflow-hidden rounded-full border border-ink/15 bg-ink/5 font-medium text-ink/70 ${AVATAR_SIZE[size]}`}
       title={name}
       aria-label={name}
@@ -183,8 +191,8 @@ export function AvatarGroup({ people, max = 3, size = 'sm' }: AvatarGroupProps) 
   const rest = people.length - shown.length;
   return (
     <span class="flex items-center -space-x-1">
-      {shown.map((person) => (
-        <Avatar key={person.name} name={person.name} {...(person.src ? { src: person.src } : {})} size={size} />
+      {shown.map((person, index) => (
+        <Avatar key={`${person.name}-${index}`} name={person.name} {...(person.src ? { src: person.src } : {})} size={size} />
       ))}
       {rest > 0 ? <span class={`inline-flex items-center justify-center rounded-full border border-ink/15 bg-paper font-mono text-ink/50 ${AVATAR_SIZE[size]}`}>+{rest}</span> : null}
     </span>

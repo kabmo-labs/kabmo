@@ -22,7 +22,7 @@ import {
   StickyHeader,
 } from '@kabmo-labs/kabmo-ui/components';
 
-const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event', 'KeyboardEvent'] as const;
+const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event', 'KeyboardEvent', 'PointerEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 let window_: Window | null = null;
 let container: HTMLDivElement;
@@ -103,6 +103,34 @@ describe('stacks and grids', () => {
     });
     expect(handle.getAttribute('aria-valuenow')).toBe('55');
   });
+
+  test('ResizablePanel stops following the pointer after a cancel', async () => {
+    render(
+      h(ResizablePanel, {
+        initial: 0.5,
+        children: [h('p', { key: 'a' }, 'Left'), h('p', { key: 'b' }, 'Right')],
+      }),
+      container,
+    );
+    const handle = container.querySelector('[role="separator"]') as HTMLElement;
+    const box = handle.parentElement as HTMLElement;
+    box.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0 }) as DOMRect;
+
+    await act(async () => {
+      handle.dispatchEvent(new window.PointerEvent('pointerdown', { pointerId: 1, clientX: 50, bubbles: true }));
+    });
+    expect(handle.getAttribute('aria-valuenow')).toBe('50');
+
+    await act(async () => {
+      document.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }));
+    });
+    await act(async () => {
+      document.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 90, bubbles: true }));
+    });
+    // The cancelled gesture removed its listener; moving the pointer is ignored.
+    expect(handle.getAttribute('aria-valuenow')).toBe('50');
+  });
 });
 
 describe('regions', () => {
@@ -152,5 +180,19 @@ describe('utilities', () => {
     await act(async () => button.click());
     expect(written).toBe('hello');
     expect(button.textContent).toBe('Copied');
+  });
+
+  test('CopyButton reports a refused clipboard instead of doing nothing', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new Error('denied'); } },
+    });
+    render(h(CopyButton, { text: 'hello', label: 'Copy' }), container);
+    const button = container.querySelector('button') as HTMLButtonElement;
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+    });
+    expect(button.textContent).toBe('Copy failed');
   });
 });

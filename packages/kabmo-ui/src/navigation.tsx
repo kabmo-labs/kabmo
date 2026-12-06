@@ -13,11 +13,14 @@
 
 import type { ComponentChildren } from 'preact';
 import { createContext } from 'preact';
-import { useContext } from 'preact/hooks';
+import { useContext, useId } from 'preact/hooks';
 
 interface TabsContextValue {
   value: string;
   onChange: (value: string) => void;
+  ariaLabel: string;
+  /** The id prefix that ties each tab to its panel. */
+  idBase: string;
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
@@ -31,11 +34,10 @@ export interface TabsProps {
 
 /** A tab group's state, shared by its list and panels. */
 export function Tabs({ value, onChange, ariaLabel, children }: TabsProps) {
+  const idBase = useId();
   return (
-    <TabsContext.Provider value={{ value, onChange }}>
-      <div aria-label={ariaLabel} class="flex min-h-0 flex-col gap-2">
-        {children}
-      </div>
+    <TabsContext.Provider value={{ value, onChange, ariaLabel, idBase }}>
+      <div class="flex min-h-0 flex-col gap-2">{children}</div>
     </TabsContext.Provider>
   );
 }
@@ -56,13 +58,15 @@ export function TabList({ items, ariaLabel }: TabListProps) {
   const tabs = useContext(TabsContext);
   if (!tabs) return null;
   return (
-    <div role="tablist" aria-label={ariaLabel ?? 'Tabs'} class="flex flex-none items-center gap-0.5 border-b border-ink/10">
+    <div role="tablist" aria-label={ariaLabel ?? tabs.ariaLabel} class="flex flex-none items-center gap-0.5 border-b border-ink/10">
       {items.map((item) => (
         <button
           key={item.value}
+          id={`${tabs.idBase}-tab-${item.value}`}
           type="button"
           role="tab"
           aria-selected={tabs.value === item.value}
+          aria-controls={`${tabs.idBase}-panel-${item.value}`}
           disabled={item.disabled}
           onClick={() => tabs.onChange(item.value)}
           class={`cursor-pointer border-b-2 px-2.5 py-1.5 text-xs transition-colors disabled:cursor-default disabled:opacity-40 ${
@@ -88,7 +92,12 @@ export function TabPanel({ value, children }: TabPanelProps) {
   const tabs = useContext(TabsContext);
   if (!tabs || tabs.value !== value) return null;
   return (
-    <div role="tabpanel" class="min-h-0 flex-1">
+    <div
+      id={`${tabs.idBase}-panel-${value}`}
+      role="tabpanel"
+      aria-labelledby={`${tabs.idBase}-tab-${value}`}
+      class="min-h-0 flex-1"
+    >
       {children}
     </div>
   );
@@ -123,11 +132,15 @@ export function NavItem({
   disabled,
   horizontal = false,
 }: NavItemProps) {
+  // Both responsive labels are hidden from the accessibility tree so a screen
+  // reader does not hear "IssuesIssues"; without an explicit name the long
+  // label is the fallback, or the button would have no name at all.
+  const accessibleName = ariaLabel ?? (typeof children === 'string' ? children : undefined);
   return (
     <button
       type="button"
       aria-current={active ? 'page' : undefined}
-      aria-label={ariaLabel}
+      aria-label={accessibleName}
       title={title}
       disabled={disabled}
       onClick={onClick}

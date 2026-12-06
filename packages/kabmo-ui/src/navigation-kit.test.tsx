@@ -22,7 +22,7 @@ import {
   TreeView,
 } from '@kabmo-labs/kabmo-ui/components';
 
-const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event', 'MouseEvent'] as const;
+const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event', 'KeyboardEvent', 'MouseEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 let window_: Window | null = null;
 let container: HTMLDivElement;
@@ -82,10 +82,14 @@ describe('tabs', () => {
       container,
     );
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(container.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Sections');
     expect(container.textContent).toContain('Panel A');
     expect(container.textContent).not.toContain('Panel B');
     const tabs = [...container.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    const panel = container.querySelector('[role="tabpanel"]') as HTMLElement;
+    expect(tabs[0].getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0].id);
     await act(async () => tabs[1].click());
     expect(seen).toEqual(['b']);
   });
@@ -147,6 +151,57 @@ describe('lists', () => {
     expect((container.querySelector('nav') as HTMLElement).className).toContain('overflow-x-auto');
     await act(async () => first.click());
     expect(seen).toEqual(['issues']);
+  });
+
+  test('a short-label row without an explicit ariaLabel keeps the long label as its name', () => {
+    render(
+      h(NavList, {
+        ariaLabel: 'Sections',
+        orientation: 'responsive',
+        value: 'issues',
+        onChange: () => {},
+        items: [{ value: 'issues', label: 'Issues', shortLabel: 'Iss' }],
+      }),
+      container,
+    );
+    const row = container.querySelector('nav button') as HTMLButtonElement;
+    expect(row.getAttribute('aria-label')).toBe('Issues');
+  });
+
+  test('TreeView and MenuBar move focus with the arrow keys', async () => {
+    render(
+      h('div', {}, [
+        h(TreeView, {
+          key: 'tree',
+          ariaLabel: 'Files',
+          nodes: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }],
+          expanded: [],
+          onToggle: () => {},
+          selected: 'a',
+        }),
+        h(MenuBar, {
+          key: 'bar',
+          items: [
+            { id: 'one', label: 'One', onSelect: () => {} },
+            { id: 'two', label: 'Two', onSelect: () => {} },
+          ],
+        }),
+      ]),
+      container,
+    );
+    const treeRows = [...container.querySelectorAll<HTMLButtonElement>('[data-tree-item]')];
+    treeRows[0].focus();
+    await act(async () => {
+      treeRows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(treeRows[1]);
+
+    const menuRows = [...container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    menuRows[0].focus();
+    await act(async () => {
+      menuRows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(menuRows[1]);
   });
 
   test('Breadcrumb links all but the current page', async () => {

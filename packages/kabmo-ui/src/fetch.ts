@@ -108,11 +108,16 @@ export function useKabmoFetch<T>(url: string | null, options: KabmoFetchOptions 
   }, []);
 
   // A new URL is a new question: drop the old payload so the previous session's
-  // answer cannot render under the new title, then read.
+  // answer cannot render under the new title, then read. The sequence bump is
+  // what drops a request that is still in flight when the hook goes INACTIVE —
+  // otherwise its answer lands under the new URL, because no new `load()`
+  // incremented the guard.
   useEffect(() => {
+    requestRef.current += 1;
     setData(null);
     setError(null);
     if (active) load();
+    else setIsLoading(false);
   }, [url, active, load]);
 
   useEffect(() => {

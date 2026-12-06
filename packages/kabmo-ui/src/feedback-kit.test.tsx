@@ -149,4 +149,16 @@ describe('image', () => {
     expect(container.textContent).toContain('No preview');
     expect(container.querySelector('img')).toBeNull();
   });
+
+  test('a new source retries instead of keeping the fallback', async () => {
+    render(h(Image, { src: '/first.png', alt: 'Diagram', fallback: 'No preview' }), container);
+    await act(async () => {
+      (container.querySelector('img') as HTMLImageElement).dispatchEvent(new window.Event('error', { bubbles: true }));
+    });
+    expect(container.querySelector('img')).toBeNull();
+    await act(async () => {
+      render(h(Image, { src: '/second.png', alt: 'Diagram', fallback: 'No preview' }), container);
+    });
+    expect((container.querySelector('img') as HTMLImageElement).getAttribute('src')).toBe('/second.png');
+  });
 });

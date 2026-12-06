@@ -9,7 +9,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './buttons';
 
 export interface StackProps {
@@ -110,13 +110,18 @@ export function ResizablePanel({ children, direction = 'row', initial = 0.5, min
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture?.(event.pointerId);
           const onMove = (moveEvent: PointerEvent) => move(moveEvent.clientX, moveEvent.clientY);
-          const onUp = () => {
+          // `pointercancel` is the gesture being taken away (a window blur, a
+          // touch turned into a scroll). Without it the listeners outlive the
+          // drag and the divider keeps following the pointer.
+          const stop = () => {
             document.removeEventListener('pointermove', onMove);
-            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointerup', stop);
+            document.removeEventListener('pointercancel', stop);
           };
           onMove(event as unknown as PointerEvent);
           document.addEventListener('pointermove', onMove);
-          document.addEventListener('pointerup', onUp);
+          document.addEventListener('pointerup', stop);
+          document.addEventListener('pointercancel', stop);
         }}
         onKeyDown={(event) => {
           const delta = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -0.05 : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 0.05 : 0;
@@ -166,7 +171,7 @@ export function Divider({ orientation = 'horizontal', label }: DividerProps) {
   if (orientation === 'vertical') return <span role="separator" aria-orientation="vertical" class="mx-1 h-4 w-px flex-none bg-ink/10" />;
   if (label) {
     return (
-      <div role="separator" class="flex items-center gap-2 text-[9px] uppercase tracking-wider text-ink/35">
+      <div role="separator" class="flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink/35">
         <span class="h-px flex-1 bg-ink/10" />
         {label}
         <span class="h-px flex-1 bg-ink/10" />
@@ -192,18 +197,37 @@ export interface CopyButtonProps {
 
 /** Copy a string to the clipboard, then say so briefly. */
 export function CopyButton({ text, label = 'Copy' }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<number | null>(null);
+
+  // The "Copied" confirmation is a timer; an unmounted button must not keep it.
+  useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
+
+  const flash = (next: 'copied' | 'failed') => {
+    setState(next);
+    clearTimeout(timer.current ?? undefined);
+    timer.current = window.setTimeout(() => setState('idle'), 1500);
+  };
+
   return (
     <Button
       size="xs"
       onClick={() => {
-        void navigator.clipboard?.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        });
+        void (async () => {
+          try {
+            const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+            // A permission denial rejects; without this catch the button did
+            // nothing and the rejection surfaced as an unhandled console error.
+            if (!clipboard) throw new Error('Clipboard unavailable');
+            await clipboard.writeText(text);
+            flash('copied');
+          } catch {
+            flash('failed');
+          }
+        })();
       }}
     >
-      {copied ? 'Copied' : label}
+      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
     </Button>
   );
 }
@@ -231,7 +255,7 @@ export function FileIcon({ path }: FileIconProps) {
   return (
     <span
       aria-hidden="true"
-      class="inline-flex h-4 w-4 flex-none items-center justify-center rounded-sm bg-ink/5 font-mono text-[8px] text-ink/55"
+      class="inline-flex h-4 w-4 flex-none items-center justify-center rounded-sm bg-ink/5 font-mono text-[10px] text-ink/55"
     >
       {glyph}
     </span>

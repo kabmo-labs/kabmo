@@ -62,6 +62,28 @@ export function useSessionValue(key: string, delayMs = 400): SessionValue {
   // slot". Only the former may set `saving`, or an unrelated write would mark a
   // field dirty and write it straight back.
   const editing = useRef(false);
+  /**
+   * The write the debounce still owes.
+   *
+   * A plugin panel unmounts the moment it is hidden, which destroys the timer
+   * before it fires — so a note typed and then left within `delayMs` was lost
+   * with no message. The ref is what the cleanup writes.
+   */
+  const pendingWrite = useRef<{ sessionId: string | null; key: string; value: string } | null>(null);
+
+  const flush = useCallback(() => {
+    const write = pendingWrite.current;
+    if (!write) return;
+    pendingWrite.current = null;
+    try {
+      requireServices().setSessionValue(write.sessionId, write.key, write.value);
+      editing.current = false;
+      setStatus('saved');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      setStatus('error');
+    }
+  }, []);
 
   const read = useCallback((): string => {
     try {
@@ -96,18 +118,14 @@ export function useSessionValue(key: string, delayMs = 400): SessionValue {
 
   useEffect(() => {
     if (value === null || status !== 'saving') return;
-    const timer = setTimeout(() => {
-      try {
-        requireServices().setSessionValue(sessionId, key, value);
-        editing.current = false;
-        setStatus('saved');
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
-        setStatus('error');
-      }
-    }, delayMs);
+    pendingWrite.current = { sessionId, key, value };
+    const timer = setTimeout(flush, delayMs);
     return () => clearTimeout(timer);
-  }, [sessionId, key, value, status, delayMs]);
+  }, [sessionId, key, value, status, delayMs, flush]);
+
+  // A slot change and an unmount both happen while a write may still be owed.
+  // `flush` clears the ref first, so the timer firing later is a no-op.
+  useEffect(() => () => flush(), [sessionId, key, flush]);
 
   const update = useCallback((next: string) => {
     editing.current = true;
@@ -138,12 +156,20 @@ export function useSessionState<T>(
 ): [T, (value: T | ((prev: T) => T)) => void, boolean] {
   const { sessionId } = usePanelInfo();
   const [ready, setReady] = useState(false);
-  const [local, setLocal] = useState<T>(() => requireServices().getSessionJson?.<T>(sessionId, key) ?? fallback);
+  // The fallback is FALLBACK, not a dependency: an inline `{}` or `[]` changes
+  // identity every render, and re-running the read effect on each one calls
+  // `setLocal` with a fresh object, which renders again — an unbounded loop.
+  // The newest fallback is still what a missing slot reads as.
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
+  const [local, setLocal] = useState<T>(
+    () => requireServices().getSessionJson?.<T>(sessionId, key) ?? fallbackRef.current,
+  );
 
   const read = useCallback(() => {
     const stored = requireServices().getSessionJson?.<T>(sessionId, key);
-    setLocal(stored === undefined ? fallback : stored);
-  }, [sessionId, key, fallback]);
+    setLocal(stored === undefined ? fallbackRef.current : stored);
+  }, [sessionId, key]);
 
   useEffect(() => {
     setReady(true);
@@ -161,12 +187,12 @@ export function useSessionState<T>(
   const setValue = useCallback(
     (value: T | ((prev: T) => T)) => {
       const api = requireServices();
-      const current = api.getSessionJson?.<T>(sessionId, key) ?? fallback;
+      const current = api.getSessionJson?.<T>(sessionId, key) ?? fallbackRef.current;
       const resolved = typeof value === 'function' ? (value as (prev: T) => T)(current) : value;
       setLocal(resolved);
       api.setSessionJson?.(sessionId, key, resolved);
     },
-    [sessionId, key, fallback],
+    [sessionId, key],
   );
 
   return [local, setValue, ready];

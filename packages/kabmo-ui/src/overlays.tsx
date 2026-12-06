@@ -11,9 +11,10 @@
  * rule per call site.
  */
 
-import type { ComponentChildren } from 'preact';
-import { useId, useState } from 'preact/hooks';
-import { useEscape } from './overlay-utils';
+import type { ComponentChildren, VNode } from 'preact';
+import { cloneElement, isValidElement } from 'preact';
+import { useId, useRef, useState } from 'preact/hooks';
+import { useEscape, useOutsideClick } from './overlay-utils';
 
 export interface TooltipProps {
   content: string;
@@ -26,6 +27,13 @@ export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   useEscape(open, () => setOpen(false));
+  // The description belongs on the FOCUSABLE child, not on a wrapper a screen
+  // reader never lands on. A child that is not one element keeps the wrapper
+  // attribute as the fallback.
+  const element = isValidElement(children) ? (children as VNode<Record<string, unknown>>) : null;
+  const existing = typeof element?.props['aria-describedby'] === 'string' ? element.props['aria-describedby'] : undefined;
+  const described = open ? (existing ? `${existing} ${id}` : id) : existing;
+  const target = element ? cloneElement(element, { 'aria-describedby': described }) : children;
 
   return (
     <span
@@ -33,10 +41,14 @@ export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocusIn={() => setOpen(true)}
-      onFocusOut={() => setOpen(false)}
-      aria-describedby={open ? id : undefined}
+      onFocusOut={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && event.currentTarget.contains(next)) return;
+        setOpen(false);
+      }}
+      aria-describedby={element ? undefined : described}
     >
-      {children}
+      {target}
       {open ? (
         <span
           role="tooltip"
@@ -69,7 +81,11 @@ export function HoverCard({ content, children, widthClass = 'w-64' }: HoverCardP
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocusIn={() => setOpen(true)}
-      onFocusOut={() => setOpen(false)}
+      onFocusOut={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && event.currentTarget.contains(next)) return;
+        setOpen(false);
+      }}
     >
       {children}
       {open ? (
@@ -95,10 +111,13 @@ export interface PopoverProps {
 /** A click-to-open panel anchored to its trigger. */
 export function Popover({ trigger, ariaLabel, children, align = 'start' }: PopoverProps) {
   const [open, setOpen] = useState(false);
-  useEscape(open, () => setOpen(false));
+  const box = useRef<HTMLSpanElement>(null);
+  const close = () => setOpen(false);
+  useEscape(open, close);
+  useOutsideClick(open, box, close);
 
   return (
-    <span class="relative inline-flex">
+    <span ref={box} class="relative inline-flex">
       <button
         type="button"
         aria-label={ariaLabel}

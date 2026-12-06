@@ -10,7 +10,7 @@
  * re-exported by the public components entry.
  */
 
-import { useId, useMemo, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { FIELD_CLASS } from './inputs';
 
 export interface ComboboxOption {
@@ -39,9 +39,22 @@ export function Combobox({ value, options, onChange, placeholder, ariaLabel, dis
     return options.filter((option) => `${option.label} ${option.value} ${option.hint ?? ''}`.toLowerCase().includes(needle));
   }, [options, query]);
   const listId = useId();
+  const box = useRef<HTMLDivElement>(null);
+
+  // A list that outlives the click that dismissed it covers the field below.
+  // Pointerdown (not click) is what a click outside is delivered as when the
+  // press starts elsewhere and the pointer is released over the list.
+  useEffect(() => {
+    if (query === null) return;
+    const onDown = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setQuery(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [query]);
 
   return (
-    <div class="relative">
+    <div class="relative" ref={box}>
       <input
         role="combobox"
         aria-label={ariaLabel}

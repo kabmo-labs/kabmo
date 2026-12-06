@@ -35,7 +35,13 @@ export function TreeView({ nodes, expanded, onToggle, selected = null, onSelect,
         const open = expanded.includes(node.id);
         const hasChildren = Boolean(node.children?.length);
         return (
-          <li key={node.id} role="treeitem" aria-expanded={hasChildren ? open : undefined} aria-selected={selected === node.id}>
+          <li
+            key={node.id}
+            role="treeitem"
+            aria-level={depth + 1}
+            aria-expanded={hasChildren ? open : undefined}
+            aria-selected={selected === node.id}
+          >
             <div class="flex items-center gap-1" style={{ paddingLeft: `${depth * 12}px` }}>
               {hasChildren ? (
                 <button
@@ -51,8 +57,34 @@ export function TreeView({ nodes, expanded, onToggle, selected = null, onSelect,
               )}
               <button
                 type="button"
+                data-tree-item=""
                 disabled={node.disabled}
                 onClick={() => onSelect?.(node.id)}
+                onKeyDown={(event) => {
+                  const moves = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+                  if (moves.includes(event.key)) {
+                    event.preventDefault();
+                    const tree = event.currentTarget.closest('[role="tree"]');
+                    const items = [...(tree?.querySelectorAll<HTMLButtonElement>('[data-tree-item]') ?? [])];
+                    if (items.length === 0) return;
+                    const index = items.indexOf(event.currentTarget);
+                    const next =
+                      event.key === 'ArrowDown'
+                        ? Math.min(items.length - 1, index + 1)
+                        : event.key === 'ArrowUp'
+                          ? Math.max(0, index - 1)
+                          : event.key === 'Home'
+                            ? 0
+                            : items.length - 1;
+                    items[next]?.focus();
+                  } else if (hasChildren && event.key === 'ArrowRight' && !open) {
+                    event.preventDefault();
+                    onToggle(node.id);
+                  } else if (hasChildren && event.key === 'ArrowLeft' && open) {
+                    event.preventDefault();
+                    onToggle(node.id);
+                  }
+                }}
                 class={`min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left text-xs disabled:cursor-default disabled:opacity-40 ${
                   selected === node.id ? 'bg-ink/8 text-ink' : 'text-ink/70 hover:bg-ink/5 hover:text-ink'
                 }`}
@@ -91,6 +123,24 @@ export function MenuBar({ items, ariaLabel = 'Menu' }: { items: readonly MenuBar
           type="button"
           role="menuitem"
           disabled={item.disabled}
+          onKeyDown={(event) => {
+            const moves = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+            if (!moves.includes(event.key)) return;
+            event.preventDefault();
+            const bar = event.currentTarget.parentElement;
+            const rows = [...(bar?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? [])];
+            if (rows.length === 0) return;
+            const index = rows.indexOf(event.currentTarget);
+            const next =
+              event.key === 'ArrowRight'
+                ? Math.min(rows.length - 1, index + 1)
+                : event.key === 'ArrowLeft'
+                  ? Math.max(0, index - 1)
+                  : event.key === 'Home'
+                    ? 0
+                    : rows.length - 1;
+            rows[next]?.focus();
+          }}
           onClick={item.onSelect}
           class="cursor-pointer rounded px-2 py-1 text-xs text-ink/70 hover:bg-ink/5 hover:text-ink disabled:cursor-default disabled:opacity-40"
         >

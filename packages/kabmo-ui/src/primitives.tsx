@@ -14,7 +14,8 @@
  * plugin's own test harness, where no host is running.
  */
 
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
+import { useFocusTrap } from './focus-trap';
 import { uiKitServices } from './services';
 import type { CheckboxProps, DialogProps, PickerProps, ToastTone } from './controls';
 
@@ -40,8 +41,9 @@ function DialogFallback({
   form,
   ariaLabel,
 }: DialogProps) {
-  // The host's shell owns Escape; this fallback is only reached in a plugin's
-  // own test harness, so it carries the one key a dialog cannot omit.
+  // The host's shell owns Escape, focus and scroll; this fallback is only
+  // reached in a plugin's own test harness, so it carries the same contract.
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -51,6 +53,7 @@ function DialogFallback({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+  useFocusTrap(true, box);
 
   const body = (
     <>
@@ -61,10 +64,12 @@ function DialogFallback({
   return (
     <div class="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? title}
-        class={`bg-paper border border-ink/15 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-full flex flex-col overflow-hidden text-ink`}
+        class={`bg-paper border border-ink/15 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-full flex flex-col overflow-hidden text-ink outline-none`}
         onClick={(event) => event.stopPropagation()}
       >
         <div class="px-5 py-4 border-b border-ink/10 flex items-center justify-between flex-shrink-0">

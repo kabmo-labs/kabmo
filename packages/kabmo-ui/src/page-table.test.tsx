@@ -113,6 +113,7 @@ describe('table', () => {
       container,
     );
     expect(container.querySelector('table')?.getAttribute('aria-label')).toBe('Runs');
+    expect((container.querySelector('table')?.parentElement as HTMLElement).tabIndex).toBe(0);
     expect(container.querySelector('th')?.textContent).toBe('Name');
     expect(container.querySelector('td')?.textContent).toBe('build');
   });
@@ -141,6 +142,28 @@ describe('table', () => {
     expect(rows[0].getAttribute('aria-selected')).toBe('true');
     await act(async () => rows[1].click());
     expect(opened).toEqual(['Second']);
+  });
+
+  test('a control in a row keeps its own click', async () => {
+    let rowClicks = 0;
+    let controlClicks = 0;
+    render(
+      h(Table, {
+        ariaLabel: 'Runs',
+        children: h('tbody', {
+          children: h(TableRow, {
+            onClick: () => { rowClicks += 1; },
+            children: h(TableCell, {
+              children: h('button', { id: 'open', onClick: () => { controlClicks += 1; } }, 'Open'),
+            }),
+          }),
+        }),
+      }),
+      container,
+    );
+    await act(async () => (container.querySelector('#open') as HTMLButtonElement).click());
+    expect(controlClicks).toBe(1);
+    expect(rowClicks).toBe(0);
   });
 
   test('DataTable shows the empty state instead of a blank body', () => {

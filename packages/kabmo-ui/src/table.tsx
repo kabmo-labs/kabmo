@@ -9,6 +9,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
+import { fromNestedControl, keyFromNestedControl } from './dom-guard';
 
 export interface TableProps {
   ariaLabel: string;
@@ -18,7 +19,10 @@ export interface TableProps {
 /** A scrollable table frame. */
 export function Table({ ariaLabel, children }: TableProps) {
   return (
-    <div class="min-h-0 w-full overflow-auto">
+    <div
+      tabIndex={0}
+      class="min-h-0 w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+    >
       <table aria-label={ariaLabel} class="w-full border-collapse text-left text-xs text-ink">
         {children}
       </table>
@@ -41,11 +45,20 @@ export function TableRow({ children, selected = false, onClick }: TableRowProps)
     <tr
       class={frame}
       aria-selected={selected || undefined}
-      onClick={onClick}
+      onClick={
+        onClick
+          ? (event) => {
+              // A control in a cell keeps its own click.
+              if (fromNestedControl(event)) return;
+              onClick();
+            }
+          : undefined
+      }
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={
         onClick
           ? (event) => {
+              if (keyFromNestedControl(event)) return;
               if (event.key !== 'Enter' && event.key !== ' ') return;
               event.preventDefault();
               onClick();

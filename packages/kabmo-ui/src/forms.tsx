@@ -24,14 +24,14 @@ export interface FormFieldProps {
 
 /** A label, a control, and the two kinds of message under it. */
 export function FormField({ id, label, hint, error, children }: FormFieldProps) {
-  const generated = useId();
-  const fieldId = id ?? generated;
   return (
     <div class="flex flex-col gap-1">
-      <label for={fieldId} class={LABEL_CLASS}>
-        {label}
+      {/* An implicit label owns the control it wraps, so the association does
+          not depend on the caller also putting `fieldId` on the child. */}
+      <label class="flex flex-col gap-1" {...(id ? { for: id } : {})}>
+        <span class={LABEL_CLASS}>{label}</span>
+        {children}
       </label>
-      {children}
       {hint && !error ? <FieldHint>{hint}</FieldHint> : null}
       {error ? <FieldError>{error}</FieldError> : null}
     </div>
@@ -111,7 +111,16 @@ export function Stepper({ label, value, onChange, min = -Infinity, max = Infinit
           max={max === Infinity ? undefined : max}
           step={step}
           disabled={disabled}
-          onInput={(event) => onChange(clamp(Number(event.currentTarget.value)))}
+          onInput={(event) => {
+            const raw = event.currentTarget.value;
+            // An empty field is mid-edit, not zero, and a half-typed exponent
+            // is `NaN`. Writing either into state turns the control into one
+            // that types back at the user.
+            if (raw === '') return;
+            const next = Number(raw);
+            if (!Number.isFinite(next)) return;
+            onChange(clamp(next));
+          }}
           class={`${FIELD_CLASS} text-center font-mono`}
         />
         <button
@@ -184,6 +193,7 @@ export function ColorPicker({ label, value, onChange, disabled }: ColorPickerPro
         <input
           type="text"
           value={value}
+          aria-label={`${label} hex value`}
           disabled={disabled}
           onInput={(event) => onChange(event.currentTarget.value)}
           class={`${FIELD_CLASS} font-mono`}
