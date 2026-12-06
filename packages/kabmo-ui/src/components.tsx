@@ -23,7 +23,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { uiKitServices } from './services';
-export { Button, IconButton } from './buttons';
+export { Button, HeaderButton, IconButton, RefreshButton } from './buttons';
 export { ColumnHeader, ListRow, Section, Segmented, Sheet } from './surfaces';
 export { NumberInput, RadioGroup, SearchInput, Slider, Switch, TextField, Toggle } from './inputs';
 export { Banner, Callout, HoverCard, Popover, Tooltip } from './overlays';
@@ -128,13 +128,15 @@ interface PanelToolbarProps {
 /**
  * A row of controls below the title bar.
  *
- * Same padding, gap and separator in every panel; the plugin supplies the
- * controls, not the frame.
+ * The same 40px row as `PanelHeader` (`min-h-10`, not a content-sized strip):
+ * a toolbar is a chrome row, and a plugin's scope picker has to sit on the same
+ * line as the host's own. `wrap` may grow the row instead of clipping a filter
+ * bar, which is why the height is a floor rather than `h-10`.
  */
 export function PanelToolbar({ children, wrap = false }: PanelToolbarProps) {
   return (
     <div
-      class={`flex flex-shrink-0 items-center gap-1.5 border-b border-ink/10 px-3 py-1.5 ${
+      class={`flex min-h-10 flex-shrink-0 items-center gap-1.5 border-b border-ink/10 px-3 select-none ${
         wrap ? 'flex-wrap' : ''
       }`}
     >

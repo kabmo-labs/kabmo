@@ -133,10 +133,10 @@ interface ColumnHeaderProps {
   actions?: ComponentChildren;
 }
 
-/** A header for a column inside a panel — one lane, one list. */
+/** A header for a column inside a panel — one lane, one list. 40px, like a panel row. */
 export function ColumnHeader({ title, count, meta, actions }: ColumnHeaderProps) {
   return (
-    <header class="flex h-9 flex-none items-center gap-1.5 px-2.5 select-none">
+    <header class="flex h-10 flex-none items-center gap-1.5 px-3 select-none">
       <span class="truncate text-xs font-medium text-ink">{title}</span>
       {count ? <span class="text-[11px] text-ink/45">{count}</span> : null}
       {meta}

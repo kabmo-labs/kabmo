@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { createRef } from 'preact';
-import { Button, ColumnHeader, IconButton, ListRow, Panel, PanelHeader, Section, Segmented, Sheet } from '@kabmo-labs/kabmo-ui/components';
+import { Button, ColumnHeader, IconButton, ListRow, Panel, PanelHeader, PanelToolbar, Section, Segmented, Sheet } from '@kabmo-labs/kabmo-ui/components';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -104,6 +104,21 @@ describe('PanelHeader', () => {
 
     expect(container.querySelector('header')?.textContent).toContain('Stats');
     expect(container.querySelector('#body')).not.toBeNull();
+  });
+});
+
+describe('PanelToolbar', () => {
+  test('is the 40px chrome row, and wrap grows it instead of clipping', () => {
+    render(
+      h(PanelToolbar, { wrap: true, children: h('button', {}, 'scope') }),
+      container,
+    );
+    const row = container.firstElementChild as HTMLElement;
+    // The title bar's own height: a plugin's picker must sit on the same line.
+    expect(row.className).toContain('min-h-10');
+    expect(row.className).toContain('px-3');
+    expect(row.className).toContain('select-none');
+    expect(row.className).toContain('flex-wrap');
   });
 });
 
@@ -208,6 +223,8 @@ describe('ColumnHeader', () => {
       container,
     );
     expect(container.querySelector('header')?.textContent).toContain('Todo');
+    // A lane header is a panel row, not a shorter one of its own.
+    expect(container.querySelector('header')?.className).toContain('h-10');
     expect(container.querySelector('#column-meta')).not.toBeNull();
     expect(container.querySelector('#add-card')).not.toBeNull();
   });
