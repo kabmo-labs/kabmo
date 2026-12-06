@@ -4,7 +4,6 @@ import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 import { AccountSwitcher } from '@/client/components/common/account-switcher';
 import { SignOutButton } from '@/client/components/common/SignOutButton';
-import { safeBottom } from '@/client/lib/ui/safe-area';
 
 interface MobileSessionFooterProps {
   onSettings: () => void;
@@ -35,8 +34,15 @@ export function MobileSessionFooter({
   // surface the well rule already hid it, so this is the classic fix.
   return (
     <div
-      className="@container/footer px-3 pt-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 text-xs text-ink/60"
-      style={{ paddingBottom: safeBottom('0.75rem') }}
+      className="@container/footer px-3 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-2 flex-shrink-0 text-xs text-ink/60"
+      style={{
+        // The mirror of the drawer's title card, and the SAME height: `3.5rem`
+        // plus the bottom inset, exactly what the header reserves at the top.
+        // The floating chrome shrinks both cards to 40px through these
+        // variables, so the two ends of the drawer read as one frame.
+        height: 'var(--mobile-drawer-footer-height, calc(3.5rem + var(--kabmo-safe-bottom)))',
+        paddingBottom: 'var(--mobile-drawer-footer-padding-bottom, var(--kabmo-safe-bottom))',
+      }}
     >
       {/* The action labels follow the room LEFT after the account cluster, not
           the window: the account name keeps its width, and the labels disappear

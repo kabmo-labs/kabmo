@@ -418,8 +418,10 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
   overflow: visible;
   /* The header is a 40px card, so the notch cannot live inside it; it becomes
    * top padding on the drawer, and the card starts below it like the chat
-   * header's cards do. */
+   * header's cards do. The home indicator is the same fact at the other end,
+   * so the footer card is 40px and this padding keeps it above the bar. */
   padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: var(--kabmo-safe-bottom);
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card] {
@@ -438,6 +440,16 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='header'] {
   --mobile-drawer-header-height: 2.5rem;
   --mobile-drawer-header-padding-top: 0px;
+}
+
+/* The footer is the title card's mirror, with the SAME outer height. The header
+ * row IS its card, so 2.5rem is the card; the footer row sits inside one, and
+ * its card pays the 1px hairline at each side — the same subtraction the
+ * settings band makes. The bottom inset moves to the drawer root below, exactly
+ * as the notch moved to its top padding. */
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='footer'] {
+  --mobile-drawer-footer-height: calc(2.5rem - 2px);
+  --mobile-drawer-footer-padding-bottom: 0px;
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='panel'] {

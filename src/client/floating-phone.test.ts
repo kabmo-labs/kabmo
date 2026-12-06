@@ -77,6 +77,16 @@ describe('the phone floating chrome', () => {
     expect(root).toContain('padding-top: env(safe-area-inset-top, 0px)');
     expect(left).toContain('var(--mobile-drawer-header-height');
     expect(left).toContain('var(--mobile-drawer-header-padding-top');
+    // The footer is that card's mirror: the same outer height, with the bottom
+    // inset moved out to the drawer root the way the notch moved off the
+    // header. The selector also appears in a combined flex rule above, so the
+    // assertion names the variable that only the standalone block declares.
+    expect(css).toContain(
+      "[data-mobile-drawer-card='footer'] {\n  --mobile-drawer-footer-height: calc(2.5rem - 2px);",
+    );
+    expect(root).toContain('padding-bottom: var(--kabmo-safe-bottom)');
+    expect(footer).toContain('var(--mobile-drawer-footer-height');
+    expect(footer).toContain('var(--mobile-drawer-footer-padding-bottom');
 
     expect(drawer).toContain('data-mobile-drawer="left"');
     expect(drawer).not.toContain('data-mobile-float="drawer"');
