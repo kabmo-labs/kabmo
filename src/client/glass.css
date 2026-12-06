@@ -597,8 +597,9 @@
  * material's halo, and the transcript is MASKED out under the bar so a row that
  * scrolls up disappears into the plane instead of colliding with the label.
  *
- * The mask's stops are the bar's own height (`2.5rem` + the floating gutter)
- * plus a short fade, so the two cannot drift apart.
+ * The mask's stops are the bar's own height (`--chat-title-height`, which the
+ * floating rule above raises by the gutter) plus a short fade, so the two
+ * cannot drift apart.
  */
 [data-surface="glass"] .session-title-label {
   text-shadow:
@@ -614,14 +615,14 @@ html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [da
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
-    transparent calc(2.5rem + var(--float-gutter)),
-    #000 calc(2.5rem + var(--float-gutter) + 10px)
+    transparent var(--chat-title-height),
+    #000 calc(var(--chat-title-height) + 10px)
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
-    transparent calc(2.5rem + var(--float-gutter)),
-    #000 calc(2.5rem + var(--float-gutter) + 10px)
+    transparent var(--chat-title-height),
+    #000 calc(var(--chat-title-height) + 10px)
   );
 }
 

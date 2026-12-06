@@ -157,11 +157,16 @@ html[data-chrome='floating'] .app-window[data-desktop] [data-float-stack] > [dat
 }
 
 /* The title is an overlay, not a card: only its spacing is layout. Its paint
- * (a top-to-bottom scrim) is stated once below, shared by both chrome styles. */
+ * (a top-to-bottom scrim) is stated once below, shared by both chrome styles.
+ * The height is the shared `--chat-title-height` — the same number the
+ * transcript scroller reserves — raised here by the window's gutter. */
+html[data-chrome='floating'] .app-window[data-desktop] {
+  --chat-title-height: calc(2.5rem + var(--float-gutter));
+}
+
 html[data-chrome='floating'] .app-window[data-desktop] [data-session-title] {
   /* The bar starts at the window edge (no gap above it) and pads its CONTENT
      down to the left bar's line: the text centre then matches the toggle's. */
-  height: calc(2.5rem + var(--float-gutter));
   padding-top: var(--float-gutter);
   /* Solid CANVAS through the text — three quarters of the bar — then the fade
      only in the last quarter, so the label never sits on transparency. */

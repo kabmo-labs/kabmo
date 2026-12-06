@@ -108,6 +108,7 @@ export function TimelineBody({
       {/* Timeline Body */}
       <div
         ref={scrollNodeRef}
+        data-chat-scroller=""
         onScroll={handleScroll}
         className={`flex-1 scrollbar-overlay-container overscroll-contain scroll-smooth overflow-x-hidden ${
           isMobile ? 'pl-4 pr-3 py-3 pb-8' : 'p-4 pb-10'

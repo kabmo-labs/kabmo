@@ -92,8 +92,8 @@ describe('floating chrome contract', () => {
       'html[data-chrome="floating"][data-surface="glass"] .app-window[data-desktop] [data-chat-timeline]',
     );
     expect(timeline).toContain('mask-image:');
-    expect(timeline).toContain('transparent calc(2.5rem + var(--float-gutter))');
-    expect(timeline).toContain('#000 calc(2.5rem + var(--float-gutter) + 10px)');
+    expect(timeline).toContain('transparent var(--chat-title-height)');
+    expect(timeline).toContain('#000 calc(var(--chat-title-height) + 10px)');
     // The label's halo follows the material, so it cannot be a canvas shadow
     // over the plane.
     expect(ruleBody(glass, '[data-surface="glass"] .session-title-label')).toContain(

@@ -231,11 +231,10 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           })}
         >
           <div data-float-stack className="relative flex h-full w-full flex-col">
-            {/* The title overlays the transcript; the timeline's top padding keeps messages below it.
-                The bar's SIBLING is the right side's controls card, drawn only while
-                the floating chrome has that side hidden: the title is the flex column
-                that gives way, so a long session name truncates before the card
-                instead of running under it. `z-30` beats the later grip (`z-10`) and rail (`z-20`). */}
+            {/* The title overlays the transcript, whose `[data-chat-scroller]` pads by the
+                bar's height; the bar's SIBLING is the hidden right side's controls card, so
+                the title is the flex column that gives way and a long session name truncates
+                before it. `z-30` beats the later grip (`z-10`) and rail (`z-20`). */}
             <div className="chat-title-overlay pointer-events-none absolute inset-x-0 top-0 z-30 flex">
               <div className="min-w-0 flex-1">{chatTopBar}</div>
               {floatingChrome && !showRightSide && !rightSideLeaving ? (

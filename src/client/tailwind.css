@@ -716,6 +716,35 @@
   margin-inline: auto;
 }
 
+/* ---- Session title overlay -----------------------------------------------
+ *
+ * The desktop title bar is an OVERLAY on the transcript (`chat-title-overlay`
+ * in `WorkspacePanels`), never a row above it, so the transcript's scroll
+ * content reserves the bar's height at its top. Without that reserve a chat
+ * whose rows do not fill the viewport — a new session's first user prompt —
+ * starts at `scrollTop: 0` with its first row painted underneath the bar.
+ *
+ * The reserve lives on the SCROLLER's padding, not on the pane: a longer
+ * transcript still slides UNDER the bar, which is what the bar's canvas
+ * gradient (and the glass mask) is for.
+ *
+ * `--chat-title-height` is also what sizes the bar itself, so the two cannot
+ * drift. The floating chrome raises it by its gutter in `floating.css`.
+ */
+:root {
+  --chat-title-height: 2.5rem;
+}
+
+[data-session-title] {
+  height: var(--chat-title-height);
+}
+
+.app-window[data-desktop] [data-chat-scroller] {
+  /* The bar plus the transcript's own 1rem: `p-4` alone only states the
+     reading gutter, which the overlay would eat. */
+  padding-top: calc(var(--chat-title-height) + 1rem);
+}
+
 /* ---- Composer style -------------------------------------------------------
  *
  * The composer's style states ORDER and STRUCTURE in JavaScript

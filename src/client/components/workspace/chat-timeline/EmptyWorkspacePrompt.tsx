@@ -256,6 +256,7 @@ export function EmptyWorkspacePrompt({
               scroller does (`TimelineBody`), so adoption moves no text either. */}
           <div
             ref={timelineRef}
+            data-chat-scroller=""
             className={`flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain ${
               isMobile ? 'pl-4 pr-3 py-3 pb-8' : 'p-4 pb-10'
             }`}

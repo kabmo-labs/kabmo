@@ -153,6 +153,15 @@ describe('pending chat dock frame', () => {
     expect(timeline!.querySelector('[data-composer-dock]')).not.toBeNull();
   });
 
+  test('the docked transcript reserves the title bar it scrolls under', async () => {
+    const el = mount({ messages: [USER_ROW], isGenerating: false });
+    await settle();
+    // The desktop title bar is an OVERLAY, so the scroller carries the marker
+    // the stylesheet pads by `--chat-title-height`; without it a new session's
+    // first user message opens underneath the title.
+    expect(el.querySelector('[data-chat-timeline] [data-chat-scroller]')).not.toBeNull();
+  });
+
   test('the landing page keeps the centred column and draws no dock', async () => {
     const el = mount({ messages: [], isGenerating: false });
     await settle();

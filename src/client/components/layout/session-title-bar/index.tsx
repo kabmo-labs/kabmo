@@ -94,7 +94,7 @@ export function SessionTitleBar({
   return (
     <div
       data-session-title=""
-      className={`relative flex h-10 items-center gap-2 pl-6 ${toggleInTitle ? 'pr-10' : 'pr-4'} titlebar-drag-region select-none`}
+      className={`relative flex items-center gap-2 pl-6 ${toggleInTitle ? 'pr-10' : 'pr-4'} titlebar-drag-region select-none`}
       style={leftToggleInTitle ? { paddingLeft: titlebarInsetLeft(titlebarPaddingLeft('0.75rem')) } : undefined}
       {...dragRegionProps()}
     >
