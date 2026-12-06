@@ -185,8 +185,10 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
         {/* The outcome sits at the row's RIGHT edge, immediately before the
             toggle — the position the card's badge occupies. Inside the head it
             preceded the facts, so the label slid left with their width and two
-            rows never lined up. */}
-        <span className={`shrink-0 font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
+            rows never lined up. It is OUTSIDE the button now, so it restates
+            the head's type (12px / 1.55): without it the label inherits the
+            transcript's body size and reads a step larger than the line. */}
+        <span className={`shrink-0 text-[12px] leading-[1.55] font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
         {/* Pointer-only repeat of the head's toggle: the chip must sit LEFT of
             the glyph, and a button cannot nest inside the row's own button. The
             head still owns `aria-expanded`, so this span is hidden from AT. */}
