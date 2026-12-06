@@ -15,7 +15,7 @@ import { KeyRound, Loader2, Plus, Trash2, UserRound } from 'lucide-preact';
 import { SettingsMasterDetail } from '@/client/components/settings/master-detail';
 import { useSettingsMasterDetail } from '@/client/hooks/settings/master-detail';
 import { useAccounts } from '@/client/hooks/settings/accounts';
-import { useAccount, setAccount } from '@/client/hooks/ui/auth';
+import { useAccount, setAccount, setAccountList } from '@/client/hooks/ui/auth';
 import { useToasts } from '@/client/hooks/ui/toasts';
 import type { AccountListItem } from '@kabmo-labs/kabmo-auth/account';
 import {
@@ -80,6 +80,14 @@ export function AccountSettings() {
   const [addOpen, setAddOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<AccountListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AccountListItem | null>(null);
+
+  // The footer's switcher reads the roster the page was served with. Root can
+  // add, rename or delete an account here without a reload, so the two must
+  // share the list the settings page just read; a member only ever sees itself
+  // and must not replace the full roster with that one row.
+  useEffect(() => {
+    if (isRoot && !state.isLoading) setAccountList(state.accounts);
+  }, [isRoot, state.accounts, state.isLoading]);
 
   useEffect(() => {
     if (selectedId && state.accounts.some((entry) => entry.id === selectedId)) return;

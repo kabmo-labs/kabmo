@@ -21,18 +21,18 @@ interface FooterVersionInfoProps {
 
 export function FooterVersionInfo({ updateAvailable, onUpdateClick }: FooterVersionInfoProps) {
   return (
-    <div className="flex shrink-0 items-center gap-2">
-      <span className="hidden font-mono text-[10px] text-ink/40 @[320px]:inline">v{packageJson.version}</span>
+    <div className="flex shrink-0 items-center gap-1.5">
+      <span className="font-mono text-[10px] text-ink/40">v{packageJson.version}</span>
       {updateAvailable && (
         <button
           type="button"
           onClick={onUpdateClick}
           title="Update available"
           aria-label="Update available"
-          className="inline-flex items-center gap-1 rounded-full border border-ink/20 px-1 py-0.5 text-[10px] font-semibold text-ink transition-colors hover:border-ink/40 @[480px]:px-2"
+          className="inline-flex items-center gap-1 rounded-full border border-ink/20 px-1 py-0.5 text-[10px] font-semibold text-ink transition-colors hover:border-ink/40 @[480px]/footer:px-2"
         >
-          <ArrowUpCircle size={12} className="@[480px]:hidden" />
-          <span className="hidden @[480px]:inline">update</span>
+          <ArrowUpCircle size={12} className="@[480px]/footer:hidden" />
+          <span className="hidden @[480px]/footer:inline">update</span>
         </button>
       )}
     </div>

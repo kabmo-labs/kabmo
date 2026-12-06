@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia';
 import { getDb } from '@/server/db.server';
 import { authenticatedAccount, isAuthEnabled, isAuthenticatedRequest } from '@/server/lib/auth/guard';
-import { accountCount } from '@kabmo-labs/kabmo-auth/server/accounts';
+import { accountCount, publicAccounts } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { tryServeStatic } from '@/server/plugins/static';
 import { maybeCompress } from '@/server/plugins/compress';
 import { renderShell, SHELL_MARKER } from '@/server/plugins/shell.server';
@@ -272,6 +272,10 @@ export const ssrRoutes = new Elysia({ name: 'ssr' }).get('*', async ({ request }
     authEnabled: isAuthEnabled(),
     account: account ? { id: account.id, name: account.name, role: account.role } : null,
     accountCount: isAuthEnabled() ? accountCount() : 1,
+    // The switcher's roster. The login screen already exposes these names to an
+    // unauthenticated visitor, so a signed-in page carrying them leaks nothing
+    // new — and it saves the switcher a request every time it opens.
+    accounts: isAuthEnabled() ? publicAccounts() : [],
     production: !DEV_ASSETS_ENABLED,
     lastOpenedSessionId,
     appSettings: publishedSettings,

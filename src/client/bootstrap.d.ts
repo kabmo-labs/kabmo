@@ -38,6 +38,8 @@ export interface KabmoBootstrap {
   account?: AccountSummary | null;
   /** How many sign-in accounts exist; drives the footer's version placement. */
   accountCount?: number;
+  /** The roster the footer's account switcher lists, current account included. */
+  accounts?: AccountSummary[];
   /**
    * The Android shell's version, when this page was requested by the APK
    * (`KabmoAndroid/<version>` in the User-Agent). Null in every browser.

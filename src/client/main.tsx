@@ -50,6 +50,7 @@ primeAuthState(
   bootstrap?.authEnabled === true,
   bootstrap?.account ?? null,
   bootstrap?.accountCount ?? 1,
+  bootstrap?.accounts ?? [],
 );
 installAuthFetchBridge();
 

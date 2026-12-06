@@ -2,9 +2,8 @@ import { Info, Keyboard, Settings, Smartphone } from 'lucide-preact';
 import { FooterVersionInfo } from '@/client/components/common/footer-version';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
-import { AccountBadge } from '@/client/components/common/account-badge';
+import { AccountSwitcher } from '@/client/components/common/account-switcher';
 import { SignOutButton } from '@/client/components/common/SignOutButton';
-import { useAccountCount } from '@/client/hooks/ui/auth';
 
 export interface SessionSidebarFooterProps {
   onSettings: () => void;
@@ -24,9 +23,8 @@ export interface SessionSidebarFooterProps {
  * The sidebar's bottom strip: Kabmo-wide actions, the signed-in account, and
  * the version. Sign out lives here rather than in the top navbar.
  *
- * Version and the update pill sit beside About while more than one account can
- * sign in. With only the root account they stay on the right, which is the
- * layout this strip shipped with.
+ * Version and the update pill sit immediately right of About, the control that
+ * opens the build's own dialog, at every account count.
  */
 export function SessionSidebarFooter({
   onSettings,
@@ -38,8 +36,6 @@ export function SessionSidebarFooter({
   shellDownload,
   compact = false,
 }: SessionSidebarFooterProps) {
-  const multiAccount = useAccountCount() > 1;
-
   const settingsButton = (
     <button
       type="button"
@@ -59,8 +55,8 @@ export function SessionSidebarFooter({
 
 
   return (
-    <div className="@container min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-1 text-ink/60 shrink-0">
-      <div className="flex min-w-0 items-center gap-1">
+    <div className="@container/footer min-h-10 px-3 py-1.5 border-t border-ink/10 flex flex-nowrap items-center justify-between gap-1 text-ink/60 shrink-0">
+      <div className="flex shrink-0 items-center gap-1">
         {settingsButton}
         <button
           type="button"
@@ -72,13 +68,15 @@ export function SessionSidebarFooter({
           <Keyboard size={16} />
         </button>
         {shellDownload && <ShellUpdateButton download={shellDownload} variant="icon" />}
+        {/* Dev-only, and the first thing to leave a footer that cannot hold
+            the version, the update offer and the account name together. */}
         {onMobileToggle && (
           <button
             type="button"
             onClick={onMobileToggle}
             title="Switch to mobile view"
             aria-label="Switch to mobile view"
-            className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+            className="hidden @[300px]/footer:inline p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
           >
             <Smartphone size={16} />
           </button>
@@ -92,12 +90,14 @@ export function SessionSidebarFooter({
         >
           <Info size={16} />
         </button>
-        {multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
+        <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-2">
-        <AccountBadge labelClassName="hidden @[420px]:inline" />
-        <SignOutButton size={16} className="p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors" />
-        {!multiAccount && <FooterVersionInfo updateAvailable={updateAvailable} onUpdateClick={onUpdateClick} />}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <AccountSwitcher surface="menu" />
+        <SignOutButton
+          size={16}
+          className="shrink-0 p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+        />
       </div>
     </div>
   );

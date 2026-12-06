@@ -34,6 +34,7 @@ export type AuthState = 'authenticated' | 'required';
 let state: AuthState = 'authenticated';
 let account: AccountSummary | null = null;
 let accounts = 0;
+let accountList: AccountSummary[] = [];
 
 const listeners = new Set<() => void>();
 
@@ -79,11 +80,13 @@ export function primeAuthState(
   authEnabled = false,
   nextAccount: AccountSummary | null = null,
   accountCount = 1,
+  nextAccounts: AccountSummary[] = [],
 ): void {
   state = authenticated === false ? 'required' : 'authenticated';
   enabled = authEnabled;
   account = nextAccount;
-  accounts = Math.max(1, accountCount);
+  accountList = nextAccounts;
+  accounts = Math.max(1, accountCount, nextAccounts.length);
 }
 
 /** The signed-in account, or null on an open instance / login screen. */
@@ -96,6 +99,24 @@ export function useAccountCount(): number {
   return useSyncExternalStore(subscribe, () => accounts);
 }
 
+/**
+ * Every account this instance can sign in, as the bootstrap listed them.
+ *
+ * The login screen fetches its own copy because it runs before a session; a
+ * signed-in page already has the roster and needs no second request just to
+ * draw the account switcher.
+ */
+export function useAccountList(): AccountSummary[] {
+  return useSyncExternalStore(subscribe, () => accountList);
+}
+
+/** Replace the roster after Settings creates, renames or deletes an account. */
+export function setAccountList(next: AccountSummary[]): void {
+  accountList = next;
+  accounts = Math.max(1, next.length);
+  emit();
+}
+
 export function currentAccount(): AccountSummary | null {
   return account;
 }
@@ -103,6 +124,13 @@ export function currentAccount(): AccountSummary | null {
 export function setAccount(next: AccountSummary | null, count = accounts): void {
   account = next;
   accounts = Math.max(1, count);
+  // A rename is a change to the roster too; without this the switcher keeps
+  // offering the name the account had when the page loaded.
+  if (next) {
+    accountList = accountList.some((entry) => entry.id === next.id)
+      ? accountList.map((entry) => (entry.id === next.id ? next : entry))
+      : [...accountList, next];
+  }
   emit();
 }
 

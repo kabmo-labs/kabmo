@@ -61,17 +61,17 @@ async function mount(node: preact.ComponentChild) {
 const noop = () => {};
 
 describe('desktop session sidebar footer', () => {
-  test('shows the account and sign out, and keeps version right when only root exists', async () => {
+  test('shows the account and sign out, and keeps the version beside About for the root account', async () => {
     primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1);
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
     expect(el.textContent).toContain('Owner');
     expect(el.querySelector('button[aria-label="Sign out"]')).toBeTruthy();
     const text = el.textContent ?? '';
-    expect(text.indexOf('Owner')).toBeLessThan(text.indexOf(`v${packageJson.version}`));
+    expect(text.indexOf(`v${packageJson.version}`)).toBeLessThan(text.indexOf('Owner'));
     primeAuthState(true, false);
   });
 
-  test('moves version and update beside About when a member account exists', async () => {
+  test('keeps the version and update beside About when a member account exists', async () => {
     primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
     const el = await mount(h(SessionSidebarFooter, {
       onSettings: noop, onKeyBindings: noop, onInfo: noop, updateAvailable: true, onUpdateClick: noop,
@@ -81,21 +81,29 @@ describe('desktop session sidebar footer', () => {
     primeAuthState(true, false);
   });
 
-  test('draws the build version with no update pending', async () => {
+  test('draws the build version with no update pending, at every width', async () => {
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
     expect(el.textContent).toContain(`v${packageJson.version}`);
     expect(el.textContent).not.toContain('update');
+    // The stamp has the account label's priority: it truncates with the row,
+    // never hides behind a width gate while the name is still drawn.
+    const version = [...el.querySelectorAll('span')].find((span) => span.textContent === `v${packageJson.version}`);
+    expect(version?.className).not.toContain('hidden');
   });
 
-  test('stays one icon-first row instead of wrapping', async () => {
+  test('stays one icon-first row and keeps the account name instead of hiding it', async () => {
     primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
     const row = el.firstElementChild as HTMLElement;
     expect(row.className).toContain('@container');
     expect(row.className).toContain('flex-nowrap');
     expect(row.className).not.toContain('flex-wrap');
-    // The name is the fallback that hides first; the icon stays.
-    expect(el.textContent).toContain('Owner');
+    // The account is part of the strip at every sidebar width; the name
+    // truncates rather than disappearing.
+    const name = el.querySelector('[aria-label="Signed in as Owner"] span');
+    expect(name?.textContent).toBe('Owner');
+    expect(name?.className).not.toContain('hidden');
+    expect(name?.className).toContain('truncate');
     expect((el.firstElementChild?.textContent ?? '').length).toBeGreaterThan(0);
     primeAuthState(true, false);
   });

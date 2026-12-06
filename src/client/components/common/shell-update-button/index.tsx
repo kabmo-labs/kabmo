@@ -96,7 +96,7 @@ export function ShellUpdateButton({ download, variant }: ShellUpdateButtonProps)
         className={variant === 'icon' ? ICON_CLASS : LABEL_CLASS}
       >
         <Download size={variant === 'icon' ? 16 : LABEL_ICON_SIZE} />
-        {variant === 'label' && <span className="hidden @[600px]:inline">{shellDownloadShortLabel(download)}</span>}
+        {variant === 'label' && <span className="hidden @[490px]:inline">{shellDownloadShortLabel(download)}</span>}
       </a>
     );
   }
@@ -124,7 +124,7 @@ export function ShellUpdateButton({ download, variant }: ShellUpdateButtonProps)
         ) : (
           <Download size={variant === 'icon' ? 16 : LABEL_ICON_SIZE} />
         )}
-        {variant === 'label' && <span className="hidden @[600px]:inline">{shellDownloadShortLabel(download)}</span>}
+        {variant === 'label' && <span className="hidden @[490px]:inline">{shellDownloadShortLabel(download)}</span>}
       </button>
 
       {open &&
