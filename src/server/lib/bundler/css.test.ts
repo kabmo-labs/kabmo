@@ -61,6 +61,22 @@ async function buildProjectStylesheet(): Promise<string> {
   }
 }
 
+/**
+ * Bun merges `:root` rules that no at-rule separates and keeps only the LAST
+ * block's declarations, so two adjacent `:root` blocks silently delete the
+ * earlier one's variables. The chat column's default width vanished this way
+ * behind the title height's block: every `wide` chat rendered at the panel
+ * width and `chat-width.e2e.ts` failed in Chromium while the source CSS still
+ * read correctly. The two defaults now share one block; this pins the bundle.
+ */
+describe('css plugin — adjacent :root declarations survive', () => {
+  test('the chat column width and title height both reach the browser', async () => {
+    const out = await buildProjectStylesheet();
+    expect(out).toMatch(/--chat-column-max:\s*970px/);
+    expect(out).toMatch(/--chat-title-height:\s*2\.5rem/);
+  });
+});
+
 describe('css plugin — nested at-rules reach the browser flattened', () => {
   test('a placeholder colour refinement survives as a top-level @supports', async () => {
     const out = await buildThroughPlugin(`.probe::placeholder {

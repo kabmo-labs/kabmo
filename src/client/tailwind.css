@@ -696,6 +696,11 @@
  */
 :root {
   --chat-column-max: 970px;
+  /* Bun's CSS bundler merges `:root` rules that no at-rule separates and keeps
+     only the LAST block: a second `:root` for this height silently deleted the
+     width above, so every `wide` chat rendered at the panel width instead of
+     970px (caught by `chat-width.e2e.ts`). One block, both defaults. */
+  --chat-title-height: 2.5rem;
 }
 
 /* `:root[data-chat-width]`, not a bare attribute selector: `[data-chat-width]`
@@ -728,13 +733,11 @@
  * transcript still slides UNDER the bar, which is what the bar's canvas
  * gradient (and the glass mask) is for.
  *
- * `--chat-title-height` is also what sizes the bar itself, so the two cannot
- * drift. The floating chrome raises it by its gutter in `floating.css`.
+ * `--chat-title-height` is declared with the chat widths above (two adjacent
+ * `:root` blocks lose the first in the bundler), and is also what sizes the bar
+ * itself, so the two cannot drift. The floating chrome raises it by its gutter
+ * in `floating.css`.
  */
-:root {
-  --chat-title-height: 2.5rem;
-}
-
 [data-session-title] {
   height: var(--chat-title-height);
 }
