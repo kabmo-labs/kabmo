@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.62.1](https://github.com/kabmo-labs/kabmo/compare/v0.62.0...v0.62.1) — 2026-12-06
+
+### Fixed
+
+* **build:** keep the Tailwind native stack external in the server bundle ([48c7a2b](https://github.com/kabmo-labs/kabmo/commit/48c7a2b78032bb55906f4aa9310f6b295e34dfb2)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.62.0](https://github.com/kabmo-labs/kabmo/compare/v0.61.0...v0.62.0) — 2026-12-06
 
 ### Added
