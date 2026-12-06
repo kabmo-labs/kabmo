@@ -17,6 +17,7 @@
  */
 
 import type { ComponentType } from 'preact';
+import type { CheckboxProps, DialogProps, PickerProps, ToastTone} from './controls';
 import type { SidebarThread, SidebarThreadActions } from '@kabmo-labs/kabmo-sdk';
 
 /** What the host seeds every plugin component with. */
@@ -108,6 +109,14 @@ export interface UiKitServices {
   readWorkspaceFile(workspacePath: string | null, relativePath: string): Promise<string>;
   /** The Kabmo's markdown renderer, so a plugin does not bundle a second one. */
   markdown?(): ComponentType<HostMarkdownProps> | null;
+  /** The host's modal shell: scrim, focus trap, Escape, close button. */
+  dialog?(): ComponentType<DialogProps> | null;
+  /** The host's checkbox, so every plugin agrees what "on" looks like. */
+  checkbox?(): ComponentType<CheckboxProps> | null;
+  /** The host's searchable select — the one picker in the app. */
+  picker?(): ComponentType<PickerProps> | null;
+  /** A toast in the host's notification stack. */
+  toast?(message: string, tone?: ToastTone): void;
 
   // -------------------------------------------------------------------------
   // The participant seam: what lets a plugin act on the conversation, not only

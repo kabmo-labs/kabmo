@@ -23,6 +23,70 @@
 
 import type { ComponentChildren } from 'preact';
 import { uiKitServices } from './services';
+export { Button, IconButton } from './buttons';
+export { ColumnHeader, ListRow, Section, Segmented, Sheet } from './surfaces';
+export { NumberInput, RadioGroup, SearchInput, Slider, Switch, TextField, Toggle } from './inputs';
+export { Banner, Callout, HoverCard, Popover, Tooltip } from './overlays';
+export { AnchorNav, MenuBar, TreeView } from './navigation-extra';
+export { CodeBlock, DescriptionList, DiffView, KeyValueList, Meter, ProgressBar, Sparkline, Stat, Timeline, TimelineItem } from './data-display';
+export { BackButton, LinkButton, PageFooter, PageHeader, ToolbarGroup } from './page';
+export { CopyButton, Divider, FileIcon, Grid, Kbd, ResizablePanel, ScrollArea, SplitPane, Stack, StickyHeader } from './layout';
+export { Alert, EmptySearch, Image, InlineError, LoadingOverlay, ProgressToast, ResultState, RetryButton, StatusBadge, StatusDot } from './feedback';
+export { Avatar, AvatarGroup, Badge, Card, CardBody, CardFooter, CardHeader, Chip, Skeleton, Spinner } from './display';
+export { DataTable, Table, TableCell, TableRow } from './table';
+export { Breadcrumb, NavItem, NavList, Pagination, SidebarNav, TabList, TabPanel, Tabs } from './navigation';
+export { CommandMenu, CommandPalette, ConfirmDialog, DialogActions, Popconfirm } from './commands';
+export { BottomSheet, Coachmark, Lightbox, NotificationCenter, ToastAction } from './misc-overlays';
+export { ActionMenu, AlertDialog, ContextMenu, Drawer, DropdownMenu } from './menus';
+export { Combobox, TagsInput } from './inputs-advanced';
+export { ColorPicker, DatePicker, FieldError, FieldHint, FileInput, FormActions, FormField, InputGroup, Stepper, TimePicker } from './forms';
+export { Checkbox, Dialog, Picker, toast } from './primitives';
+
+interface PanelHeaderProps {
+  title: string;
+  /** The panel's mark, drawn before its name. */
+  icon?: ComponentChildren;
+  /** A count or short fact beside the name. */
+  meta?: ComponentChildren;
+  /** The controls that act on the whole view. */
+  actions?: ComponentChildren;
+  /**
+   * Rows below the title — a scope picker, a filter bar.
+   *
+   * They stay when `show` is false, because the phone's drawer hides the NAME
+   * row (its tab strip already names the view) but still needs the controls.
+   */
+  children?: ComponentChildren;
+  /** False in the phone's drawer, which draws its own tab strip above the view. */
+  show?: boolean;
+}
+
+/**
+ * A panel's title row.
+ *
+ * This is the ONE convention every view uses: `h-10`, `px-3`, an uppercase
+ * tracked name, actions on the trailing edge, and any toolbar rows below it.
+ * Each plugin that hand-rolled its own header drifted in exactly these numbers
+ * (`h-9`/`h-10`/`h-11`, `px-2`/`px-2.5`/`px-3`, uppercase or not), which is
+ * why the layout read as several products.
+ */
+export function PanelHeader({ title, icon, meta, actions, children, show = true }: PanelHeaderProps) {
+  return (
+    <header class="flex flex-shrink-0 flex-col border-b border-ink/10 bg-paper select-none">
+      {show && (
+        <div class="flex h-10 items-center justify-between gap-2 px-3">
+          <div class="flex min-w-0 items-center gap-1.5">
+            {icon}
+            <span class="truncate text-xs font-semibold uppercase tracking-wider text-ink">{title}</span>
+            {meta}
+          </div>
+          {actions ? <div class="flex flex-shrink-0 items-center gap-0.5">{actions}</div> : null}
+        </div>
+      )}
+      {children}
+    </header>
+  );
+}
 
 interface PanelProps {
   title: string;
@@ -33,10 +97,48 @@ interface PanelProps {
 export function Panel({ title, children }: PanelProps) {
   return (
     <div class="flex flex-col h-full w-full bg-paper text-ink">
-      <div class="flex-shrink-0 border-b border-ink/10 px-3 py-2">
-        <span class="text-xs font-semibold text-ink">{title}</span>
-      </div>
-      <div class="flex-1 min-h-0 overflow-auto p-3">{children}</div>
+      <PanelHeader title={title} />
+      <PanelBody>{children}</PanelBody>
+    </div>
+  );
+}
+
+interface PanelBodyProps {
+  children: ComponentChildren;
+}
+
+/**
+ * A titleless panel body.
+ *
+ * The pair to `PanelHeader` for a panel whose title the HOST draws
+ * (`chrome: 'host'`): the component returns this instead of `Panel`, so the
+ * header exists once rather than twice. It is the same scroll container `Panel`
+ * uses.
+ */
+export function PanelBody({ children }: PanelBodyProps) {
+  return <div class="h-full min-h-0 w-full overflow-auto p-3">{children}</div>;
+}
+
+interface PanelToolbarProps {
+  children: ComponentChildren;
+  /** Wrap the controls instead of a single row — a narrow panel's filter bar. */
+  wrap?: boolean;
+}
+
+/**
+ * A row of controls below the title bar.
+ *
+ * Same padding, gap and separator in every panel; the plugin supplies the
+ * controls, not the frame.
+ */
+export function PanelToolbar({ children, wrap = false }: PanelToolbarProps) {
+  return (
+    <div
+      class={`flex flex-shrink-0 items-center gap-1.5 border-b border-ink/10 px-3 py-1.5 ${
+        wrap ? 'flex-wrap' : ''
+      }`}
+    >
+      {children}
     </div>
   );
 }
@@ -97,32 +199,6 @@ export function TextAreaField({ id, label, value, placeholder, hint, onInput }: 
   );
 }
 
-interface ButtonProps {
-  children: ComponentChildren;
-  onClick: () => void;
-  disabled?: boolean;
-  /** The one action a panel wants the user to take. */
-  variant?: 'default' | 'primary';
-}
-
-/** A button. */
-export function Button({ children, onClick, disabled, variant = 'default' }: ButtonProps) {
-  const tone =
-    variant === 'primary'
-      ? 'bg-ink text-canvas border-ink hover:opacity-90'
-      : 'border-ink/15 hover:bg-ink/5 text-ink';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      class={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded border transition-colors disabled:opacity-40 disabled:cursor-default ${tone}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Centred placeholder for a panel with nothing to show. */
 export function Empty({ children }: { children: ComponentChildren }) {
   return (
@@ -160,4 +236,3 @@ export function Markdown({ content, className }: MarkdownProps) {
   if (!Renderer) return <pre class={`text-xs font-mono whitespace-pre-wrap ${className ?? ''}`}>{content}</pre>;
   return <Renderer content={content} className={className} />;
 }
-

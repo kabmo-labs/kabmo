@@ -159,20 +159,49 @@ repo manager; absent, no row is drawn.
 ## Styling
 
 Use Kabmo's Tailwind utilities and theme variables directly — `bg-paper`,
-`text-ink`, `border-ink/10`, `text-error`. A plugin renders in the host's
-document, so those classes are already in the stylesheet and the palette applies
-for free. There is no stylesheet to import.
+`text-ink`, `border-ink/10`, `text-error`, `max-w-[37rem]`. Kabmo compiles
+Tailwind per plugin from the plugin's own source plus this kit, against the
+host's `@theme` block, so every class the plugin writes has a rule and the
+palette applies for free. Arbitrary values work; a dynamic class name
+(`bg-${tone}`) does not.
 
-A plugin installed into `~/.kabmo/marketplace/` sits outside the project root,
-so Tailwind's scan does not see its own class names. Prefer the kit's components,
-and use inline styles for anything the kit does not cover.
+Prefer the kit's components for shared chrome — their classes are part of the
+same compiled sheet, so they look identical in every plugin. `Dialog`, `Picker`
+and `Checkbox` render the HOST's own controls through the service seam (the same
+way `Markdown` does), and `toast` pushes into its notification stack. Do not
+rebuild a modal shell, a native `<select>` or a checkbox by hand. A right panel that
+registers `chrome: 'host'` gets the host's title row and returns `PanelBody`
+plus `PanelToolbar` rows. A `chrome: 'plugin'` panel draws its own surface with
+`Panel` (which renders `PanelHeader` over `PanelBody`). A detail surface is
+`Sheet`, a grouped form is `Section`, a lane header is `ColumnHeader`, a list
+row is `ListRow`, a short single-choice control is `Segmented`, and an icon-only
+action is `IconButton` (`ariaLabel` required). Inputs and forms have their own
+kit: `Switch`, `Toggle`, `RadioGroup`, `Slider`, `NumberInput`, `SearchInput`,
+`TextField`, `Combobox`, `TagsInput`, `FileInput`, `ColorPicker`, `DatePicker`,
+`TimePicker`, `Stepper`, `FormField`, `FormActions`, `FieldHint`, `FieldError`,
+`InputGroup`. Overlays: `Tooltip`, `HoverCard`, `Popover`, `DropdownMenu`,
+`ContextMenu`, `ActionMenu`, `AlertDialog`, `Drawer`, `Banner`, `Callout`,
+`CommandMenu`, `CommandPalette`, `ConfirmDialog`, `DialogActions`, `Popconfirm`,
+`Tabs`, `TabList`, `TabPanel`, `NavList`, `NavItem`, `SidebarNav`, `Breadcrumb`,
+`Pagination`, `TreeView`, `MenuBar`, `AnchorNav`, `Card`, `CardHeader`,
+`CardBody`, `CardFooter`, `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Skeleton`,
+`Spinner`, `ProgressBar`, `Meter`, `DescriptionList`, `KeyValueList`, `CodeBlock`,
+`DiffView`, `Timeline`, `TimelineItem`, `Sparkline`, `Stat`, `Alert`, `InlineError`,
+`LoadingOverlay`, `StatusDot`, `StatusBadge`, `RetryButton`, `ProgressToast`,
+`EmptySearch`, `ResultState`, `Image`, `Stack`, `Grid`, `SplitPane`,
+`ResizablePanel`, `ScrollArea`, `StickyHeader`, `Divider`, `Kbd`, `CopyButton`,
+`FileIcon`,
+`BottomSheet`, `Lightbox`, `Coachmark`, `ToastAction`, `NotificationCenter`. Do
+not hand-roll a
+title row, a sheet header or a chip group: the dimensions and typography are the
+one layout fact every view has to share. `PanelHeader`'s `show={false}` hides
+only the name row for the phone's drawer and keeps the toolbar.
 
-A plugin's own stylesheet is served wrapped in `@scope`, so it matches only the
-plugin's own DOM. Importing one works, but it must be declared in the manifest
-(`"kabmo": { "css": "dist/app.css" }`) — otherwise it is built, served by
-nothing, and silently not applied. The host loads it as a `<link>` for as long
-as the plugin has a live content script, so a stylesheet needs one; a plugin
-that only fills a slot uses the host's utilities and needs none.
+A plugin's own stylesheet is optional and is appended after the compiled
+utilities. Declare it in the manifest (`"kabmo": { "css": "panel.css" }`) or
+import it and let Kabmo concatenate the emitted sheet. The result is served
+wrapped in `@scope`, so it matches only the plugin's own DOM, and it loads for
+every live plugin surface — a panel-only plugin does not need a content script.
 
 ## Testing
 

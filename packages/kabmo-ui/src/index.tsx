@@ -46,6 +46,7 @@ export type {
   RepoScopeRow,
 } from './services';
 export { configureUiKit, uiKitServices, requireServices } from './services';
+export type { DialogProps, CheckboxProps, PickerOption, PickerProps, ToastTone } from './controls';
 
 export {
   usePanelInfo,
