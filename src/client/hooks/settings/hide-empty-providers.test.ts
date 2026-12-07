@@ -30,6 +30,8 @@ import { primeKabmoSettings, readKabmoSetting } from '@/shared/lib/settings/clie
 
 const DOM_GLOBALS = ['window', 'document', 'fetch'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
+/** The runner's own fetch, captured before any stub exists. */
+const nativeFetch = Bun.fetch;
 /** Every settings patch the hook POSTed, in order. */
 let posts: Record<string, unknown>[] = [];
 
@@ -49,6 +51,9 @@ beforeAll(() => {
 afterAll(() => {
   const target = globalThis as unknown as Record<string, unknown>;
   for (const key of DOM_GLOBALS) target[key] = nativeGlobals[key];
+  // The DOM loop also handed our stub to the next file: `target.fetch` was set
+  // by the install above, not read from a window the loop restored over.
+  globalThis.fetch = nativeFetch;
 });
 
 afterEach(() => {

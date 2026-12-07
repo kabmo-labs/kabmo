@@ -1,8 +1,6 @@
 import { useCallback } from 'preact/hooks';
-import {
-  mergePanelWidths,
-  type PanelWidths,
-} from '@/shared/lib/workspace/panel-widths';
+import type { PanelWidths } from '@/shared/lib/workspace/panel-widths';
+import { mergePanelWidths } from '@/shared/lib/workspace/panel-widths-plugin';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
 
 /** Session-state key holding this session's own per-panel widths. */

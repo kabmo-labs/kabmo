@@ -30,6 +30,9 @@ let h: typeof PreactH;
 let render: typeof PreactRender;
 let act: typeof PreactAct;
 
+/** The runner's own fetch, captured before any stub exists. */
+const nativeFetch = Bun.fetch;
+
 let win: Window;
 let container: HTMLDivElement;
 let scrollEl: HTMLDivElement;
@@ -110,7 +113,11 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  delete (globalThis as Record<string, unknown>).fetch;
+  // Put the RUNNER's fetch back, never delete it. `delete` left later files
+  // with `fetch` undefined — the peer-relay suite then read an empty owner
+  // answer because its forward threw before any request went out, and nothing
+  // in its own output named this file.
+  globalThis.fetch = nativeFetch;
   for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'Event']) {
     delete (globalThis as Record<string, unknown>)[key];
   }

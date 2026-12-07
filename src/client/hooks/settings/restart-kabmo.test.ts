@@ -28,6 +28,8 @@ import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-gl
 
 let win: Window;
 let container: HTMLElement;
+/** The runner's own fetch, captured before any stub exists. */
+const nativeFetch = Bun.fetch;
 
 /** No real waiting: the loop is under test, not the clock. */
 const noSleep = async (): Promise<void> => {};
@@ -92,6 +94,8 @@ afterEach(() => {
 });
 
 afterAll(() => {
+  // The probe restored via readerContext (`live.state.project`)
+  globalThis.fetch = nativeFetch;
   restoreDomGlobals();
 });
 

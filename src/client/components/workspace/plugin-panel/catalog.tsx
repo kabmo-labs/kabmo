@@ -43,7 +43,7 @@ import { PluginPanelChrome } from '@/client/components/workspace/plugin-panel/ch
 import { rightPanelOf } from '@/client/lib/plugins/slots';
 import { pluginEnablementKey, pluginPanelKey } from '@/shared/lib/workspace/panel-ids';
 import { SESSIONS_VIEW_ID, panelSideOf, type PanelSide } from '@/shared/lib/workspace/left-dock';
-import { resolvePluginPanelWidths } from '@/shared/lib/workspace/panel-widths';
+import { resolvePluginPanelWidths } from '@/shared/lib/workspace/panel-widths-plugin';
 import { DEFAULT_LEFT_PANEL_WIDTH, MIN_LEFT_PANEL_WIDTH } from '@/shared/lib/workspace/sidebar-width';
 import {
   enabledBuiltinPanels,

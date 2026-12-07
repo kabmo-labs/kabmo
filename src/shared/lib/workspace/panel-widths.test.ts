@@ -9,16 +9,18 @@ import {
   DEFAULT_EDITOR_FRACTIONS,
   MIN_CHAT_PANEL_WIDTH,
   MIN_EDITOR_PANEL_WIDTH,
-  MIN_PLUGIN_PANEL_WIDTH,
   PAIR_MAX_FRACTION,
   PAIR_MAX_TOTAL_FRACTION,
   fillerMinWidth,
-  mergePanelWidths,
   pairMaxSize,
   resolvePanelWidth,
-  resolvePluginPanelWidths,
   type PanelWidths,
 } from '@/shared/lib/workspace/panel-widths';
+import {
+  MIN_PLUGIN_PANEL_WIDTH,
+  mergePanelWidths,
+  resolvePluginPanelWidths,
+} from '@/shared/lib/workspace/panel-widths-plugin';
 import { DEFAULT_RIGHT_PANEL_FRACTION } from '@/shared/lib/workspace/right-panels';
 
 describe('mergePanelWidths', () => {

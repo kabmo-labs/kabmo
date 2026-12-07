@@ -33,6 +33,8 @@ import {
 } from '@/server/lib/realtime/hub.server';
 import { attachPeerSession } from '@/server/lib/realtime/topics/peer-relay.server';
 import { sessionDescriptor } from '@/server/lib/realtime/topics/session.server';
+import { peerOriginForSession } from '@/server/lib/omp/rpc/peer-proxy.server';
+import { leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
 import { listInstanceRecords } from '@/server/lib/lifecycle/instance';
 import { sessionLeasePath } from '@/server/lib/omp/session/ownership.server';
 import { fileHolderPid } from '@kabmo-labs/kabmo-omp/session-runtime/lease-holder.server';
@@ -210,18 +212,31 @@ describe('peer session relay', () => {
 
     try {
       const value = (await sessionDescriptor(sessionId).resolve(topic)) as { running?: boolean };
+      // What the resolve saw, captured BEFORE any diagnostic request (a probe
+      // below would otherwise be indistinguishable from the resolve's own).
+      const resolveCalls = [...ownerCalls];
       // The failure message carries every step the guard took: a passing
       // resolve with an empty `ownerCalls` means the fetch, not the lookup.
       const lease = sessionLeasePath(sessionId);
       const holderPid = fileHolderPid(lease);
       const parentPid = holderPid === null ? null : processParentPid(holderPid);
-      expect(ownerCalls, JSON.stringify({
+      const origin = await peerOriginForSession(sessionId);
+      // A fetch from THIS process, to the port the record names: it separates
+      // "the owner cannot be dialed" from "the guard never chose to dial".
+      const reachable = origin === null
+        ? 'no-origin'
+        : await fetch(`${origin}/diagnostic-probe`).then((response) => response.status).catch((error: unknown) => String(error));
+      expect(resolveCalls, JSON.stringify({
         holder,
         self: process.pid,
+        leaseHeld: leaseHeldByAnother(lease),
         holderPid,
         parentPid,
         parentAlive: parentPid === null ? null : isProcessAlive(parentPid),
         records: listInstanceRecords().map((record) => ({ pid: record.pid, port: record.port })),
+        origin,
+        reachable,
+        ownerCalls,
       })).toEqual([`/api/agent/${sessionId}`]);
       expect(value.running).toBe(true);
     } finally {

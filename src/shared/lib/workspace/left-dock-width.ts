@@ -23,7 +23,7 @@
  */
 
 import { readKabmoSetting, writeSetting } from '@/shared/lib/settings/client';
-import { MIN_PLUGIN_PANEL_WIDTH } from '@/shared/lib/workspace/panel-widths';
+import { MIN_PLUGIN_PANEL_WIDTH } from '@/shared/lib/workspace/panel-widths-plugin';
 import { SESSIONS_VIEW_ID } from '@/shared/lib/workspace/left-dock';
 import {
   DEFAULT_RIGHT_PANEL_WIDTHS,

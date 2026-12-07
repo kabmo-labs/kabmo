@@ -27,6 +27,8 @@ const DOM_GLOBALS = ['window', 'document', 'navigator', 'CustomEvent'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 
 let responses: { status: number; body: unknown }[] = [];
+/** The runner's own fetch, captured before any stub exists. */
+const nativeFetch = Bun.fetch;
 let opened: unknown[] = [];
 
 beforeAll(() => {
@@ -53,6 +55,9 @@ afterAll(() => {
     if (nativeGlobals[key] === undefined) delete target[key];
     else target[key] = nativeGlobals[key];
   }
+  // The stub above is ours alone; restoring only the listed globals would hand
+  // the next file our fetch body over JSON.
+  globalThis.fetch = nativeFetch;
 });
 
 beforeEach(() => {
