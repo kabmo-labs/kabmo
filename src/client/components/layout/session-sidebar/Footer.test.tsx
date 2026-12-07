@@ -89,6 +89,11 @@ describe('desktop session sidebar footer', () => {
     // never hides behind a width gate while the name is still drawn.
     const version = [...el.querySelectorAll('span')].find((span) => span.textContent === `v${packageJson.version}`);
     expect(version?.className).not.toContain('hidden');
+    // The stamp rides the footer's 12px line (`leading-4`) with the 10px
+    // glyphs inside it. Centred on its own 10px line box, it sat a pixel above
+    // the labels and icons beside it, so `About v0.63.0` read as two lines.
+    expect(version?.className).toContain('leading-4');
+    expect(version?.firstElementChild?.className).toContain('font-mono');
   });
 
   test('stays one icon-first row and keeps the account name instead of hiding it', async () => {
