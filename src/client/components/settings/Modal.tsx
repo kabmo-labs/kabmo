@@ -224,7 +224,7 @@ export function SettingsModal({
               padding here would inset only the detail pane. */}
           <div
             className={`flex-1 scrollbar-overlay-container w-full ${['appearance', 'voice', 'projects', 'providers', 'agents', 'behavior', 'commands', 'mcp', 'plugins', 'skills', 'skills-catalog', 'usage', 'panel-plugins', 'chats'].includes(activeCategory) ? 'p-0 flex flex-col' : 'p-6 md:p-8 flex flex-col'}`}
-            style={{ paddingBottom: SAFE_BOTTOM }}
+            style={{ paddingBottom: `var(--mobile-settings-content-inset, ${SAFE_BOTTOM})` }}
           >
             <div className="w-full h-full flex-1 flex flex-col">
               <CategoryContent
@@ -248,7 +248,7 @@ export function SettingsModal({
         <div data-mobile-settings-list="" className={`flex-1 flex-col h-full bg-canvas md:hidden min-h-0 ${isMobileDrilled ? 'hidden' : 'flex'}`}>
           <div
             className="flex-1 overflow-hidden"
-            style={{ paddingBottom: SAFE_BOTTOM }}
+            style={{ paddingBottom: `var(--mobile-settings-content-inset, ${SAFE_BOTTOM})` }}
           >
             <SettingsSidebar
               activeCategory={activeCategory}

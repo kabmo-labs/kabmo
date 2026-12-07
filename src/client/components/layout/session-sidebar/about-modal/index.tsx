@@ -29,9 +29,15 @@ export interface AboutModalProps {
   onClose: () => void;
   updates: UseUpdatesResult;
   onToast?: (message: string, type?: ToastTone) => void;
+  /**
+   * Rendered by the phone's drawer. The dialog portals to `<body>`, so no
+   * `.app-window` rule can reach it — this marker is what lets `floating.css`
+   * give it the same card frame as the drawer and the settings sheet.
+   */
+  phone?: boolean;
 }
 
-export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProps) {
+export function AboutModal({ isOpen, onClose, updates, onToast, phone = false }: AboutModalProps) {
   // Which product's "what am I running" notes are open. The dialog draws above
   // this panel instead of replacing it, so closing it returns here.
   const [notesTarget, setNotesTarget] = useState<UpdateTarget | null>(null);
@@ -118,6 +124,7 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
       <div
         className={`fixed inset-0 modal-scrim z-50 flex items-center justify-center modal-safe md:backdrop-blur-[2px] ${presence.leaving ? 'presence-leaving pointer-events-none' : 'presence-fade'}`}
         data-presence={presence.leaving ? 'leaving' : 'open'}
+        {...(phone ? { 'data-mobile-about': '' } : {})}
         onClick={onClose}
       >
         <div
@@ -136,6 +143,7 @@ export function AboutModal({ isOpen, onClose, updates, onToast }: AboutModalProp
           // a 320px phone from overflowing the backdrop padding.
           className={`glass-overlay relative flex max-h-full w-full max-w-[var(--about-card-max)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-paper text-ink shadow-2xl select-none md:w-[880px] md:max-w-[calc(100vw-3rem)] md:max-h-[92vh] ${presence.leaving ? '' : 'presence-enter'}`}
           style={{ '--about-card-max': `min(${CARD_MAX_WIDTH}px, 100%)` }}
+          {...(phone ? { 'data-mobile-about-card': '' } : {})}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close Button */}

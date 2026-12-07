@@ -324,7 +324,9 @@ export function MobileRightSidebar({
       {tabsMode ? null : (
         <div
           className="flex-1 min-h-0 overflow-hidden relative"
-          style={{ paddingBottom: SAFE_BOTTOM }}
+          // The floating chrome's SCREEN already ends above the home indicator,
+          // so the body must not reserve it a second time (see `floating.css`).
+          style={{ paddingBottom: 'var(--mobile-right-drawer-body-inset, ' + SAFE_BOTTOM + ')' }}
         >
           <DrawerBody panel={activePanel} body={mobileBody} />
         </div>

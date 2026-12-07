@@ -35,6 +35,10 @@
    * `shared/lib/workspace/floating-chrome.ts` is the same number for the panel
    * widths the layout reserves; `floating.test.ts` keeps the two equal. */
   --float-gutter: 5px;
+  /* The PHONE card gutter — the composer's own `px-3`. A portalled phone card
+   * (the About dialog) is outside `.app-window`, so the phone value has to be
+   * reachable from `:root`; the phone window maps `--float-gutter` onto it. */
+  --float-phone-gutter: 0.75rem;
   --float-radius: 12px;
   --float-hairline: color-mix(in srgb, var(--theme-ink) 14%, transparent);
   --float-surface: var(--theme-paper);
@@ -290,7 +294,7 @@ html[data-chrome='floating'] .app-window[data-desktop] .chat-title-overlay {
  * gutter sat 7px closer to the window edge than the card under it. The override
  * is scoped to the phone window: the desktop keeps `FLOATING_GUTTER_PX`. */
 html[data-mobile-chrome='floating'] .app-window[data-mobile] {
-  --float-gutter: 0.75rem;
+  --float-gutter: var(--float-phone-gutter);
   /* How far the right drawer's close control sits inside the window: the card
    * gutter plus its hairline. The flat chrome states 0 below; the floating
    * jump control and the drawer panel headers read the same number. */
@@ -301,8 +305,16 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] {
   --mobile-panel-edge: 0px;
 }
 
+/* The drawer SCREEN is the framed box: the window gutter plus the device's own
+ * chrome. The notch and the home indicator belong HERE, outside the cards — a
+ * card that padded for the notch itself started at the gutter, painted a blank
+ * band above its own header and ran its bottom under the navigation bar, so on
+ * Android the right drawer read as taller than the screen while the left
+ * drawer's cards fitted. */
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-screen='drawer'] {
   padding: var(--float-gutter);
+  padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom));
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float='drawer'] {
@@ -313,9 +325,9 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-float=
   background-color: var(--float-surface);
   box-shadow: var(--float-shadow);
   overflow: hidden;
-  /* The right drawer's chrome is a 40px row like the chat header's cards, so
-   * the notch belongs to the card, not to that row. */
-  padding-top: env(safe-area-inset-top, 0px);
+  /* The notch and the home indicator are the SCREEN's (see above), so the card
+   * starts at its header and ends above the navigation bar. */
+  --mobile-right-drawer-body-inset: 0px;
 }
 
 /* Under `tabs` the right drawer draws the strip instead of `DrawerHeader`; it
@@ -416,12 +428,6 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
   border-radius: 0;
   box-shadow: none;
   overflow: visible;
-  /* The header is a 40px card, so the notch cannot live inside it; it becomes
-   * top padding on the drawer, and the card starts below it like the chat
-   * header's cards do. The home indicator is the same fact at the other end,
-   * so the footer card is 40px and this padding keeps it above the bar. */
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: var(--kabmo-safe-bottom);
 }
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card] {
@@ -457,6 +463,24 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
   min-height: 0;
 }
 
+/* ── ABOUT ────────────────────────────────────────────────────────────────
+ * The About dialog is a phone card in the SAME frame as the settings sheet and
+ * the drawers: one gutter, the device's chrome on the outside, and no inner
+ * padding for it. It portals to <body> for a reason (a closed drawer is
+ * `display: none`), so the marker is written by the phone host and the gutter
+ * comes from `:root` — `.app-window` and its `--float-gutter` are not ancestors
+ * of the portal. */
+html[data-mobile-chrome='floating'] [data-mobile-about] {
+  padding: var(--float-phone-gutter);
+  padding-top: calc(var(--float-phone-gutter) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--float-phone-gutter) + var(--kabmo-safe-bottom));
+}
+
+html[data-mobile-chrome='floating'] [data-mobile-about-card] {
+  width: 100%;
+  max-width: none;
+}
+
 /* ── SETTINGS SHEET ───────────────────────────────────────────────────────
  * The sheet is the same card language as the drawers: a gutter off the window,
  * one card per screen, the notch on the card instead of inside its band.
@@ -464,6 +488,7 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings] {
   padding: var(--float-gutter);
   padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom));
   padding-left: max(var(--float-gutter), env(safe-area-inset-left, 0px));
   padding-right: max(var(--float-gutter), env(safe-area-inset-right, 0px));
   align-items: stretch;
@@ -471,6 +496,8 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settin
 
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-settings-card] {
   --settings-band-padding-top: 0px;
+  /* The card already ends above the bar, so the list must not pad for it too. */
+  --mobile-settings-content-inset: 0px;
   background-color: var(--float-surface);
   border: 1px solid var(--float-hairline);
   border-radius: var(--float-radius);
@@ -564,9 +591,10 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff] {
   --mobile-editor-header-height: 2.5rem;
   --mobile-editor-header-padding-top: 0px;
+  --mobile-editor-status-inset: 0px;
   top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px));
   right: max(var(--float-gutter), env(safe-area-inset-right, 0px));
-  bottom: var(--float-gutter);
+  bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom));
   left: max(var(--float-gutter), env(safe-area-inset-left, 0px));
   height: auto;
   background-color: var(--float-surface);

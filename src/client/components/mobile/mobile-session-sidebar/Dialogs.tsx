@@ -68,7 +68,7 @@ export function MobileDrawerDialogs({
         activeSessionId={activeSessionId === null ? null : String(activeSessionId)}
         onToast={pushToast}
       />
-      <AboutModal isOpen={aboutOpen} onClose={onCloseAbout} updates={updates} onToast={pushToast} />
+      <AboutModal isOpen={aboutOpen} onClose={onCloseAbout} updates={updates} onToast={pushToast} phone />
 
       {/* "Update available" announcement — once per version, gated on the check.
           Its "Update now" hands the run to the About modal. */}

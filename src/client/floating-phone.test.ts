@@ -32,9 +32,21 @@ describe('the phone floating chrome', () => {
     expect(right).toContain('border-radius: var(--float-radius)');
     expect(right).toContain('overflow: hidden');
     // Both shapes of the right drawer's chrome (the classic header and the
-    // tabs strip) are the chat header's 40px, with the notch on the card.
+    // tabs strip) are the chat header's 40px. The notch is the SCREEN's, so the
+    // card starts at its header — a card that padded for the notch painted an
+    // empty band above that header.
     expect(right).toContain('--mobile-right-drawer-header-height: 2.5rem');
-    expect(right).toContain('padding-top: env(safe-area-inset-top, 0px)');
+    expect(right).not.toContain('padding-top: env(safe-area-inset-top, 0px)');
+    expect(right).toContain('--mobile-right-drawer-body-inset: 0px');
+    const screen = ruleBody(
+      css,
+      "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-screen='drawer']",
+    );
+    // One statement for BOTH drawers: the gutter, the notch and the home
+    // indicator live outside the cards, so the right card's box is the left
+    // drawer's card stack and neither runs under a system bar.
+    expect(screen).toContain('padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
+    expect(screen).toContain('padding-bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom))');
     expect(
       ruleBody(
         css,
@@ -74,7 +86,7 @@ describe('the phone floating chrome', () => {
         "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-drawer-card='header']",
       ),
     ).toContain('--mobile-drawer-header-height: 2.5rem');
-    expect(root).toContain('padding-top: env(safe-area-inset-top, 0px)');
+    expect(root).not.toContain('padding-top:');
     expect(left).toContain('var(--mobile-drawer-header-height');
     expect(left).toContain('var(--mobile-drawer-header-padding-top');
     // The footer is that card's mirror: the same outer height, with the bottom
@@ -84,7 +96,9 @@ describe('the phone floating chrome', () => {
     expect(css).toContain(
       "[data-mobile-drawer-card='footer'] {\n  --mobile-drawer-footer-height: calc(2.5rem - 2px);",
     );
-    expect(root).toContain('padding-bottom: var(--kabmo-safe-bottom)');
+    // The footer card ends above the home indicator because the SCREEN reserves
+    // it, not because the drawer root pads for it.
+    expect(root).not.toContain('padding-bottom:');
     expect(footer).toContain('var(--mobile-drawer-footer-height');
     expect(footer).toContain('var(--mobile-drawer-footer-padding-bottom');
 
@@ -154,7 +168,10 @@ describe('the phone floating chrome', () => {
       css,
       "html[data-mobile-chrome='floating'] .app-window[data-mobile]",
     );
-    expect(floatingWindow).toContain('--float-gutter: 0.75rem');
+    // The phone gutter is stated once at `:root` (a portalled card cannot see
+    // the app window), and the window maps `--float-gutter` onto it.
+    expect(floatingWindow).toContain('--float-gutter: var(--float-phone-gutter)');
+    expect(css).toContain('--float-phone-gutter: 0.75rem;');
     // The right drawer's close control is one card gutter + hairline inside the
     // window; the panel headers and the floating jump control read this.
     expect(floatingWindow).toContain('--mobile-panel-edge: calc(var(--float-gutter) + 1px)');
@@ -240,6 +257,7 @@ describe('the phone floating chrome', () => {
     expect(card).toContain('border-radius: var(--float-radius)');
     expect(card).toContain('--settings-band-padding-top: 0px');
     expect(sheet).toContain('padding-top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
+    expect(sheet).toContain('padding-bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom))');
     // The band is the card's own top edge.
     expect(
       ruleBody(
@@ -253,7 +271,7 @@ describe('the phone floating chrome', () => {
       "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff]",
     );
     expect(surface).toContain('top: calc(var(--float-gutter) + env(safe-area-inset-top, 0px))');
-    expect(surface).toContain('bottom: var(--float-gutter)');
+    expect(surface).toContain('bottom: calc(var(--float-gutter) + var(--kabmo-safe-bottom))');
     expect(surface).toContain('height: auto');
     expect(surface).toContain('--mobile-editor-header-height: 2.5rem');
     expect(surface).toContain('border: 1px solid var(--float-hairline)');
@@ -265,9 +283,33 @@ describe('the phone floating chrome', () => {
       Bun.file(new URL('./components/mobile/mobile-right-sidebar/FullDiff.tsx', import.meta.url)).text(),
     ]);
     expect(modal).toContain('data-mobile-settings-card=""');
+    // The sheet's own scrollers stop reserving the bar the card already clears.
+    expect(modal).toContain('var(--mobile-settings-content-inset');
     expect(modal).toContain('data-mobile-settings-band=""');
     expect(band).toContain('var(--settings-band-height');
     expect(editor).toContain('data-mobile-editor=""');
     expect(diff).toContain('data-mobile-diff=""');
+  });
+
+  test('the About dialog takes the phone card frame, like the settings sheet', async () => {
+    const css = await readClientCss('floating.css');
+    // It portals to <body>, so this rule cannot be scoped by `.app-window`; the
+    // phone host writes the marker and the gutter comes from `:root`.
+    const scrim = ruleBody(css, "html[data-mobile-chrome='floating'] [data-mobile-about]");
+    expect(scrim).toContain('padding-top: calc(var(--float-phone-gutter) + env(safe-area-inset-top, 0px))');
+    expect(scrim).toContain('padding-bottom: calc(var(--float-phone-gutter) + var(--kabmo-safe-bottom))');
+    // Full width of that frame: the 512px model-picker cap only exists on a
+    // desktop, where the same dialog is the 880px two-column card.
+    expect(
+      ruleBody(css, "html[data-mobile-chrome='floating'] [data-mobile-about-card]"),
+    ).toContain('max-width: none');
+
+    const [dialog, dialogs] = await Promise.all([
+      Bun.file(new URL('./components/layout/session-sidebar/about-modal/index.tsx', import.meta.url)).text(),
+      Bun.file(new URL('./components/mobile/mobile-session-sidebar/Dialogs.tsx', import.meta.url)).text(),
+    ]);
+    expect(dialog).toContain("'data-mobile-about'");
+    expect(dialog).toContain("'data-mobile-about-card'");
+    expect(dialogs).toContain('phone />');
   });
 });

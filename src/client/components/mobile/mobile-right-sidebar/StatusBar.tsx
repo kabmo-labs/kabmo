@@ -50,8 +50,10 @@ export function EditorStatusBar({
       data-mobile-editor-status=""
       className="bg-canvas border-t border-ink/10 px-3 flex items-center justify-between text-[10px] text-ink/60 flex-shrink-0 font-mono"
       style={{
-        height: `calc(1.75rem + ${SAFE_BOTTOM})`,
-        paddingBottom: SAFE_BOTTOM,
+        // The floating chrome's card already ends above the home indicator, so
+        // it sets this to 0 and the strip keeps its own 28px row.
+        height: `calc(1.75rem + var(--mobile-editor-status-inset, ${SAFE_BOTTOM}))`,
+        paddingBottom: `var(--mobile-editor-status-inset, ${SAFE_BOTTOM})`,
         paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
         paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
       }}
