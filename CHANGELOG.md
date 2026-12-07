@@ -4,6 +4,13 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.63.1](https://github.com/kabmo-labs/kabmo/compare/v0.63.0...v0.63.1) — 2026-12-07
+
+### Fixed
+
+* **layout:** sit the sidebar footer version stamp on the footer text line ([1465e16](https://github.com/kabmo-labs/kabmo/commit/1465e16bc5dbd6b58e7d73587258d80f780943b1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** put the floating phone cards inside the safe area ([7817aed](https://github.com/kabmo-labs/kabmo/commit/7817aed6de8f7f068d25c83a2772e33ad23ed3c0)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.63.0](https://github.com/kabmo-labs/kabmo/compare/v0.62.1...v0.63.0) — 2026-12-07
 
 ### Added
