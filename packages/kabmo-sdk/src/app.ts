@@ -82,7 +82,7 @@ export interface SlotRegistration {
  * the component, and a plugin that does not gets Kabmo's default.
  */
 export interface PanelSizing {
-  /** Floor in px before the panel's content clips. Never below 320. */
+  /** Floor in px before the panel's content clips. Never below 240. */
   minWidth?: number;
   /** Share of the group's area the panel opens at. Clamped to 0.2–0.9. */
   defaultFraction?: number;

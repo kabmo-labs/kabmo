@@ -47,8 +47,8 @@ export function useSeparatorDrag(
     // Walk past separators and collapsed panels to the real neighbours. A
     // collapsed panel keeps its DOM node (so its state survives and the width
     // transition has something to animate), but it is zero-width and its own
-    // floor still reads as 320 in the registry — pairing a drag against it
-    // would clamp every delta to zero and kill the separator.
+    // floor still reads as a real minimum in the registry — pairing a drag
+    // against it would clamp every delta to zero and kill the separator.
     const neighbour = (start: Element | null, step: 'previous' | 'next') => {
       let node = start;
       while (node) {

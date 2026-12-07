@@ -50,8 +50,7 @@ export const PANEL_MARK_SIZE = 16;
  * budget and each is capped, so the editor's default and this one must sum to
  * the pair's default (0.4 + 0.3 = 0.7). A per-view fraction would break that
  * sum — a 0.6 terminal beside a 0.4 editor is 1.0 — so the views differ only by
- * their floor (`MIN_RIGHT_PANEL_WIDTHS`) and their remembered width, which a
- * drag still stores per view.
+ * their remembered width, which a drag still stores per view.
  */
 export const DEFAULT_RIGHT_PANEL_FRACTION = 0.3;
 
@@ -90,31 +89,26 @@ export const DEFAULT_RIGHT_PANEL_WIDTHS: Record<RightPanelType, number> = {
 /**
  * Minimum width (px) each view needs before its toolbar or list breaks.
  *
- * Per view, not one shared floor: a file tree reads fine at 200 while a shell
- * does not, and OpenChamber draws the same line (its tree-only column floors at
- * 200, its shared panel at 320). A uniform floor would either clip the tree or
- * force every view to shell width.
+ * ONE floor for every view. The per-view table this replaced encoded each
+ * view's own clipping point (a 200px tree, a 320px shell, a 420px two-column
+ * reader), which made the column jump to a different minimum every time the
+ * user switched views. A view that needs more room than this asks for it with
+ * its `defaultFraction`, and one that is too narrow reflows — the wiki's page
+ * list becomes a drill-down, the terminal scrolls — rather than being held off
+ * screen by a floor the window may not be able to spare.
  */
 export const MIN_RIGHT_PANEL_WIDTHS: Record<RightPanelType, number> = {
-  files: 200,
-  search: 200,
-  // The commit graph is a fixed-width gutter plus a message column.
-  git: 260,
-  // A 320px terminal is ≈27 columns — below every shell's assumption, but the
-  // point where a two-pane TUI or a git log with the graph still reads.
-  terminal: 320,
-  // Telemetry charts and tables need room before they wrap.
-  context: 420,
-  'user-browser': 320,
-  browser: 320,
-  usage: 420,
-  // Below this a task line wraps to three words a row.
-  todo: 280,
-  // The page list needs its 208px beside a readable measure; under 420 the two
-  // columns collapse into a drill-down.
-  wiki: 420,
-  // Same two-column reader as the wiki, so the same floor.
-  plan: 420,
+  context: 240,
+  files: 240,
+  search: 240,
+  git: 240,
+  wiki: 240,
+  terminal: 240,
+  'user-browser': 240,
+  browser: 240,
+  usage: 240,
+  todo: 240,
+  plan: 240,
 };
 
 /** Guards a persisted or URL-provided view id before it keys a width. */

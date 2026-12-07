@@ -66,8 +66,8 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // all is left for the dock to explain.
   const leftView = useLeftDockView(activeLeftView, dock.enabled);
   const [sidebarWidth, commitSidebarWidth] = useLeftDockWidth(leftView);
-  // A view placed on the dock declares its own floor — a plugin's 320, a
-  // built-in's own (the terminal 320, the wiki 420); the session list keeps the
+  // A view placed on the dock declares its own floor — 240 for every
+  // right-column view, a plugin or a built-in alike; the session list keeps the
   // column's own. Resolved through the width module so the resizer, the stored
   // width and the initial size cannot disagree.
   const leftDockMinWidth = resolveLeftDockMinWidth(leftView);

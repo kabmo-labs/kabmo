@@ -41,7 +41,7 @@ export const DEFAULT_LEFT_PANEL_WIDTH = 280;
 /**
  * Sidebar floor and ceiling. The ceiling is half of a pair with
  * `MIN_CHAT_PANEL_WIDTH` in `panel-widths.ts`: the sidebar cannot open past 500
- * and still leave the editor (320) and a browser view (320) room on a 1440px
+ * and still leave the editor (320) and a browser view (240) room on a 1440px
  * display.
  *
  * It was raised to 720 for a second left pane and put back when that pane was

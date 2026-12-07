@@ -23,6 +23,7 @@
  */
 
 import { readKabmoSetting, writeSetting } from '@/shared/lib/settings/client';
+import { MIN_PLUGIN_PANEL_WIDTH } from '@/shared/lib/workspace/panel-widths';
 import { SESSIONS_VIEW_ID } from '@/shared/lib/workspace/left-dock';
 import {
   DEFAULT_RIGHT_PANEL_WIDTHS,
@@ -42,19 +43,18 @@ export const LEFT_DOCK_WIDTHS_SETTING_KEY = 'omp_left_dock_widths';
 /**
  * Floor for a view that is not the session list.
  *
- * A plugin panel declares its own floor (320, `MIN_PLUGIN_PANEL_WIDTH`), and a
+ * A plugin panel declares its own floor (`MIN_PLUGIN_PANEL_WIDTH`), and a
  * column narrower than that clips the view it is showing. The list reads fine
  * lower, which is why the two differ.
  */
-export const MIN_LEFT_DOCK_PLUGIN_WIDTH = 320;
+export const MIN_LEFT_DOCK_PLUGIN_WIDTH = MIN_PLUGIN_PANEL_WIDTH;
 
 /**
  * The floor a view needs in the dock.
  *
- * A built-in view keeps the floor it declared for the right column: moving the
- * terminal to the left must not clip its 320px shell, and the wiki's two-column
- * reader still needs 420. The session list and a plugin keep the dock's own
- * floors above.
+ * A built-in view keeps the floor it declared for the right column, which is
+ * now the same 240 every view declares. The session list and a plugin keep the
+ * dock's own floors above.
  */
 export function resolveLeftDockMinWidth(viewId: string): number {
   if (viewId === SESSIONS_VIEW_ID) return MIN_LEFT_PANEL_WIDTH;

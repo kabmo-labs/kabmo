@@ -104,7 +104,7 @@ click away — rather than shrinking or being dropped. A `dropdown` or a static
 readout never folds: the first needs its trigger's anchor, the second has no
 action to move.
 
-`minWidth` (px, never below 320) and `defaultFraction` (clamped to 0.2–0.9)
+`minWidth` (px, never below 240) and `defaultFraction` (clamped to 0.2–0.9)
 size a panel. Absent means the host's default.
 
 ### List slots — rows among rows

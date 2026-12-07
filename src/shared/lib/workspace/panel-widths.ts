@@ -22,6 +22,7 @@
  * Sizes persist per session as `layout.panelWidths` in `session_ui_state`.
  */
 import { isPanelId } from '@/shared/lib/workspace/panel-ids';
+import { DEFAULT_RIGHT_PANEL_FRACTION } from '@/shared/lib/workspace/right-panels';
 
 /** The editor panel keeps a separate width while a diff tab is active. */
 export type EditorWidthMode = 'editor' | 'diff';
@@ -84,12 +85,13 @@ export const PAIR_MAX_FRACTION = 0.6;
  * Panel floors and ceilings. The chat floor pairs with the sidebar ceiling in
  * `sidebar-width.ts`: `MIN_CHAT_PANEL_WIDTH` is what stops the workspace stack
  * from eating the conversation, and it is also why the sidebar cannot open past
- * 500 and still leave the editor (320) and a browser view (320) room on a
+ * 500 and still leave the editor (320) and a browser view (240) room on a
  * 1440px display.
  *
- * `MIN_EDITOR_PANEL_WIDTH` matches the shared right-panel floor so the two
- * panels cannot disagree about the narrowest width the same content is shown
- * at.
+ * `MIN_EDITOR_PANEL_WIDTH` is the editor's own floor, not the right panel's:
+ * every right-column view floors at 240 (`MIN_RIGHT_PANEL_WIDTHS`) because a
+ * panel the user opened may be shown narrow, while the editor's toolbar and
+ * status row are budgeted for 320.
  */
 export const MIN_CHAT_PANEL_WIDTH = 400;
 export const MIN_EDITOR_PANEL_WIDTH = 320;
@@ -295,11 +297,12 @@ export function pairMaxSize(args: {
 /**
  * Width defaults for a plugin-contributed panel.
  *
- * A plugin declares its own `minWidth` / `defaultFraction`, but neither is
- * trusted as the only source: a manifest can omit them or name a value that
- * makes a panel unusable (a 40px floor clips every toolbar), so Kabmo's
- * own slot defaults are the floor under a declared value. A plugin panel is a
- * right-panel view, so it shares that slot's defaults.
+ * A plugin declares `minWidth` / `defaultFraction`, but neither is trusted
+ * alone: a registration can omit them or name a value that makes a panel
+ * unusable (a 40px floor clips every toolbar), so Kabmo's slot defaults are the
+ * floor under a declared value. The share is the built-in views' own: it was
+ * 0.4, the editor's share, so a plugin beside the editor asked the pair for 0.8
+ * against a 0.7 total and the cap always took it back down.
  */
 export function resolvePluginPanelWidths(panel: {
   minWidth?: number;
@@ -307,14 +310,13 @@ export function resolvePluginPanelWidths(panel: {
 }): { min: number; fraction: number; px: number } {
   return {
     min: Math.max(MIN_PLUGIN_PANEL_WIDTH, Math.round(panel.minWidth ?? MIN_PLUGIN_PANEL_WIDTH)),
-    fraction: Math.min(0.9, Math.max(0.2, panel.defaultFraction ?? DEFAULT_PLUGIN_PANEL_FRACTION)),
+    fraction: Math.min(0.9, Math.max(0.2, panel.defaultFraction ?? DEFAULT_RIGHT_PANEL_FRACTION)),
     px: DEFAULT_PLUGIN_PANEL_WIDTH,
   };
 }
 
 /** Floor for a plugin panel: below this its own toolbar wraps into noise. */
-export const MIN_PLUGIN_PANEL_WIDTH = 320;
-const DEFAULT_PLUGIN_PANEL_FRACTION = 0.4;
+export const MIN_PLUGIN_PANEL_WIDTH = 240;
 const DEFAULT_PLUGIN_PANEL_WIDTH = 560;
 
 /**

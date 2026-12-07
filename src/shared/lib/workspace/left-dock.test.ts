@@ -209,12 +209,12 @@ describe('left dock widths', () => {
   });
 
   test('a built-in view keeps its own floor and opens at its declared width', () => {
-    // The wiki's two-column reader needs 420, and its declared 600 is capped by
-    // the dock's own ceiling; a plugin's flat 320 would clip it.
+    // Every right-column view floors at 240, so the wiki's declared 600 is
+    // capped by the dock's own 500 ceiling rather than by its own floor.
     saveLeftDockWidth('wiki', 300);
-    expect(resolveLeftDockWidth('wiki')).toBe(420);
+    expect(resolveLeftDockWidth('wiki')).toBe(300);
     saveLeftDockWidth('terminal', 10);
-    expect(resolveLeftDockWidth('terminal')).toBe(320);
+    expect(resolveLeftDockWidth('terminal')).toBe(240);
     expect(resolveLeftDockWidth('browser')).toBe(MAX_LEFT_PANEL_WIDTH);
   });
 

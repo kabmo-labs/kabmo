@@ -9,12 +9,14 @@ import {
   DEFAULT_EDITOR_FRACTIONS,
   MIN_CHAT_PANEL_WIDTH,
   MIN_EDITOR_PANEL_WIDTH,
+  MIN_PLUGIN_PANEL_WIDTH,
   PAIR_MAX_FRACTION,
   PAIR_MAX_TOTAL_FRACTION,
   fillerMinWidth,
   mergePanelWidths,
   pairMaxSize,
   resolvePanelWidth,
+  resolvePluginPanelWidths,
   type PanelWidths,
 } from '@/shared/lib/workspace/panel-widths';
 import { DEFAULT_RIGHT_PANEL_FRACTION } from '@/shared/lib/workspace/right-panels';
@@ -302,5 +304,25 @@ describe('pairMaxSize (the drag cap)', () => {
     expect(pairMaxSize({ available, siblingMin: rightMin, siblingOpen: true, chatHidden: true })).toBe(available - rightMin);
     // The sibling closed means nothing to reserve at all.
     expect(pairMaxSize({ available, siblingMin: 0, siblingOpen: false, chatHidden: true })).toBe(available);
+  });
+});
+
+describe('resolvePluginPanelWidths', () => {
+  test('an undeclared plugin opens at the built-in share, not the editor share', () => {
+    const widths = resolvePluginPanelWidths({});
+    expect(widths.fraction).toBe(DEFAULT_RIGHT_PANEL_FRACTION);
+    expect(widths.px).toBe(560);
+    expect(widths.min).toBe(MIN_PLUGIN_PANEL_WIDTH);
+  });
+
+  test('a declared fraction is honoured inside 0.2–0.9', () => {
+    expect(resolvePluginPanelWidths({ defaultFraction: 0.35 }).fraction).toBe(0.35);
+    expect(resolvePluginPanelWidths({ defaultFraction: 0.05 }).fraction).toBe(0.2);
+    expect(resolvePluginPanelWidths({ defaultFraction: 1 }).fraction).toBe(0.9);
+  });
+
+  test('a declared floor can rise but never fall below the slot default', () => {
+    expect(resolvePluginPanelWidths({ minWidth: 480 }).min).toBe(480);
+    expect(resolvePluginPanelWidths({ minWidth: 120 }).min).toBe(MIN_PLUGIN_PANEL_WIDTH);
   });
 });

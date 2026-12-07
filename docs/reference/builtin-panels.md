@@ -107,7 +107,7 @@ plugin's, and the rail is OPTIONAL:
 - Widths are per VIEW (`omp_left_dock_widths`): a session list reads at 280px and
   a table does not. The session list's fallback stays the width it has always
   had (`omp_sidebar_width`); a built-in view opens at its own declared width and
-  keeps its own floor (the wiki 420, the terminal 320), clamped by the column's
+  keeps its own floor (240 for every right-column view), clamped by the column's
   ceiling.
 - **One panel on the left, never two.** The dock holds a single view beside the
   list; a plugin that contributes a second panel uses the EDITOR column for it,

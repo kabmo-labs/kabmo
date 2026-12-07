@@ -88,8 +88,8 @@ describe('right-panels catalog', () => {
     expect(DEFAULT_RIGHT_PANEL_FRACTION).toBe(0.3);
     expect(DEFAULT_RIGHT_PANEL_WIDTHS.files).toBe(268);
     expect(DEFAULT_RIGHT_PANEL_WIDTHS.terminal).toBe(640);
-    expect(MIN_RIGHT_PANEL_WIDTHS.files).toBe(200);
-    expect(MIN_RIGHT_PANEL_WIDTHS.terminal).toBe(320);
+    expect(MIN_RIGHT_PANEL_WIDTHS.files).toBe(240);
+    expect(MIN_RIGHT_PANEL_WIDTHS.terminal).toBe(240);
     // A new session opens Files, never the stale global `activeRightPanel` row.
     expect(DEFAULT_RIGHT_PANEL_TYPE).toBe('files');
   });
