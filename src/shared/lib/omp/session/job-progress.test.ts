@@ -60,6 +60,38 @@ describe('jobProgressParts', () => {
       'stage: writing the report',
     ]);
   });
+
+  /**
+   * omp 19.4.7 leads its own running-task row with the automatic retry, so a
+   * subagent that is only re-sending a failed request does not read as work.
+   * `remainingMs` is fixed at snapshot time and the wording distinguishes "still
+   * waiting" from "delay over", because the record never says whether the
+   * retried request has gone out.
+   */
+  test('a retrying task leads with the attempt and its countdown', () => {
+    const job = {
+      status: 'running',
+      requests: 7,
+      retry: { attempt: 7, maxAttempts: 10, remainingMs: 45_000, errorMessage: 'usage limit reached' },
+    };
+    expect(jobProgressLine(job)).toBe('retrying 7/10 in 45s: usage limit reached · 7 req');
+  });
+
+  test('an elapsed retry says the wait is over without claiming a request went out', () => {
+    const retry = { attempt: 7, maxAttempts: 10, remainingMs: 0, errorMessage: 'usage limit reached' };
+    expect(jobProgressParts({ status: 'running', retry })).toEqual(['retry 7/10 due, last error: usage limit reached']);
+  });
+
+  test('a retry without an error message stays terse', () => {
+    expect(jobProgressParts({ status: 'running', retry: { attempt: 2, maxAttempts: 3, remainingMs: 5_000 } })).toEqual([
+      'retrying 2/3 in 5.0s',
+    ]);
+  });
+
+  test('a settled task never reports a retry', () => {
+    const retry = { attempt: 7, maxAttempts: 10, remainingMs: 45_000 };
+    expect(jobProgressParts({ status: 'completed', retry })).toEqual([]);
+  });
 });
 
 describe('jobProgressLine', () => {

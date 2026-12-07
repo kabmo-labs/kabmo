@@ -95,6 +95,12 @@ export interface ProcJob {
   contextWindow?: number;
   /** The stage a running task reports. */
   stage?: string;
+  /**
+   * The automatic retry a RUNNING task waits on (omp 19.4.7): `{attempt,
+   * maxAttempts, remainingMs, errorMessage?}`. `remainingMs` is fixed at
+   * snapshot time, so rows built from one snapshot agree on the countdown.
+   */
+  retry?: { attempt: number; maxAttempts: number; remainingMs: number; errorMessage?: string };
   resolvedModel?: string;
   resultText?: string;
   errorText?: string;
@@ -143,6 +149,21 @@ function asList<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value.filter(isRecord) as T[]) : [];
 }
 
+/** The retry a running task reports, or undefined when it is not retrying. */
+function retryOf(value: unknown): ProcJob['retry'] {
+  if (!isRecord(value)) return undefined;
+  const attempt = asNumber(value.attempt);
+  const maxAttempts = asNumber(value.maxAttempts);
+  if (attempt === undefined || maxAttempts === undefined) return undefined;
+  const errorMessage = asString(value.errorMessage);
+  return {
+    attempt,
+    maxAttempts,
+    remainingMs: asNumber(value.remainingMs) ?? 0,
+    ...(errorMessage ? { errorMessage } : {}),
+  };
+}
+
 function jobOf(value: unknown): ProcJob | undefined {
   if (!isRecord(value)) return undefined;
   return {
@@ -159,6 +180,7 @@ function jobOf(value: unknown): ProcJob | undefined {
     contextTokens: asNumber(value.contextTokens),
     contextWindow: asNumber(value.contextWindow),
     stage: asString(value.stage),
+    retry: retryOf(value.retry),
     resolvedModel: asString(value.resolvedModel),
     resultText: asString(value.resultText),
     errorText: asString(value.errorText),

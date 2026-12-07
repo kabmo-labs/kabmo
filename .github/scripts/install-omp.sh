@@ -1173,7 +1173,51 @@ fi
 # model-facing); bare `mcp://` catalog listing and the Windows path secret
 # detection (Kabmo has no `mcp://` reader and its composer never runs omp's
 # paste detection).
-OMP_VERSION="${OMP_VERSION:-19.4.6}"
+#
+# 19.4.7 (2026-12-06) adds ONE panel row: `exa.searchMode`
+# (providers/Services, `lite|full`, default `lite`), so the source total moves
+# 688 -> 689 and the panel 519 -> 520. `rpc-wire.schema.json` (78 commands /
+# 312 definitions), `builtin-names.ts`, `model-roles.ts` and `settings-defs.ts`
+# are byte-identical to 19.4.6, so no RPC command moves. The slash registry
+# keeps its 93 specs and 45 text-mode handlers: `/move` gains the alias `cd`,
+# which resolves to a text-mode entry, so `tui-only.ts` needs no row, and
+# `/loop`'s description is the only other edit. The catalog keeps its 86
+# provider ids and the `/login` roster is unchanged, so the provider census and
+# its glyphs do not move.
+#
+# Adopted with code: the regenerated schema (the `exa.searchMode` row), and the
+# `retry` field a running task job now carries — `{attempt, maxAttempts,
+# remainingMs, errorMessage}`, which omp leads its own `wait` / `proc://` row
+# with so a subagent that is only re-sending a failed request does not read as
+# working (`job-progress.ts`).
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - An RPC session change during a goal continuation turn that waits on
+#     background work no longer starts a second continuation turn into that run
+#     (the run counts as active until its own `agent_end`). Kabmo's goal mode
+#     rides omp's own continuation loop, and its live selection reads whatever
+#     `goalContinuation` the session reports.
+#   - An agent definition's `skills` allowlist narrows a subagent's skill set.
+#     Kabmo's agent editor owns only name/description/model/thinkingLevel/tools/
+#     spawns and rewrites those in place, so a `skills:` list survives an edit
+#     untouched and is never silently dropped.
+#   - ACP `session/list` hides never-prompted sessions and `session/close`
+#     deletes them. Kabmo's import lists what the agent advertises, so a session
+#     it never prompted is simply not offered.
+#
+# Not adopted, deliberately: the repeatable `--skill <path>` flag (Kabmo's own
+# skill selection rides `--skills=`), the ACP `session/close` deletion and the
+# `dropOnCloseIfEmpty` bookkeeping behind it, the daemon's `upgrade` refusal
+# `reason` and its retry backoff (Kabmo never drives an omp daemon upgrade),
+# the extension `getContextBreakdown` API and the `/context` breakdown it
+# serves (Kabmo's context ring reads its own telemetry), the
+# `renderGuidedGoalInterview` RPC kickoff (Kabmo refuses `/guided-goal`; it has
+# no interview UI), `@path` expansion inside SYSTEM.md / APPEND_SYSTEM.md
+# (Kabmo passes literal prompt text, never a path), the `:raw` beyond-end read
+# notice, the yield malformed-JSON hint, `/export`'s quoted path, `functions.`
+# as an eval alias, Exa's `lite` search default and the memory/cache fixes
+# (host-side, omp-TUI or model-facing).
+OMP_VERSION="${OMP_VERSION:-19.4.7}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

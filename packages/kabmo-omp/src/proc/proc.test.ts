@@ -207,6 +207,26 @@ describe('procViewOf — read', () => {
     });
   });
 
+  test('reads the automatic retry a running task waits on (omp 19.4.7)', () => {
+    const view = procViewOf({
+      target: 'proc://bg_12',
+      details: {
+        proc: {
+          job: {
+            id: 'bg_12', type: 'task', status: 'running', label: 'refactor',
+            retry: { attempt: 7, maxAttempts: 10, remainingMs: 45_000, errorMessage: 'usage limit reached' },
+          },
+        },
+      },
+    });
+    expect(view?.job?.retry).toEqual({
+      attempt: 7,
+      maxAttempts: 10,
+      remainingMs: 45_000,
+      errorMessage: 'usage limit reached',
+    });
+  });
+
   test('reads a job cancellation', () => {
     const view = procViewOf({
       target: 'proc://bg_2/kill',

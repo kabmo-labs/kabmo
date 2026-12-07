@@ -73,6 +73,29 @@ describe('waitViewOf', () => {
     });
   });
 
+  test('reads the automatic retry a running task waits on (omp 19.4.7)', () => {
+    // omp leads its own row with this so a subagent that is only re-sending a
+    // failed request does not read as work. `remainingMs` is fixed at snapshot
+    // time, and a row without the two attempt counts is not a retry.
+    const view = waitViewOf({
+      details: {
+        op: 'wait',
+        jobs: [{
+          id: 'bg_4', type: 'task', status: 'running', label: 'refactor',
+          retry: { attempt: 7, maxAttempts: 10, remainingMs: 45_000, errorMessage: 'usage limit reached' },
+        }],
+      },
+    });
+    expect(view?.jobs[0]?.retry).toEqual({
+      attempt: 7,
+      maxAttempts: 10,
+      remainingMs: 45_000,
+      errorMessage: 'usage limit reached',
+    });
+    expect(waitViewOf({ details: { op: 'wait', jobs: [{ id: 'bg_5', status: 'running', retry: { attempt: 1 } }] } })?.jobs[0]?.retry)
+      .toBeUndefined();
+  });
+
   test('an empty job list is an answer, not an absence', () => {
     // `{op:'wait', jobs:[]}` is what omp returns when the call's idle window
     // elapses, when a SERVICE rather than a job woke the call, and when every

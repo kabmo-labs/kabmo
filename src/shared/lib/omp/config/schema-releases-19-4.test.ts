@@ -159,7 +159,7 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('688 settings');
+    expect(OMP_SCHEMA.source).toContain('689 settings');
   });
 
   test("19.4.5's usage-refresh row and tree graph value are offered", () => {
@@ -186,5 +186,25 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     // schema's filter default moved and `branches` joined the vocabulary.
     expect(OMP_SCHEMA.entries.treeFilterMode?.default).toBe('branches');
     expect(OMP_SCHEMA.entries.treeFilterMode?.values).toContain('branches');
+  });
+
+  test("19.4.7's Exa search-mode row is offered", () => {
+    // Measured against `omp config list --json` on 19.4.7: 689 keys, 520 of
+    // which reach the panel. This is the release's only addition, and it is a
+    // panel row — dropping it would leave Exa's lite/full choice unreachable.
+    const entry = OMP_SCHEMA.entries['exa.searchMode'];
+    expect({
+      type: entry?.type,
+      tab: entry?.ui.tab,
+      group: entry?.ui.group,
+      default: entry?.default,
+      values: entry?.values,
+    }).toEqual({
+      type: 'enum',
+      tab: 'providers',
+      group: 'Services',
+      default: 'lite',
+      values: ['lite', 'full'],
+    });
   });
 });

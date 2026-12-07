@@ -13,6 +13,10 @@
  * exist only while the job runs — omp omits them from a settled row — so a
  * finished row keeps its plain shape.
  *
+ * 19.4.7 adds `retry` to the same snapshot and LEADS omp's row with it: a
+ * subagent in an automatic retry reports no work, so `retrying 7/10 in 45s:
+ * usage limit reached · 7 req` is what tells the reader it is not stuck.
+ *
  * Stated once because the wait card and the proc card read the SAME snapshot,
  * and a per-surface formatter is how one of them ends up printing
  * `ctx 163840` beside the other's `ctx 160K`.
@@ -25,6 +29,19 @@
  */
 
 import { formatCompactTokens } from '@kabmo-labs/kabmo-format/number';
+import { formatToolMs } from '@/shared/lib/chat/tool/labels';
+
+/**
+ * The automatic retry a RUNNING task is in (omp 19.4.7). `remainingMs` is fixed
+ * at snapshot time, so rows built from one snapshot agree on the countdown.
+ */
+export interface JobRetry {
+  attempt: number;
+  maxAttempts: number;
+  remainingMs: number;
+  /** The provider error, already sanitized and capped by omp. */
+  errorMessage?: string;
+}
 
 /** The progress fields omp reports on a task job. */
 export interface JobProgressFields {
@@ -35,6 +52,7 @@ export interface JobProgressFields {
   contextWindow?: number;
   completionPercent?: number;
   stage?: string;
+  retry?: JobRetry;
 }
 
 export interface JobProgressOptions {
@@ -49,8 +67,26 @@ function costLabel(cost: number): string | undefined {
 }
 
 /**
- * The progress pieces for one job, in omp's order: requests, cost, context
- * fill, estimated percent, stage.
+ * `retrying 7/10 in 45s: usage limit reached`, or `retry 7/10 due, last error:
+ * …` once the delay has elapsed.
+ *
+ * omp 19.4.7 leads its own running-task row with this, because a subagent that
+ * is only re-sending a failed request reports no work and read as stuck. The
+ * snapshot says nothing about whether the retried request has gone out, so the
+ * elapsed case claims only that the wait is over.
+ */
+function retryLabel(retry: JobRetry): string {
+  const error = retry.errorMessage?.trim();
+  if (retry.remainingMs > 0) {
+    const wait = formatToolMs(retry.remainingMs) || '0ms';
+    return `retrying ${retry.attempt}/${retry.maxAttempts} in ${wait}${error ? `: ${error}` : ''}`;
+  }
+  return `retry ${retry.attempt}/${retry.maxAttempts} due${error ? `, last error: ${error}` : ''}`;
+}
+
+/**
+ * The progress pieces for one job, in omp's order: retry, requests, cost,
+ * context fill, estimated percent, stage.
  *
  * Gated on `status === 'running'` for the same reason omp gates its own
  * suffix: a stored snapshot must never paint a live counter over a row that has
@@ -59,6 +95,7 @@ function costLabel(cost: number): string | undefined {
 export function jobProgressParts(job: JobProgressFields, options: JobProgressOptions = {}): string[] {
   if (job.status !== 'running') return [];
   const parts: string[] = [];
+  if (job.retry) parts.push(retryLabel(job.retry));
   if (job.requests !== undefined && job.requests > 0) parts.push(`${job.requests} req`);
   if (job.cost !== undefined) {
     const cost = costLabel(job.cost);

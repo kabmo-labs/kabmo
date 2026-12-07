@@ -32,6 +32,7 @@
  */
 
 import { isRecord } from '@kabmo-labs/kabmo-guards';
+import type { JobRetry } from '@/shared/lib/omp/session/job-progress';
 
 /** The operations that report through `CoordinationDetails`. */
 export type WaitOp = 'wait' | 'send' | 'cancel' | 'jobs';
@@ -62,6 +63,8 @@ export interface WaitJob {
   contextWindow?: number;
   /** The stage a running task reports (`implementing`, …). */
   stage?: string;
+  /** The automatic retry a RUNNING task waits on (omp 19.4.7). */
+  retry?: JobRetry;
   resolvedModel?: string;
   resolvedThinkingLevel?: string;
   advisor?: boolean;
@@ -128,6 +131,20 @@ function asBoolean(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined;
 }
 
+function retryOf(value: unknown): JobRetry | undefined {
+  if (!isRecord(value)) return undefined;
+  const attempt = asNumber(value.attempt);
+  const maxAttempts = asNumber(value.maxAttempts);
+  if (attempt === undefined || maxAttempts === undefined) return undefined;
+  const errorMessage = asString(value.errorMessage);
+  return {
+    attempt,
+    maxAttempts,
+    remainingMs: asNumber(value.remainingMs) ?? 0,
+    ...(errorMessage ? { errorMessage } : {}),
+  };
+}
+
 function jobOf(value: unknown): WaitJob | undefined {
   if (!isRecord(value)) return undefined;
   return {
@@ -144,6 +161,7 @@ function jobOf(value: unknown): WaitJob | undefined {
     contextTokens: asNumber(value.contextTokens),
     contextWindow: asNumber(value.contextWindow),
     stage: asString(value.stage),
+    retry: retryOf(value.retry),
     resolvedModel: asString(value.resolvedModel),
     resolvedThinkingLevel: asString(value.resolvedThinkingLevel),
     advisor: asBoolean(value.advisor),

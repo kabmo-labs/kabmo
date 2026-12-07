@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 688 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 689 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -9230,6 +9230,32 @@
         "group": "Services",
         "label": "Exa",
         "description": "Enable the Exa web search provider"
+      }
+    },
+    "exa.searchMode": {
+      "type": "enum",
+      "default": "lite",
+      "values": [
+        "lite",
+        "full"
+      ],
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Exa Search Mode",
+        "description": "How Exa searches with an API key",
+        "options": [
+          {
+            "value": "lite",
+            "label": "Lite",
+            "description": "Low-latency search with query-relevant highlights as snippets"
+          },
+          {
+            "value": "full",
+            "label": "Full",
+            "description": "Auto search with per-result summaries and a synthesized answer; Exa bills each summary"
+          }
+        ]
       }
     },
     "exa.searchDelayMs": {
