@@ -108,6 +108,16 @@ export interface BuiltinPanelView {
   title: string;
   /** The short label the phone's chip shows beside its icon. */
   label: string;
+  /**
+   * One line for the tabs home page's card: what the view answers.
+   *
+   * `title` cannot do this job — it is the activity bar's tooltip, and on
+   * half the views it repeats `label` verbatim ("Todos" over "Todos"), which
+   * the card then drops as a duplicated word. A dedicated field keeps the
+   * card's second line honest on every view, not only on the ones whose
+   * title happens to differ.
+   */
+  description: string;
   icon: ReactNode;
   Component: ComponentType<PanelBodyProps>;
   /** Floor in px, the px width it opens at, and its share of the group's area. */
@@ -133,25 +143,26 @@ export interface BuiltinPanelView {
 
 const META: Record<
   RightPanelType,
-  { title: string; label: string; icon: ReactNode; requiresWorkspace: boolean; liveWhileHidden?: boolean }
+  { title: string; label: string; description: string; icon: ReactNode; requiresWorkspace: boolean; liveWhileHidden?: boolean }
 > = {
-  context: { title: 'Context & Telemetry', label: 'Context', icon: <Layers size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
-  files: { title: 'Files', label: 'Files', icon: <Files size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
-  search: { title: 'Search', label: 'Search', icon: <Search size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
-  git: { title: 'Source Control', label: 'GIT', icon: <GitBranch size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
-  wiki: { title: 'Wiki', label: 'Wiki', icon: <BookOpen size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
+  context: { title: 'Context & Telemetry', label: 'Context', description: 'Status sesi & telemetri agent', icon: <Layers size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
+  files: { title: 'Files', label: 'Files', description: 'Jelajah file workspace', icon: <Files size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
+  search: { title: 'Search', label: 'Search', description: 'Cari teks di workspace', icon: <Search size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
+  git: { title: 'Source Control', label: 'GIT', description: 'Rubahan & riwayat Git', icon: <GitBranch size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
+  wiki: { title: 'Wiki', label: 'Wiki', description: 'Catatan wiki kabmo', icon: <BookOpen size={PANEL_MARK_SIZE} />, requiresWorkspace: true },
   terminal: {
     title: 'Terminal (Bun)',
     label: 'Terminal',
+    description: 'Shell PTY live (Bun)',
     icon: <Terminal size={PANEL_MARK_SIZE} />,
     requiresWorkspace: true,
     liveWhileHidden: true,
   },
-  'user-browser': { title: 'Browser (Anda)', label: 'Browser', icon: <Globe size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
-  browser: { title: 'Browser Agent', label: 'Agent', icon: <Bot size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
-  usage: { title: 'Usage', label: 'Usage', icon: <BarChart3 size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
-  todo: { title: 'Todos', label: 'Todos', icon: <ListTodo size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
-  plan: { title: 'Plan (sesi ini)', label: 'Plan', icon: <ClipboardList size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
+  'user-browser': { title: 'Browser (Anda)', label: 'Browser', description: 'Browser Anda untuk preview halaman', icon: <Globe size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
+  browser: { title: 'Browser Agent', label: 'Agent', description: 'Browser agent untuk browsing', icon: <Bot size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
+  usage: { title: 'Usage', label: 'Usage', description: 'Kuota & pemakaian token provider', icon: <BarChart3 size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
+  todo: { title: 'Todos', label: 'Todos', description: 'Tugas sesi & progresnya', icon: <ListTodo size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
+  plan: { title: 'Plan (sesi ini)', label: 'Plan', description: 'Rencana kerja sesi ini', icon: <ClipboardList size={PANEL_MARK_SIZE} />, requiresWorkspace: false },
 };
 
 const LAZY_VIEWS: Record<RightPanelType, ComponentType<PanelBodyProps>> = {

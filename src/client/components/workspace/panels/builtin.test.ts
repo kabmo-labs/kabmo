@@ -33,6 +33,14 @@ describe('built-in panel catalog', () => {
       expect(panel.title.length).toBeGreaterThan(0);
       expect(typeof panel.label).toBe('string');
       expect(panel.label.length).toBeGreaterThan(0);
+      // The tabs home page's card prints this as its second line. An empty
+      // description drops back to `title`, which on half the views repeats
+      // `label` — so a view that says nothing here renders as a blank card line.
+      expect(typeof panel.description).toBe('string');
+      expect(panel.description.length).toBeGreaterThan(0);
+      // The card's second line must not duplicate the label: the card prefers
+      // `description` over `title` precisely so this never happens.
+      expect(panel.description).not.toBe(panel.label);
       expect(panel.icon).toBeTruthy();
       expect(['function', 'object']).toContain(typeof panel.Component);
       expect(panel.minWidth).toBeGreaterThan(0);

@@ -57,6 +57,7 @@ function panel(id: string, label: string): ResolvedPanel {
     side: 'right',
     title: `${label} view`,
     label,
+    description: `${label} description`,
     name: '',
     builtin: true,
     requiresWorkspace: false,
@@ -95,6 +96,31 @@ describe('PanelHome', () => {
     expect(cards).toHaveLength(3);
     expect(cards[0]?.textContent).toContain('Files');
     expect(cards[1]?.textContent).toContain('GIT');
+  });
+
+  test('a closed card prints the catalog description as its second line', () => {
+    mount([]);
+    const cards = container.querySelectorAll('[aria-pressed]');
+    expect(cards[0]?.textContent).toContain('Files description');
+    expect(cards[2]?.textContent).toContain('Todos description');
+  });
+
+  test('a panel without a description falls back to title over label, never a repeated label', () => {
+    // `title` equal to `label` is the old blank-card case: usage/todos shipped
+    // title === label, so the card printed nothing. The fallback still refuses
+    // a repeated word, and a differing title is what takes the slot.
+    const bare = panel('search', 'Search');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    act(() => {
+      render(
+        h(PanelHome, { panels: [{ ...bare, description: undefined }], openIds: new Set<string>(), onPick: () => {}, title: 'Panel kanan' }),
+        container,
+      );
+    });
+    const card = container.querySelector('[aria-pressed]') as HTMLElement;
+    expect(card.textContent).toContain('Search view');
+    expect(card.textContent).not.toContain('Search description');
   });
 
   test('a view with no tab is not pressed, and its card offers to open it', () => {

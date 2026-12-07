@@ -64,7 +64,12 @@ export interface ResolvedPanel {
   title: string;
   /** The phone's chip label. */
   label: string;
-  /** A built-in view's own icon; a plugin draws its mark instead. */
+  /**
+   * One line for the tabs home page's card: what the view answers.
+   * Empty for a panel that has nothing to add beyond its label — the card
+   * then falls back to `title` when it differs, else to nothing.
+   */
+  description?: string;
   icon?: ReactNode;
   /** A plugin's icon URL, when its manifest declares one. */
   iconUrl?: string;
@@ -124,6 +129,7 @@ function builtinEntry(view: BuiltinPanelView): ResolvedPanel {
     side: 'right',
     title: view.title,
     label: view.label,
+    description: view.description,
     icon: view.icon,
     name: '',
     builtin: true,
