@@ -78,6 +78,13 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
   // explicit change signal per commit).
   const [prependTick, setPrependTick] = useState(0);
   const loadingOlderRef = useRef(false);
+  // The promise of the window currently being paged in, so a rail jump can WAIT
+  // for it instead of polling `loadingOlderRef`. The poll had a window between
+  // observing the flag clear and the cursor's `applyWindow` landing, and a jump
+  // that woke inside it paged an overlapping slice (`fetchCount` 2 on the gate).
+  // Awaiting the promise orders the two: `applyWindow` and the flag both settle
+  // before the jump resumes.
+  const inFlightRef = useRef<Promise<void> | null>(null);
   // True from a jump's first request until its target scroll has settled. A
   // jump prepends rows above a viewport that is still parked near the top, so
   // the scroll handler would read "the user reached the top" and page an extra
@@ -107,6 +114,7 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
     // window start.
     oldestIndexRef.current = 0;
     loadingOlderRef.current = false;
+    inFlightRef.current = null;
     setLoadingOlder(false);
     setLoadOlderError(false);
     // A recorded anchor belongs to the previous session's geometry, and its
@@ -217,7 +225,7 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
     // session into the freshly-switched timeline is worse than dropping the
     // page, so the response is discarded if the user switched mid-flight.
     const requestedSessionId = sessionId;
-    fetchWindow(oldestIndexRef.current, null)
+    const run = fetchWindow(oldestIndexRef.current, null)
       .then((page) => {
         // The main load effect may have cleared/repurposed localMessages for a
         // new session while this fetch was in flight.
@@ -248,8 +256,12 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
       })
       .finally(() => {
         loadingOlderRef.current = false;
+        inFlightRef.current = null;
         setLoadingOlder(false);
       });
+    // Published AFTER the chain is built, so a jump that awaits it can never
+    // await a promise nobody assigned.
+    inFlightRef.current = run;
   }, [sessionId, sessionIdRef, hasMore, fetchWindow, anchorViewport, setLocalMessages, applyWindow, bottomJumpActiveRef]);
 
   /** Reach a turn by paging history until its row is mounted (`session-jump.ts`). */
@@ -267,6 +279,7 @@ export function useSessionPagination(deps: UseSessionPaginationDeps): SessionPag
       sessionIdRef,
       oldestIndexRef,
       loadingOlderRef,
+      inFlightRef,
       fetchWindow,
       setLocalMessages,
       applyWindow,

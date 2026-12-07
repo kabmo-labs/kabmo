@@ -26,7 +26,7 @@
  * every request regardless. It only decides what the user sees.
  */
 
-import { useCallback, useSyncExternalStore } from 'preact/compat';
+import { useSyncExternalStore } from 'preact/compat';
 import type { AccountSummary } from '@kabmo-labs/kabmo-auth/account';
 
 export type AuthState = 'authenticated' | 'required';
@@ -332,26 +332,4 @@ export async function fetchLoginAccounts(): Promise<LoginAccounts | null> {
   } catch {
     return null;
   }
-}
-
-/**
- * Re-check the session against the server and adopt its answer.
- *
- * Used when the page was served by a build that does not inject the auth state,
- * and by the login screen's retry after a transport failure. An inconclusive
- * answer leaves the store alone — a dropped request is not a lost session.
- */
-export async function checkAuthState(): Promise<AuthState> {
-  const authenticated = await probeSession();
-  if (authenticated !== null) setState(authenticated ? 'authenticated' : 'required');
-  return state;
-}
-
-/** Convenience hook for the login form. */
-export function useAuthActions() {
-  return {
-    login: useCallback(login, []),
-    logout: useCallback(logout, []),
-    check: useCallback(checkAuthState, []),
-  };
 }

@@ -51,6 +51,10 @@ export interface WalkToTurnDeps {
   oldestIndexRef: { current: number };
   /** Shared with `loadOlder`, so a scroll-triggered page cannot interleave. */
   loadingOlderRef: { current: boolean };
+  /** The window `loadOlder` is paging in, awaited rather than polled: the flag
+   *  clearing and the cursor's `applyWindow` land in the same tick, and a jump
+   *  that woke between the two paged an overlapping slice. */
+  inFlightRef: { current: Promise<void> | null };
   /** Server window ending just before a cursor position. */
   fetchWindow: (before: number, limit: number | null) => Promise<JumpWindowPayload | null>;
   setLocalMessages: Dispatch<SetStateAction<ChatMessageData[]>>;
@@ -73,7 +77,7 @@ export interface WalkToTurnDeps {
  */
 export async function walkToTurn(deps: WalkToTurnDeps): Promise<boolean> {
   const {
-    id, index, sessionId, sessionIdRef, oldestIndexRef, loadingOlderRef,
+    id, index, sessionId, sessionIdRef, oldestIndexRef, loadingOlderRef, inFlightRef,
     fetchWindow, setLocalMessages, applyWindow, setLoadOlderError, setLoadingOlder,
     releaseJumpGuard, bumpPrependTick,
   } = deps;
@@ -86,9 +90,21 @@ export async function walkToTurn(deps: WalkToTurnDeps): Promise<boolean> {
   // rather than dropping the click. Two cursor walks interleaved would prepend
   // overlapping slices; one after the other cannot.
   if (loadingOlderRef.current) {
-    const until = Date.now() + PAGE_WAIT_MS;
-    while (loadingOlderRef.current && Date.now() < until) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    // Wait for the WINDOW, not for a flag: `applyWindow` writes the cursor in
+    // the same promise chain that clears `loadingOlderRef`, so awaiting the
+    // promise is what guarantees the cursor below is the landed window's. The
+    // earlier 50 ms poll could observe the flag cleared after a render that
+    // still carried the old cursor, and then page an overlapping slice.
+    const inFlight = inFlightRef.current;
+    if (inFlight) {
+      // Bounded for the same reason the poll was: a fetch that never settles
+      // must not hang the rail for the life of the tab.
+      await Promise.race([inFlight, new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS))]);
+    } else {
+      const until = Date.now() + PAGE_WAIT_MS;
+      while (loadingOlderRef.current && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
     }
     if (loadingOlderRef.current) return false;
     // The window that just landed may already carry the target.

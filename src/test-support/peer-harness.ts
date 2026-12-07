@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import type { RealtimeConnection } from '@/server/lib/realtime/hub.server';
 import { sessionLeasePath } from '@/server/lib/omp/session/ownership.server';
 import { leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
+import { fileHolderPid } from '@kabmo-labs/kabmo-omp/session-runtime/lease-holder.server';
 import { processParentPid } from '@kabmo-labs/kabmo-process/probe/identity';
 import type { RealtimeServerFrame } from '@/shared/lib/realtime/protocol';
 
@@ -243,5 +244,12 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
   if (processParentPid(pid) !== child.pid) {
     throw new Error(`the lease holder left its wrapper (parent ${processParentPid(pid)}, expected ${child.pid})`);
   }
+  // The guard's OWN two steps, both settled before the caller resolves: the
+  // lease is held (above) and the holder is NAMEABLE. Naming it walks the
+  // process table — `/proc` on the Linux gate — and that read can lag the lock
+  // itself. A resolve made inside that window saw no holder, fell back to the
+  // local `{running:false}`, and the relay test reported an empty owner call
+  // while the same lookup succeeded a moment later (measured on the gate).
+  await waitUntil(() => fileHolderPid(lease) === pid);
   return { pid, parentPid: child.pid };
 }

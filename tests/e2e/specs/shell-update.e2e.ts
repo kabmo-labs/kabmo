@@ -161,6 +161,22 @@ async function footerGlyph(control: Locator) {
   });
 }
 
+
+/**
+ * The run's words must never join the footer row.
+ *
+ * The row is no longer empty of its own accord — it draws the build's version
+ * stamp and, when the registry offers one, an "update" pill. Those are the
+ * footer's facts. What the portal guarantees is that the DIALOG's sentence does
+ * not become the row's `textContent`, which is what shipped when the modal was
+ * rendered as a child of that row (measured; the row read as the dialog body).
+ */
+function expectNoRunText(rowText: string): void {
+  expect(rowText).not.toContain('9.9.9');
+  expect(rowText).not.toContain('Install update');
+  expect(rowText).not.toContain('installed');
+}
+
 test('the footer draws a control, and the confirmation is what asks the shell', async ({ harness, page }) => {
   const server = await harness('mock');
   const errors = collectConsoleErrors(page);
@@ -196,7 +212,7 @@ test('the footer draws a control, and the confirmation is what asks the shell', 
   const rowText = await page
     .getByRole('button', { name: 'About Kabmo' })
     .evaluate((element) => element.parentElement?.textContent?.trim() ?? '');
-  expect(rowText).toBe('');
+  expectNoRunText(rowText);
 
   await dialog.getByRole('button', { name: 'Install update' }).click();
 
@@ -206,7 +222,7 @@ test('the footer draws a control, and the confirmation is what asks the shell', 
   const afterText = await page
     .getByRole('button', { name: 'About Kabmo' })
     .evaluate((element) => element.parentElement?.textContent?.trim() ?? '');
-  expect(afterText).toBe('');
+  expectNoRunText(afterText);
 
   expect(await updateCalls(page)).toEqual([
     { method: 'update_apply', params: { url: RELEASE.url, version: RELEASE.latest } },
@@ -233,7 +249,7 @@ test('a shell that cannot say its architecture is offered the release page inste
   const glyph = await footerGlyph(link);
   expect(glyph.mark).not.toBeNull();
   expect(glyph.mark!.width).toBeGreaterThan(0);
-  expect(glyph.rowText).toBe('');
+  expectNoRunText(glyph.rowText);
 
   expect(errors, `console/page errors:\n${errors.join('\n')}`).toEqual([]);
 });
