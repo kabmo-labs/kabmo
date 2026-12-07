@@ -13,7 +13,6 @@
  * be read beside it.
  */
 
-import { RefreshCw } from 'lucide-preact';
 import type { PanelTabsHandle } from '@/client/hooks/workspace/panel-tabs';
 import type { ResolvedPanel } from '@/client/components/workspace/plugin-panel/catalog';
 import { PanelTabsColumn } from '@/client/components/workspace/panel-tabs';
@@ -57,17 +56,6 @@ export function LeftTabsColumn({
       tabs={tabs}
       pinned={SESSIONS_VIEW_ID}
       homeTitle="Panel kiri"
-      actions={
-        <button
-          type="button"
-          onClick={onRefresh}
-          title="Muat ulang view"
-          aria-label="Muat ulang view"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink/50 transition-colors hover:bg-ink/5 hover:text-ink"
-        >
-          <RefreshCw size={13} />
-        </button>
-      }
     >
       <LeftDockView
         className="w-full h-full"
