@@ -5,6 +5,17 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.1.0...kabmo-ui/v0.2.0) — 2026-12-07
+
+### Added
+
+* **kit:** give plugin panels the host's chrome row and refresh control ([2478017](https://github.com/kabmo-labs/kabmo/commit/24780173b8e0e2cbe7d88f33953090004475e2a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugins:** tint marketplace plugin glyphs and match built-in control frames ([8bcc550](https://github.com/kabmo-labs/kabmo/commit/8bcc550b4e6d9ea804ae92fde9b9b522a62f7eaa)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **kit:** make the plugin components safe for the states a panel reaches ([97a16dc](https://github.com/kabmo-labs/kabmo/commit/97a16dc9dee9ff09e6b5daadbe353da5095f376f)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.0.5...kabmo-ui/v0.1.0) — 2026-12-06
 
 ### Added

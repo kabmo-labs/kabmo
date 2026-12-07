@@ -294,7 +294,7 @@
     },
     "packages/kabmo-sdk": {
       "name": "@kabmo-labs/kabmo-sdk",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "peerDependencies": {
         "@kabmo-labs/kabmo-ui": "*",
         "happy-dom": "*",
@@ -326,7 +326,7 @@
     },
     "packages/kabmo-ui": {
       "name": "@kabmo-labs/kabmo-ui",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@kabmo-labs/kabmo-sdk": "workspace:*",
         "preact": "^10.29.8",
