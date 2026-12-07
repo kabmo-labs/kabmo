@@ -4,6 +4,36 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.63.0](https://github.com/kabmo-labs/kabmo/compare/v0.62.1...v0.63.0) — 2026-12-07
+
+### Added
+
+* **auth:** switch accounts from the sidebar footer ([c5aea7d](https://github.com/kabmo-labs/kabmo/commit/c5aea7d3d6e3499e06a50afb64c381037ef8cc37)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **kit:** give plugin panels the host's chrome row and refresh control ([2478017](https://github.com/kabmo-labs/kabmo/commit/24780173b8e0e2cbe7d88f33953090004475e2a4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** align floating chrome controls and make the turn jump movable ([a6e1cb3](https://github.com/kabmo-labs/kabmo/commit/a6e1cb324401588d120231cb38640433a1650f81)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **panels:** add card descriptions to tabs home ([f9f38b6](https://github.com/kabmo-labs/kabmo/commit/f9f38b6e826971a2e557e4f82fe02145cbdf28ea)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugins:** tint marketplace plugin glyphs and match built-in control frames ([8bcc550](https://github.com/kabmo-labs/kabmo/commit/8bcc550b4e6d9ea804ae92fde9b9b522a62f7eaa)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **layout:** remove redundant refresh button from left tabs strip ([5d99587](https://github.com/kabmo-labs/kabmo/commit/5d9958751ae7d67fe28ce29d1686498cfc50147e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **about:** fade the harness list under the jump control ([ba36f00](https://github.com/kabmo-labs/kabmo/commit/ba36f00a61b8932d7c3bafecef9cc485d1cbdd09)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **about:** scroll only the harness list and keep the card header fixed ([75e536f](https://github.com/kabmo-labs/kabmo/commit/75e536f1c547b391f6167eed8735a059c2cfee6d)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** align the tui tool outcome beside the toggle ([d0ee90f](https://github.com/kabmo-labs/kabmo/commit/d0ee90f8f7a6352b60ed2ddd89c574a325d09744)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** match the tui outcome font to the status line ([6e1ce32](https://github.com/kabmo-labs/kabmo/commit/6e1ce3208edf99265b88f59a35cfae6a89454fa3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ci:** repair the release gate's ceiling, footer text and relay wait ([2a976a9](https://github.com/kabmo-labs/kabmo/commit/2a976a9e1a73536336ab5150b11959b735646bc0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ci:** stop test suites leaking a stubbed fetch, and split the panel-width ceiling ([12a7b8a](https://github.com/kabmo-labs/kabmo/commit/12a7b8a798e40d24daf634f46321fd8b1446b852)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **client:** stop a plugin panel repeating its own title under the tab strip ([c266cfc](https://github.com/kabmo-labs/kabmo/commit/c266cfcec09cbc701a74739631b554aac9c7432a)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **diff:** keep collapsed unchanged gaps when a unified pair is re-stated ([383aacf](https://github.com/kabmo-labs/kabmo/commit/383aacfdc909e46f29dc17fd0c41161abd91e56f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **history:** draw the selected mode as a pill around its glyph ([474f14b](https://github.com/kabmo-labs/kabmo/commit/474f14bc195c09814f8880c0732a9bc9ff280fda)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **kit:** make the plugin components safe for the states a panel reaches ([97a16dc](https://github.com/kabmo-labs/kabmo/commit/97a16dc9dee9ff09e6b5daadbe353da5095f376f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** make the session drawer footer card mirror its title card ([a1ed4ae](https://github.com/kabmo-labs/kabmo/commit/a1ed4aeb8b1a42250b2065dda4176d53b9305963)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugins:** align the marketplace panels with the built-in views ([d0ef41d](https://github.com/kabmo-labs/kabmo/commit/d0ef41d7362705914c138b84215e6122775134c4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **workspace:** open plugin panels at the right panel share and floor every right view at 240 ([a84b200](https://github.com/kabmo-labs/kabmo/commit/a84b200f8423c07a23a72745af62e376851757ae)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.62.1](https://github.com/kabmo-labs/kabmo/compare/v0.62.0...v0.62.1) — 2026-12-06
 
 ### Fixed
