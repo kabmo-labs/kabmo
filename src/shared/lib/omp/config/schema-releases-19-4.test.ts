@@ -159,7 +159,7 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('689 settings');
+    expect(OMP_SCHEMA.source).toContain('690 settings');
   });
 
   test("19.4.5's usage-refresh row and tree graph value are offered", () => {
@@ -205,6 +205,29 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
       group: 'Services',
       default: 'lite',
       values: ['lite', 'full'],
+    });
+  });
+
+  test("19.4.8's continue-shortcut row is offered", () => {
+    // Measured against `omp config list --json` on 19.4.8: 690 keys, 521 of
+    // which reach the panel. This is the release's only addition, and it is the
+    // first panel ARRAY with a non-empty option list that is not `ordered`.
+    const entry = OMP_SCHEMA.entries['input.continueShortcuts'];
+    const options = entry?.ui.options;
+    expect({
+      type: entry?.type,
+      tab: entry?.ui.tab,
+      group: entry?.ui.group,
+      ordered: entry?.ui.ordered,
+      default: entry?.default,
+      options: Array.isArray(options) ? options.map((option) => option.value) : options,
+    }).toEqual({
+      type: 'array',
+      tab: 'interaction',
+      group: 'Input',
+      ordered: undefined,
+      default: ['.', 'c'],
+      options: ['.', 'c'],
     });
   });
 });

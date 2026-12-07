@@ -1217,7 +1217,65 @@ fi
 # notice, the yield malformed-JSON hint, `/export`'s quoted path, `functions.`
 # as an eval alias, Exa's `lite` search default and the memory/cache fixes
 # (host-side, omp-TUI or model-facing).
-OMP_VERSION="${OMP_VERSION:-19.4.7}"
+#
+# 19.4.8 (2026-12-07) adds ONE panel row: `input.continueShortcuts`
+# (interaction/Input, array, default `[".", "c"]`, options `.` and `c`), so the
+# source total moves 689 -> 690 and the panel 520 -> 521. Its companion is the
+# only RPC change: `get_state` now reports `continueShortcuts`, the texts a
+# client may treat as a resume gesture. `rpc-wire.schema.json` keeps its 78
+# commands and 312 definitions; `builtin-names.ts`, `model-roles.ts`,
+# `settings-defs.ts`, `all-settings.ts`, the slash registry (93 specs / 45
+# text-mode handlers), the provider registry and `provider-icons.ts` are
+# byte-identical, so no command, provider id or glyph moves.
+#
+# Adopted with code: the regenerated schema, and the editor it needs — this is
+# the first panel ARRAY with a non-empty `ui.options` that is NOT `ordered`.
+# `RowEditor` used to send every non-ordered option array through the
+# single-select `choices` branch, which would commit a string where
+# `omp config set` expects an array; `OptionChips` (renamed from
+# `OrderedChips`) now renders every option array and shows arrows only for
+# `ui.ordered` keys. `RowEditor.test.tsx` covers both shapes.
+#
+# Not adopted, deliberately: the shortcut behavior itself. Kabmo's composer has
+# no `.`/`c` resume gesture and keeps sending those as ordinary prompts; the
+# setting row still rides omp's own config, where it controls omp's TUI.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - RPC prompts aborted or removed from the queue now get their own
+#     `prompt_result`, and a cost-cap refusal answers `error` with code
+#     `cost_cap`, instead of receiving a later run's result. Kabmo's frame fold
+#     already suppresses non-invoking `prompt_result` frames, so the fix only
+#     removes a mis-attributed result.
+#   - `waitForSettled()` now waits for session changes and RPC clients receive
+#     `session_settled` after an unsettled state becomes settled. Kabmo folds
+#     `session_settled` to release its generating flag and probes `isSettled`
+#     for its own settle gate.
+#   - JSON mode, RPC and ACP escape Unicode line separators in tool output, so
+#     Kabmo's line-based NDJSON reader cannot split one record.
+#   - Sessions without an agent ID no longer see another agent's evicted
+#     background-job records, and a failed reload/switch no longer lets another
+#     omp process take over the session. Host bookkeeping; Kabmo reads whatever
+#     the session reports.
+#   - An invalid `models.yml` entry is reported and skipped while valid provider
+#     URLs, keys and headers survive. Kabmo's provider editor writes through
+#     omp's config path and shows its answer as-is.
+#   - ACP `propose` waits for approval without a 60s timeout or duplicate
+#     dialogs, and a background `task` agent messaged after its first run
+#     reports progress on the original call. Kabmo consumes those frames
+#     unchanged.
+#
+# Not adopted, deliberately: `omp browser-relay chill`, `tab.id`/`tab.ref`
+# element methods and the browser-relay install/launch fixes, Apple Universal
+# Clipboard RTF handling, Tern's status bar / What's New / word completion,
+# `edit`'s >4 MB syntax-check skip, the bash/pgrep/rm/lsof/rsync native fixes,
+# the `yield` and hashline edit fixes, restored-subagent effort caps, the
+# GitLab OAuth hint, `conflict://` resolution retention, SQL/Redis session
+# cleanup, `ask` row-label rendering, the tool-gating prompt-cache fix, OSC 133
+# navigation, Bifrost judgment routing/cost, background-compaction retries,
+# pi-tui width/measure fixes, mnemopi memory-link trimming, `pi-wire`'s
+# `TspCardProps` icon/meta and `stringifyJsonLine` — host-side, omp-TUI,
+# pi-wire or model-facing.
+OMP_VERSION="${OMP_VERSION:-19.4.8}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

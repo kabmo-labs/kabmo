@@ -4,27 +4,33 @@
  */
 
 /**
- * Ordered multi-select for a row whose value is an ARRAY of schema options
- * (first-match-ordered lists such as `tools.approval`).
+ * Multi-select for a row whose value is an ARRAY of schema options.
  *
- * Chips with ←/→ and an add menu, rather than a plain multi-select: the ORDER
- * is the meaning for these keys, and a `<select multiple>` cannot express it.
- * Every mutation commits immediately — there is nothing to blur — so the
- * parent's saving state is the only guard, and the add menu closes on pick.
+ * Ordered keys (`ui.ordered`: first-match lists such as `tools.approval`) get
+ * ←/→, because the ORDER is the meaning. Unordered keys (set membership such
+ * as `input.continueShortcuts`) do not: omp decides by membership, so showing
+ * arrows would claim a meaning the value does not have.
+ *
+ * Chips rather than a plain multi-select because a `<select multiple>` cannot
+ * express the ordered case, and one control for both kinds keeps the two from
+ * drifting. Every mutation commits immediately — there is nothing to blur — so
+ * the parent's saving state is the only guard, and the add menu closes on pick.
  */
 
 import { useState } from 'preact/hooks';
 import { Plus, X } from 'lucide-preact';
 import type { SchemaOption } from '@kabmo-labs/kabmo-omp/schema/schema-types';
 
-interface OrderedChipsProps {
+interface OptionChipsProps {
   options: SchemaOption[];
   value: unknown;
+  /** True when the order is part of the value (`ui.ordered` on the schema row). */
+  ordered: boolean;
   saving: boolean;
   onCommit: (next: string[]) => void;
 }
 
-export function OrderedChips({ options, value, saving, onCommit }: OrderedChipsProps) {
+export function OptionChips({ options, value, ordered, saving, onCommit }: OptionChipsProps) {
   const [open, setOpen] = useState(false);
   const current = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
   const remaining = options.filter((option) => !current.includes(option.value));
@@ -48,7 +54,7 @@ export function OrderedChips({ options, value, saving, onCommit }: OrderedChipsP
           key={chip}
           className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-ink/[0.03] px-2 py-0.5 text-[10px] text-ink"
         >
-          {index > 0 && (
+          {ordered && index > 0 && (
             <button
               type="button"
               aria-label={`Move ${labelOf(chip)} earlier`}
@@ -60,7 +66,7 @@ export function OrderedChips({ options, value, saving, onCommit }: OrderedChipsP
             </button>
           )}
           {labelOf(chip)}
-          {index < current.length - 1 && (
+          {ordered && index < current.length - 1 && (
             <button
               type="button"
               aria-label={`Move ${labelOf(chip)} later`}

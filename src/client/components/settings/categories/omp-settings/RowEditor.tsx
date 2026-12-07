@@ -12,8 +12,8 @@
  *  - string → select for submenu options, password input for credentials
  *    (with a reveal), otherwise a text field
  *  - number → text field with a numeric keypad hint
- *  - array → ordered chip editor when the schema ships options, JSON text
- *    otherwise
+ *  - array → option chips when the schema ships options (order controls only
+ *    when `ui.ordered`), JSON text otherwise
  *  - record → single-line JSON object editor
  *
  * Text controls commit on blur, Enter or the row's own check button, and
@@ -26,7 +26,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Check, Eye, EyeOff, X } from 'lucide-preact';
 import type { SchemaEntry } from '@kabmo-labs/kabmo-omp/schema/schema-types';
 import { parseDraft, valueToText } from '@kabmo-labs/kabmo-omp/schema/row-value';
-import { OrderedChips } from '@/client/components/settings/categories/omp-settings/OrderedChips';
+import { OptionChips } from '@/client/components/settings/categories/omp-settings/OptionChips';
 import { SearchSelect } from '@/client/components/common/search-select';
 
 interface RowEditorProps {
@@ -137,11 +137,12 @@ export function RowEditor({
     );
   }
 
-  if (entry.type === 'array' && entry.ui.ordered && options) {
+  if (entry.type === 'array' && options) {
     return (
-      <OrderedChips
+      <OptionChips
         options={options}
         value={value}
+        ordered={entry.ui.ordered === true}
         saving={saving}
         onCommit={(next) => void commit(next)}
       />

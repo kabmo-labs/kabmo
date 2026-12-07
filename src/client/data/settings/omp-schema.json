@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 689 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 690 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -1501,6 +1501,30 @@
         "group": "Input",
         "label": "Bare Slash Commands",
         "description": "Submitting exactly a command name without the leading `/` (e.g. `model`, `compact`) runs that slash command; once the session has messages, press Enter twice to confirm"
+      }
+    },
+    "input.continueShortcuts": {
+      "type": "array",
+      "default": [
+        ".",
+        "c"
+      ],
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Continue Shortcuts",
+        "description": "Submitting exactly one of these resumes the agent without sending a message, interrupting a running turn; unselected ones are sent as normal messages",
+        "options": [
+          {
+            "value": ".",
+            "label": "."
+          },
+          {
+            "value": "c",
+            "label": "c",
+            "description": "Sent as a normal reply while a /guided-goal interview asks questions"
+          }
+        ]
       }
     },
     "treeFilterMode": {
