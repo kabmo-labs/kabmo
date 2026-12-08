@@ -93,8 +93,15 @@ jobs:
       - name: Typecheck the E2E layer
         run: bun run typecheck:e2e
 
+      # `--timeout 20000`, not the 5 s default: a hook is measured against the
+      # same budget, and the hooks that manage the process-wide isolated DB are
+      # NOT cheap — one DB-backed case in `session-mcp.test.ts` spent 2.7 s on
+      # this runner, and run 47993601343 failed the gate on
+      # `mcp/registry.test.ts`'s `afterAll` (`a beforeEach/afterEach hook timed
+      # out`) with every assertion in the file green. 20 s is still a hang
+      # detector, and it matches the Windows leg's budget for the same reason.
       - name: Test
-        run: bun test
+        run: bun test --timeout 20000
 
       # The production build is a gate of its own: it is the artifact `serve --prod`
       # runs, and it is the one step that executes the CSS/Tailwind bundling plugin
@@ -225,8 +232,8 @@ jobs:
       # and `ACP prompt dispatch` each hit 5000 ms and the `getDb()` open still in
       # flight then surfaced as an unhandled "database open was retired before it
       # finished", failing the gate on cleanup rather than on an assertion. The
-      # Linux gate keeps the tighter budget it passes reliably, and 20 s is still
-      # a hang detector rather than an absence of one.
+      # Linux leg reaches the same budget for the same reason (see its `Test`
+      # step), and 20 s is still a hang detector rather than an absence of one.
       - name: Test
         run: bun test --shard=${{ matrix.shard }}/2 --timeout 20000
 
