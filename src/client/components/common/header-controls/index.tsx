@@ -237,10 +237,23 @@ export function HeaderControls({
           reload and sign-out move behind `⋯`, which sits in the slot they
           left. Nothing is hidden at a width that can hold it: measured, the
           row fits every control at 400px open and 436px with the lock. */}
-      {reload}
       {context}
-      {rightPanel}
-      {more}
+      {reload}
+      {/* The phone's right-side toggle sits LAST. It is the way into the
+          drawer, so on the edge of the row it is where the thumb already is;
+          the `⋯` keeps the slot left of it when the row folds a control away.
+          The desktop order is unchanged — its toggle is not the edge. */}
+      {layout === 'mobile' ? (
+        <>
+          {more}
+          {rightPanel}
+        </>
+      ) : (
+        <>
+          {rightPanel}
+          {more}
+        </>
+      )}
       {windowControls}
     </div>
   );

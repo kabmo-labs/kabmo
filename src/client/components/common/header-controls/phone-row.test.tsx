@@ -201,8 +201,8 @@ describe('the phone row', () => {
     expect(controlNames()).toEqual([
       'Demo Stats',
       'Context usage',
-      'Open Right Panel',
       'More actions',
+      'Open Right Panel',
     ]);
   });
 
@@ -214,8 +214,8 @@ describe('the phone row', () => {
     expect(controlNames()).toEqual([
       'Demo Stats',
       'Context usage',
-      'Open Right Panel',
       'More actions',
+      'Open Right Panel',
     ]);
   });
 
@@ -226,8 +226,8 @@ describe('the phone row', () => {
 
     expect(controlNames()).toEqual([
       'Demo Stats',
-      'Reload page',
       'Context usage',
+      'Reload page',
       'Open Right Panel',
     ]);
   });

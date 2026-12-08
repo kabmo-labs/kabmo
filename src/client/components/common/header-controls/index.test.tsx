@@ -210,14 +210,14 @@ async function mount(
 }
 
 describe('HeaderControls', () => {
-  test('desktop draws install, plugin slots, reload, context, right side', async () => {
+  test('desktop draws install, plugin slots, context, reload, right side', async () => {
     await mount('desktop');
 
     expect(controlNames()).toEqual([
       'Install Kabmo',
       'Demo Stats',
-      'Reload page',
       'Context usage',
+      'Reload page',
       'Toggle Right Side',
     ]);
   });
@@ -297,8 +297,8 @@ describe('HeaderControls', () => {
     expect(controlNames()).toEqual([
       'Demo Stats',
       'Context usage',
-      'Open Right Panel',
       'More actions',
+      'Open Right Panel',
     ]);
   });
 
@@ -310,8 +310,8 @@ describe('HeaderControls', () => {
     expect(controlNames()).toEqual([
       'Demo Stats',
       'Context usage',
-      'Open Right Panel',
       'More actions',
+      'Open Right Panel',
     ]);
   });
 
@@ -322,8 +322,8 @@ describe('HeaderControls', () => {
 
     expect(controlNames()).toEqual([
       'Demo Stats',
-      'Reload page',
       'Context usage',
+      'Reload page',
       'Open Right Panel',
     ]);
   });
