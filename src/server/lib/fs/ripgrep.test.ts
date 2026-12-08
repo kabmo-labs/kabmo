@@ -9,11 +9,12 @@
  * `runRipgrep` must stream rg's stdout/stderr verbatim (the route parses
  * `--json` frames out of it) and report rg's exit code, because 0, 1 and 2
  * mean matches, no matches and error. It also resolves a native binary by hand
- * — skipping a `#!` script such as `node_modules/.bin/rg` — and falls back to
- * the WASI build when PATH holds only scripts. These tests run the module
- * against a fixture tree in a temp dir and pin the match/no-match/error exit
- * codes, the binary-file handling, the argv path with a space, the shebang
- * skip, and the WASI fallback.
+ * — skipping a `#!` script and any `node_modules` launcher, such as the
+ * `ripgrep` package's own WASI CLI — and falls back to the WASI build when
+ * PATH holds only those. These tests run the module against a fixture tree in a
+ * temp dir and pin the match/no-match/error exit codes, the binary-file
+ * handling, the argv path with a space, the shebang skip, the launcher skip and
+ * the WASI fallback.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -193,6 +194,32 @@ describe('PATH resolution', () => {
 
     const probe = probePathWith(`${scriptDir}:${nativeDir}`);
     expect(probe.binary).toBe(path.join(nativeDir, 'rg'));
+  });
+
+  testPosix('a package launcher under node_modules is skipped even when it is a binary', () => {
+    // Bun materialises `bun run`'s PATH entry as a real `.exe` on Windows, so
+    // the shebang check above cannot see it; the launcher's Node/WASI host then
+    // failed every read of the search root with ENOSYS.
+    const launcherDir = path.join(tempDir(), 'node_modules', '.bin');
+    write(launcherDir, 'rg', 'MZbun-launcher');
+    fs.chmodSync(path.join(launcherDir, 'rg'), 0o755);
+    const nativeDir = tempDir();
+    write(nativeDir, 'rg', 'MZreal-rg');
+    fs.chmodSync(path.join(nativeDir, 'rg'), 0o755);
+
+    const probe = probePathWith(`${launcherDir}:${nativeDir}`);
+    expect(probe.binary).toBe(path.join(nativeDir, 'rg'));
+  });
+
+  testPosix('a PATH of only package launchers resolves to null and still searches via WASI', () => {
+    const launcherDir = path.join(tempDir(), 'node_modules', '.bin');
+    write(launcherDir, 'rg', 'MZbun-launcher');
+    fs.chmodSync(path.join(launcherDir, 'rg'), 0o755);
+
+    const probe = probePathWith(launcherDir);
+    expect(probe.binary).toBeNull();
+    expect(probe.code).toBe(0);
+    expect(probe.matches).toBe(2);
   });
 
   testPosix('a PATH of scripts only resolves to null and still searches via WASI', () => {

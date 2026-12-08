@@ -44,13 +44,23 @@ export interface RipgrepSink {
 let resolvedBinary: string | null | undefined;
 
 /**
- * Path of a native `rg`, or null when PATH holds only scripts.
+ * Path of a native `rg`, or null when PATH holds only scripts and launchers.
  *
  * Cached for the process: PATH does not move under a running server, and the
  * answer costs one 2-byte read per candidate. A binary is recognised by *not*
  * starting with `#!` — that covers ELF, Mach-O (thin and fat) and PE without
  * enumerating magics, and a wrong guess only costs a failed spawn, which falls
  * back to the WASI build.
+ *
+ * **A dependency's launcher under `node_modules` is never that binary.** Bun's
+ * `bun run` puts `node_modules/.bin` first on PATH, where the `ripgrep`
+ * package installs its own WASI CLI. On POSIX it is a `#!` script and the check
+ * above skips it; on Windows Bun materialises it as `rg.exe`, so the check
+ * accepts it. That launcher runs the same WASI build through a Node host, and
+ * with `--no-ignore`/`--hidden` every read of the search root failed with
+ * `Function not implemented (os error 52)` (measured on the E2E leg), while the
+ * in-process WASI build answered `./src/a.ts` for the same arguments. The
+ * fallback exists for exactly this machine, so the launcher must be skipped.
  */
 export async function nativeRipgrepPath(): Promise<string | null> {
   if (resolvedBinary !== undefined) return resolvedBinary;
@@ -59,6 +69,8 @@ export async function nativeRipgrepPath(): Promise<string | null> {
   const executable = process.platform === 'win32' ? 'rg.exe' : 'rg';
   for (const dir of (Bun.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':')) {
     if (!dir) continue;
+    // Normalised, because a PATH entry may spell the separator either way.
+    if (dir.replace(/\\/g, '/').includes('/node_modules/')) continue;
     const candidate = join(dir, executable);
     try {
       const head = await Bun.file(candidate).slice(0, 2).bytes();

@@ -78,9 +78,12 @@ function trimWithRanges(raw: string, submatches: RgSubmatch[] | undefined): { co
  * user asking for a key is not asking for the tracked subset of it. A
  * client-supplied include glob still filters on top.
  *
- * `--no-messages` drops ripgrep's per-file I/O noise (an unreadable log in a
- * hidden directory exited 2 with empty stdout otherwise); pattern errors still
- * print, which is what the route reports as a failure.
+ * An unreadable path still exits 2 after printing the hits it could read; that
+ * is reported only when nothing was found (`searchFailure`). `--no-messages` is
+ * NOT passed: it silenced a run-level failure too. Measured on the Windows E2E
+ * leg, the `ripgrep` package's launcher failed every read of the search root
+ * with ENOSYS (os error 52), the route saw exit 2 with empty stderr, and the
+ * panel said "No results found." for a run that never searched.
  *
  * The pattern travels as `--regexp=<q>`, never as the bare positional. rg's
  * positional parser reads a token starting with `-` as a FLAG, so the queries a
@@ -93,7 +96,7 @@ function trimWithRanges(raw: string, submatches: RgSubmatch[] | undefined): { co
  * mode; `--regexp` is rg's long spelling of `-e`, so regex mode is unchanged.
  */
 export function buildArgs(q: string, matchCase: boolean, wholeWord: boolean, useRegex: boolean, includeFiles: string): string[] {
-  const args: string[] = ['--json', '--no-ignore', '--hidden', '--no-messages'];
+  const args: string[] = ['--json', '--no-ignore', '--hidden'];
   if (!matchCase) args.push('-i');
   if (wholeWord) args.push('-w');
   if (!useRegex) args.push('-F');
@@ -102,6 +105,22 @@ export function buildArgs(q: string, matchCase: boolean, wholeWord: boolean, use
   }
   args.push(`--regexp=${q}`, '.');
   return args;
+}
+
+/**
+ * What a run's exit code means to the panel, or null when it finished.
+ *
+ * rg: 0 = matches, 1 = no matches, 2 = error (bad regex, IO failure). A capped
+ * run was killed, so its signal code is not a failure. A walk that could not
+ * read a path exits 2 AFTER printing the hits it read — that is not a failed
+ * search, so a run with hits is reported by its hits. With no hits at all, the
+ * run must say so instead of rendering as an empty workspace (measured: the
+ * Windows E2E leg's launcher failed on ENOSYS with stderr silenced, and the
+ * panel answered "No results found.").
+ */
+export function searchFailure(code: number, truncated: boolean, count: number, stderr: string): string | null {
+  if (truncated || count > 0 || code !== 2) return null;
+  return stderr.trim() || 'ripgrep failed (exit 2) without a message';
 }
 
 /**
@@ -201,12 +220,10 @@ export async function action({ request }: ActionFunctionArgs) {
             stderrText += decoder.decode(chunk, { stream: true });
           },
         });
-        // rg exit codes: 0 = matches, 1 = no matches, 2 = error (bad regex, IO failure).
-        // A capped run was killed, so its signal code is not a failure. With
-        // `--no-messages`, unreadable paths still exit 2 but say nothing; only a
-        // message means the QUERY failed (a regex ripgrep could not compile).
-        const failure = stderrText.trim();
-        if (code === 2 && !truncated && failure) send('error', { error: failure });
+        // See `searchFailure`: exit 2 is the panel's error only when the run
+        // found nothing, and its stderr is the message the user sees.
+        const failure = searchFailure(code, truncated, count, stderrText);
+        if (failure) send('error', { error: failure });
       } catch (error: unknown) {
         send('error', { error: String(error) });
       }

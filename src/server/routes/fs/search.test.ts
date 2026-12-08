@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildArgs, parseRgLine } from '@/server/routes/fs/search';
+import { buildArgs, parseRgLine, searchFailure } from '@/server/routes/fs/search';
 import { runRipgrep } from '@/server/lib/fs/ripgrep';
 
 const tempDirs: string[] = [];
@@ -91,7 +91,9 @@ describe('buildArgs', () => {
     const args = buildArgs('x', false, false, false, '');
     expect(args).toContain('--no-ignore');
     expect(args).toContain('--hidden');
-    expect(args).toContain('--no-messages');
+    // `--no-messages` silenced a failed run into "No results found."; the route
+    // reports the exit code itself now (see `searchFailure`).
+    expect(args).not.toContain('--no-messages');
     // No built-in exclusion glob remains; only the user's include field adds one.
     expect(args.filter((a) => a === '--glob')).toHaveLength(0);
   });
@@ -130,6 +132,30 @@ describe('nothing is filtered out of the walk', () => {
       .sort();
     // Every file, including the ignored, the dotfile and the build trees.
     expect(files).toEqual(['./.env', './.hidden/x.js', './dist/x.js', './node_modules/x.js', './secret.txt', './visible.txt']);
+  });
+});
+
+describe('searchFailure', () => {
+  test('a run that found nothing and exited 2 is reported with rg stderr', () => {
+    expect(searchFailure(2, false, 0, 'rg: .: IO error for operation on .: Function not implemented')).toBe(
+      'rg: .: IO error for operation on .: Function not implemented',
+    );
+  });
+
+  test('a run with hits is reported by its hits, not the unreadable paths beside them', () => {
+    expect(searchFailure(2, false, 3, 'rg: permission denied')).toBeNull();
+  });
+
+  test('a capped run was killed on purpose, so its signal code is not a failure', () => {
+    expect(searchFailure(2, true, 0, '')).toBeNull();
+  });
+
+  test('a failure with no message still names the exit code', () => {
+    expect(searchFailure(2, false, 0, '   ')).toBe('ripgrep failed (exit 2) without a message');
+  });
+
+  test('no matches with exit 1 is an empty answer, not a failure', () => {
+    expect(searchFailure(1, false, 0, '')).toBeNull();
   });
 });
 
