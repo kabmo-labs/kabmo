@@ -106,4 +106,20 @@ describe('Mcp panel', () => {
     expect(text).toContain('query');
     expect(text).toContain('tool renderers');
   });
+
+  test('a bash invocation of an mcp__ command draws the MCP tool and its flags', async () => {
+    const el = await mount(tool({
+      type: 'bash',
+      name: 'bash',
+      input: { command: 'mcp__codegraph_explore "tool renderers" --maxFiles 8 2>&1 | head -300', i: 'Exploring' },
+      output: '{"items":[]}',
+    }));
+    const text = el.textContent ?? '';
+    expect(text).toContain('codegraph_explore');
+    expect(text).toContain('maxFiles');
+    expect(text).toContain('tool renderers');
+    // The command line was parsed, not dumped: no shell transport in the body.
+    expect(text).not.toContain('2>&1');
+    expect(text).not.toContain('| head');
+  });
 });

@@ -243,6 +243,18 @@ describe('resolveToolRender — device, MCP and documentation calls', () => {
   test('an mcp__ name is the MCP panel', () => {
     expect(key({ name: 'mcp__sqlite_query' })).toBe('mcp');
   });
+
+  test('an MCP tool run through bash is the MCP panel, not a terminal', () => {
+    // Measured on omp 19.4.8: the call arrives as `bash` with the MCP command
+    // in its arguments and no `toolCommands` record.
+    expect(key({ name: 'bash', input: { command: 'mcp__codegraph_explore "q" --maxFiles 8 2>&1 | head -300' } })).toBe('mcp');
+    expect(key({ name: 'bash', input: { command: 'cd /repo && mcp__codegraph_explore --help' } })).toBe('mcp');
+  });
+
+  test('a shell script that only contains an MCP invocation stays bash', () => {
+    expect(key({ name: 'bash', input: { command: 'run() { mcp__bofis_whoami; }; run' } })).toBe('bash');
+    expect(key({ name: 'bash', input: { command: 'mcp__x; mcp__y' } })).toBe('bash');
+  });
 });
 
 describe('resolveToolRender — the unclassified fallback', () => {

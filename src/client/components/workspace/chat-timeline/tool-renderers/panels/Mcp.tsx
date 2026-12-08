@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { Boxes, Braces } from 'lucide-preact';
 import type { ToolCallData } from '@/shared/types';
-import { soleToolCommand } from '@kabmo-labs/kabmo-chat/tool/tool-commands';
+import { bashMcpCommand, soleToolCommand } from '@kabmo-labs/kabmo-chat/tool/tool-commands';
 import { mcpCallArguments, mcpCallIdentity } from '@kabmo-labs/kabmo-chat/tool/render-key';
 import { tryParseJson } from '@/shared/lib/code/syntax-highlight';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
@@ -92,10 +92,12 @@ function ObjectNode({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-/** Panel untuk tool MCP. Tiga bentuk pemanggilan, satu panel: `write xd://mcp__<tool>`
- *  (sesi sebelum 19.1.0), `mcp__<tool>` top-level, dan tool command
+/** Panel untuk tool MCP. Lima bentuk pemanggilan, satu panel: `write xd://mcp__<tool>`
+ *  (sesi sebelum 19.1.0), `mcp__<tool>` top-level, tool command
  *  (`bash` yang menjalankan `mcp__<tool> --flag …`, dengan argumen terurai di
- *  `details.toolCommands[].args`). The fourth shape is antigravity's
+ *  `details.toolCommands[].args`), dan `bash` yang langsung menjalankan
+ *  `mcp__<tool> --flag …` (tanpa record `toolCommands`; argumennya diurai dari
+ *  command line). The fifth shape is antigravity's
  *  `call_mcp_tool` envelope (`{ServerName, ToolName, Arguments}`), whose
  *  identity is read structurally from the input. Argumen dirender per key;
  *  value non-JSON sebagai markdown; JSON list sebagai list. Output fallback ke
@@ -105,20 +107,23 @@ export function Mcp({ tool }: { tool: ToolCallData }) {
     typeof tool.input === 'object' && tool.input !== null ? (tool.input as Record<string, unknown>) : undefined;
 
   const command = soleToolCommand(tool);
+  const bash = bashMcpCommand(tool);
   const identity = mcpCallIdentity(inputObj);
   const identityArgs = mcpCallArguments(inputObj);
   const path = typeof inputObj?.path === 'string' ? inputObj.path : tool.target || '';
-  const name = command?.dispatch.tool ?? (typeof tool.name === 'string' ? tool.name : '');
+  const name = command?.dispatch.tool ?? bash?.tool ?? (typeof tool.name === 'string' ? tool.name : '');
   const device = identity
     ? `${identity.server} / ${identity.tool}`
-    : (path ? path.replace(/^xd:\/\//, '') : name).replace(/^mcp__/, '');
-  // A tool command's arguments were parsed against the tool's schema; the
-  // legacy `write` shape carries them as JSON text in `content`.
+    : bash
+      ? bash.name
+      : (path ? path.replace(/^xd:\/\//, '') : name).replace(/^mcp__/, '');
+  // A tool command's arguments were parsed against the tool's schema; a bash
+  // invocation's flags are parsed from its command line; the legacy `write`
+  // shape carries them as JSON text in `content`.
+  const bashArgs = bash && Object.keys(bash.args).length > 0 ? JSON.stringify(bash.args, null, 2) : '';
   const content = command
     ? JSON.stringify(command.args, null, 2)
-    : typeof inputObj?.content === 'string'
-      ? inputObj.content
-      : '';
+    : bashArgs || (typeof inputObj?.content === 'string' ? inputObj.content : '');
 
   const parsedArgs = useMemo(() => (content ? tryParseJson(content) : { isValid: false }), [content]);
   // ACP/omp `mcp__` calls carry their arguments as a structured `rawInput`
@@ -129,7 +134,8 @@ export function Mcp({ tool }: { tool: ToolCallData }) {
     ? (parsedArgs.isValid ? parsedArgs.data : undefined)
     : identityArgs !== undefined
       ? identityArgs
-      : inputObj;
+      : bash ? undefined
+        : inputObj;
   const argsStructured = isRecord(argsData) || Array.isArray(argsData);
 
   const parsedOutput = useMemo(() => (tool.output ? tryParseJson(tool.output) : { isValid: false }), [tool.output]);

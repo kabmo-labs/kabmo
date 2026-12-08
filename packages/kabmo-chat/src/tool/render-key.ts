@@ -21,7 +21,8 @@
  * Rules, in order (each one is a measured adapter shape):
  *  1. `proc://` in the target or input path — the URL names the operation.
  *  2. a read of a tool-documentation URL (`help://`, older `xd://`).
- *  3. a bash call that IS one tool command (`resolve "…"`, `lsp --help`).
+ *  3. a bash call that IS one tool command (`resolve "…"`, `lsp --help`), or
+ *     an MCP tool run THROUGH bash (`mcp__codegraph_explore … | head`).
  *  4. a virtual-device call (`write xd://lsp`, an `mcp__` name).
  *  5. the tool's own name, folded through the agent-vocabulary aliases.
  *  6. the adapter's `kind` (ACP's ten values) when no name names a panel.
@@ -40,7 +41,7 @@
 import type { ToolCallData, ToolType } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import type { ToolRender, ToolRenderKey } from '@kabmo-labs/kabmo-chat/contracts/tool-render';
 import { procPathOf } from '@kabmo-labs/kabmo-omp/proc/proc';
-import { soleToolCommand } from './tool-commands';
+import { soleToolCommand, bashMcpCommand } from './tool-commands';
 import { canonicalAgentToolName } from './tool-aliases';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 
@@ -291,6 +292,14 @@ function panelKeyFor(tool: ToolCallData, input: ToolRenderInput): ToolRenderKey 
     const inner = DEVICE_KINDS[sole.dispatch.tool];
     if (inner) return inner;
   }
+
+  // omp can also route an MCP tool THROUGH bash, with no `toolCommands`
+  // record: `mcp__codegraph_explore "…" --maxFiles 8 2>&1 | head -300`, often
+  // behind a `cd … &&`. The shell transported the call; the MCP tool is what
+  // ran, so the card must draw the MCP panel. A script that only CONTAINS an
+  // invocation keeps the bash panel (`bashMcpCommand` requires it to be the
+  // line's own command).
+  if (bashMcpCommand(tool)) return 'mcp';
 
   const device = xdDevice(tool);
   if (device) {

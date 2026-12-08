@@ -116,6 +116,200 @@ export function soleToolCommand(
   return { dispatch, args: dispatch.args ?? {} };
 }
 
+/** omp is not the only producer of a bash MCP call: the model itself runs
+ *  `mcp__<tool> …` through `bash` when it chooses the shell (measured on
+ *  omp 19.4.8 sessions), and no `toolCommands` record exists for that line.
+ *  The call is still the MCP tool — the shell only transported it — so the
+ *  card must draw the MCP panel instead of a terminal. */
+export interface BashMcpCommand {
+  /** The full command word, `mcp__codegraph_explore`. */
+  tool: string;
+  /** The same name without the transport prefix, `codegraph_explore`. */
+  name: string;
+  /** Flags and positionals of the invocation, parsed for the panel. */
+  args: Record<string, unknown>;
+}
+
+/** A leading `cd <dir> &&`/`;` wrapper, which navigates before the call. */
+const LEADING_CD = /^cd\s+(?:'[^']*'|"[^"]*"|[^\s;&|]+)\s*(?:&&|;)\s*/;
+/** A leading `NAME=value` assignment, which configures the call. */
+const LEADING_ENV = /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|"[^"]*"|[^\s;&|]*)\s+/;
+/** The MCP command word: `mcp__` and a tool name, never a path. */
+const MCP_TOOL_WORD = /^(mcp__[A-Za-z0-9_.-]+)(?=$|[\s|<>])/;
+
+/** True when the line runs another command after the MCP invocation
+ *  (`;`, a newline, `&&`, `||`). A pipe or a redirect only post-processes the
+ *  one call's output and is allowed. Quoted separators are literal text. */
+function hasCommandSeparator(text: string): boolean {
+  let quote: '"' | "'" | undefined;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] as string;
+    if (quote === "'") {
+      if (char === "'") quote = undefined;
+      continue;
+    }
+    if (char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (quote === '"') {
+      if (char === '"') quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === ';' || char === '\n' || char === '\r') return true;
+    else if ((char === '&' || char === '|') && text[index + 1] === char) return true;
+  }
+  return false;
+}
+
+/** The argument segment of the invocation: everything before the first
+ *  unquoted pipe or redirect, so `2>&1` and `| head` are not arguments. */
+function argumentSegment(text: string): string {
+  let quote: '"' | "'" | undefined;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] as string;
+    if (quote === "'") {
+      if (char === "'") quote = undefined;
+      continue;
+    }
+    if (char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (quote === '"') {
+      if (char === '"') quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === '|' || char === '<' || char === '>') {
+      let start = index;
+      while (start > 0 && !/\s/.test(text[start - 1] as string)) start -= 1;
+      return text.slice(0, start).trim();
+    }
+  }
+  return text.trim();
+}
+
+/** Shell words of an argument segment, with quotes and escapes resolved. */
+function shellTokens(text: string): string[] {
+  const tokens: string[] = [];
+  let token = '';
+  let started = false;
+  let quote: '"' | "'" | undefined;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] as string;
+    if (quote === "'") {
+      if (char === "'") quote = undefined;
+      else token += char;
+      continue;
+    }
+    if (char === '\\') {
+      const next = text[index + 1];
+      if (next !== undefined) {
+        token += next;
+        started = true;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote === '"') {
+      if (char === '"') quote = undefined;
+      else token += char;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      started = true;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (started) {
+        tokens.push(token);
+        token = '';
+        started = false;
+      }
+      continue;
+    }
+    token += char;
+    started = true;
+  }
+  if (started) tokens.push(token);
+  return tokens;
+}
+
+/** Flags as their own keys, positionals under `args`, so the MCP panel draws
+ *  the invocation the same way it draws a parsed `toolCommands[].args`. */
+function parseMcpArgs(tokens: string[]): Record<string, unknown> {
+  const args: Record<string, unknown> = {};
+  const positional: string[] = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] as string;
+    if (!token.startsWith('-') || token === '-') {
+      positional.push(token);
+      continue;
+    }
+    const equals = token.indexOf('=');
+    if (equals > 1) {
+      args[token.slice(0, equals).replace(/^-+/, '')] = token.slice(equals + 1);
+      continue;
+    }
+    const key = token.replace(/^-+/, '');
+    const next = tokens[index + 1];
+    if (next !== undefined && !next.startsWith('-')) {
+      args[key] = next;
+      index += 1;
+    } else {
+      args[key] = true;
+    }
+  }
+  if (positional.length === 1) args.args = positional[0];
+  else if (positional.length > 1) args.args = positional;
+  return args;
+}
+
+/**
+ * The MCP tool a bash line invokes as its own command, or undefined.
+ *
+ * Measured shapes: `mcp__codegraph_explore "…" --maxFiles 8 2>&1 | head -300`,
+ * `cd /repo && mcp__codegraph_explore --help`, and a bare `mcp__bofis_whoami`.
+ * A shell script that merely CONTAINS an invocation (`run() { … mcp__…; }`,
+ * `if …; then mcp__…; fi`, `sleep 25; …; mcp__…`) keeps the bash panel.
+ */
+export function bashMcpCommand(tool: ToolCallData): BashMcpCommand | undefined {
+  const line = commandOf(tool)?.trim();
+  if (!line) return undefined;
+
+  let rest = line;
+  for (;;) {
+    const cd = LEADING_CD.exec(rest);
+    if (cd) {
+      rest = rest.slice(cd[0].length);
+      continue;
+    }
+    const env = LEADING_ENV.exec(rest);
+    if (env) {
+      rest = rest.slice(env[0].length);
+      continue;
+    }
+    break;
+  }
+
+  const word = MCP_TOOL_WORD.exec(rest);
+  if (!word) return undefined;
+  const after = rest.slice(word[0].length);
+  if (hasCommandSeparator(after)) return undefined;
+  const toolWord = word[1] as string;
+  return {
+    tool: toolWord,
+    name: toolWord.slice('mcp__'.length),
+    args: parseMcpArgs(shellTokens(argumentSegment(after))),
+  };
+}
+
 /** The wrapped tool's own result details of a sole dispatch (`dispatch.inner`). */
 export function soleInnerDetails(tool: ToolCallData): Record<string, unknown> | undefined {
   const sole = soleToolCommand(tool);

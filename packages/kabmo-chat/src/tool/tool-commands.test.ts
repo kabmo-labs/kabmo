@@ -18,6 +18,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  bashMcpCommand,
   isSoleInvocation,
   soleInnerDetails,
   soleToolCommand,
@@ -98,5 +99,45 @@ describe('soleToolCommand', () => {
     const withInner = bashCall('resolve "x"', [{ ...EXECUTE, inner: { action: 'apply', reason: 'x' } }]);
     expect(soleInnerDetails(withInner)).toEqual({ action: 'apply', reason: 'x' });
     expect(soleInnerDetails(bashCall('resolve "x"', [EXECUTE]))).toBeUndefined();
+  });
+});
+
+describe('bashMcpCommand', () => {
+  const mcpCall = (command: string): ToolCallData =>
+    ({ id: 'call-1', type: 'bash', title: 'bash', name: 'bash', input: { command } }) as ToolCallData;
+
+  test('an mcp__ command run through bash is that MCP call, with its flags parsed', () => {
+    expect(bashMcpCommand(mcpCall(
+      'mcp__codegraph_explore "tool renderers" --maxFiles 8 2>&1 | head -300',
+    ))).toEqual({
+      tool: 'mcp__codegraph_explore',
+      name: 'codegraph_explore',
+      args: { maxFiles: '8', args: 'tool renderers' },
+    });
+  });
+
+  test('a leading cd and a lone --help are still the MCP call', () => {
+    expect(bashMcpCommand(mcpCall('cd /repo && mcp__codegraph_explore --help'))).toEqual({
+      tool: 'mcp__codegraph_explore',
+      name: 'codegraph_explore',
+      args: { help: true },
+    });
+  });
+
+  test('quoted separators belong to the arguments, not to the shell', () => {
+    expect(bashMcpCommand(mcpCall('mcp__sqlite_query "select 1; select 2"'))?.args).toEqual({
+      args: 'select 1; select 2',
+    });
+  });
+
+  test('a script that merely contains an invocation stays bash', () => {
+    expect(bashMcpCommand(mcpCall('run() { mcp__bofis_whoami; }; run'))).toBeUndefined();
+    expect(bashMcpCommand(mcpCall('sleep 25; curl -s https://x; mcp__bofis_whoami'))).toBeUndefined();
+    expect(bashMcpCommand(mcpCall('mcp__codegraph_explore --help; mcp__codegraph_search --help'))).toBeUndefined();
+  });
+
+  test('a plain shell command is not an MCP call', () => {
+    expect(bashMcpCommand(mcpCall('ls -la'))).toBeUndefined();
+    expect(bashMcpCommand(bashCall('resolve "x"', [EXECUTE]))).toBeUndefined();
   });
 });

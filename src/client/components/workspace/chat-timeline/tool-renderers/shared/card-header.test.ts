@@ -114,6 +114,14 @@ describe('toolCardHeader — MCP calls', () => {
       input: { path: 'xd://mcp__codegraph_node', content: '{"symbol":"ToolCardShell"}' },
     }).subtitle).toBe('ToolCardShell');
   });
+
+  test('a bash invocation names the MCP tool, never the shell', () => {
+    expect(header({
+      type: 'bash',
+      name: 'bash',
+      input: { command: 'mcp__codegraph_explore "tool renderers" --maxFiles 8 2>&1 | head -300' },
+    })).toEqual({ title: 'Codegraph Explore', subtitle: 'tool renderers' });
+  });
 });
 
 describe('toolCardHeader — proc:// calls', () => {

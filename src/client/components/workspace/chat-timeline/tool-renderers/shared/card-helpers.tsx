@@ -38,6 +38,7 @@ import {
 } from 'lucide-preact';
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import { languageBrandIcon } from '@/client/components/common/file-icon';
+import { bashMcpCommand, soleToolCommand } from '@kabmo-labs/kabmo-chat/tool/tool-commands';
 import { tryParseJson } from '@/shared/lib/code/syntax-highlight';
 
 /** Glyph for a tool family. Every alias of one tool shares its glyph, so the
@@ -121,6 +122,13 @@ export function commandOrInputOf(tool: ToolCallData): string {
 /** Inner `xd://mcp__<tool>` (or `mcp__<tool>` name) carried by an MCP call.
  *  Returns the bare MCP tool name, e.g. `codegraph_explore`. */
 export function mcpToolNameOf(tool: ToolCallData): string | undefined {
+  // An MCP tool invoked THROUGH bash has no `mcp__` name on the call and no
+  // structured path: the command word is the only identity it carries.
+  const bash = bashMcpCommand(tool);
+  if (bash) return bash.name;
+  // omp 19.1.0's tool commands put the wrapped tool on `details.toolCommands`.
+  const dispatched = soleToolCommand(tool)?.dispatch.tool;
+  if (dispatched?.startsWith('mcp__')) return dispatched.slice('mcp__'.length);
   const path = typeof inputRecord(tool)?.path === 'string' ? (inputRecord(tool)!.path as string) : tool.target || '';
   const raw = path.startsWith('xd://')
     ? path.slice(5)
@@ -137,13 +145,28 @@ export function mcpToolNameOf(tool: ToolCallData): string | undefined {
  *  parsed so its keys are searchable the same way. */
 export function mcpSubjectOf(tool: ToolCallData): string | undefined {
   if (tool.intent) return tool.intent;
+  // The arguments of a bash invocation are the command's flags/positionals;
+  // a tool-command dispatch carries them parsed already.
+  const bash = bashMcpCommand(tool);
+  const dispatched = soleToolCommand(tool);
+  const commandArgs = dispatched?.dispatch.tool.startsWith('mcp__') ? dispatched.args : undefined;
   const input = inputRecord(tool);
-  if (!input) return undefined;
-  const content = typeof input.content === 'string' ? input.content : '';
+  if (!bash && !commandArgs && !input) return undefined;
+  const content = typeof input?.content === 'string' ? input.content : '';
   const parsed = content ? tryParseJson(content) : null;
-  const data = parsed?.isValid && parsed.data && typeof parsed.data === 'object'
-    ? (parsed.data as Record<string, unknown>)
-    : input;
+  const data = bash
+    ? bash.args
+    : commandArgs ??
+      (parsed?.isValid && parsed.data && typeof parsed.data === 'object'
+        ? (parsed.data as Record<string, unknown>)
+        : input);
+  if (!data) return undefined;
+  const positional = typeof data.args === 'string'
+    ? data.args
+    : Array.isArray(data.args)
+      ? data.args.find((value): value is string => typeof value === 'string' && value !== '')
+      : undefined;
+  if (positional) return positional;
   const keys = ['query', 'q', 'pattern', 'pat', 'name', 'sql', 'path', 'symbol', 'url', 'command'];
   for (const key of keys) {
     const value = data[key];
