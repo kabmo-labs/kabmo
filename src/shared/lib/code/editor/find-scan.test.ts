@@ -59,6 +59,15 @@ describe('findMatches', () => {
     ]);
   });
 
+  test('wholeWord finds a quoted query — the query ripgrep’s -w reports', () => {
+    // `\b"hello world"\b` can never match (both `\b` sit between non-word
+    // characters), which showed the panel's hits as "No results" in the editor.
+    const text = 'const greeting = "hello world";';
+    expect(findMatches(text, '"hello world"', { ...PLAIN, wholeWord: true }).matches).toEqual([
+      { start: 17, end: 30 },
+    ]);
+  });
+
   test('regex mode compiles the query as written', () => {
     expect(findMatches('a1 b2 c3', '[a-z]\\d', { ...PLAIN, isRegex: true }).matches).toEqual([
       { start: 0, end: 2 },

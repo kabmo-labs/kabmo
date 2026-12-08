@@ -3,6 +3,7 @@ import path from 'path';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { getDefaultFsRoot, resolveRoot } from '@kabmo-labs/kabmo-workspace/root/root';
 import { scopeToRepo } from '@/server/lib/fs/repo-scope';
+import { findPatternSource } from '@/shared/lib/code/editor/find-pattern';
 
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
@@ -31,12 +32,12 @@ export async function action({ request }: ActionFunctionArgs) {
        return json({ error: 'No files provided for replacement' }, { status: 400 });
     }
 
-    // Build the regex for replacement
-    let regexStr = useRegex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // Escape regex if not using regex
-    if (wholeWord) {
-      regexStr = `\\b${regexStr}\\b`;
-    }
-    
+    // Build the regex for replacement. The pattern is the SAME one the panel's
+    // rows came from and the editor's matcher uses: whole-word asserts a `\b`
+    // only on an edge that is a word character, so a quoted query the panel
+    // found can actually be replaced instead of matching nothing here.
+    const regexStr = findPatternSource(q, { isRegex: useRegex, wholeWord });
+
     const flags = matchCase ? 'g' : 'gi';
     const regex = new RegExp(regexStr, flags);
 

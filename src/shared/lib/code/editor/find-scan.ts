@@ -29,6 +29,7 @@ import { Text } from '@codemirror/state';
 import { RegExpCursor } from '@codemirror/search';
 
 import { lineIndexAt, lineStartOffset, type TextRange } from '@/shared/lib/code/editor/lines';
+import { findPatternSource } from '@/shared/lib/code/editor/find-pattern';
 
 export { lineIndexAt, lineStartOffset };
 
@@ -100,15 +101,17 @@ const BASE_FLAGS = 'gm' + ('unicode' in RegExp.prototype ? 'u' : '');
  * match scan and the replacement splice can never disagree about what the
  * pattern was.
  *
- * Whole-word is a `\b`-anchored non-capturing group rather than a bare wrap so
- * an alternation (`foo|bar`) keeps its own precedence.
+ * Whole-word is `findPatternSource`'s rule, not a bare `\b` wrap: a boundary
+ * next to a quote (or any other non-word character) can never be satisfied, so
+ * the edges are asserted only where the pattern is a word character. That is
+ * the same rule ripgrep's `-w` applies, so a query the Search panel listed is
+ * also found here — and in the replace path, which shares the builder.
  */
 export function buildFindRegex(query: string, options: FindOptions): RegExp | null {
   if (!query) return null;
-  const source = options.isRegex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const wrapped = options.wholeWord ? `\\b(?:${source})\\b` : source;
+  const source = findPatternSource(query, options);
   try {
-    return new RegExp(wrapped, options.matchCase ? BASE_FLAGS : `${BASE_FLAGS}i`);
+    return new RegExp(source, options.matchCase ? BASE_FLAGS : `${BASE_FLAGS}i`);
   } catch {
     return null;
   }
