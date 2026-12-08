@@ -136,7 +136,7 @@
     },
     "packages/kabmo-chat": {
       "name": "@kabmo-labs/kabmo-chat",
-      "version": "1.3.3",
+      "version": "1.3.4",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-format": "workspace:*",

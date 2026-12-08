@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.3...kabmo-chat/v1.3.4) — 2026-12-08
+
+### Fixed
+
+* **chat:** render MCP tools invoked through bash as MCP cards ([8efdeee](https://github.com/kabmo-labs/kabmo/commit/8efdeee66a6ccdfc45e4f73029473639b70d5958)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.3.3](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.2...kabmo-chat/v1.3.3) — 2026-12-06
 
 ### Fixed

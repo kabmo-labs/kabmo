@@ -1,6 +1,6 @@
 {
   "name": "@kabmo-labs/kabmo-chat",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "type": "module",
   "description": "The chat family: 4 previously separate modules in one package.",
   "exports": {
