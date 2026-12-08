@@ -1275,7 +1275,71 @@ fi
 # pi-tui width/measure fixes, mnemopi memory-link trimming, `pi-wire`'s
 # `TspCardProps` icon/meta and `stringifyJsonLine` — host-side, omp-TUI,
 # pi-wire or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.4.8}"
+#
+# 19.4.9 (2026-12-08) RETIRES one panel row and adds two, plus one config-only
+# record: `encourageEdits` is gone (the system prompt now always forbids python
+# edits, and omp's loader deletes a stale key), `relocateForeignReasoning`
+# (model/Thinking, boolean, default false) and `task.pendingJobs`
+# (tasks/Subagents, `handoff|block`, default `handoff`) are new panel rows, and
+# `task.agentMcp` (record, `protocolDefault` rpc/acp) carries no `ui` block. The
+# source total therefore moves 690 -> 692 and the panel 521 -> 522.
+# `rpc-wire.schema.json` keeps its 78 commands / 312 definitions,
+# `builtin-names.ts`, `model-roles.ts`, `settings-defs.ts`, `all-settings.ts`,
+# `model-registry.ts` and `provider-icons.ts` are byte-identical, and the
+# provider catalog keeps every id, so no command, provider id or glyph moves.
+# The slash registry keeps its 93 specs:
+# `/debug` gains subcommands and `allowArgs`, `/secrets rm` accepts `#<n>`, and
+# `/branch` is reworded — all still `handleTui`-only, so `tui-only.ts` needs no
+# row.
+#
+# Adopted with code: the regenerated schema, and omp's new `job_result` session
+# entry. A `bash`/`eval` call that returns while its background job runs
+# persists the call's "running" result, and 19.4.9 appends the job's LAST frame
+# as `{type:"custom", customType:"job_result", data:{toolCallId,toolName,
+# result}}` when it settles. Kabmo's live card was already settled by
+# `tool_execution_update` frames, but the session reload ignored the entry and
+# kept showing the early snapshot forever; `collectToolOutputs` now folds it
+# with the live fold's precedence (an empty text or an absent details bag keeps
+# what the call carried), and `session-parse/job-result.ts` reads it.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `cancel_subagent` and `steer_subagent` now reach an agent an extension
+#     runs elsewhere (no local session): cancel publishes its tombstone, steer
+#     goes through the extension's `onMessage`. Kabmo sends both commands
+#     unchanged and shows whatever answer the RPC returns.
+#   - With `task.pendingJobs=handoff` (the default) a subagent that ends with
+#     running bash jobs returns at once and hands them to the parent, naming
+#     them in the result text and in `details.handedOffJobs`; Kabmo reads the
+#     job list the session reports and renders the result preview as text.
+#   - `ask` forms can now carry images pasted into free-text answers; the RPC
+#     `form` reply may include an `images` map beside `data`/`notes`. Kabmo's
+#     form UI never attaches images, so its reply and the result text are
+#     unchanged.
+#   - `read` now translates foreign range arguments (`offset`/`limit`,
+#     `start_line`/`end_line`, `range`, …) into `path` selectors instead of
+#     ignoring them. Kabmo renders the call's output and keeps its args as-is.
+#   - ACP plan mode uses the configured `plan` role model and thinking effort
+#     while planning, then restores the selection; Kabmo reads the model
+#     changes the session reports.
+#   - `history://` omits agent reasoning unless the reading model asks for it,
+#     and auto-named background jobs get a numeric suffix (`test-1`). Kabmo
+#     renders both as reported.
+#   - The retired `encourageEdits` key is deleted from a config that still
+#     carries it, so a saved value cannot keep a row alive that the binary
+#     would refuse.
+#
+# Not adopted, deliberately: the Work Tape's per-program `bash` breakdown
+# (`TspTapeCommand` and shell-trace comparison), warm-python prefetch
+# (`PI_DISABLE_WARM_PYTHON`), `/debug <tool>` and the debug menu, the retry
+# status line and `/debug request` tracing, extension async jobs
+# (`ctx.startAsyncJob`) and agents (`ctx.startAgent()`), per-agent `mcp:`
+# definitions and `task.agentMcp` scoping (Kabmo's agent editor rewrites only
+# name/description/model/thinkingLevel/tools/spawns, so a `mcp:` list survives
+# an edit untouched), Tern's calendar heatmap/scorecard/treemap/scatter/Sankey
+# charts, the Secret-detected "Not a secret" paste and `/secrets rm #<n>`, and
+# the provider/terminal/ACP fixes that never leave omp's host — host-side,
+# omp-TUI, pi-wire or model-facing.
+OMP_VERSION="${OMP_VERSION:-19.4.9}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

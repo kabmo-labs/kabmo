@@ -220,6 +220,24 @@ describe('collectToolOutputs', () => {
     const image = { type: 'message', message: { role: 'toolResult', toolCallId: 'c', content: [{ type: 'image', data: 'A'.repeat(64), mimeType: 'image/png' }] } };
     expect(collectToolOutputs([image]).get('c')?.images).toEqual([{ mimeType: 'image/png', dataBase64: 'A'.repeat(64) }]);
   });
+
+  // omp 19.4.9: the call's own result is the job's "running" start, and the
+  // job's last frame is appended once it settles.
+  const jobFrame = (callId: string, content: unknown[], result: Record<string, unknown> = {}) => ({
+    type: 'custom',
+    customType: 'job_result',
+    data: { toolCallId: callId, toolName: 'bash', result: { content, ...result } },
+  });
+
+  test('a recorded job frame settles the call its early result left running', () => {
+    const outputs = collectToolOutputs([
+      result('c', 'L1', { details: { async: { state: 'running' } } }),
+      jobFrame('c', [{ type: 'text', text: 'L1\nL2' }], { details: { exitCode: 0 }, isError: true }),
+    ]);
+    expect(outputs.get('c')?.output).toBe('L1\nL2');
+    expect(outputs.get('c')?.details).toEqual({ exitCode: 0 });
+    expect(outputs.get('c')?.isError).toBe(true);
+  });
 });
 
 const tempDirs: string[] = [];

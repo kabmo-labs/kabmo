@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 690 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 692 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -2327,6 +2327,16 @@
         "description": "Show the short progress notes a model writes between tool calls instead of thinking summaries (Claude Fable 5, Mythos 5.1+, Opus 5.5, Sonnet 5.5)"
       }
     },
+    "relocateForeignReasoning": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "model",
+        "group": "Thinking",
+        "label": "Carry Foreign Reasoning to Claude",
+        "description": "After switching to Claude, keep code blocks and technical notes from other models' reasoning in their tool results instead of dropping that reasoning"
+      }
+    },
     "externalThinking": {
       "type": "boolean",
       "default": false,
@@ -2451,16 +2461,6 @@
         "group": "Prompt",
         "label": "Include Workspace Tree",
         "description": "Render the workspace directory tree in the system prompt. WARNING: This can bust prompt caching across sessions when files are modified."
-      }
-    },
-    "encourageEdits": {
-      "type": "boolean",
-      "default": true,
-      "ui": {
-        "tab": "model",
-        "group": "Prompt",
-        "label": "Encourage Edits",
-        "description": "Require the edit tool for file edits and forbid sed/perl/python edits"
       }
     },
     "skillful": {
@@ -8858,6 +8858,32 @@
           {
             "value": "3600000",
             "label": "1 hour"
+          }
+        ]
+      }
+    },
+    "task.pendingJobs": {
+      "type": "enum",
+      "default": "handoff",
+      "values": [
+        "handoff",
+        "block"
+      ],
+      "ui": {
+        "tab": "tasks",
+        "group": "Subagents",
+        "label": "Subagent Pending Jobs",
+        "description": "What happens when a subagent finishes while background jobs it started are still running",
+        "options": [
+          {
+            "value": "handoff",
+            "label": "Hand Off",
+            "description": "Return the result at once; its running bash jobs pass to the parent, which gets their results and a notice naming them. Eval cells, child agents and isolated runs' jobs still hold the subagent until they settle."
+          },
+          {
+            "value": "block",
+            "label": "Block",
+            "description": "Refuse every turn end while any job runs: the subagent is reminded each time to wait on its jobs or cancel them"
           }
         ]
       }

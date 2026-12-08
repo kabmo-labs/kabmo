@@ -6,6 +6,7 @@
 import type { ChatMessageData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import { extractInlinedTextAttachments, extractText, extractUserImageAttachments, parseAssistantContent, resultOutput, roleFor, stripInlinedTextAttachments, type OmpMessageEntry } from '@kabmo-labs/kabmo-omp/session-parse/messages-parse';
 import { extractToolImages, type ToolImageRef } from '@kabmo-labs/kabmo-omp/session-parse/tool-images';
+import { applyJobResults } from '@kabmo-labs/kabmo-omp/session-parse/job-result';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { withoutShellTrace } from '@kabmo-labs/kabmo-omp/session-parse/shell-trace';
 import { normalizeNoticeText } from '@kabmo-labs/kabmo-chat/notices/notice-text';
@@ -250,6 +251,11 @@ export function collectToolOutputs(records: Record<string, unknown>[]): Map<stri
       ...(images.length > 0 ? { images } : existing?.images ? { images: existing.images } : {}),
     });
   }
+
+  // omp 19.4.9 records a returned call's job LAST frame as its own `job_result`
+  // entry: the call's persisted result is the job's "running" start, so this
+  // frame is the final state a rebuilt transcript shows.
+  applyJobResults(records, outputs);
 
   // A call whose `tool_execution_start` entry exists but whose result does not
   // was still RUNNING when this file was read — the page was reloaded mid-call.

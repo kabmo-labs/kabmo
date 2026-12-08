@@ -159,7 +159,7 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('690 settings');
+    expect(OMP_SCHEMA.source).toContain('692 settings');
   });
 
   test("19.4.5's usage-refresh row and tree graph value are offered", () => {
@@ -229,5 +229,40 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
       default: ['.', 'c'],
       options: ['.', 'c'],
     });
+  });
+
+  test("19.4.9 retires encourageEdits and offers the reasoning and pending-jobs rows", () => {
+    // Measured against `omp config list --json` on 19.4.9: 692 keys, 522 of
+    // which reach the panel. The release DELETES one row (`encourageEdits`,
+    // retired because the system prompt now always forbids python edits) and
+    // adds two panel rows plus one config-only record.
+    const reasoning = OMP_SCHEMA.entries.relocateForeignReasoning;
+    expect({
+      type: reasoning?.type,
+      tab: reasoning?.ui.tab,
+      group: reasoning?.ui.group,
+      default: reasoning?.default,
+    }).toEqual({ type: 'boolean', tab: 'model', group: 'Thinking', default: false });
+
+    const pendingJobs = OMP_SCHEMA.entries['task.pendingJobs'];
+    expect({
+      type: pendingJobs?.type,
+      tab: pendingJobs?.ui.tab,
+      group: pendingJobs?.ui.group,
+      default: pendingJobs?.default,
+      values: pendingJobs?.values,
+    }).toEqual({
+      type: 'enum',
+      tab: 'tasks',
+      group: 'Subagents',
+      default: 'handoff',
+      values: ['handoff', 'block'],
+    });
+
+    // Offering `encourageEdits` would guarantee an `Unknown setting:` refusal
+    // on write, and `task.agentMcp` carries no `ui` block, so it has no panel
+    // row for Kabmo to render.
+    expect(OMP_SCHEMA.entries.encourageEdits).toBeUndefined();
+    expect(OMP_SCHEMA.entries['task.agentMcp']).toBeUndefined();
   });
 });

@@ -122,6 +122,7 @@
     "./session-messages/jsonl-tail": "./src/session-messages/jsonl-tail.ts",
     "./session-messages/messages": "./src/session-messages/messages.ts",
     "./session-parse": "./src/session-parse/parse-message-blocks.ts",
+    "./session-parse/job-result": "./src/session-parse/job-result.ts",
     "./session-parse/messages-parse": "./src/session-parse/messages-parse.ts",
     "./session-parse/parse-message-blocks": "./src/session-parse/parse-message-blocks.ts",
     "./session-parse/shell-trace": "./src/session-parse/shell-trace.ts",

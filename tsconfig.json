@@ -1099,6 +1099,9 @@
       "@kabmo-labs/kabmo-omp/session-parse": [
         "./packages/kabmo-omp/src/session-parse/parse-message-blocks.ts"
       ],
+      "@kabmo-labs/kabmo-omp/session-parse/job-result": [
+        "./packages/kabmo-omp/src/session-parse/job-result.ts"
+      ],
       "@kabmo-labs/kabmo-omp/session-parse/messages-parse": [
         "./packages/kabmo-omp/src/session-parse/messages-parse.ts"
       ],
