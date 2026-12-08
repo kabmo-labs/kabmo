@@ -87,13 +87,49 @@ describe('buildArgs', () => {
     expect(buildArgs('x', false, true, false, '')).toContain('-w');
   });
 
+  test('the walk is not narrowed by ignore rules, dotfiles or build output', () => {
+    const args = buildArgs('x', false, false, false, '');
+    expect(args).toContain('--no-ignore');
+    expect(args).toContain('--hidden');
+    expect(args).toContain('--no-messages');
+    // No built-in exclusion glob remains; only the user's include field adds one.
+    expect(args.filter((a) => a === '--glob')).toHaveLength(0);
+  });
+
   test('includeFiles becomes one glob per comma-separated entry, trimmed', () => {
     const base = buildArgs('x', false, false, false, '');
     const args = buildArgs('x', false, false, false, '*.ts, src/*.md ,');
-    // Three exclusion globs ride every search; the two include entries add two.
+    // No exclusion glob rides every search; the two include entries add two.
     expect(args.filter((a) => a === '--glob')).toHaveLength(base.filter((a) => a === '--glob').length + 2);
     expect(args).toContain('*.ts');
     expect(args).toContain('src/*.md');
+  });
+});
+
+describe('nothing is filtered out of the walk', () => {
+  test('gitignored, hidden and build-output files are searched', async () => {
+    const dir = tempDir();
+    fs.writeFileSync(path.join(dir, '.gitignore'), 'secret.txt\nnode_modules/\ndist/\n');
+    fs.writeFileSync(path.join(dir, 'visible.txt'), 'needle visible\n');
+    fs.writeFileSync(path.join(dir, 'secret.txt'), 'needle secret\n');
+    fs.writeFileSync(path.join(dir, '.env'), 'needle hidden\n');
+    for (const nested of ['node_modules', 'dist', '.hidden']) {
+      fs.mkdirSync(path.join(dir, nested), { recursive: true });
+      fs.writeFileSync(path.join(dir, nested, 'x.js'), 'needle nested\n');
+    }
+
+    const run = await runQuery(dir, 'needle');
+    expect(run.jsonOnly).toBe(true);
+    // The fixtures are rg's own `--json` frames, so only the path is read.
+    type RgMatchPath = { data?: { path?: { text?: string } } };
+    const files = run.matches
+      .map((line) => {
+        const parsed = JSON.parse(line) as RgMatchPath;
+        return parsed.data?.path?.text ?? '';
+      })
+      .sort();
+    // Every file, including the ignored, the dotfile and the build trees.
+    expect(files).toEqual(['./.env', './.hidden/x.js', './dist/x.js', './node_modules/x.js', './secret.txt', './visible.txt']);
   });
 });
 

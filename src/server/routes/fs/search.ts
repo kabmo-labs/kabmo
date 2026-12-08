@@ -70,6 +70,18 @@ function trimWithRanges(raw: string, submatches: RgSubmatch[] | undefined): { co
  * match the previous `grep -r` call: literal search by default, `-e` opts into
  * regex, `-w` whole word, `-i` case-insensitive.
  *
+ * **The search covers everything the user can read.** `--no-ignore --hidden`
+ * stop ripgrep from skipping gitignored paths and dotfiles, and the old
+ * `--glob '!node_modules/**'`/`'!dist/**'`/`'!.git/**'` exclusions are gone:
+ * measured on a real workspace, `jns_config` was 2 files with the default
+ * ignores and 1,185 without them (`~/JatisMobile/Workspace`, 2.97 s), and the
+ * user asking for a key is not asking for the tracked subset of it. A
+ * client-supplied include glob still filters on top.
+ *
+ * `--no-messages` drops ripgrep's per-file I/O noise (an unreadable log in a
+ * hidden directory exited 2 with empty stdout otherwise); pattern errors still
+ * print, which is what the route reports as a failure.
+ *
  * The pattern travels as `--regexp=<q>`, never as the bare positional. rg's
  * positional parser reads a token starting with `-` as a FLAG, so the queries a
  * developer most often searches for by hand were the ones that broke, and they
@@ -81,7 +93,7 @@ function trimWithRanges(raw: string, submatches: RgSubmatch[] | undefined): { co
  * mode; `--regexp` is rg's long spelling of `-e`, so regex mode is unchanged.
  */
 export function buildArgs(q: string, matchCase: boolean, wholeWord: boolean, useRegex: boolean, includeFiles: string): string[] {
-  const args: string[] = ['--json', '--glob', '!node_modules/**', '--glob', '!.git/**', '--glob', '!dist/**'];
+  const args: string[] = ['--json', '--no-ignore', '--hidden', '--no-messages'];
   if (!matchCase) args.push('-i');
   if (wholeWord) args.push('-w');
   if (!useRegex) args.push('-F');
@@ -190,8 +202,11 @@ export async function action({ request }: ActionFunctionArgs) {
           },
         });
         // rg exit codes: 0 = matches, 1 = no matches, 2 = error (bad regex, IO failure).
-        // A capped run was killed, so its signal code is not a failure.
-        if (code === 2 && !truncated) send('error', { error: stderrText.trim() || 'ripgrep failed' });
+        // A capped run was killed, so its signal code is not a failure. With
+        // `--no-messages`, unreadable paths still exit 2 but say nothing; only a
+        // message means the QUERY failed (a regex ripgrep could not compile).
+        const failure = stderrText.trim();
+        if (code === 2 && !truncated && failure) send('error', { error: failure });
       } catch (error: unknown) {
         send('error', { error: String(error) });
       }
