@@ -4,6 +4,19 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.64.0](https://github.com/kabmo-labs/kabmo/compare/v0.63.1...v0.64.0) — 2026-12-08
+
+### Added
+
+* **search:** include ignored and hidden paths ([1f5e2b4](https://github.com/kabmo-labs/kabmo/commit/1f5e2b44fc5dc0d6da851a1f7fab088c3ff53544)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** render MCP tools invoked through bash as MCP cards ([8efdeee](https://github.com/kabmo-labs/kabmo/commit/8efdeee66a6ccdfc45e4f73029473639b70d5958)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** end the navbar row on the right-side toggle, after context ([531bf54](https://github.com/kabmo-labs/kabmo/commit/531bf54c3ffb784f73ea2baa6c3763195ba23b7f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **search:** keep the package launcher out of the native rg slot ([be236ed](https://github.com/kabmo-labs/kabmo/commit/be236ed60702ebf5204ea07c56d23ba849210657)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **search:** match whole-word queries whose edges are quotes ([7b67860](https://github.com/kabmo-labs/kabmo/commit/7b678608bec73b0e31d432f9f3fe52d4796d5909)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.63.1](https://github.com/kabmo-labs/kabmo/compare/v0.63.0...v0.63.1) — 2026-12-07
 
 ### Fixed
