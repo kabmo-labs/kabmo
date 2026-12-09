@@ -343,6 +343,34 @@ test.describe('file outline', () => {
     workspace.dispose();
   });
 
+  test('centers the collapsed header in the section', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-outline-aligned');
+    mkdirSync(join(workspace.path, 'src'), { recursive: true });
+    writeFileSync(join(workspace.path, 'src', 'sample.ts'), SAMPLE);
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await openFromTree(page, 'sample.ts');
+
+    // Collapsed is the resting state. The resize grip is an overlay on the
+    // section's top edge while collapsed, so the header is its only in-flow
+    // row; a grip in the flow added 12px above it and left the label 6.5px
+    // below the section's middle (measured in Chromium at 1440x900).
+    const toggle = filesPanel(page).getByRole('button', { name: 'Outline', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(filesPanel(page).locator('[role="separator"]')).toBeVisible();
+
+    const header = await toggle.boundingBox();
+    const section = await toggle.locator('xpath=../..').boundingBox();
+    if (!header || !section) throw new Error('the outline section did not lay out');
+    const headerCenter = header.y + header.height / 2;
+    const sectionCenter = section.y + section.height / 2;
+    // The section's 1px top border is the only asymmetry allowed.
+    expect(Math.abs(headerCenter - sectionCenter)).toBeLessThanOrEqual(1);
+
+    workspace.dispose();
+  });
+
   test('a diff tab hides the outline section instead of explaining it', async ({ harness, page }) => {
     const server = await harness('real');
     const workspace = await seedWorkspace(server, 'e2e-outline-diff');

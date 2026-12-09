@@ -96,13 +96,20 @@ export function OutlineSection() {
   };
 
   return (
-    <div ref={sectionRef} className="border-t border-ink/10 bg-canvas/30 flex-shrink-0">
+    <div ref={sectionRef} className="relative border-t border-ink/10 bg-canvas/30 flex-shrink-0">
       {/* The divider is the grip, and it is present in BOTH states: the
           pointer must find `row-resize` before the section is opened, or the
           control that gives the reader a taller outline is invisible until
           they already found it. A press while collapsed opens the section —
           dragging a body that is clipped to 0fr would move nothing on screen —
-          and then the normal drag takes over. */}
+          and then the normal drag takes over.
+
+          While collapsed it is an OVERLAY on the section's top edge instead of
+          a row above the header: a 12px strip in the flow made the collapsed
+          section 41px tall and pushed the "Outline" label 6.5px below its
+          middle (measured in Chromium), which read as a misaligned footer. The
+          strip still covers the same 12px, so the gesture is unchanged; the
+          label is now the section's only in-flow row and sits centered. */}
       <div
         role="separator"
         aria-orientation="horizontal"
@@ -120,7 +127,11 @@ export function OutlineSection() {
           if (!expanded) setExpanded(true);
           resize.onKeyDown(event);
         }}
-        className="group flex h-3 w-full cursor-row-resize touch-none items-center justify-center outline-none focus-visible:bg-ink/5"
+        className={`group flex h-3 w-full cursor-row-resize touch-none justify-center outline-none focus-visible:bg-ink/5 ${
+          expanded
+            ? 'items-center'
+            : 'absolute inset-x-0 top-0 z-10 items-start'
+        }`}
       >
         <span
           aria-hidden="true"
