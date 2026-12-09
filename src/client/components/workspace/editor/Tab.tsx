@@ -43,12 +43,16 @@ export function EditorTab({
   onClose,
 }: EditorTabProps) {
   const statusInfo = file.isDiff ? getGitStatusInfo(file.diffStatus || 'M', file.diffStaged) : null;
+  // No `flex-none` on the wrapper or the chip: a strip narrower than the 210px
+  // cap must squeeze the chip instead of letting its trailing edge run under the
+  // corner controls. The chip's own `min-w-[120px]` is the floor.
   return (
     <div
       onClick={onSelect}
       onContextMenu={onContextMenu}
       title={missing ? `${file.path} — file no longer exists` : file.path}
-      className="group relative flex h-full flex-none items-center pt-0.5"
+      data-editor-tab={String(file.id)}
+      className="group relative flex h-full min-w-[120px] items-center pt-0.5"
     >
       {/* ONE hover plate, spanning the row (minus the 2px top inset) and drawn
           BEHIND the chip. The old chip tint plus a tail was two boxes, so the
@@ -72,12 +76,17 @@ export function EditorTab({
           borderTopLeftRadius: '8px',
           borderTopRightRadius: '8px',
         }}
-        className={`relative flex h-full min-w-[120px] max-w-[210px] flex-none cursor-pointer items-center gap-1.5 px-3 transition-colors ${
+        className={`relative flex h-full min-w-[120px] max-w-[210px] cursor-pointer items-center gap-1.5 px-3 transition-colors ${
           isActive
             ? 'rounded-t-md border-x border-t border-ink/20 bg-paper text-ink'
             : 'text-ink/60 hover:text-ink'
         }`}
       >
+        {/* The close control LEADS the tab: it sits before the mark, where the
+            strip's own edge makes it a fixed target instead of one that moves
+            with the name's width. One control, two meanings — the dirty dot
+            takes this slot while the buffer differs from disk. */}
+        <TabCloseButton dirty={dirty} active={isActive} label={`Close ${file.name}`} onClose={onClose} />
         {file.isDiff ? (
           <GitCompare size={14} className="text-info-text flex-shrink-0" />
         ) : (
@@ -96,14 +105,13 @@ export function EditorTab({
             {statusInfo.charStatus}
           </span>
         )}
-        <TabCloseButton dirty={dirty} active={isActive} label={`Close ${file.name}`} onClose={onClose} />
       </div>
     </div>
   );
 }
 
 /**
- * A tab's trailing control: a dot while the tab is dirty, the `×` otherwise.
+ * A tab's leading control: a dot while the tab is dirty, the `×` otherwise.
  *
  * One control, two meanings, because a dirty tab's primary action is still
  * "close" — the dot says what closing would cost, and the pointer reveals the

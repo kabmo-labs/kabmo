@@ -54,6 +54,21 @@ async function mount(missingIds: Set<number | string>) {
   await act(async () => {});
 }
 
+async function mountFiles(openedFiles: OpenedFile[], activeFileId: number | string | null) {
+  await act(async () => {
+    render(
+      h(EditorTabs, {
+        openedFiles,
+        activeFileId,
+        onSelectFile: () => {},
+        onCloseFile: () => {},
+      }),
+      container,
+    );
+  });
+  await act(async () => {});
+}
+
 /** The element whose own text is exactly `name` (never a wrapper that contains it). */
 function nameNode(name: string): HTMLElement | null {
   const matches = [...container.querySelectorAll('span')].filter((el) => el.textContent?.trim() === name);
@@ -170,5 +185,45 @@ describe('EditorTabs panel-chip style', () => {
     const strip = container.firstElementChild as HTMLElement;
     expect(strip.querySelector('[data-editor-strip-rule]')).not.toBeNull();
     expect(strip.className).not.toContain('border-b');
+  });
+});
+
+describe('EditorTabs strip reveal', () => {
+  test('the close control leads the tab, before the icon', async () => {
+    await mount(new Set());
+    const chip = nameNode('keep.ts')!.parentElement as HTMLElement;
+    const children = [...chip.children];
+    expect(children[0]?.getAttribute('aria-label')).toBe('Close keep.ts');
+    const icon = chip.querySelector('[data-file-brand]');
+    expect(icon).not.toBeNull();
+    expect(children.indexOf(icon as unknown as Element)).toBe(1);
+  });
+
+  test('opening the rightmost tab shifts the strip instead of clipping it', async () => {
+    const files: OpenedFile[] = [
+      { id: 1, name: 'a.ts', path: 'src/a.ts' },
+      { id: 2, name: 'b.ts', path: 'src/b.ts' },
+      { id: 3, name: 'c.ts', path: 'src/c.ts' },
+    ];
+    await mountFiles(files, 1);
+
+    const strip = container.querySelector('[data-editor-tabs-strip]') as HTMLElement;
+    // happy-dom lays nothing out: this is the geometry a 300px viewport holding
+    // three 200px chips would produce, where the last chip starts at 400.
+    const rect = (left: number, width: number) =>
+      ({ left, right: left + width, top: 0, bottom: 40, width, height: 40, x: left, y: 0 }) as DOMRect;
+    Object.defineProperty(strip, 'clientWidth', { configurable: true, value: 300 });
+    Object.defineProperty(strip, 'scrollWidth', { configurable: true, value: 600 });
+    strip.getBoundingClientRect = () => rect(0, 300);
+    for (const [index, chip] of [...strip.children].entries()) {
+      chip.getBoundingClientRect = () => rect(index * 200, 200);
+    }
+
+    // The file that was just opened: appended last and selected.
+    await mountFiles(files, 3);
+
+    // 400 + 200 + 8 crosses the 300px viewport by 308, clamped to the 300px
+    // scroll range — the earlier chips shift left, the new one lands whole.
+    expect(strip.scrollLeft).toBe(300);
   });
 });

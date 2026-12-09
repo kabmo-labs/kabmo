@@ -11,6 +11,7 @@ import { EditorHideButton } from '@/client/components/workspace/editor/EditorHid
 import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
 import { CONTROL_ROW_HEIGHT } from '@/client/lib/ui/control-plate';
 import { EditorTab, TabCloseButton } from '@/client/components/workspace/editor/Tab';
+import { useTabReveal } from '@/client/hooks/editor/use-tab-reveal';
 import type { OpenedFile } from '@kabmo-labs/kabmo-app-contracts/fs';
 
 interface EditorTabsProps {
@@ -72,6 +73,8 @@ export function EditorTabs({
   // extra column: a second mark beside the × would narrow the name on every tab.
   const dirtyIds = useDirtyTabs();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
+  // The scrolling viewport that actually holds the chips — NOT the row.
+  const stripRef = useTabReveal(activeFileId, openedFiles);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [maxVisibleTabs, setMaxVisibleTabs] = useState(5);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -145,7 +148,15 @@ export function EditorTabs({
           <PanelLeft size={14} />
         </button>
       ) : null}
-      <div className="relative z-10 flex min-w-0 flex-1 items-stretch gap-0.5 overflow-hidden">
+      {/* The chips live in their OWN scrolling viewport: a strip that can only
+          clip hides the tab the user just opened at the corner controls' edge.
+          `no-scrollbar` keeps the row's 40px plate clean; the reveal above is
+          what moves it. */}
+      <div
+        ref={stripRef}
+        data-editor-tabs-strip=""
+        className="relative z-10 flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto no-scrollbar"
+      >
         {visibleTabs.map(file => (
           <EditorTab
             key={file.id}
