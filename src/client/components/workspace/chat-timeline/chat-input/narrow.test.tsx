@@ -132,7 +132,7 @@ async function mount(): Promise<HTMLElement> {
 const toolbar = (el: HTMLElement) => el.querySelector('.composer-toolbar-row') as HTMLElement;
 const attachRow = (el: HTMLElement) => el.querySelector('.composer-attach-row') as HTMLElement;
 
-async function mountPhone(): Promise<HTMLElement> {
+async function mountPhone(options: { isGenerating?: boolean; onStop?: () => void } = {}): Promise<HTMLElement> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -141,7 +141,8 @@ async function mountPhone(): Promise<HTMLElement> {
         value: '',
         onChange: () => {},
         onSend: () => {},
-        isGenerating: false,
+        isGenerating: options.isGenerating ?? false,
+        ...(options.onStop ? { onStop: options.onStop } : {}),
         composerModelRef: { current: null },
         variant: 'mobile',
         sessionId: 'composer-narrow-test',
@@ -189,7 +190,7 @@ describe('composer narrow mode', () => {
     expect(attachRow(host).querySelector('[aria-label="Enter plan mode"]')).not.toBeNull();
   });
 
-  test('puts the phone mic at the right of the draft, not in the toolbar', async () => {
+  test('puts the phone mic in the toolbar, not beside the draft', async () => {
     const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
@@ -202,50 +203,54 @@ describe('composer narrow mode', () => {
       const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
 
       expect(mic).not.toBeNull();
-      expect(toolbar(host).contains(mic)).toBe(false);
-      // Same row as the textarea, after it — the right of the draft.
-      expect(mic.parentElement?.contains(draft)).toBe(true);
-      expect(draft.compareDocumentPosition(mic) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Send stays in the toolbar below.
-      expect(toolbar(host).contains(send)).toBe(true);
+      expect(toolbar(host).contains(mic)).toBe(true);
+      // No longer the draft's cell-mate: the mic moved into the toolbar row.
+      expect(mic.parentElement?.contains(draft)).toBe(false);
+      // Send is the control it now sits beside.
+      expect(mic.parentElement).toBe(send.parentElement);
     } finally {
       if (media) Object.defineProperty(navigator, 'mediaDevices', media);
       else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
     }
   });
 
-  test('the stretched draft fills the card and the mic keeps its own bottom edge', async () => {
-    const media = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: { getUserMedia: async () => { throw new Error('unused'); } },
-    });
-    try {
-      const host = await mountPhone();
-      await act(async () => {
-        (host.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement).click();
-      });
+  test('puts Stop at the right of the draft while a run is in flight', async () => {
+    const host = await mountPhone({ isGenerating: true, onStop: () => {} });
+    const stop = host.querySelector('button[title="Stop generation"]') as HTMLButtonElement;
+    const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
+    const send = host.querySelector('[aria-label="Queue follow-up message"]') as HTMLButtonElement;
 
-      const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
-      const wrapper = draft.parentElement as HTMLElement;
-      const row = wrapper.parentElement as HTMLElement;
-      // The stretched card's leftover height arrives through this row. Aligning
-      // its members to the END sized the wrapper to its content instead, and
-      // `h-full` on the textarea then resolved against an auto-height parent —
-      // the full-screen phone composer kept the docked 68px box (measured on a
-      // Pixel 7: 68px draft inside a 915px card).
-      expect(row.classList.contains('items-end')).toBe(false);
-      expect(wrapper.classList.contains('flex-1')).toBe(true);
-      expect(wrapper.classList.contains('min-h-0')).toBe(true);
-      expect(draft.classList.contains('h-full')).toBe(true);
-      // What keeps the mic at the bottom now that the row stretches: its own
-      // alignment, not the row's.
-      const mic = host.querySelector('button[title^="Voice input"]') as HTMLElement;
-      expect(mic.classList.contains('self-end')).toBe(true);
-    } finally {
-      if (media) Object.defineProperty(navigator, 'mediaDevices', media);
-      else delete (navigator as unknown as Record<string, unknown>).mediaDevices;
-    }
+    expect(stop).not.toBeNull();
+    expect(toolbar(host).contains(stop)).toBe(false);
+    // Same row as the textarea, after it — the right of the draft.
+    expect(stop.parentElement?.contains(draft)).toBe(true);
+    expect(draft.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Send stays in the toolbar below.
+    expect(toolbar(host).contains(send)).toBe(true);
+  });
+
+  test('the stretched draft fills the card and Stop keeps its own bottom edge', async () => {
+    const host = await mountPhone({ isGenerating: true, onStop: () => {} });
+    await act(async () => {
+      (host.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement).click();
+    });
+
+    const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
+    const wrapper = draft.parentElement as HTMLElement;
+    const row = wrapper.parentElement as HTMLElement;
+    // The stretched card's leftover height arrives through this row. Aligning
+    // its members to the END sized the wrapper to its content instead, and
+    // `h-full` on the textarea then resolved against an auto-height parent —
+    // the full-screen phone composer kept the docked 68px box (measured on a
+    // Pixel 7: 68px draft inside a 915px card).
+    expect(row.classList.contains('items-end')).toBe(false);
+    expect(wrapper.classList.contains('flex-1')).toBe(true);
+    expect(wrapper.classList.contains('min-h-0')).toBe(true);
+    expect(draft.classList.contains('h-full')).toBe(true);
+    // What keeps Stop at the bottom now that the row stretches: its own
+    // alignment, not the row's.
+    const stop = host.querySelector('button[title="Stop generation"]') as HTMLElement;
+    expect(stop.classList.contains('self-end')).toBe(true);
   });
 
   test('the stretch, send and mic controls share one box', async () => {

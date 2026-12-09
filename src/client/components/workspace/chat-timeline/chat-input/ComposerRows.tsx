@@ -27,7 +27,7 @@ import { AttachmentToolbar } from '@/client/components/workspace/chat-timeline/c
 import { ComposerNotice } from '@/client/components/workspace/chat-timeline/chat-input/ComposerNotice';
 import { ComposerTextarea } from '@/client/components/common/ComposerTextarea';
 import { ComposerToolbar } from '@/client/components/workspace/chat-timeline/chat-input/Toolbar';
-import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
+import { StopButton } from '@/client/components/workspace/chat-timeline/chat-input/StopButton';
 import { VoiceNotice } from '@/client/components/workspace/chat-timeline/chat-input/VoiceNotice';
 
 export interface ComposerRowsInput {
@@ -131,6 +131,11 @@ export function composerRows({
     />
   );
 
+  // The phone's Stop sits beside the draft and, like the toolbar's, follows
+  // the chat-level "a run is in flight" flag; a composer with no handler of its
+  // own (the New Chat modal) draws nothing.
+  const phoneStop = input.isMobile && Boolean(input.onStop) && (input.chatRunning ?? input.isGenerating);
+
   return {
     attachments: (
       <AttachmentToolbar
@@ -170,29 +175,29 @@ export function composerRows({
     // row then carries the "Type here" target that brings it back. A `h-0` box
     // would keep a focusable element with no pixels.
     //
-    // The phone's mic lives HERE, at the right of the textarea and above Send,
-    // so it never competes with the model/access cluster in the toolbar row.
+    // The phone's STOP lives HERE, at the right of the textarea and above Send
+    // — the slot the mic vacated, so ending a run is reachable with the same
+    // thumb. The mic itself now sits in the toolbar beside Send.
     draft: input.compact ? null : input.isMobile ? (
       // `items-stretch` (the flex default) is load-bearing: the draft's wrapper
       // is the flex member that owns the leftover height of a STRETCHED card,
       // and `items-end` sized it to its content instead — so the textarea's
       // `h-full` resolved against an auto-height parent and the full-screen
-      // phone composer kept its docked 68px box at the top. The mic opts out
-      // with its own `self-end`, which keeps it on Send's column at the bottom
-      // without stretching its 32px touch target to the row's height.
+      // phone composer kept its docked 68px box at the top. The stop button
+      // opts out with its own `self-end`, which keeps it on Send's column at
+      // the bottom without stretching its 32px touch target to the row's
+      // height.
       <div className="flex flex-1 min-h-0">
         {draft}
-        <VoiceButton
-          supported={input.voiceSupported}
-          listening={input.voiceListening}
-          busy={input.voiceBusy}
-          hint={input.voiceHint}
-          onToggle={input.onVoiceToggle}
-          isMobile
-          // `mr-3` is the toolbar's own `px-3`: the mic's right edge then sits
-          // on Send's, one column down, instead of 4px past it.
-          className="mb-2 mr-3 self-end"
-        />
+        {phoneStop ? (
+          <StopButton
+            onStop={input.onStop}
+            isMobile
+            // `mr-3` is the toolbar's own `px-3`: the stop button's right edge
+            // then sits on Send's, one column down, instead of 4px past it.
+            className="mb-2 mr-3 self-end"
+          />
+        ) : null}
       </div>
     ) : draft,
 

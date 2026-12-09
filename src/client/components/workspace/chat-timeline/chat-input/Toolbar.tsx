@@ -1,10 +1,11 @@
-import { Send, Square } from 'lucide-preact';
+import { Send } from 'lucide-preact';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdown } from '@/client/components/workspace/model-dropdown/index';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
 import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-input/ModeToggles';
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
 import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
+import { StopButton } from '@/client/components/workspace/chat-timeline/chat-input/StopButton';
 import { ACTION_BASE, actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
@@ -111,10 +112,11 @@ export function ComposerToolbar({
   onSelectHarness,
 }: ComposerToolbarProps) {
   const chatInFlight = chatRunning ?? isGenerating;
-  const showStop = chatInFlight && (isMobile ? Boolean(onStop) : true);
-  // The pair's box, and its glyph, from the one layout flag: 32px on a phone
-  // (the touch floor's real geometry) and 28px on the desktop toolbar the
-  // comment above measured.
+  // On a phone Stop is drawn BESIDE THE DRAFT — right of the textarea, above
+  // Send, the slot the mic used — so the same thumb that toggles dictation ends
+  // the run without reaching into the toolbar. This cluster keeps it on a
+  // desktop, where there is room. `actionBox` keeps both hosts' boxes equal.
+  const showStop = !isMobile && chatInFlight;
   const actionSize = actionBox(isMobile);
   const iconSize = isMobile ? 14 : 12;
   // An agent that never sends `session/request_permission` (measured: jcode,
@@ -122,35 +124,23 @@ export function ComposerToolbar({
   // chip is not drawn at all — see `harnessRaisesApprovals`.
   const accessAvailable = showAccess && harnessRaisesApprovals(harness);
 
-  /* Stop and Send are ICON-ONLY: no plate, no fill, no shadow. The colour
-     moved onto the glyph, and it has to sit ON THE SVG: the icon mode's paint
-     rule is stated on `svg.lucide` at (0,2,1) and beats a single utility, so
-     `authorColourRules` keys on `svg[class~="text-error-text"]` to keep the
+  const stopButton = showStop ? <StopButton onStop={onStop} isMobile={false} /> : null;
+
+  /* Send is ICON-ONLY: no plate, no fill, no shadow. The colour moved onto the
+     glyph, and it has to sit ON THE SVG: the icon mode's paint rule is stated
+     on `svg.lucide` at (0,2,1) and beats a single utility, so
+     `authorColourRules` keys on `svg[class~="text-info-text"]` to keep the
      token. On the button the glyph would take the mode's hashed hue.
 
      `-text` is the palette's signal solved to 4.5:1 against paper and canvas;
-     the raw `text-error-text`/`text-info-text` measures 2.73:1 and 1.94:1 on
-     the worst palettes, under the 3:1 graphic floor for a 12px glyph.
-     Monochrome still paints the pair ink — its pass is (0,5,1) and outranks
-     the utility — so the hue survives only in the colour mode, which is the
-     mode that asks for chroma.
+     the raw `text-info-text` measures 1.94:1 on the worst palettes, under the
+     3:1 graphic floor for a 12px glyph. Monochrome still paints the glyph ink —
+     its pass is (0,5,1) and outranks the utility — so the hue survives only in
+     the colour mode, which is the mode that asks for chroma.
 
-     Hover is opacity, never a background: a `hover:bg-*` would put the
-     rectangle back on hover and the control would read as a button again.
-     `disabled:hover` re-states the resting opacity because `:hover` matches a
-     disabled button too — without it, pointing at a barred Send would
-     brighten it. */
-  const stopButton = showStop ? (
-    <button
-      type="button"
-      onClick={onStop}
-      className={`${ACTION_BASE} ${actionSize} hover:opacity-70`}
-      title="Stop generation"
-      aria-label="Stop generation"
-    >
-      <Square size={iconSize} className="fill-current text-error-text" />
-    </button>
-  ) : null;
+     Hover is opacity, never a background. `disabled:hover` re-states the
+     resting opacity because `:hover` matches a disabled button too — without
+     it, pointing at a barred Send would brighten it. */
 
   const sendButton = (
     <button
@@ -230,20 +220,16 @@ export function ComposerToolbar({
         {/* Plugin contributions sit before the built-in controls, in store
             order. An empty slot renders nothing, so this row is unchanged. */}
         <PluginComposerActions text={text} isSubmitting={chatInFlight} />
-        {/* On a phone the mic lives at the RIGHT OF THE DRAFT (right of the
-            textarea, above Send), not in this row: it was a third control
-            beside Send in a row whose left cluster already fills the width.
-            Desktop keeps it in the action cluster where it has always been. */}
-        {!isMobile && (
-          <VoiceButton
-            supported={voiceSupported}
-            listening={voiceListening}
-            busy={voiceBusy}
-            hint={voiceHint}
-            onToggle={onVoiceToggle}
-            isMobile={false}
-          />
-        )}
+        {/* The mic lives here on BOTH layouts; a phone has no room for it
+            beside Stop, and Stop took its old draft-row slot. */}
+        <VoiceButton
+          supported={voiceSupported}
+          listening={voiceListening}
+          busy={voiceBusy}
+          hint={voiceHint}
+          onToggle={onVoiceToggle}
+          isMobile={isMobile}
+        />
         {stopButton}
         {sendButton}
       </div>

@@ -17,9 +17,9 @@ export interface VoiceButtonProps {
 
 /**
  * The dictation toggle: idle mic → pulsing red mic-off while recording →
- * spinner while transcribing. It lives beside the phone's textarea (right of
- * the draft, above Send) and in the desktop toolbar; both hosts share the one
- * `ACTION_BASE` geometry so the two copies cannot drift.
+ * spinner while transcribing. It lives in the composer toolbar on both layouts
+ * — on a phone that is the row under the draft, beside Send — and shares the
+ * one `ACTION_BASE` geometry with Stop and Send so the controls cannot drift.
  */
 export function VoiceButton({ supported, listening, busy, hint, onToggle, isMobile, className = '' }: VoiceButtonProps) {
   if (!supported) return null;

@@ -130,8 +130,8 @@ describe('composer toolbar Stop', () => {
     expect(el.querySelectorAll(stops).length).toBe(1);
   });
 
-  test('keeps Stop off a phone composer that has no stop handler', async () => {
-    const el = await mount({ isGenerating: true, chatRunning: true, isMobile: true, onStop: undefined });
+  test('keeps Stop out of a phone toolbar — the draft row owns it', async () => {
+    const el = await mount({ isGenerating: true, chatRunning: true, isMobile: true, onStop: () => {} });
     expect(el.querySelectorAll(stops).length).toBe(0);
   });
 });
@@ -162,12 +162,12 @@ describe('composer toolbar action pair', () => {
     }
   });
 
-  test('gives both controls the same box on a phone', async () => {
-    const el = await mount({ isGenerating: true, isMobile: true, onStop: () => {} });
-    const stop = el.querySelector(stops) as HTMLButtonElement;
+  test('gives the phone pair the same box', async () => {
+    const el = await mount({ isGenerating: true, isMobile: true, onStop: () => {}, voiceSupported: true });
+    const voice = el.querySelector('[title^="Voice input"]') as HTMLButtonElement;
     const submit = el.querySelector(send) as HTMLButtonElement;
     for (const box of ['w-8', 'h-8', 'rounded-lg']) {
-      expect(stop.className.split(/\s+/)).toContain(box);
+      expect(voice.className.split(/\s+/)).toContain(box);
       expect(submit.className.split(/\s+/)).toContain(box);
     }
   });
@@ -233,15 +233,17 @@ describe('composer toolbar action pair', () => {
   });
 });
 
-/** Phone: mic lives in the draft row. Desktop: mic in the action cluster. */
+/** Phone: mic lives in the toolbar beside Send. Desktop: same action cluster. */
 describe('composer toolbar voice placement', () => {
   const mic = '[title^="Voice input"]';
   const send = '[aria-label="Send message"], [aria-label="Queue follow-up message"]';
 
-  test('leaves the mic out of the phone toolbar, beside the draft instead', async () => {
+  test('draws the mic in the phone toolbar, beside Send', async () => {
     const el = await mount({ isGenerating: false, isMobile: true, voiceSupported: true });
-    expect(el.querySelectorAll(mic).length).toBe(0);
-    expect(el.querySelectorAll(send).length).toBe(1);
+    const voice = el.querySelector(mic) as HTMLButtonElement;
+    const submit = el.querySelector(send) as HTMLButtonElement;
+    expect(voice).not.toBeNull();
+    expect(voice.parentElement).toBe(submit.parentElement);
   });
 
   test('keeps the mic in the desktop action cluster', async () => {
