@@ -205,6 +205,38 @@ describe('other languages', () => {
     ]);
   });
 
+  test('a brace on the next line still opens the scope (PSR-12 / Allman)', () => {
+    const php = [
+      '<?php',
+      'class Service',
+      '{',
+      '    public function run(): void',
+      '    {',
+      '    }',
+      '}',
+    ].join('\n');
+    expect(names(php, 'php')).toEqual(['class:Service@2', 'method:run@4']);
+
+    const java = [
+      'package a;',
+      'public class Service',
+      '{',
+      '    public void run() {}',
+      '}',
+    ].join('\n');
+    expect(names(java, 'java')).toEqual(['module:a@1', 'class:Service@2', 'method:run@4']);
+  });
+
+  test('a declaration with no body does not shadow the next scope', () => {
+    const source = ['class First {}', 'void prototype();', 'class Second {', '  go() {}', '}'].join('\n');
+    expect(names(source, 'java')).toEqual([
+      'class:First@1',
+      'function:prototype@2',
+      'class:Second@3',
+      'method:go@4',
+    ]);
+  });
+
   test('markdown reports headings and skips fenced code', () => {
     const source = [
       '# Title',

@@ -22,8 +22,16 @@ export function bracedOutline(lines: readonly string[], spec: ScanSpec): Outline
   const masked = maskSource(lines, spec.mask);
   const out: OutlineSymbol[] = [];
   let depth = 0;
-  /** Open scope bodies, innermost last. */
-  const openScopes: { depth: number; kind: OutlineKind }[] = [];
+  /**
+   * Open scope bodies, innermost last.
+   *
+   * `expires` is the last line index whose end may still open this body. A
+   * declaration and its `{` are one line in K&R but two in Allman or PSR-12,
+   * and clearing a just-pushed scope at the end of the DECLARATION line is what
+   * silently dropped every PHP and Allman-Java member: `class X` was reported,
+   * `class X` followed by `{` reported nothing inside it.
+   */
+  const openScopes: { depth: number; kind: OutlineKind; expires: number }[] = [];
 
   for (let index = 0; index < masked.length; index += 1) {
     const trimmed = masked[index].trim();
@@ -64,18 +72,22 @@ export function bracedOutline(lines: readonly string[], spec: ScanSpec): Outline
           // A class inside a namespace opens a member scope as well; a type
           // inside a type body never does (it is not reported at all).
           if (!insideTypeBody && (spec.scopes ?? []).includes(declaration.kind)) {
-            openScopes.push({ depth: depth + 1, kind: declaration.kind });
+            openScopes.push({ depth: depth + 1, kind: declaration.kind, expires: index + 1 });
           }
         }
       }
     }
 
     depth += braceDelta(masked[index]);
-    if (depth <= 0) {
-      depth = 0;
-      openScopes.length = 0;
-    } else {
-      while (openScopes.length > 0 && depth < openScopes[openScopes.length - 1].depth) openScopes.pop();
+    if (depth < 0) depth = 0;
+    // A scope closes when the brace count falls below its body depth. A scope
+    // whose brace has not opened YET is kept while it may still arrive on the
+    // next line, which is the Allman/PSR-12 case.
+    while (openScopes.length > 0) {
+      const open = openScopes[openScopes.length - 1];
+      if (depth >= open.depth) break;
+      if (open.expires >= index + 1) break;
+      openScopes.pop();
     }
   }
   return out;
