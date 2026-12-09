@@ -42,7 +42,7 @@ interface SearchPanelBodyProps {
   /** rg's own refusal — a regex it could not compile, or a pattern it read as a flag. */
   error: string | null;
   onOpenFile?: (file: unknown) => void;
-  handleReplace: (file?: string) => void;
+  requestReplace: (file?: string) => void;
   replaceBusy: boolean;
   /** The column's chip already names this view; see `title-policy.tsx`. */
   tabsMode?: boolean;
@@ -86,7 +86,7 @@ export function SearchPanelBody({
   truncated,
   error,
   onOpenFile,
-  handleReplace,
+  requestReplace,
   replaceBusy,
   tabsMode = false,
 }: SearchPanelBodyProps) {
@@ -139,7 +139,7 @@ export function SearchPanelBody({
     });
   }, [query, options, rootPath, activeRepo, onOpenFile]);
 
-  const replaceFile = useCallback((file: string) => handleReplace(file), [handleReplace]);
+  const replaceFile = useCallback((file: string) => requestReplace(file), [requestReplace]);
 
   return (
     <div className={`flex flex-col h-full bg-paper ${className}`}>
@@ -260,7 +260,7 @@ export function SearchPanelBody({
             )}
           </div>
           <button
-            onClick={() => handleReplace()}
+            onClick={() => requestReplace()}
             disabled={results.length === 0 || replaceBusy}
             className="p-1.5 rounded border border-ink/20 text-ink/60 hover:text-ink hover:bg-ink/5 disabled:opacity-50 disabled:cursor-not-allowed bg-paper"
             title="Replace All"

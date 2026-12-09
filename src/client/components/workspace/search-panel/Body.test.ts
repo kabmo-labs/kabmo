@@ -67,7 +67,7 @@ function mount() {
         isSearching: false,
         truncated: false,
         error: null,
-        handleReplace: noop,
+        requestReplace: noop,
         replaceBusy: false,
       }),
       container,

@@ -57,7 +57,10 @@ function findState(overrides: Partial<EditorFindState> = {}): EditorFindState {
     toggleOption: (key) => calls.push(`toggleOption:${key}`),
     step: (direction) => calls.push(`step:${direction}`),
     replaceCurrent: () => calls.push('replaceCurrent'),
-    replaceAll: () => calls.push('replaceAll'),
+    requestReplaceAll: () => calls.push('requestReplaceAll'),
+    confirmReplaceAll: () => calls.push('confirmReplaceAll'),
+    cancelReplaceAll: () => calls.push('cancelReplaceAll'),
+    replaceAllPending: false,
     selectionRange: null,
     history: [],
     useHistoryEntry: (value: string) => calls.push(`useHistoryEntry:${value}`),
@@ -234,6 +237,13 @@ describe('FindWidget', () => {
 
     expect(buttonByLabel('Replace')?.disabled).toBe(true);
     expect(buttonByLabel('Replace all')?.disabled).toBe(true);
+  });
+
+  test('Replace all asks the hook for confirmation instead of writing', async () => {
+    await mount(findState({ replaceOpen: true, query: 'alpha', matches: [{ start: 0, end: 5 }], currentIndex: 0 }));
+    await click(buttonByLabel('Replace all'));
+
+    expect(calls).toEqual(['requestReplaceAll']);
   });
 
   test('the count is announced and reads as the widget’s own status', async () => {

@@ -35,7 +35,7 @@ describe('useEditorFind replacing', () => {
     expect(harness.writes[0].caretStart).toBe(5);
   });
 
-  test('replace all reharness.writes every match', async () => {
+  test('replace all waits for confirmation, then writes every match', async () => {
     await harness.act(async () => {
       harness.find?.openReplace();
     });
@@ -43,13 +43,40 @@ describe('useEditorFind replacing', () => {
       harness.find?.setReplacement('X');
     });
     await harness.act(async () => {
-      harness.find?.replaceAll();
+      harness.find?.requestReplaceAll();
     });
 
+    // Asking is not writing: the dialog is the only path to the buffer.
+    expect(harness.writes).toEqual([]);
+    expect(harness.find?.replaceAllPending).toBe(true);
+
+    await harness.act(async () => {
+      harness.find?.confirmReplaceAll();
+    });
+
+    expect(harness.find?.replaceAllPending).toBe(false);
     expect(harness.writes[0].value).toBe('X beta X');
   });
 
-  test('replace all on an unchanged buffer harness.writes nothing', async () => {
+  test('cancelling the confirmation leaves the buffer alone', async () => {
+    await harness.act(async () => {
+      harness.find?.openReplace();
+    });
+    await harness.act(async () => {
+      harness.find?.setReplacement('X');
+    });
+    await harness.act(async () => {
+      harness.find?.requestReplaceAll();
+    });
+    await harness.act(async () => {
+      harness.find?.cancelReplaceAll();
+    });
+
+    expect(harness.find?.replaceAllPending).toBe(false);
+    expect(harness.writes).toEqual([]);
+  });
+
+  test('replace all on an unchanged buffer writes nothing', async () => {
     await harness.act(async () => {
       harness.find?.openReplace();
     });
@@ -60,7 +87,10 @@ describe('useEditorFind replacing', () => {
       harness.find?.setReplacement('beta');
     });
     await harness.act(async () => {
-      harness.find?.replaceAll();
+      harness.find?.requestReplaceAll();
+    });
+    await harness.act(async () => {
+      harness.find?.confirmReplaceAll();
     });
 
     expect(harness.writes).toEqual([]);

@@ -16,7 +16,7 @@
  *
  * The query and the toggles persist per session; whether the bar is OPEN does
  * not. A reload that reopened a find bar over the file would be noise the user
- * never asked for, and the same reasoning keeps the btw panel unpersisted.
+ * never asked for.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -32,19 +32,13 @@ import {
   stepMatchIndex,
   type FindOptions,
 } from '@/shared/lib/code/editor/find-scan';
-import { replaceAllMatches, replaceMatch } from '@/shared/lib/code/editor/find-replace';
+import { replaceMatch } from '@/shared/lib/code/editor/find-replace';
+import { seedQuery } from '@/shared/lib/code/editor/seed-query';
+import { useReplaceAll } from '@/client/hooks/editor/use-replace-all';
 import type { EditorCommand } from '@/shared/lib/code/editor/keymap';
 import type { EditorFindState, UseEditorFindOptions } from '@/client/hooks/editor/find-state';
 
 export type { EditorFindState, UseEditorFindOptions } from '@/client/hooks/editor/find-state';
-
-/** A seeded query must be one line of real text, like VS Code's. */
-function seedQuery(text: string, selection: { start: number; end: number } | null): string | null {
-  if (!selection || selection.start === selection.end) return null;
-  const selected = text.slice(selection.start, selection.end);
-  if (!selected || selected.includes('\n') || selected.length > 200) return null;
-  return selected;
-}
 
 export function useEditorFind({
   text,
@@ -71,11 +65,9 @@ export function useEditorFind({
   /** Bumped by every open request so the widget can refocus its field. */
   const [focusRequest, setFocusRequest] = useState(0);
   /**
-   * Bumped whenever the current match must be re-resolved even though the match
-   * LIST has not changed — opening the bar on an unchanged query, or switching
-   * documents (where the offsets mean something else entirely). Without it the
-   * resolve effect never ran and the bar kept pointing at the previous file's
-   * index.
+   * Forces a re-resolve when the match LIST is unchanged: opening the bar on
+   * the same query, or switching documents. Without it the bar kept the
+   * previous file's index.
    */
   const [resolveRequest, setResolveRequest] = useState(0);
   /** Read outside the callbacks: "already open" must not re-seed the query. */
@@ -109,6 +101,26 @@ export function useEditorFind({
     anchorRef.current = anchor;
     reseedRef.current = true;
   }, []);
+
+  const {
+    pending: replaceAllPending,
+    request: requestReplaceAll,
+    confirm: confirmReplaceAll,
+    cancel: cancelReplaceAll,
+  } = useReplaceAll({
+    text,
+    query,
+    replacement,
+    options,
+    matchCount: result.matches.length,
+    anchorRef,
+    applyDocument,
+    reseed,
+    open,
+    documentKey,
+    setBarOpen: setOpen,
+    setReplaceRowOpen: setReplaceOpen,
+  });
 
   // A new document starts from the top: the offsets of the previous file's
   // match say nothing about this one. The token is what makes the resolve below
@@ -264,14 +276,6 @@ export function useEditorFind({
     reseed(next.caret);
   }, [result.matches, currentIndex, text, query, replacement, options, applyDocument, reseed]);
 
-  const replaceAll = useCallback(() => {
-    const next = replaceAllMatches(text, query, replacement, options);
-    if (next === null || next === text) return;
-    const caret = Math.min(anchorRef.current, next.length);
-    applyDocument(next, caret, caret);
-    reseed(caret);
-  }, [text, query, replacement, options, applyDocument, reseed]);
-
   const runCommand = useCallback(
     (command: EditorCommand) => {
       switch (command) {
@@ -291,7 +295,7 @@ export function useEditorFind({
           replaceCurrent();
           return;
         case 'replaceAll':
-          replaceAll();
+          requestReplaceAll();
           return;
         case 'toggleCaseSensitive':
           toggleOption('matchCase');
@@ -309,7 +313,7 @@ export function useEditorFind({
           return;
       }
     },
-    [openFind, openReplace, step, replaceCurrent, replaceAll, toggleOption, toggleWordWrap],
+    [openFind, openReplace, step, replaceCurrent, requestReplaceAll, toggleOption, toggleWordWrap],
   );
 
   return {
@@ -337,6 +341,9 @@ export function useEditorFind({
     useHistoryEntry,
     step,
     replaceCurrent,
-    replaceAll,
+    requestReplaceAll,
+    confirmReplaceAll,
+    cancelReplaceAll,
+    replaceAllPending,
   };
 }

@@ -24,6 +24,7 @@ import { describeBinding } from '@/shared/lib/ui/key-binding';
 import { isMacPlatform } from '@kabmo-labs/kabmo-platform';
 import type { EditorFindState } from '@/client/hooks/editor/use-editor-find';
 import type { FindOptions } from '@/shared/lib/code/editor/find-scan';
+import { ReplaceAllDialog } from '@/client/components/workspace/editor/ReplaceAllDialog';
 
 const BUTTON_CLASS =
   'flex items-center justify-center p-1 rounded transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40';
@@ -238,7 +239,7 @@ export function FindWidget({ find }: FindWidgetProps) {
           </button>
           <button
             type="button"
-            onClick={find.replaceAll}
+            onClick={find.requestReplaceAll}
             disabled={total === 0}
             className={`${BUTTON_CLASS} text-ink/50 hover:text-ink hover:bg-ink/5`}
             title={withChord('replaceAll', 'Replace all')}
@@ -248,6 +249,18 @@ export function FindWidget({ find }: FindWidgetProps) {
           </button>
         </div>
       )}
+
+      <ReplaceAllDialog
+        open={find.replaceAllPending}
+        matches={total}
+        truncated={find.truncated}
+        query={find.query}
+        replacement={find.replacement}
+        isRegex={find.options.isRegex}
+        inSelection={find.options.inSelection}
+        onCancel={find.cancelReplaceAll}
+        onConfirm={find.confirmReplaceAll}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useFetcher } from '@/client/lib/router/fetcher';
+import { ConfirmReplace, type ReplaceRequest } from '@/client/components/workspace/search-panel/ConfirmReplace';
 import { SearchPanelBody } from '@/client/components/workspace/search-panel/Body';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
 import { useRepoList, useRepoScope } from '@/client/hooks/workspace/repo-scope';
@@ -16,6 +17,7 @@ export function SearchPanel({ className = '', enabled = true, rootPath, onOpenFi
 
   const [includeFiles, setIncludeFiles] = useSessionState<string>('search.includeFiles', '');
   const [showMenu, setShowMenu] = useState(false);
+  const [replaceRequest, setReplaceRequest] = useState<ReplaceRequest | null>(null);
   const [showIncludeField, setShowIncludeField] = useSessionState<boolean>('search.showIncludeField', false);
   const { activeRepo, setActiveRepo } = useRepoScope(rootPath);
   const { repos, scanning: reposScanning, rescan: rescanRepos } = useRepoList(rootPath, enabled);
@@ -53,8 +55,9 @@ export function SearchPanel({ className = '', enabled = true, rootPath, onOpenFi
     return () => clearTimeout(timeoutId);
   }, [triggerSearch]);
 
-  const handleReplace = useCallback((file?: string) => {
+  const performReplace = useCallback((file?: string) => {
     if (!query) return;
+    if (replaceFetcher.state !== 'idle') return;
 
     // If no file specified, replace all currently found files
     const targetFiles = file ? [file] : Array.from(new Set(results.map((result) => result.file)));
@@ -76,6 +79,22 @@ export function SearchPanel({ className = '', enabled = true, rootPath, onOpenFi
     );
   }, [query, replaceQuery, matchCase, wholeWord, useRegex, results, rootPath, activeRepo, replaceFetcher]);
 
+  // The buttons only ASK: the write happens after the dialog names its scope.
+  const requestReplace = useCallback((file?: string) => {
+    if (!query || replaceFetcher.state !== 'idle') return;
+    const targetFiles = file ? [file] : Array.from(new Set(results.map((result) => result.file)));
+    if (targetFiles.length === 0) return;
+    setReplaceRequest({ file });
+  }, [query, results, replaceFetcher.state]);
+
+  const confirmReplace = useCallback(() => {
+    const request = replaceRequest;
+    setReplaceRequest(null);
+    if (request) performReplace(request.file);
+  }, [replaceRequest, performReplace]);
+
+  const cancelReplace = useCallback(() => setReplaceRequest(null), []);
+
   // Trigger search again after replace completes
   useEffect(() => {
     if (replaceFetcher.state === 'idle' && replaceFetcher.data?.success) {
@@ -95,39 +114,50 @@ export function SearchPanel({ className = '', enabled = true, rootPath, onOpenFi
   }
 
   return (
-    <SearchPanelBody
-      className={className}
-      tabsMode={tabsMode}
-      query={query}
-      setQuery={setQuery}
-      replaceQuery={replaceQuery}
-      setReplaceQuery={setReplaceQuery}
-      matchCase={matchCase}
-      setMatchCase={setMatchCase}
-      wholeWord={wholeWord}
-      setWholeWord={setWholeWord}
-      useRegex={useRegex}
-      setUseRegex={setUseRegex}
-      includeFiles={includeFiles}
-      setIncludeFiles={setIncludeFiles}
-      showIncludeField={showIncludeField}
-      setShowIncludeField={setShowIncludeField}
-      showMenu={showMenu}
-      setShowMenu={setShowMenu}
-      menuRef={menuRef}
-      rootPath={rootPath}
-      activeRepo={activeRepo}
-      setActiveRepo={setActiveRepo}
-      repos={repos}
-      reposScanning={reposScanning}
-      rescanRepos={rescanRepos}
-      results={results}
-      isSearching={isSearching}
-      truncated={truncated}
-      error={error}
-      onOpenFile={onOpenFile}
-      handleReplace={handleReplace}
-      replaceBusy={replaceFetcher.state !== 'idle'}
-    />
+    <>
+      <SearchPanelBody
+        className={className}
+        tabsMode={tabsMode}
+        query={query}
+        setQuery={setQuery}
+        replaceQuery={replaceQuery}
+        setReplaceQuery={setReplaceQuery}
+        matchCase={matchCase}
+        setMatchCase={setMatchCase}
+        wholeWord={wholeWord}
+        setWholeWord={setWholeWord}
+        useRegex={useRegex}
+        setUseRegex={setUseRegex}
+        includeFiles={includeFiles}
+        setIncludeFiles={setIncludeFiles}
+        showIncludeField={showIncludeField}
+        setShowIncludeField={setShowIncludeField}
+        showMenu={showMenu}
+        setShowMenu={setShowMenu}
+        menuRef={menuRef}
+        rootPath={rootPath}
+        activeRepo={activeRepo}
+        setActiveRepo={setActiveRepo}
+        repos={repos}
+        reposScanning={reposScanning}
+        rescanRepos={rescanRepos}
+        results={results}
+        isSearching={isSearching}
+        truncated={truncated}
+        error={error}
+        onOpenFile={onOpenFile}
+        requestReplace={requestReplace}
+        replaceBusy={replaceFetcher.state !== 'idle'}
+      />
+      <ConfirmReplace
+        request={replaceRequest}
+        query={query}
+        replacement={replaceQuery}
+        results={results}
+        truncated={truncated}
+        onCancel={cancelReplace}
+        onConfirm={confirmReplace}
+      />
+    </>
   );
 }

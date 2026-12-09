@@ -77,5 +77,16 @@ export interface EditorFindState {
   useHistoryEntry: (query: string) => void;
   step: (direction: 1 | -1) => void;
   replaceCurrent: () => void;
-  replaceAll: () => void;
+  /**
+   * Ask for confirmation before a replace all. It opens the bar (and its
+   * replace row) so the dialog is mounted even when the chord came from the
+   * editor while the bar was closed. Nothing is written here.
+   */
+  requestReplaceAll: () => void;
+  /** Apply the replace all the dialog is asking about. */
+  confirmReplaceAll: () => void;
+  /** Dismiss the dialog and leave the buffer alone. */
+  cancelReplaceAll: () => void;
+  /** A replace all is waiting for the dialog's confirmation. */
+  replaceAllPending: boolean;
 }
