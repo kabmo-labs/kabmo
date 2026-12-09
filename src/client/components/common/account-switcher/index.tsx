@@ -11,9 +11,9 @@
  * panel has almost no room above it and none below. Both surfaces draw the same
  * `AccountSwitchPanel`, so the roster and its password step cannot drift apart.
  *
- * The trigger is only interactive when the instance actually has an alternative
- * to offer. A one-account install keeps the plain label: a chevron that opens a
- * list with nowhere to go is decoration, not a control.
+ * The control exists only when the instance actually has an alternative to
+ * offer: a one-account install has nothing to switch to, so the badge (its
+ * person icon and name) is not drawn at all.
  */
 
 import { useRef, useState } from 'preact/hooks';
@@ -36,7 +36,7 @@ export function AccountSwitcher({ surface }: AccountSwitcherProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
 
-  if (!account || accounts.length < 2) return <AccountBadge />;
+  if (!account || accounts.length < 2) return null;
 
   const opened = surface === 'menu' ? anchor !== null : modalOpen;
 

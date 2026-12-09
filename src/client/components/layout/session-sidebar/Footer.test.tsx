@@ -61,18 +61,23 @@ async function mount(node: preact.ComponentChild) {
 const noop = () => {};
 
 describe('desktop session sidebar footer', () => {
-  test('shows the account and sign out, and keeps the version beside About for the root account', async () => {
-    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1);
+  test('hides the owner badge and label when no other account exists, keeping sign out', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1, [
+      { id: 'root', name: 'Owner', role: 'root' },
+    ]);
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
-    expect(el.textContent).toContain('Owner');
+    expect(el.textContent).not.toContain('Owner');
+    expect(el.querySelector('[aria-label="Signed in as Owner"]')).toBeNull();
     expect(el.querySelector('button[aria-label="Sign out"]')).toBeTruthy();
-    const text = el.textContent ?? '';
-    expect(text.indexOf(`v${packageJson.version}`)).toBeLessThan(text.indexOf('Owner'));
+    expect(el.textContent).toContain(`v${packageJson.version}`);
     primeAuthState(true, false);
   });
 
   test('keeps the version and update beside About when a member account exists', async () => {
-    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2, [
+      { id: 'root', name: 'Owner', role: 'root' },
+      { id: 'alice', name: 'Alice', role: 'member' },
+    ]);
     const el = await mount(h(SessionSidebarFooter, {
       onSettings: noop, onKeyBindings: noop, onInfo: noop, updateAvailable: true, onUpdateClick: noop,
     }));
@@ -97,7 +102,10 @@ describe('desktop session sidebar footer', () => {
   });
 
   test('stays one icon-first row and keeps the account name instead of hiding it', async () => {
-    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2);
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2, [
+      { id: 'root', name: 'Owner', role: 'root' },
+      { id: 'alice', name: 'Alice', role: 'member' },
+    ]);
     const el = await mount(h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }));
     const row = el.firstElementChild as HTMLElement;
     expect(row.className).toContain('@container');
@@ -105,7 +113,7 @@ describe('desktop session sidebar footer', () => {
     expect(row.className).not.toContain('flex-wrap');
     // The account is part of the strip at every sidebar width; the name
     // truncates rather than disappearing.
-    const name = el.querySelector('[aria-label="Signed in as Owner"] span');
+    const name = el.querySelector('[aria-label^="Signed in as Owner"] span');
     expect(name?.textContent).toBe('Owner');
     expect(name?.className).not.toContain('hidden');
     expect(name?.className).toContain('truncate');

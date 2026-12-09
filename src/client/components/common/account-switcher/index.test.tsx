@@ -50,11 +50,12 @@ function trigger(): HTMLButtonElement {
 }
 
 describe('AccountSwitcher', () => {
-  test('a one-account install keeps the badge as a label', () => {
+  test('a one-account install draws no account control', () => {
     primeAuthState(true, true, OWNER, 1, [OWNER]);
     mount('menu');
     expect(trigger()).toBeNull();
-    expect(host.textContent).toContain('Owner');
+    expect(host.textContent).not.toContain('Owner');
+    expect(host.querySelector('svg')).toBeNull();
   });
 
   test('the desktop trigger opens a dropdown roster and asks for the target password', () => {

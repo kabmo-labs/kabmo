@@ -68,10 +68,13 @@ function footer() {
 
 describe('mobile session sidebar footer', () => {
   test('keeps the signed-in account name outside the action-label breakpoint', async () => {
-    primeAuthState(true, true, { id: 'root', name: 'Wijanarko Putra Rajeb', role: 'root' }, 1);
+    primeAuthState(true, true, { id: 'root', name: 'Wijanarko Putra Rajeb', role: 'root' }, 2, [
+      { id: 'root', name: 'Wijanarko Putra Rajeb', role: 'root' },
+      { id: 'alice', name: 'Alice', role: 'member' },
+    ]);
     const el = await mount(footer());
 
-    const name = el.querySelector('[aria-label="Signed in as Wijanarko Putra Rajeb"] span');
+    const name = el.querySelector('[aria-label^="Signed in as Wijanarko Putra Rajeb"] span');
     expect(name?.textContent).toBe('Wijanarko Putra Rajeb');
     // The defect: `hidden @[600px]:inline` took the name with the labels on a
     // phone. The account must stay in the row and shrink instead.
@@ -80,7 +83,10 @@ describe('mobile session sidebar footer', () => {
   });
 
   test('keeps the version to the right of About, not beside sign out', async () => {
-    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1);
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 2, [
+      { id: 'root', name: 'Owner', role: 'root' },
+      { id: 'alice', name: 'Alice', role: 'member' },
+    ]);
     const el = await mount(footer());
     const text = el.textContent ?? '';
     const version = text.match(/v\d+\.\d+\.\d+/)?.[0];
@@ -89,6 +95,15 @@ describe('mobile session sidebar footer', () => {
     expect(text.indexOf(version!)).toBeLessThan(text.indexOf('Owner'));
     const stamp = [...el.querySelectorAll('span')].find((span) => span.textContent === version);
     expect(stamp?.className).not.toContain('hidden');
+  });
+
+  test('draws no account mark or name on a one-account install', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1, [
+      { id: 'root', name: 'Owner', role: 'root' },
+    ]);
+    const el = await mount(footer());
+    expect(el.textContent).not.toContain('Owner');
+    expect(el.querySelector('[aria-label^="Signed in as"]')).toBeNull();
   });
 
   test('gates the action labels on the room the account leaves behind', async () => {
