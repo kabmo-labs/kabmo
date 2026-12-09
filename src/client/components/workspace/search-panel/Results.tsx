@@ -134,7 +134,7 @@ export function SearchResults({
     <div
       ref={attachContainer}
       onScroll={handleScroll}
-      className="flex-1 scrollbar-overlay-container px-3 text-xs"
+      className="flex-1 scrollbar-overlay-container px-3 text-[11px]"
       style={{ overflowAnchor: 'none' }}
     >
       <div style={{ height: PAD_TOP + (layout.offsets[start] ?? 0) }} aria-hidden="true" />

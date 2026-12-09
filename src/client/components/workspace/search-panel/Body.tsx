@@ -310,12 +310,12 @@ export function SearchPanelBody({
               Search failed: <span className="font-mono">{error}</span>
             </div>
           )}
-          {isSearching && <div className="px-3 pt-2 text-ink/40 italic">Searching…</div>}
+          {isSearching && <div className="px-3 pt-2 text-ink/40 italic text-[11px]">Searching…</div>}
           {truncated && (
             // The run stopped at the server's cap, so the list below is not the
             // whole answer. Saying so is what keeps "not found here" from being
             // read as "not in this workspace".
-            <div className="px-3 pt-2 text-ink/50 italic">
+            <div className="px-3 pt-2 text-ink/50 italic text-[11px]">
               Showing the first {MAX_SEARCH_RESULTS} matches — refine the query to see the rest.
             </div>
           )}
