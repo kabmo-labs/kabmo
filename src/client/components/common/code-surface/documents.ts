@@ -26,13 +26,15 @@
  */
 
 import { Compartment, EditorState, type Extension, type StateEffect } from '@codemirror/state';
-import { indentExtension } from '@/client/components/common/code-surface/extensions';
+import { indentExtension } from '@/client/components/common/code-surface/view-extensions';
 
 import type { EditorCommand } from '@/shared/lib/code/editor/keymap';
-import { readOnlyExtension, surfaceExtensions, wrapExtension } from '@/client/components/common/code-surface/extensions';
+import { surfaceExtensions } from '@/client/components/common/code-surface/extensions';
+import { readOnlyExtension, wrapExtension } from '@/client/components/common/code-surface/view-extensions';
 import { typingExtensions, type EditorTypingOptions } from '@/client/components/common/code-surface/typing';
 import { shikiHighlight, type ShikiThemeNames } from '@/client/components/common/code-surface/shiki';
 import { documentsToEvict } from '@/client/components/common/code-surface/documents-budget';
+import type { NavClickRequest } from '@/shared/lib/code/nav/types';
 
 export interface SurfaceOptions {
   wordWrap: boolean;
@@ -89,6 +91,8 @@ export interface DocumentCacheDeps extends SurfaceOptions {
   onState: (state: EditorState) => void;
   /** The caret's line and column, for a status readout. */
   onCaret?: (position: { line: number; column: number }) => void;
+  /** A ⌘/Ctrl + click, for the owner that can resolve the identifier. */
+  onNavClick?: (request: NavClickRequest) => void;
 }
 
 export interface DocumentCache {
@@ -201,6 +205,7 @@ export function createDocumentCache(deps: DocumentCacheDeps): DocumentCache {
       onDocChange: deps.onDocChange,
       onState: deps.onState,
       onCaret: deps.onCaret,
+      onNavClick: deps.onNavClick,
       ...options,
     });
 

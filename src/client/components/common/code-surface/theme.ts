@@ -61,6 +61,14 @@ export function surfaceTheme(): Extension {
       caretColor: 'var(--editor-cursor, var(--theme-ink))',
     },
     '.cm-line': { padding: '0 var(--surface-pad, 16px)' },
+    // The identifier under the pointer, while a navigation click is available
+    // on this surface. Longhand declarations, and no colour of its own: the
+    // text's own ink is the affordance's ink.
+    '.cm-nav-hover': {
+      textDecoration: 'underline',
+      textUnderlineOffset: '2px',
+      textDecorationThickness: '1px',
+    },
     // The gutter is CM6's own (lineNumbers()), styled to the panel's band. An
     // explicit editor theme paints it in the theme's own surface, which is what
     // VS Code does for the 46 themes that ship no `editorGutter.background`.

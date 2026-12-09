@@ -8,6 +8,7 @@ import * as fsAction from '@/server/routes/fs/action';
 import * as fsArchive from '@/server/routes/fs/archive';
 import * as fsGit from '@/server/routes/fs/git';
 import * as fsGitMessage from '@/server/routes/fs/git-message';
+import * as fsNav from '@/server/routes/fs/nav';
 import * as fsGrant from '@/server/routes/fs/grant';
 import * as fsReplace from '@/server/routes/fs/replace';
 import * as fsSearch from '@/server/routes/fs/search';
@@ -18,6 +19,9 @@ export const fsBindings: HandlerBinding[] = [
   ...bindingsFor(fsArchive, '/api/fs/archive'),
   ...bindingsFor(fsGit, '/api/fs/git'),
   ...bindingsFor(fsGitMessage, '/api/fs/git-message'),
+  { method: 'GET', path: '/api/fs/nav', handler: fsNav.navLoader },
+  { method: 'GET', path: '/api/fs/nav/implementations', handler: fsNav.implementationsLoader },
+  { method: 'GET', path: '/api/fs/nav/references', handler: fsNav.referencesLoader },
   ...bindingsFor(fsGrant, '/api/fs/grant', { mutating: ['POST'] }),
   ...bindingsFor(fsReplace, '/api/fs/replace'),
   ...bindingsFor(fsSearch, '/api/fs/search'),

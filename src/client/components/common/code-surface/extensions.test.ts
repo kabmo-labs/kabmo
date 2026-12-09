@@ -19,7 +19,8 @@ import { describe, expect, test } from 'bun:test';
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state';
 import { toggleComment } from '@codemirror/commands';
 
-import { readOnlyExtension, surfaceExtensions, wrapExtension } from '@/client/components/common/code-surface/extensions';
+import { surfaceExtensions } from '@/client/components/common/code-surface/extensions';
+import { readOnlyExtension, wrapExtension } from '@/client/components/common/code-surface/view-extensions';
 import { SHIKI_THEMES } from '@/shared/lib/code/shiki-themes';
 
 /** A state from the component's own stack, with a bare caret on line 1. */

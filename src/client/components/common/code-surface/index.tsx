@@ -67,6 +67,7 @@ export const CodeSurface = forwardRef<CodeSurfaceHandle, CodeSurfaceProps>(funct
     style,
     padding = 16,
     onCaret,
+    onNavClick,
     placeholder,
     scrollTestId,
     onScroller,
@@ -113,6 +114,8 @@ export const CodeSurface = forwardRef<CodeSurfaceHandle, CodeSurfaceProps>(funct
   onScrollerRef.current = onScroller;
   const onCaretRef = useRef(onCaret);
   onCaretRef.current = onCaret;
+  const onNavClickRef = useRef(onNavClick);
+  onNavClickRef.current = onNavClick;
   /** The marks as of the last render, for the re-apply a document switch owes. */
   const marksRef = useRef<readonly MarkRange[]>(marks ?? []);
   const currentMarkRef = useRef(currentMark ?? -1);
@@ -161,6 +164,7 @@ export const CodeSurface = forwardRef<CodeSurfaceHandle, CodeSurfaceProps>(funct
       },
       onCommand: (command) => onCommandRef.current?.(command),
       onCaret: (position) => onCaretRef.current?.(position),
+      onNavClick: (request) => onNavClickRef.current?.(request),
     });
   }
 

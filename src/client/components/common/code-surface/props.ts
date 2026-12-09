@@ -18,6 +18,7 @@ import type { Extension } from '@codemirror/state';
 import type { ShikiThemeNames } from '@/client/components/common/code-surface/shiki';
 import type { MarkRange } from '@/client/components/common/code-surface/marks';
 import type { EditorCommand } from '@/shared/lib/code/editor/keymap';
+import type { NavClickRequest } from '@/shared/lib/code/nav/types';
 import type { EditorTypingOptions } from '@/client/components/common/code-surface/typing';
 
 export interface CodeSurfaceProps {
@@ -85,6 +86,14 @@ export interface CodeSurfaceProps {
    * component that prints its line number.
    */
   onCaret?: (position: { line: number; column: number }) => void;
+  /**
+   * A ⌘/Ctrl + click on the document, with the identifier's position.
+   *
+   * Absent on surfaces that cannot navigate (a diff viewer, a chat code block):
+   * attaching the handler there would swallow the platform's own context menu
+   * for a gesture that has no answer.
+   */
+  onNavClick?: (request: NavClickRequest) => void;
   /**
    * The element that actually scrolls, reported on mount and cleared on unmount.
    *

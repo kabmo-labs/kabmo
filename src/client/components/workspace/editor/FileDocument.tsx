@@ -10,6 +10,8 @@ import { useEditorTyping } from '@/client/hooks/editor/typing-settings';
 import { EditorStatusBar } from '@/client/components/workspace/editor/StatusBar';
 import { useWheelZoom } from '@/client/hooks/editor/wheel-zoom';
 import { GoToLineModal } from '@/client/components/workspace/editor/GoToLineModal';
+import { SymbolNavMenu } from '@/client/components/workspace/editor/SymbolNavMenu';
+import { useSymbolNav } from '@/client/hooks/editor/use-symbol-nav';
 import type { CaretPosition } from '@/client/hooks/editor/caret-position';
 import { lineStartOffset } from '@/shared/lib/code/editor/lines';
 import type { UseFileEditorResult } from '@/client/hooks/editor/use-file-editor';
@@ -139,6 +141,11 @@ export function FileDocument({
    * blocks are still in front of them.
    */
   const conflicts = useMemo(() => countConflicts(editor.content), [editor.content]);
+  const nav = useSymbolNav({
+    path: activeFile.path,
+    root: activeFile.root ?? rootPath,
+    repo: activeFile.repo ?? repoPath,
+  });
   const [goToLineOpen, setGoToLineOpen] = useState(false);
   // The request is a COUNTER: the dialog closes itself, and a boolean would need a
   // matching "closed" write from this component to the panel that owns the chord.
@@ -187,6 +194,7 @@ export function FileDocument({
   return (
     <div className="relative flex-1 min-h-0 flex flex-col">
       {find.open ? <FindWidget find={find} /> : null}
+      <SymbolNavMenu state={nav} />
       {goToLineOpen ? (
         <GoToLineModal
           lineCount={editor.content ? editor.content.split('\n').length : 1}
@@ -228,6 +236,7 @@ export function FileDocument({
           onCommand={onRunCommand}
           onScroller={setCodeScroller}
           onCaret={setCaret}
+          onNavClick={nav.openAt}
           scrollTestId="editor-scroller"
           // The editor theme paints its own surface, so the app's `bg-paper`
           // must not sit under it: an explicit theme's background is opaque and

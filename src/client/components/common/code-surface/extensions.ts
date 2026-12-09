@@ -48,10 +48,10 @@ import {
 } from '@codemirror/view';
 import { highlightSelectionMatches } from '@codemirror/search';
 import { history } from '@codemirror/commands';
-import { bracketMatching, codeFolding, foldGutter, indentUnit } from '@codemirror/language';
+import { bracketMatching, codeFolding, foldGutter } from '@codemirror/language';
 
-import { commentSyntaxFor } from '@/shared/lib/code/editor/comment-syntax';
 import type { EditorCommand } from '@/shared/lib/code/editor/keymap';
+import type { NavClickRequest } from '@/shared/lib/code/nav/types';
 import { bracketGuide } from '@/client/components/common/code-surface/bracket-guide';
 import { indentDataExtension, indentExtensions } from '@/client/components/common/code-surface/indent';
 import { typingExtensions, type EditorTypingOptions } from '@/client/components/common/code-surface/typing';
@@ -64,36 +64,10 @@ import { shikiHighlight, type ShikiThemeNames } from '@/client/components/common
 import { surfaceTheme } from '@/client/components/common/code-surface/theme';
 import { conflictMarkers } from '@/client/components/common/code-surface/conflict-markers';
 import { lintExtensions } from '@/client/components/common/code-surface/lint';
+import { navClickExtension } from '@/client/components/common/code-surface/nav-click';
+import { navHoverExtension } from '@/client/components/common/code-surface/symbol-hover';
+import { commentTokens, indentExtension, readOnlyExtension, wrapExtension } from '@/client/components/common/code-surface/view-extensions';
 import { reportEditorError } from '@/client/lib/editor-errors';
-
-/**
- * The indentation facets, in one extension.
- *
- * `indentUnit` is what a LEVEL is; `EditorState.tabSize` is what a literal TAB
- * character counts as. They travel together because a tab-indented setting makes
- * them the same number (one tab per level), and a reconfigure of one without the
- * other would measure a level wrong.
- */
-export function indentExtension(indentUnitText: string): Extension {
-  return [indentUnit.of(indentUnitText), EditorState.tabSize.of(indentUnitText === '\t' ? 1 : indentUnitText.length)];
-}
-
-/** Wrap on: CM6 wraps the content box; the panel no longer measures anything. */
-export function wrapExtension(wordWrap: boolean): Extension {
-  return wordWrap ? EditorView.lineWrapping : [];
-}
-
-/** Both halves of read-only, or nothing for an editable surface. */
-export function readOnlyExtension(readOnly: boolean): Extension {
-  return readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : [];
-}
-
-/** The comment tokens `toggleComment` reads out of `languageData`. */
-function commentTokens(language: string): { line?: string; block?: { open: string; close: string } } {
-  const syntax = commentSyntaxFor(language);
-  if ('line' in syntax) return { line: syntax.line };
-  return { block: { open: syntax.block[0], close: syntax.block[1] } };
-}
 
 export interface SurfaceExtensionsOptions {
   language: string;
@@ -181,6 +155,11 @@ export interface SurfaceExtensionsOptions {
    */
   onCaret?: (position: { line: number; column: number }) => void;
   /**
+   * A ⌘/Ctrl + click on the document, or absent on a surface that cannot
+   * navigate (a diff viewer, a chat code block).
+   */
+  onNavClick?: (request: NavClickRequest) => void;
+  /**
    * Text shown while the document is empty, or absent for none.
    *
    * A file that exists and holds nothing is a different fact from "no file is
@@ -210,6 +189,7 @@ export function surfaceExtensions({
   onDocChange,
   onState,
   onCaret,
+  onNavClick,
   placeholder,
 }: SurfaceExtensionsOptions): Extension[] {
   return [
@@ -303,6 +283,10 @@ export function surfaceExtensions({
     // read, and the card. In a compartment because the toggle can be pressed
     // while a document is open, and a reconfigure keeps its undo history —
     // `null` is the off state, and CM6 wants an empty list for it.
+    // ⌘/Ctrl + click, only on a surface whose owner can answer it. Attaching it
+    // everywhere would swallow the platform's context menu on a viewer that has
+    // no identifier to resolve.
+    ...(onNavClick ? [navClickExtension(onNavClick), navHoverExtension(language)] : []),
     blameCompartment.of(blame ?? []),
     wordWrapCompartment.of(wrapExtension(wordWrap)),
     readOnlyCompartment.of(readOnlyExtension(readOnly)),
