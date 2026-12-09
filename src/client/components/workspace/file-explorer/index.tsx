@@ -30,7 +30,7 @@ export function FileExplorer({ className = '', enabled = true, active = true, ro
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set(storedExpandedPaths));
   const { activeRepo, setActiveRepo } = useRepoScope(rootPath);
   const { repos, scanning: reposScanning, rescan: rescanRepos } = useRepoList(rootPath, enabled);
-  const { fileMap: gitFileMap, folderMap: gitFolderMap, refreshGitStatus } = useGitStatus(rootPath, activeRepo, enabled);
+  const { fileMap: gitFileMap, folderMap: gitFolderMap, refreshGitStatus, branch: activeBranch, isRepo } = useGitStatus(rootPath, activeRepo, enabled);
   /** The panel background's own menu — the only place a file can be created at the tree's root. */
   const [rootMenu, setRootMenu] = useState<{ x: number; y: number } | null>(null);
   const rootMenuRef = useRef<HTMLDivElement>(null);
@@ -249,6 +249,8 @@ export function FileExplorer({ className = '', enabled = true, active = true, ro
         onSearchChange={setSearchQuery}
         onRefresh={refresh}
         refreshing={isRefreshing}
+        branch={activeBranch}
+        isRepo={isRepo}
       />
 
       <div

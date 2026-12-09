@@ -34,19 +34,23 @@ let container: HTMLElement | undefined;
 /** The server a case runs against; every scope answers from the same resolvers. */
 let server: RealtimeTestServer;
 
-/** Renders the change count for one scope. */
+/** Renders the change count and branch for one scope. */
 function Harness({ repo }: { repo: string }) {
-  const { changes } = useGitStatus(ROOT, repo, true);
-  return h('span', { id: 'count' }, String(changes.length));
+  const { changes, branch } = useGitStatus(ROOT, repo, true);
+  return h('div', null,
+    h('span', { id: 'count' }, String(changes.length)),
+    h('span', { id: 'branch' }, branch),
+  );
 }
 
-/** A payload the hook will render as `n` changes. */
-function statusOf(count: number): unknown {
+/** A payload the hook will render as `n` changes on `branch`. */
+function statusOf(count: number, branch = 'main'): unknown {
   return {
     changes: Array.from({ length: count }, (_, i) => ({ path: `f${i}.ts`, status: ' M' })),
-    branch: 'main',
-    branches: ['main'],
+    branch,
+    branches: [branch],
     remoteBranches: [],
+    isRepo: true,
   };
 }
 
@@ -97,8 +101,23 @@ async function show(repo: string): Promise<void> {
 }
 
 const count = () => Number(container?.querySelector('#count')?.textContent);
+const branch = () => container?.querySelector('#branch')?.textContent;
 
 describe('useGitStatus scope', () => {
+  test('the branch follows the same scope as the changes', async () => {
+    answers.set(gitTopic(`${ROOT}\u0000projects/a`), statusOf(0, 'feat/a'));
+    answers.set(gitTopic(`${ROOT}\u0000.`), statusOf(0, 'main'));
+    await startServer();
+
+    // A branch belongs to the tree it was read from: a switch must not leave
+    // the previous repo's ref in the Files header beside the new tree.
+    await show('projects/a');
+    expect(branch()).toBe('feat/a');
+
+    await show('.');
+    expect(branch()).toBe('main');
+  });
+
   test('never renders one scope\'s changes under another', async () => {
     answers.set(gitTopic(`${ROOT}\u0000projects/a`), statusOf(2));
     answers.set(gitTopic(`${ROOT}\u0000.`), statusOf(1));

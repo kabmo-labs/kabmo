@@ -37,8 +37,18 @@ export function useGitStatus(
     return buildGitStatusMaps(changes);
   }, [changes]);
 
+  // The checked-out branch and "is this a working tree at all" travel on the
+  // same snapshot, so a header that names a branch cannot describe a different
+  // scope than the change list beside it. An absent payload is not a claim:
+  // `isRepo` stays true until the read says otherwise, and no branch is drawn
+  // while there is none.
+  const branch = typeof topic.data?.branch === 'string' ? topic.data.branch : '';
+  const isRepo = topic.data?.isRepo !== false;
+
   return {
     changes,
+    branch,
+    isRepo,
     fileMap,
     folderMap,
     isLoading: topic.isLoading,

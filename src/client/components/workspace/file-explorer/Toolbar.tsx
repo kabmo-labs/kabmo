@@ -11,12 +11,14 @@
  * ceiling, and the tree below it is what the file is for.
  *
  * The picker row is the shared `PanelHeader`, so its height and the rail's
- * first mark are one fact. The filter field is a second row inside the same
- * bordered block: it belongs to this view, not to the header every repo-scoped
- * view shares.
+ * first mark are one fact. The checked-out branch sits beside the picker as a
+ * read-only label — switching it belongs to Source Control — so a reader can
+ * see which ref the tree's change marks describe without leaving Files. The
+ * filter field is a second row inside the same bordered block: it belongs to
+ * this view, not to the header every repo-scoped view shares.
  */
 
-import { Search } from 'lucide-preact';
+import { GitBranch, Search } from 'lucide-preact';
 import { GitRepoPicker } from '@/client/components/workspace/repo-picker';
 import { PanelHeader } from '@/client/components/workspace/panel-header';
 import { RefreshButton } from '@/client/components/common/header-button';
@@ -33,6 +35,10 @@ export interface FileExplorerToolbarProps {
   onRefresh: () => void;
   /** True while a read is in flight or a topic push just landed. */
   refreshing: boolean;
+  /** The checked-out branch of `activeRepo`; empty while there is none. */
+  branch: string;
+  /** False when the scope is not a working tree, so no branch is claimed. */
+  isRepo: boolean;
 }
 
 export function FileExplorerToolbar({
@@ -46,20 +52,36 @@ export function FileExplorerToolbar({
   onSearchChange,
   onRefresh,
   refreshing,
+  branch,
+  isRepo,
 }: FileExplorerToolbarProps) {
   return (
     <div className="border-b border-ink/10">
       <PanelHeader
         className="border-b-0"
         left={
-          <GitRepoPicker
-            rootPath={rootPath}
-            activeRepo={activeRepo}
-            onSelectRepo={onSelectRepo}
-            repos={repos}
-            scanning={reposScanning}
-            onRefreshRepos={onRefreshRepos}
-          />
+          <>
+            <GitRepoPicker
+              rootPath={rootPath}
+              activeRepo={activeRepo}
+              onSelectRepo={onSelectRepo}
+              repos={repos}
+              scanning={reposScanning}
+              onRefreshRepos={onRefreshRepos}
+            />
+            {isRepo && branch ? (
+              // A label, not a control: the branch is switched in Source
+              // Control, and a second picker here would be a second answer.
+              <span
+                data-branch-label=""
+                title={`On branch ${branch}`}
+                className="flex min-w-0 flex-shrink items-center gap-1 rounded border border-ink/15 bg-ink/5 px-1.5 py-0.5 font-mono text-[10px] text-ink/60"
+              >
+                <GitBranch size={11} className="flex-shrink-0 text-ink/40" />
+                <span className="truncate max-w-[120px]">{branch}</span>
+              </span>
+            ) : null}
+          </>
         }
         right={
           <RefreshButton
