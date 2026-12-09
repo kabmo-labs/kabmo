@@ -4,6 +4,27 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.65.0](https://github.com/kabmo-labs/kabmo/compare/v0.64.0...v0.65.0) — 2026-12-09
+
+### Added
+
+* **composer:** put Stop beside the phone draft and the mic in the toolbar ([256114e](https://github.com/kabmo-labs/kabmo/commit/256114e4b9fa3117421f897fa9408534075d3ac2)) (thanks [@rajebdev](https://github.com/rajebdev))
+* confirm bulk replaces in the search panel and editor ([9805da9](https://github.com/kabmo-labs/kabmo/commit/9805da9d61cc7098cf4afafd6f85e9b1f647d751)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **editor:** navigate symbols with a ⌘/Ctrl-click menu ([40ccc88](https://github.com/kabmo-labs/kabmo/commit/40ccc88c45431ea458fbbd1c4345681f806b6f59)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **files:** show the active branch beside the repo picker ([6558504](https://github.com/kabmo-labs/kabmo/commit/655850490eb59bc87f99611d38d145427499dc4f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **layout:** reveal hidden side columns on edge hover ([ad0c11f](https://github.com/kabmo-labs/kabmo/commit/ad0c11f6490547d971e218ba8f4ac995b6c74cf0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sidebar:** hide account badge when the owner is the only account ([6986f99](https://github.com/kabmo-labs/kabmo/commit/6986f9926bdae0dd9f4868bae4f0d8598325c5e0)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **desktop:** centre the macOS traffic lights in the page header ([8a88832](https://github.com/kabmo-labs/kabmo/commit/8a8883296a143eca766f322597e6dba2e8133c52)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **editor:** move the tab close button before the icon and reveal the active tab ([7d23129](https://github.com/kabmo-labs/kabmo/commit/7d2312990f04a518bd0030747bdfa4a2c42235bf)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **files:** center the collapsed outline header ([1854d14](https://github.com/kabmo-labs/kabmo/commit/1854d1453656a30973cd20e389b4e4fc147d4dee)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **outline:** keep members whose brace opens on the next line ([d8b3a73](https://github.com/kabmo-labs/kabmo/commit/d8b3a73fd0b8375e9311a275c3f04f408b9cee12)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **search:** size the streaming notice and result list at 11px ([212f949](https://github.com/kabmo-labs/kabmo/commit/212f94966074a2b1ee008335a725927341fffbfa)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **search:** stop the search panel freezing while results stream ([891af82](https://github.com/kabmo-labs/kabmo/commit/891af821b64f9725a888fd486a407281441e979e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ui:** aligned sidebar footer sign out with the header control ([f9612c8](https://github.com/kabmo-labs/kabmo/commit/f9612c80caca85c6f7b2e9f42ea8cd709ead7f69)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.64.0](https://github.com/kabmo-labs/kabmo/compare/v0.63.1...v0.64.0) — 2026-12-08
 
 ### Added
