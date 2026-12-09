@@ -1,5 +1,6 @@
 import { Info, Keyboard, Settings, Smartphone } from 'lucide-preact';
 import { FooterVersionInfo } from '@/client/components/common/footer-version';
+import { CONTROL_BOX, CONTROL_GLYPH_PX } from '@/client/lib/ui/control-plate';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 import { AccountSwitcher } from '@/client/components/common/account-switcher';
@@ -94,9 +95,14 @@ export function SessionSidebarFooter({
       </div>
       <div className="flex min-w-0 items-center gap-1.5">
         <AccountSwitcher surface="menu" />
+        {/* The desktop control plate, not a `p-1` glyph box: the left bar's
+            44px toggle ends 4px inside the card's 1px border (centre 27px from
+            the card edge), and a 28px box at this row's `px-3` lands on that
+            same 27px — the header and footer trailing controls read as one
+            column. A 24px box sat 2px to the left of it. */}
         <SignOutButton
-          size={16}
-          className="shrink-0 p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+          size={CONTROL_GLYPH_PX.desktop}
+          className={`${CONTROL_BOX.desktop} shrink-0 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors`}
         />
       </div>
     </div>

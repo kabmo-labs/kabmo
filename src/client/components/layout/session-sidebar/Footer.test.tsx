@@ -20,6 +20,9 @@ import { act } from 'preact/test-utils';
 
 import packageJson from '@/../package.json';
 import { SessionSidebarFooter } from '@/client/components/layout/session-sidebar/Footer';
+import { LeftBar } from '@/client/components/layout/left-bar';
+import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
+import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { primeAuthState } from '@/client/hooks/ui/auth';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'Event', 'MouseEvent', 'KeyboardEvent'] as const;
@@ -149,5 +152,33 @@ describe('desktop session sidebar footer', () => {
     expect(control).toBeTruthy();
     control!.click();
     expect(presses).toBe(1);
+  });
+
+  /**
+   * Sign out sits on the sidebar header's own axis. The left bar's toggle is a
+   * 44px rail row at `pr-1`, so its centre is 26px inside the card; a 28px
+   * control at the footer row's `px-3` lands on the same 26px. The old `p-1`
+   * box was 24px, which put sign out 2px left of the toggle above it.
+   */
+  test('puts sign out on the sidebar toggle’s axis', async () => {
+    primeKabmoSettings({});
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1, [
+      { id: 'root', name: 'Owner', role: 'root' },
+    ]);
+    const el = await mount(
+      h('div', null, [
+        h(LeftBar, { showLeftPanel: true, chatHidden: false, onToggleLeftPanel: noop }),
+        h(SessionSidebarFooter, { onSettings: noop, onKeyBindings: noop, onInfo: noop }),
+      ]),
+    );
+
+    const toggle = el.querySelector('button[aria-label^="Collapse Sidebar"]') as HTMLElement;
+    const signOut = el.querySelector('button[aria-label="Sign out"]') as HTMLElement;
+    expect(signOut.className).toContain(CONTROL_BOX.desktop);
+    // The bar's own inset and row width are the other half of the alignment.
+    expect(toggle.className).toContain('w-11');
+    expect((toggle.parentElement as HTMLElement).className).toContain('pr-1');
+    expect((signOut.parentElement?.parentElement as HTMLElement).className).toContain('px-3');
+    primeAuthState(true, false);
   });
 });

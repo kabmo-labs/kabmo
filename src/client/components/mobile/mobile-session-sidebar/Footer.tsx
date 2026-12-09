@@ -1,5 +1,6 @@
 import { Info, Keyboard, Monitor, Settings } from 'lucide-preact';
 import { FooterVersionInfo } from '@/client/components/common/footer-version';
+import { CONTROL_BOX, CONTROL_GLYPH_PX } from '@/client/lib/ui/control-plate';
 import type { ShellDownload } from '@/client/hooks/ui/updates/shell-download';
 import { ShellUpdateButton } from '@/client/components/common/shell-update-button';
 import { AccountSwitcher } from '@/client/components/common/account-switcher';
@@ -104,9 +105,14 @@ export function MobileSessionFooter({
             breakpoint the action labels disappear, while this name stays and
             truncates instead. */}
         <AccountSwitcher surface="modal" />
+        {/* The drawer header's own 36px plate (`CONTROL_BOX.mobile`, the close
+            button's box at `px-3`): its centre is 30px from the card edge, and
+            the `p-1` glyph box this used to be put the sign-out centre at 24px
+            — 6px left of the X above it, which is the misaligned column a
+            reader sees at the drawer's trailing edge. */}
         <SignOutButton
-          size={16}
-          className="shrink-0 p-1 rounded hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors"
+          size={CONTROL_GLYPH_PX.mobile}
+          className={`${CONTROL_BOX.mobile} shrink-0 rounded-lg hover:text-ink hover:bg-ink/5 cursor-pointer transition-colors`}
         />
       </div>
     </div>

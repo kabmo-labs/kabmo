@@ -19,6 +19,8 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 
 import { MobileSessionFooter } from '@/client/components/mobile/mobile-session-sidebar/Footer';
+import { MobileSessionHeader } from '@/client/components/mobile/mobile-session-sidebar/Header';
+import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
 import { primeAuthState } from '@/client/hooks/ui/auth';
 
 const DOM_GLOBALS = [
@@ -126,5 +128,32 @@ describe('mobile session sidebar footer', () => {
       expect(span?.textContent).toBe(label);
       expect(span?.className).toContain('@[390px]:inline');
     }
+  });
+
+  /**
+   * The two trailing controls of the drawer — the header's close X and the
+   * footer's sign out — have to sit on one vertical axis. Both rows inset by
+   * `px-3`, so the shared 36px plate is what puts each glyph centre 30px from
+   * the card edge; the footer's old `p-1` box (24px) centred sign out at 24px,
+   * 6px to the left of the X above it.
+   */
+  test('puts sign out on the drawer close button’s plate', async () => {
+    primeAuthState(true, true, { id: 'root', name: 'Owner', role: 'root' }, 1, [
+      { id: 'root', name: 'Owner', role: 'root' },
+    ]);
+    const el = await mount(
+      h('div', null, [
+        h(MobileSessionHeader, { onClose: () => {} }),
+        h(MobileSessionFooter, { onSettings: () => {}, onKeyBindings: () => {}, onAbout: () => {} }),
+      ]),
+    );
+
+    const close = el.querySelector('button[aria-label="Close sidebar"]') as HTMLElement;
+    const signOut = el.querySelector('button[aria-label="Sign out"]') as HTMLElement;
+    expect(close.className).toContain(CONTROL_BOX.mobile);
+    expect(signOut.className).toContain(CONTROL_BOX.mobile);
+    // The rows are the other half of the fact: same plate, same inset, same axis.
+    expect((close.parentElement?.parentElement as HTMLElement).className).toContain('px-3');
+    expect((signOut.parentElement?.parentElement as HTMLElement).className).toContain('px-3');
   });
 });

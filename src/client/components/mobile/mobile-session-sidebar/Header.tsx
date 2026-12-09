@@ -1,5 +1,6 @@
 import { X } from 'lucide-preact';
 import { BrandWordmark } from '@/client/components/common/brand-wordmark';
+import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
 import { ServerControl } from '@/client/components/common/server-control';
 import type { VisibilityMenuSurfaceProps } from '@/client/hooks/ui/visibility-menu-trigger';
 import { dragRegionProps } from '@/client/lib/desktop/titlebar';
@@ -86,7 +87,7 @@ export function MobileSessionHeader({
         <button
           type="button"
           onClick={onClose}
-          className="w-9 h-9 rounded-xl hover:bg-ink/5 active:bg-ink/10 text-ink flex items-center justify-center transition-colors cursor-pointer"
+          className={`${CONTROL_BOX.mobile} rounded-xl hover:bg-ink/5 active:bg-ink/10 text-ink transition-colors cursor-pointer`}
           title="Close sidebar"
           aria-label="Close sidebar"
         >
