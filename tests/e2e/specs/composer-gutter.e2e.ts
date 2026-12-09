@@ -98,22 +98,49 @@ function expectOneColumn(gutter: Gutter | null) {
   expect(Math.abs(measured.text - measured.paperclip)).toBeLessThanOrEqual(1);
 }
 
-/** The card-relative x centre of each trailing control, or null if one is absent. */
-function measureTrailingColumn(page: Page): Promise<number[] | null> {
+interface ControlBox {
+  /** Card-relative x centre. */
+  center: number;
+  /** Card-relative box edges, for the row's gap. */
+  left: number;
+  right: number;
+  /** Vertical centre, for proving two controls share a row. */
+  middle: number;
+  width: number;
+}
+
+interface TrailingRow {
+  expand: ControlBox;
+  send: ControlBox;
+  mic: ControlBox;
+  /** The action cluster's own column gap. */
+  gap: number;
+}
+
+/** The card-relative box of each trailing control, or null if one is absent. */
+function measureTrailingRow(page: Page): Promise<TrailingRow | null> {
   return page.evaluate(() => {
     const card = document.querySelector('[data-composer-style]');
     if (!card) return null;
     const origin = card.getBoundingClientRect().x;
-    const center = (el: Element | null) => {
+    const box = (el: Element | null): ControlBox | null => {
       if (!el) return null;
       const rect = el.getBoundingClientRect();
-      return rect.x + rect.width / 2 - origin;
+      return {
+        center: rect.x + rect.width / 2 - origin,
+        left: rect.left - origin,
+        right: rect.right - origin,
+        middle: rect.y + rect.height / 2,
+        width: rect.width,
+      };
     };
-    const expand = center(document.querySelector('[aria-label="Maximize composer"]'));
-    const send = center(document.querySelector('[aria-label="Send message"]'));
-    const mic = center(document.querySelector('[title^="Voice input"]'));
-    if (expand === null || send === null || mic === null) return null;
-    return [expand, send, mic];
+    const expandEl = document.querySelector('[aria-label="Maximize composer"]');
+    const sendEl = document.querySelector('[aria-label="Send message"]');
+    const expand = box(expandEl);
+    const send = box(sendEl);
+    const mic = box(document.querySelector('[title^="Voice input"]'));
+    if (!expand || !send || !mic || !sendEl?.parentElement) return null;
+    return { expand, send, mic, gap: parseFloat(getComputedStyle(sendEl.parentElement).columnGap || '0') };
   });
 }
 
@@ -182,14 +209,19 @@ test.describe('composer gutter', () => {
     }
   });
 
-  test('the stretch, send and mic controls stay on one column', async ({ harness, page }) => {
+  test('the stretch and send share the trailing column, and the mic sits beside Send', async ({ harness, page }) => {
     const server = await harness('mock');
     const workspace = await seedWorkspace(server, 'e2e-composer-trailing-column');
 
-    // A fine pointer reproduces the defect: the phone arrangement still runs
+    // A fine pointer reproduces the old defect: the phone arrangement still runs
     // (the window is 390px), but `.tap-target`'s 44px floor does not, so the
     // stretch control's old `p-1` box was 22px wide against Send's and the
     // mic's 32px — its glyph sat 5px right of the column they share.
+    //
+    // The mic no longer shares that column: it moved into the toolbar beside
+    // Send (Stop took its draft-row slot), so this pins the new arrangement —
+    // one trailing column for the stretch and Send, and the mic one cluster gap
+    // to Send's left in the same row.
     const browser = page.context().browser();
     expect(browser).not.toBeNull();
     const narrow = await browser!.newContext({ viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: false });
@@ -198,11 +230,17 @@ test.describe('composer gutter', () => {
       await openApp(p, `${server.baseURL}/?folderId=${workspace.id}`);
       await expect(p.locator(`[data-testid="${TESTID.composerInput}"]`)).toBeVisible();
 
-      const centers = await measureTrailingColumn(p);
-      expect(centers).not.toBeNull();
-      const [expand, send, mic] = centers as number[];
-      expect(Math.abs(expand - send)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(mic - send)).toBeLessThanOrEqual(0.5);
+      const row = await measureTrailingRow(p);
+      expect(row).not.toBeNull();
+      const { expand, send, mic, gap } = row as TrailingRow;
+      // The stretch control stays on Send's column and takes its box.
+      expect(Math.abs(expand.center - send.center)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(expand.width - send.width)).toBeLessThanOrEqual(0.5);
+      // The mic is a toolbar neighbour, not a second column: same row, same
+      // box, touching Send across the cluster's own gap.
+      expect(Math.abs(mic.middle - send.middle)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(mic.width - send.width)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(send.left - (mic.right + gap))).toBeLessThanOrEqual(0.5);
     } finally {
       await narrow.close();
     }

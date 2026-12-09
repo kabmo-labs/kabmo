@@ -95,7 +95,7 @@ test.describe('editor find', () => {
     workspace.dispose();
   });
 
-  test('replace-all is one undoable step and an invalid pattern is named', async ({ harness, page }) => {
+  test('replace-all is confirmed, one undoable step, and an invalid pattern is named', async ({ harness, page }) => {
     const server = await harness('real');
     const workspace = await seedWorkspace(server, 'e2e-find-replace');
     mkdirSync(join(workspace.path, 'src'), { recursive: true });
@@ -114,6 +114,15 @@ test.describe('editor find', () => {
     await panel.getByRole('button', { name: 'Show replace' }).click();
     await panel.getByRole('textbox', { name: 'Replace', exact: true }).fill('OMEGA');
     await panel.getByRole('button', { name: 'Replace all', exact: true }).click();
+
+    // Replace all is gated: the widget's button only opens the confirmation,
+    // which names the scope and the find/replace pair before the write.
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Replace 111 matches?');
+    await expect(dialog).toContainText('OMEGA');
+    await dialog.getByRole('button', { name: 'Replace all', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
 
     await expect(panel.locator('.cm-content')).toContainText('OMEGA', { timeout: 5_000 });
 
