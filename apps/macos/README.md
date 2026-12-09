@@ -247,6 +247,16 @@ edit (a cut) would be the thing undo reaches — measured, the field came back a
   platform's own resize loop takes the press.
 - The leftmost **76px** is behind the traffic lights, so the first header on the
   strip uses `TRAFFIC_LIGHT_INSET` (`src/client/lib/desktop/titlebar.ts`).
+- **The buttons are centred in the PAGE's header, not in the native title bar.**
+  The bar is 28pt and the page's header is 40px, so the stock position read 6px
+  high; the group also sat 4px left of the 80px strip the page reserves.
+  `ShellWindow.centerTrafficLights()` measures the group's live frames and moves
+  the real `NSButton`s, which keeps hover, click, accessibility and
+  `hitsStandardButton` in one geometry. AppKit recomputes those frames on every
+  resize, so the same call is re-applied from `didResize`/full-screen/minimise
+  notifications — an Auto Layout constraint on the private title bar view set
+  its height to 0 (measured). Full screen is left to the system: the menu bar's
+  reveal strip owns that row and the page is inset below it.
 
 
 ## The launch splash

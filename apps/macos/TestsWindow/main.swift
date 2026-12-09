@@ -832,14 +832,50 @@ final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate {
       check("a press on \(label) is NOT claimed as the bar", !window.claimsBarPress(at: centre))
     }
     // The gap to the RIGHT of the lights is still the bar: the fix must not
-    // turn the reserved strip into dead window.
-    let gap = NSPoint(x: trafficLightInset - 8, y: height - 20)
+    // turn the reserved strip into dead window. The strip is 80px wide; the group now
+    // ends at its own centred edge, and the room to the RIGHT of it is still the
+    // bar. Probed 4pt inside the reserved width and 5pt past the group, so a
+    // rounding error is not the thing under test.
+    let gap = NSPoint(x: trafficLightInset - 4, y: height - 20)
     check("the gap after the lights is not a standard button",
           !window.hitsStandardButton(at: gap))
     window.claimed = false
     window.passedThrough = false
     press(at: gap)
     check("a press in the gap after the lights is still a drag", window.claimed)
+
+    // The page's header is taller than the native title bar, and the light
+    // group is narrower than the strip reserved for it. `centerTrafficLights`
+    // (run by `makeKeyAndOrderFront`, the call the app makes) moves the REAL
+    // buttons, so this is the geometry a click lands in — not a styling claim.
+    func lightGroup() -> NSRect {
+      var group = NSRect.null
+      for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+        if let button = window.standardWindowButton(kind) {
+          group = group.union(button.convert(button.bounds, to: nil))
+        }
+      }
+      return group
+    }
+    func verticalError() -> CGFloat {
+      abs((window.frame.height - lightGroup().midY) - window.trafficLightSlot.height / 2)
+    }
+    func horizontalError() -> CGFloat {
+      abs(lightGroup().midX - window.trafficLightSlot.width / 2)
+    }
+    check("the lights are centred vertically in the header", verticalError() < 0.5)
+    check("the lights are centred horizontally in the reserved strip", horizontalError() < 0.5)
+
+    // AppKit recomputes the button frames on every resize, which is why the
+    // centring is re-applied rather than written once. Measured before the
+    // observer existed: a 2px resize put the group back at stock (centre 14 /
+    // midX 36) and it stayed there.
+    let size = window.contentView!.bounds.size
+    window.setContentSize(NSSize(width: size.width + 2, height: size.height))
+    check("a resize keeps the lights centred", verticalError() < 0.5 && horizontalError() < 0.5)
+    window.setContentSize(size)
+    check("...and undoing the resize keeps them centred",
+          verticalError() < 0.5 && horizontalError() < 0.5)
   }
 
   /**

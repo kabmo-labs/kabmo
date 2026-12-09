@@ -114,6 +114,116 @@ open class ShellWindow: NSWindow {
   public override var canBecomeKey: Bool { true }
   public override var canBecomeMain: Bool { true }
 
+  // ------------------------------------------------------------ traffic lights
+
+  /**
+   The page's header, in window points — the box the native buttons are centred
+   in.
+
+   `h-10` (40px) is the desktop chrome row (`layout/left-bar`,
+   `layout/controls-bar`) and `5rem` (80px) is what the page reserves for these
+   buttons (`TRAFFIC_LIGHT_INSET` in `src/client/lib/desktop/titlebar.ts`). CSS
+   pixels and window points are 1:1 at every backing scale, so the numbers
+   carry across unchanged.
+
+   The phone header is 36px, so a window narrow enough to show the mobile layout
+   puts the buttons 2px below its centre; the desktop window's minimum width
+   (720) is what keeps that to the manual layout switch.
+   */
+  public var trafficLightSlot = NSSize(width: 80, height: 40)
+
+  /// Tokens for the layout notifications that reset the buttons' frames. The
+  /// center retains them, so `deinit` removes them: a closed window would
+  /// otherwise keep answering layout notifications for the process's life.
+  private var trafficLightObservers: [NSObjectProtocol] = []
+
+  /**
+   Centre the system's buttons inside the page's header.
+
+   The page draws its own bar, and the buttons the system floats over it are
+   laid out for the NATIVE title bar, not for that bar. Measured on a window
+   built exactly as this shell builds one (the linked SDK decides the metrics):
+
+   - the title bar is 28pt and its 14×16pt buttons are centred in it, so their
+     centre is 14pt below the window's top edge; the page's header is 40px, so
+     its centre is 20px and the buttons read 6px high against every control on
+     the row;
+   - the three buttons span 9…63pt, whose centre (36) is 4pt left of the 80px
+     the page reserves (40), so the strip looks lopsided.
+
+   AppKit owns this layout and re-runs it: a resize put every button back on its
+   stock frame (measured 452 → 458 after a 2px resize), and entering full screen
+   resets their container. The nudge is therefore not a one-shot — it is
+   re-applied from the notifications in `observeTrafficLightLayout()`.
+
+   The REAL `NSButton`s are moved, so hover, click, accessibility and
+   `hitsStandardButton` follow them; nothing else has to know. Deliberately no
+   Auto Layout: pinning the private `NSTitlebarView` with a constraint set its
+   height to 0 (measured), which is a broken title bar, not a centred one.
+
+   Full screen is left alone: the menu bar's reveal strip owns that row there,
+   the page is inset below it (`applyFullScreenInset`), and the buttons' window
+   coordinates are no longer measured from the window's top (measured: a
+   conversion that reads "20pt from the top" in a window reports 1382 in full
+   screen). The system's own position is the correct one there.
+   */
+  public func centerTrafficLights() {
+    observeTrafficLightLayout()
+    guard !styleMask.contains(.fullScreen) else { return }
+    let types: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+    let visible = types.compactMap { type in
+      standardWindowButton(type).flatMap { $0.isHidden ? nil : $0 }
+    }
+    guard !visible.isEmpty else { return }
+    // The group's own centre, read from live frames: macOS has shipped more than
+    // one set of metrics (14×14 at x=9/32/55 under the newer SDK, 14×16 at
+    // x=9/29/49 under the older one), and the offset that centres either is a
+    // consequence of the measurement rather than a number to remember.
+    var group = NSRect.null
+    for button in visible { group = group.union(button.convert(button.bounds, to: nil)) }
+    let target = NSPoint(x: trafficLightSlot.width / 2, y: frame.height - trafficLightSlot.height / 2)
+    let dx = target.x - group.midX
+    let dy = target.y - group.midY
+    guard abs(dx) > 0.01 || abs(dy) > 0.01 else { return }
+    for button in visible {
+      // Window coordinates are bottom-left in both the base and the titlebar
+      // view, so the delta carries over a translation unchanged.
+      button.frame.origin.x += dx
+      button.frame.origin.y += dy
+    }
+  }
+
+  /// Re-centre after AppKit has relaid the title bar out.
+  ///
+  /// `didResize` is the one that matters (a window resize recomputes every
+  /// button frame); the full-screen and miniaturise notifications are the other
+  /// transitions that run the same layout. Everything here is idempotent, so a
+  /// notification that arrives without a reset costs one measurement, not a
+  /// drifting offset.
+  private func observeTrafficLightLayout() {
+    guard trafficLightObservers.isEmpty else { return }
+    let names: [Notification.Name] = [
+      NSWindow.didResizeNotification,
+      NSWindow.didExitFullScreenNotification,
+      NSWindow.didDeminiaturizeNotification,
+    ]
+    for name in names {
+      trafficLightObservers.append(
+        NotificationCenter.default.addObserver(forName: name, object: self, queue: .main) { [weak self] _ in
+          self?.centerTrafficLights()
+        }
+      )
+    }
+  }
+
+  /// The first layout the shell controls. The window is on screen by the time
+  /// this returns, so the nudge is painted with the first frame rather than as a
+  /// correction the user can see.
+  open override func makeKeyAndOrderFront(_ sender: Any?) {
+    super.makeKeyAndOrderFront(sender)
+    centerTrafficLights()
+  }
+
   // ------------------------------------------------------------------ presses
 
   /**
@@ -332,6 +442,7 @@ open class ShellWindow: NSWindow {
 
   deinit {
     if let monitor = dragMonitor { NSEvent.removeMonitor(monitor) }
+    for token in trafficLightObservers { NotificationCenter.default.removeObserver(token) }
   }
 
   /// True when the press was a drag handle and the window has taken it over.
