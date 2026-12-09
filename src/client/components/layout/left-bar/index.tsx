@@ -33,12 +33,19 @@ import { useChromeStyle } from '@/client/hooks/ui/chrome-style';
 
 export function LeftBar({
   showLeftPanel,
+  previewing = false,
   chatHidden,
   streamStatus,
   onToggleLeftPanel,
 }: {
   /** The panel is open, so the bar has room for the wordmark and an active mark. */
   showLeftPanel: boolean;
+  /**
+   * The column is showing a hover preview: it has the width of an open column,
+   * so the bar must draw its open layout. The toggle still OPENS the panel (the
+   * preview is pointer state), which is why the label follows `showLeftPanel`.
+   */
+  previewing?: boolean;
   /**
    * The chat is hidden behind the editor, so the title row is collapsed with
    * it. The rail then keeps its own toggle: handing it to a row that is not on
@@ -49,6 +56,9 @@ export function LeftBar({
   onToggleLeftPanel: () => void;
 }) {
   const label = withChord('toggleSidebar', showLeftPanel ? 'Collapse Sidebar' : 'Expand Sidebar');
+  // A preview has an open column's width, so it draws the open bar — wordmark,
+  // toggle on the trailing edge — without claiming the column is open.
+  const expanded = showLeftPanel || previewing;
   // Only the FLOATING chrome gives the slot a height (`floating.css`); in the
   // flat chrome the bar keeps its own toggle and the rail keeps its row.
   const floatingChrome = useChromeStyle() === 'floating';
@@ -56,7 +66,7 @@ export function LeftBar({
   // A closed rail in a native shell hands the toggle to the title row; this
   // component then draws the bar's invisible box so the card below keeps its
   // line, and the title row owns the control.
-  if (floatingChrome && railToggleBelongsToTitle(!showLeftPanel && !chatHidden)) return <BarSlot />;
+  if (floatingChrome && railToggleBelongsToTitle(!expanded && !chatHidden)) return <BarSlot />;
 
   return (
     <div
@@ -66,18 +76,18 @@ export function LeftBar({
       // only while this bar carries the name. With no name the narrow bar is
       // either kept whole (flat chrome) or replaced by the slot above, rather
       // than offset into an impossible width.
-      {...(showLeftPanel ? { 'data-app-name': '' } : {})}
+      {...(expanded ? { 'data-app-name': '' } : {})}
       className={`flex h-10 items-center titlebar-drag-region select-none ${
         // Open, the toggle takes the right edge of the card. The sidebar's
         // Select is 28px wide and ends 13px from the card edge, so its centre
         // is 27px in; the bar's own 1px border plus a 4px inset (`pr-1`) centres
         // the 44px rail row on that same line. Collapsed, the bar IS the rail
         // and the toggle leads it.
-        showLeftPanel ? 'justify-between pr-1' : ''
+        expanded ? 'justify-between pr-1' : ''
       }`}
       {...dragRegionProps()}
     >
-      {showLeftPanel ? (
+      {expanded ? (
         <span
           className="left-bar-wordmark relative flex items-center text-sm font-bold tracking-tight titlebar-no-drag"
           // The K is the app icon, so its centre sits on the rail's axis like
@@ -97,11 +107,11 @@ export function LeftBar({
         type="button"
         onClick={onToggleLeftPanel}
         className={`flex h-10 w-11 flex-shrink-0 cursor-pointer items-center justify-center transition-colors titlebar-no-drag ${
-          showLeftPanel ? 'text-ink' : 'text-ink/40 hover:bg-ink/5 hover:text-ink'
+          expanded ? 'text-ink' : 'text-ink/40 hover:bg-ink/5 hover:text-ink'
         }`}
         title={label}
         aria-label={label}
-        aria-pressed={showLeftPanel}
+        aria-pressed={expanded}
       >
         <PanelLeft size={16} />
       </button>

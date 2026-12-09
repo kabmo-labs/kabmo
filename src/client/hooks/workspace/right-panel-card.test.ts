@@ -49,23 +49,32 @@ describe('resolveRightPanelCard', () => {
     expect(card.maxWidth).toBe(340);
   });
 
-  test('an open panel ignores a preview', () => {
-    const card = resolveRightPanelCard({ ...base, shown: true, previewWidth: 340 });
-    expect(card.width).toBe(420);
-    expect(card.minWidth).toBe(200);
-  });
-
-  test('a hidden side or a suppressed panel has no rail, so no preview either', () => {
+  test('a hidden side previews from the window edge without a rail', () => {
     const hidden = resolveRightPanelCard({ ...base, sideShown: false, previewWidth: 340 });
     expect(hidden.railVisible).toBe(false);
-    expect(hidden.width).toBe(0);
+    expect(hidden.width).toBe(340);
+    expect(hidden.minWidth).toBe(0);
+    expect(hidden.maxWidth).toBe(340);
+  });
 
+  test('a refused panel previews nothing', () => {
     const suppressed = resolveRightPanelCard({ ...base, suppressed: true, previewWidth: 340 });
     expect(suppressed.railVisible).toBe(false);
     expect(suppressed.width).toBe(0);
+  });
 
-    const tabs = resolveRightPanelCard({ ...base, nav: 'tabs', previewWidth: 340 });
-    expect(tabs.railVisible).toBe(false);
-    expect(tabs.width).toBe(0);
+  test('an open panel ignores a preview', () => {
+    const card = resolveRightPanelCard({ ...base, shown: true, previewWidth: 340 });
+    expect(card.width).toBe(420);
+  });
+
+  test('a hidden side or a suppressed panel has no rail, so it collapses to zero', () => {
+    const hidden = resolveRightPanelCard({ ...base, sideShown: false });
+    expect(hidden.railVisible).toBe(false);
+    expect(hidden.width).toBe(0);
+
+    const suppressed = resolveRightPanelCard({ ...base, suppressed: true });
+    expect(suppressed.railVisible).toBe(false);
+    expect(suppressed.width).toBe(0);
   });
 });

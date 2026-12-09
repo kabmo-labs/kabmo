@@ -136,10 +136,10 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
   // derived from `showEditor`, so closing the column restores the widths.
   const editorView = useEditorViewLayout(showEditor);
   const sidebarOpen = showLeftPanel && !editorView.sidebarHidden;
-
-  // Width restoration is declarative: each panel's `defaultSize` comes from the
-  // remembered width for its current slot and `Panel` adopts a change, so a
-  // view switch needs no imperative push and no cached layout can go stale.
+  // A left peek draws an open-width bar/title row while the panel stays closed.
+  const [leftPreviewing, setLeftPreviewing] = useState(false);
+  // Width restoration is declarative: each panel's `defaultSize` follows the
+  // remembered width for its slot, so no cached layout can go stale.
 
   const [refreshKey, setRefreshKey] = useState(0);
   const handleRefreshWorkspace = () => setRefreshKey(k => k + 1);
@@ -257,14 +257,16 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
             onRefresh={handleRefreshWorkspace}
             onOpenFile={(file) => handleOpenFile(file as Parameters<typeof handleOpenFile>[0])}
             onMobileToggle={onMobileToggle}
-            topBar={
+            onPreviewChange={setLeftPreviewing}
+            topBar={(previewing) => (
               <LeftBar
                 showLeftPanel={sidebarOpen}
+                previewing={previewing}
                 chatHidden={editorView.chatHidden}
                 streamStatus={streamStatus}
                 onToggleLeftPanel={() => handleToggleLeftPanel(!sidebarOpen)}
               />
-            }
+            )}
           />
 
           {/* Right stack: the group's filler and the document's `main` landmark,
@@ -321,8 +323,8 @@ export function DesktopLayout({ sessionId, onMobileToggle, appSettings = {} }: D
                     sessionId={sessionId}
                     sessionActions={sessionActions}
                     streamStatus={streamStatus}
-                    sidebarOpen={sidebarOpen}
-                    leftBarVisible={sidebarOpen || /* the bar is collapsed with the chat */ editorView.chatHidden || (dock.enabled && leftNav === 'rail')}
+                    sidebarOpen={sidebarOpen || leftPreviewing}
+                    leftBarVisible={sidebarOpen || leftPreviewing || /* the bar is collapsed with the chat */ editorView.chatHidden || (dock.enabled && leftNav === 'rail')}
                     onExpandSidebar={() => handleToggleLeftPanel(true)}
                     rightSideHidden={!rightSideShown}
                     onToggleRightSide={rightPanel.toggle}

@@ -274,3 +274,65 @@ describe('the right dock is inside the right panel card', () => {
     expect(panel?.querySelector('[data-float-card="right"] > div')?.className).toContain('hidden');
   });
 });
+
+type RightColumnOverrides = Partial<Parameters<typeof RightColumn>[0]>;
+
+/** Mount the column closed, with only the case-specific props overridden. */
+async function showColumn(overrides: RightColumnOverrides): Promise<void> {
+  await act(async () => {
+    render(
+      h(SessionStateProvider, {
+        sessionId: 's-a',
+        children: h(Group, {
+          orientation: 'horizontal',
+          children: h(RightColumn, {
+            panelRef: { current: null },
+            open: false,
+            width: 420,
+            minWidth: 0,
+            maxWidth: 420,
+            catalog: CATALOG,
+            shownPanel: FILES,
+            selectedPanel: FILES,
+            activePanelFound: true,
+            hasActiveContext: false,
+            refreshKey: 0,
+            onRefresh: () => {},
+            onOpenFile: () => {},
+            onClose: () => {},
+            navStyle: 'rail',
+            peek: PEEK,
+            ...overrides,
+          }),
+        }),
+      }),
+      container,
+    );
+  });
+}
+
+describe('the right column previews without a rail', () => {
+  test('a hidden side still draws the previewed body, at its own width', async () => {
+    await showColumn({ preview: FILES });
+    await drain();
+
+    const panel = container.querySelector('[data-panel-id="right-panel"]');
+    // The preview widens the card; the chat gives way.
+    expect(panel?.getAttribute('data-panel-collapsed')).toBeNull();
+    expect(panel?.querySelector('[data-float-card="right"]')).toBeTruthy();
+    expect(container.textContent).toContain('Files body');
+    // Nothing persisted moved: the stored selection is unchanged.
+    expect(getSessionValue<string>('s-a', 'layout.activeRightPanel')).toBe(FILES);
+  });
+
+  test('under the tab style, a preview draws a view whose tab is not open', async () => {
+    await showColumn({ preview: STATS, navStyle: 'tabs' });
+    await drain();
+
+    const panel = container.querySelector('[data-panel-id="right-panel"]');
+    expect(panel?.getAttribute('data-panel-collapsed')).toBeNull();
+    // `Stats` is not in the stored tab set; the reveal draws it anyway.
+    expect(container.textContent).toContain('Resources body');
+    expect(getSessionValue<string>('s-a', 'layout.activeRightPanel')).toBe(FILES);
+  });
+});

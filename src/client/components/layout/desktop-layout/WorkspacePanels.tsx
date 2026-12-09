@@ -10,7 +10,7 @@ import { EditorDropOverlay } from '@/client/components/workspace/editor/EditorDr
 import { ResizeHandle } from '@/client/components/layout/desktop-layout/ResizeHandle';
 import { RightColumn } from '@/client/components/layout/desktop-layout/RightColumn';
 import type { PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
-import { usePanelPeek } from '@/client/hooks/workspace/panel-peek';
+import { useRightPanelPeek, useRightPanelPeekSettled } from '@/client/hooks/workspace/right-panel-peek';
 import { useChromeStyle } from '@/client/hooks/ui/chrome-style';
 import { useRightPanelGeometry } from '@/client/hooks/workspace/right-panel-geometry';
 import { readPanelWidths } from '@/client/hooks/workspace/panel-resize';
@@ -151,8 +151,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
   // can only be refused.
 
   const drop = useEditorDrop({ enabled: hasActiveContext, onResult: onDropResult });
-  // Hover preview of the right rail; pointer state only (see `panel-peek`).
-  const peek = usePanelPeek({ dismissed: showRightPanel });
+  const peek = useRightPanelPeek({ view: activeRightPanel, open: showRightPanel, sideShown: showRightSide, leaving: rightSideLeaving, nav: rightNav });
   // The chrome style is the document attribute CSS paints from, so it is read
   // here rather than threaded down as a prop: the floating shell is the one
   // that keeps the controls bar on screen while the side it names is put away.
@@ -191,6 +190,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
     handleCount,
     rightCard,
   } = geometry;
+  useRightPanelPeekSettled(peek, showRightPanel, previewShown);
 
   return (
     <div className="float-row float-row-inner flex flex-1 overflow-hidden">
@@ -226,7 +226,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
             available,
             reservedPx:
               (showEditor ? editorWidth : 0) +
-              (rightPanelShown ? rightWidth : rightCard.railVisible ? rightCard.width : 0) +
+              (rightPanelShown ? rightWidth : rightCard.width) +
               handleCount * HANDLE_WIDTH,
           })}
         >
@@ -326,7 +326,7 @@ export function WorkspacePanels(props: WorkspacePanelsProps) {
           navStyle={rightNav}
           onSelectPanel={onChangeRightPanel}
           {...(rightOpenRequest ? { openRequest: rightOpenRequest } : {})}
-          topBar={rightPanelShown || rightSideLeaving ? rightTopBar : null}
+          topBar={rightPanelShown || rightSideLeaving || (previewShown && previewPanel && showRightSide) ? rightTopBar : null}
           rail={
             rightCard.railVisible || rightSideLeaving ? (
               <ActivityBar

@@ -7,24 +7,10 @@
  * What the right column draws, and the drop target that decides where a panel
  * dropped on it lands.
  *
- * Extracted from `WorkspacePanels` for the repository's per-file ceiling, and
- * it earns the boundary: the column's content is ONE renderer for two kinds of
- * view plus its own drop rule, while the panels around it own widths, the chat
- * and the editor.
- *
- * ## Two navigations over one body stack
- *
- * The body renderer is the same under both styles — that is what keeps a view
- * from behaving differently because of how it was chosen. What differs is WHICH
- * views are in the tree:
- *
- * - **`rail`** — every built-in view stays MOUNTED (hidden with CSS) so a tree's
- *   expansion, a search's results and a terminal's buffer survive a switch. That
- *   is what the rail has always done and it is why switching is instant.
- * - **`tabs`** — only the OPENED views are in the tree. A closed tab is a view
- *   the user finished with, and unmounting it is the point: a terminal stops
- *   polling, a search result set is released. Inside the open set the rule is
- *   unchanged — every tab stays mounted while another is on screen.
+ * ONE renderer for both navigations: the body stack does not change because a
+ * view was chosen by a rail mark or a tab. What changes is which views are in
+ * it — **`rail`** keeps every built-in mounted (tree expansion, terminal
+ * buffer), **`tabs`** keeps only the open set (a closed view stops polling).
  */
 
 import { useEffect, useRef } from 'preact/hooks';
@@ -172,11 +158,10 @@ export function RightColumn({
   // In tabs mode the OPEN set is the mounted set; under the rail it is the
   // whole catalog (minus plugins, which were never kept mounted).
   const openIds = new Set(tabsState.tabs);
-  // A hover preview only exists under the rail: `tabs` has no marks to hover.
-  // It draws its view in place of the stored one; `active` still requires the
-  // column to be OPEN (so a preview never takes focus or a realtime stream),
-  // while `enabled` follows the drawn view so the previewed view can read.
-  const previewView = !tabsMode && preview != null && known.has(preview) ? preview : null;
+  // A preview exists for both nav styles: the closed rail card, or — under
+  // tabs — the strip and stored view together. `active` still requires the
+  // column to be OPEN; `enabled` follows the drawn view.
+  const previewView = preview != null && known.has(preview) ? preview : null;
   // The body stays on screen for the width transition that closes the column:
   // `hidden` on the first frame turned every close into "content gone, empty
   // card slides away". It is still unmounted from paint once the motion ends.
@@ -218,13 +203,18 @@ export function RightColumn({
   // hook; the effect above then mirrors it into the stored selection. `pinned`
   // is null here, so `active` is the user's own choice and may be `null`.
   useEffect(() => {
+    // A hover peek is NOT an open: a tab clicked inside the temporary surface
+    // changes the strip's working set, but must not reach the owner and open
+    // the side for real. When the column is opened, this effect syncs what the
+    // strip chose while it was closed.
+    if (!open) return;
     if (!tabsMode || tabsState.home || tabsState.active === null) return;
     if (tabsState.active === shownPanel) return;
     // The divergence a pending request creates is not a strip choice; only the
     // request may answer it, and it does so in the effect below.
     if (requestPending) return;
     onSelectPanel?.(tabsState.active);
-  }, [tabsMode, tabsState.home, tabsState.active, shownPanel, onSelectPanel, requestPending]);
+  }, [open, tabsMode, tabsState.home, tabsState.active, shownPanel, onSelectPanel, requestPending]);
 
   /**
    * The OTHER direction, and it listens to a REQUEST rather than to
@@ -252,7 +242,9 @@ export function RightColumn({
         // state of its own to preserve. A CLOSED tab is the same answer for a
         // built-in view under the tab style.
         if (!panel.builtin && !isActiveView) return null;
-        if (tabsMode && !openIds.has(panel.id)) return null;
+        // The preview may name a view whose tab is closed (a fresh session has
+        // no tabs at all); the reveal draws it without opening the tab.
+        if (tabsMode && !openIds.has(panel.id) && !isActiveView) return null;
         const body: PanelBodyProps = {
           className: 'w-full h-full',
           sessionId,
@@ -303,7 +295,7 @@ export function RightColumn({
     </PanelSuspense>
   );
   return (
-    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open && !rail} transitionMs={transitionMs}>
+    <Panel panelRef={panelRef} id="right-panel" defaultSize={width} minSize={minWidth} maxSize={maxWidth} collapsed={!open && !rail && preview == null} transitionMs={transitionMs}>
       <div data-float-stack className="flex h-full w-full flex-col">
         {topBar ?? <BarSlot />}
         <div

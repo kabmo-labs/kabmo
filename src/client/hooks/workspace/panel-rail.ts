@@ -58,9 +58,10 @@ export interface LeftPanelCard {
  *
  * A closed RAIL column is not collapsed: it keeps the rail at `RAIL_ONLY_...`
  * so the mark that closed it can open it again. A closed column with no rail
- * (the strip), or with the whole navigation switched off, collapses to zero the
- * way it always has. Open, the remembered width and its view-dependent floor
- * apply unchanged.
+ * (the default), or with the tab strip, collapses to zero the way it always
+ * has. Open, the remembered width and its view-dependent floor apply unchanged.
+ * A hover preview takes the view's width without opening the column, so the
+ * chat (and its header) gives way exactly as it would for a real open.
  */
 export function resolveLeftPanelCard(args: {
   open: boolean;
@@ -69,23 +70,24 @@ export function resolveLeftPanelCard(args: {
   minWidth: number;
   maxWidth: number;
   /**
-   * The width the column would take if its hover preview were the real thing,
-   * or `null` when nothing is previewed. A preview opens the BODY without
-   * opening the column: nothing persisted moves, and leaving the card returns
-   * to the rail.
+   * The width the column would take if its preview were the real thing, or
+   * `null` when nothing is previewed. A preview opens the BODY without opening
+   * the column: nothing persisted moves, and leaving the card returns to the
+   * rail (or to nothing).
    */
   previewWidth?: number | null;
 }): LeftPanelCard {
   const railOnly = !args.open && args.railMode;
-  if (railOnly && args.previewWidth != null) {
-    const width = Math.max(RAIL_ONLY_PANEL_WIDTH_PX, args.previewWidth);
+  if (!args.open && args.previewWidth != null) {
+    const floor = args.railMode ? RAIL_ONLY_PANEL_WIDTH_PX : 0;
+    const width = Math.max(floor, args.previewWidth);
     return {
       railOnly: false,
       collapsed: false,
       width,
-      // The floor stays the rail so the card can shrink back the moment the
-      // pointer leaves; the preview itself is not resizable.
-      minWidth: RAIL_ONLY_PANEL_WIDTH_PX,
+      // The floor stays the rail when there is one so the card can shrink back
+      // the moment the pointer leaves; the preview itself is not resizable.
+      minWidth: floor,
       maxWidth: width,
     };
   }

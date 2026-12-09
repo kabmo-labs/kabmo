@@ -65,19 +65,18 @@ describe('resolveLeftPanelCard', () => {
 
   test('a preview opens the column body at the view width, keeping the rail as its floor', () => {
     const card = resolveLeftPanelCard({ ...open, open: false, previewWidth: 320 });
-    expect(card.railOnly).toBe(false);
     expect(card.collapsed).toBe(false);
     expect(card.width).toBe(320);
-    // The floor stays the rail so leaving the card can shrink it back at once.
     expect(card.minWidth).toBe(RAIL_ONLY_PANEL_WIDTH_PX);
     expect(card.maxWidth).toBe(320);
   });
 
-  test('a preview never opens a column that has no rail to hover', () => {
+  test('a preview opens a rail-less column from zero at the view width', () => {
     const card = resolveLeftPanelCard({ ...open, open: false, railMode: false, previewWidth: 320 });
-    expect(card.railOnly).toBe(false);
-    expect(card.collapsed).toBe(true);
-    expect(card.width).toBe(414);
+    expect(card.collapsed).toBe(false);
+    expect(card.width).toBe(320);
+    expect(card.minWidth).toBe(0);
+    expect(card.maxWidth).toBe(320);
   });
 
   test('the rail-only width is the rail plus the card chrome it sits in', () => {

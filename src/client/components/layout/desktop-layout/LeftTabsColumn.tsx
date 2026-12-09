@@ -25,6 +25,12 @@ interface LeftTabsColumnProps {
   tabs: PanelTabsHandle;
   /** The stored selection; the strip's own active tab wins over it. */
   view: string;
+  /**
+   * A hover preview: draw this view in place of the strip's active one. The
+   * strip and its tabs are untouched; leaving the card returns to the stored
+   * view.
+   */
+  preview?: string | null;
   onRefresh: () => void;
   onClose: () => void;
   appSettings?: Record<string, any>;
@@ -40,6 +46,7 @@ export function LeftTabsColumn({
   catalog,
   tabs,
   view,
+  preview = null,
   onRefresh,
   onClose,
   appSettings,
@@ -63,6 +70,7 @@ export function LeftTabsColumn({
         // `view` here would make the body lag the chip by one render, which is
         // visible as a chip that looks selected over the previous view.
         activeView={tabs.active ?? view}
+        preview={preview}
         onClose={onClose}
         appSettings={appSettings}
         streamStatus={streamStatus}

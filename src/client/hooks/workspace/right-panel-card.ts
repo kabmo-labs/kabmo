@@ -40,22 +40,23 @@ export function resolveRightPanelCard(args: {
   minWidth: number;
   maxWidth: number | undefined;
   /**
-   * The width a rail hover preview needs, or `null` when nothing is previewed.
-   * A preview draws the column's body beside the rail without opening it; the
-   * persisted flags and the separator are untouched.
+   * The width the preview needs, or `null` when nothing is previewed. A preview
+   * draws the body beside the rail without opening the column; the persisted
+   * flags and the separator are untouched.
    */
   previewWidth?: number | null;
 }): RightPanelCard {
   const railVisible = args.sideShown && !args.suppressed && args.nav === 'rail';
-  // A preview needs a rail to hover, so a hidden rail or a suppressed panel
-  // falls through to the ordinary closed geometry instead of leaving a bodyless
-  // column on screen.
-  if (!args.shown && railVisible && args.previewWidth != null) {
-    const width = Math.max(RAIL_ONLY_PANEL_WIDTH_PX, args.previewWidth);
+  // The navbar's side toggle takes the rail with it, so a hidden side is
+  // previewed from the window edge too. A rail column keeps the rail as its
+  // floor; a rail-less one grows from zero. A refused panel previews nothing.
+  if (!args.suppressed && !args.shown && args.previewWidth != null) {
+    const floor = railVisible ? RAIL_ONLY_PANEL_WIDTH_PX : 0;
+    const width = Math.max(floor, args.previewWidth);
     return {
       railVisible,
       width,
-      minWidth: RAIL_ONLY_PANEL_WIDTH_PX,
+      minWidth: floor,
       maxWidth: width,
     };
   }

@@ -26,7 +26,7 @@ const SESSION = 'left-rail-toggle';
 let container: HTMLElement;
 
 /** The real wiring, reduced to the two flags a rail click writes. */
-function Harness() {
+function Harness({ railEnabled = true, navStyle = 'rail' as 'rail' | 'tabs' }: { railEnabled?: boolean; navStyle?: 'rail' | 'tabs' }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('sessions');
   return h(Group, {
@@ -34,8 +34,8 @@ function Harness() {
     children: h(LeftColumn, {
       panelRef: { current: null },
       open,
-      railEnabled: true,
-      navStyle: 'rail',
+      railEnabled,
+      navStyle,
       view,
       onSelectView: (panel: string) => {
         setView(panel);
@@ -48,7 +48,7 @@ function Harness() {
       refreshKey: 0,
       onRefresh: () => {},
       onOpenFile: () => {},
-      topBar: h('div', { 'data-test-topbar': '' }),
+      topBar: (previewing: boolean) => h('div', { 'data-test-topbar': '', 'data-previewing': previewing ? '' : undefined }),
     }),
   });
 }
@@ -96,9 +96,9 @@ afterEach(() => {
   container.remove();
 });
 
-async function mount() {
+async function mount(railEnabled = true, navStyle: 'rail' | 'tabs' = 'rail') {
   await act(async () => {
-    render(h(SessionStateProvider, { sessionId: SESSION, children: h(Harness, null) }), container);
+    render(h(SessionStateProvider, { sessionId: SESSION, children: h(Harness, { railEnabled, navStyle }) }), container);
   });
   for (let i = 0; i < 8; i += 1) {
     await act(async () => {
@@ -180,6 +180,120 @@ describe('the rail toggles the left dock', () => {
       });
       expect(body()?.className).toContain('hidden');
       expect(rail()).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('without a rail, the window edge previews the column and releases it', async () => {
+    await mount(false);
+    expect(body()?.className).toContain('hidden');
+
+    jest.useFakeTimers();
+    try {
+      const chat = document.createElement('div');
+      chat.setAttribute('data-test-chat', '');
+      container.appendChild(chat);
+
+      act(() => {
+        chat.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 3, clientY: 200 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(210);
+      });
+      expect(body()?.className).not.toContain('hidden');
+      // The preview widens the panel, so the chat gives way.
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+
+      act(() => {
+        chat.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 200 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(body()?.className).toContain('hidden');
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBe('');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('under the tab style, a hidden column is revealed from the window edge', async () => {
+    await mount(true, 'tabs');
+    expect(panel()?.getAttribute('data-panel-collapsed')).toBe('');
+
+    jest.useFakeTimers();
+    try {
+      const chat = document.createElement('div');
+      chat.setAttribute('data-test-chat', '');
+      container.appendChild(chat);
+
+      act(() => {
+        chat.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 3, clientY: 200 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(210);
+      });
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+      expect(body()?.className).not.toContain('hidden');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('a click inside the peek does not pin it: leaving still hides it', async () => {
+    await mount(true);
+    jest.useFakeTimers();
+    try {
+      const chat = document.createElement('div');
+      chat.setAttribute('data-test-chat', '');
+      container.appendChild(chat);
+      const card = container.querySelector('[data-float-card="left"]') as HTMLElement;
+
+      act(() => {
+        card.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 25, clientY: 300 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      const bodyEl = body() as HTMLElement;
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+
+      act(() => {
+        bodyEl.dispatchEvent(new window.MouseEvent('click', { bubbles: true }) as unknown as Event);
+      });
+      act(() => {
+        chat.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 600, clientY: 300 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      // Rail mode: closed is the rail card, not a collapsed panel.
+      expect(body()?.className).toContain('hidden');
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('with a rail, hovering its non-mark surface previews the body', async () => {
+    await mount(true);
+    expect(body()?.className).toContain('hidden');
+
+    jest.useFakeTimers();
+    try {
+      const card = container.querySelector('[data-float-card="left"]') as HTMLElement;
+      expect(card).toBeTruthy();
+
+      act(() => {
+        card.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 25, clientY: 300 }) as unknown as Event);
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(body()?.className).not.toContain('hidden');
+      expect(panel()?.getAttribute('data-panel-collapsed')).toBeNull();
+      expect(container.querySelector('[data-test-topbar]')?.hasAttribute('data-previewing')).toBe(true);
     } finally {
       jest.useRealTimers();
     }

@@ -39,8 +39,6 @@ import type { RefObject } from 'preact';
 import type { ReactNode } from 'preact/compat';
 import { Panel, type PanelImperativeHandle } from '@/client/components/layout/desktop-layout/resizer';
 import { LeftRail } from '@/client/components/layout/desktop-layout/LeftRail';
-import { LeftTabsColumn } from '@/client/components/layout/desktop-layout/LeftTabsColumn';
-import { LeftDockView } from '@/client/components/layout/LeftDock';
 import { usePanelCatalog } from '@/client/components/workspace/plugin-panel/catalog';
 import { usePanelTabs } from '@/client/hooks/workspace/panel-tabs';
 import { useRevealEdge, useRevealPanelTab } from '@/client/hooks/workspace/panel-tabs-reveal';
@@ -49,6 +47,7 @@ import type { PanelNavStyle } from '@/shared/lib/workspace/panel-nav';
 import { useLeftDock } from '@/client/hooks/workspace/left-dock';
 import { usePanelDropTarget } from '@/client/hooks/workspace/panel-drop-target';
 import { ResizeHandle } from '@/client/components/layout/desktop-layout/ResizeHandle';
+import { LeftColumnBody } from '@/client/components/layout/desktop-layout/LeftColumnBody';
 import { AboutModal } from '@/client/components/layout/session-sidebar/about-modal';
 import { UpdatePopup } from '@/client/components/layout/update-popup';
 import { SettingsModal } from '@/client/components/settings/LazyModal';
@@ -65,7 +64,7 @@ import { FLOATING_CARD_INSET_PX } from '@/shared/lib/workspace/floating-chrome';
 import { useViewportWidth } from '@/client/hooks/ui/media-query';
 import { updateOutcomeTone } from '@/shared/lib/ui/toast-duration';
 import { resolveLeftPanelCard } from '@/client/hooks/workspace/panel-rail';
-import { usePanelPeek } from '@/client/hooks/workspace/panel-peek';
+import { useLeftPanelPeek } from '@/client/hooks/workspace/left-panel-peek';
 import { resolveLeftDockWidth } from '@/shared/lib/workspace/left-dock-width';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 
@@ -100,8 +99,14 @@ interface LeftColumnProps {
   onOpenFile: (file: unknown) => void;
   /** Dev-only layout switch, drawn in the footer beside the phone's mirror. */
   onMobileToggle?: () => void;
-  /** The left bar above the dock: the sidebar toggle (see `LeftBar`). */
-  topBar: ReactNode;
+  /**
+   * The left bar above the dock: the sidebar toggle (see `LeftBar`). Called
+   * with whether a hover preview is widening the column, because the bar's
+   * layout follows the width it is given.
+   */
+  topBar: (previewing: boolean) => ReactNode;
+  /** The preview's presence, so the title row can hide its duplicate wordmark. */
+  onPreviewChange?: (previewing: boolean) => void;
 }
 
 export function LeftColumn({
@@ -124,6 +129,7 @@ export function LeftColumn({
   onOpenFile,
   onMobileToggle,
   topBar,
+  onPreviewChange,
 }: LeftColumnProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -158,8 +164,9 @@ export function LeftColumn({
   const tabsState = usePanelTabs('left', known, SESSIONS_VIEW_ID);
   const tabsMode = railEnabled && navStyle === 'tabs';
   const railMode = railEnabled && navStyle === 'rail';
-  // Hover preview: pointer state only; clicking still opens for good.
-  const peek = usePanelPeek({ dismissed: open });
+  // Pointer state only; clicking still opens for good. With no rail on screen
+  // the window edge is the trigger, so a hidden column is never stranded.
+  const { peek, preview } = useLeftPanelPeek({ open, railMode, view, known });
   // The same reveal rule as the right column: the sidebar's expand toggle (and
   // `⌘B`) brings the column back, so it must bring a VIEW back rather than the
   // catalog the strip shows on a fresh session. The session list is pinned, so
@@ -230,15 +237,22 @@ export function LeftColumn({
   // ceiling follows, or a drag would push straight back past the cap.
   const viewportWidth = useViewportWidth();
   const renderedWidth = sidebarWidthForViewport(width, viewportWidth);
-  // Hover preview: a closed rail column draws the hovered view at its own width.
-  const preview = !open && railMode && peek.peek?.side === 'left' && known.has(peek.peek.view) ? peek.peek.view : null;
+  // A hover preview takes the view's width without opening the column, so the
+  // chat gives way like it does for a real open.
+  const previewWidth = preview === null ? null : sidebarWidthForViewport(resolveLeftDockWidth(preview), viewportWidth);
+  // A preview is pointer state, not an open: the bar and the title row draw the
+  // width it takes, while the toggle still opens the column for real.
+  const previewing = preview !== null && !open;
+  useEffect(() => {
+    onPreviewChange?.(previewing);
+  }, [onPreviewChange, previewing]);
   const card = resolveLeftPanelCard({
     open,
     railMode,
     width: renderedWidth,
     minWidth: minWidth + FLOATING_CARD_INSET_PX,
     maxWidth: Math.max(minWidth, sidebarWidthForViewport(MAX_LEFT_PANEL_WIDTH, viewportWidth)),
-    previewWidth: preview === null ? null : sidebarWidthForViewport(resolveLeftDockWidth(preview), viewportWidth),
+    previewWidth,
   });
 
   return (
@@ -260,7 +274,7 @@ export function LeftColumn({
               hiding it with the panel would strand the user. A fully collapsed
               column (no rail) is width 0 and takes the bar with it; the session
               title bar carries the expand control for that state. */}
-          {topBar}
+          {topBar(previewing)}
           {/* The column body: the rail beside the view, then the strip across
               the whole width. The left bar above it owns the window's title
               area, so nothing here runs up under the traffic lights. Closed, the
@@ -288,37 +302,23 @@ export function LeftColumn({
                 preview={preview}
               />
             ) : null}
-            {tabsMode ? (
-              <LeftTabsColumn
-                catalog={catalog}
-                tabs={tabsState}
-                view={view}
-                onRefresh={onRefresh}
-                onClose={onCollapse}
-                appSettings={appSettings}
-                streamStatus={streamStatus}
-                refreshKey={refreshKey}
-                onOpenFile={onOpenFile}
-                sessionId={sessionId ?? null}
-                activeProjectPath={activeProjectPath}
-                hasActiveContext={hasActiveContext}
-              />
-            ) : (
-              <LeftDockView
-                className={open || preview ? 'flex-1 min-w-0 h-full' : 'hidden'}
-                activeView={view}
-                preview={preview}
-                onClose={onCollapse}
-                appSettings={appSettings}
-                streamStatus={streamStatus}
-                refreshKey={refreshKey}
-                onRefresh={onRefresh}
-                onOpenFile={onOpenFile}
-                sessionId={sessionId ?? null}
-                {...(activeProjectPath ? { rootPath: activeProjectPath } : {})}
-                hasActiveContext={hasActiveContext}
-              />
-            )}
+            <LeftColumnBody
+              open={open}
+              tabsMode={tabsMode}
+              preview={preview}
+              catalog={catalog}
+              tabs={tabsState}
+              view={view}
+              onRefresh={onRefresh}
+              onClose={onCollapse}
+              appSettings={appSettings}
+              streamStatus={streamStatus}
+              refreshKey={refreshKey}
+              onOpenFile={onOpenFile}
+              sessionId={sessionId ?? null}
+              activeProjectPath={activeProjectPath}
+              hasActiveContext={hasActiveContext}
+            />
           </div>
           </div>
           {/* The footer is its own card (or its own dock when the column is

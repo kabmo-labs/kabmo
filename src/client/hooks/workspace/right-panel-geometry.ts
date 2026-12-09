@@ -105,8 +105,9 @@ export function useRightPanelGeometry({
   const editorPlugins = usePanelSlotPlugins();
 
   // The rail lives INSIDE the right card, so its width is chrome the body does
-  // not get.
-  const rightChromeWidth = rightPanelChromeWidth(rightNav);
+  // not get. A hidden side has no rail; an edge preview spends the whole width
+  // on the view it draws.
+  const rightChromeWidth = showRightSide ? rightPanelChromeWidth(rightNav) : 0;
 
   const {
     editor: editorWidth,
