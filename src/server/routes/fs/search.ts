@@ -176,6 +176,11 @@ export async function action({ request }: ActionFunctionArgs) {
   // walking the tree. `--json` output is line-delimited, so newline buffering
   // suffices to slice match frames.
   const stream = createSseStream({
+    // A superseded or closed panel is not reading this run. Without the signal
+    // the walk kept going to the cap after every keystroke: the client aborts
+    // its fetch, but nothing told ripgrep, so a slow workspace accumulated one
+    // full scan per debounced query.
+    signal: request.signal,
     headers: { 'Cache-Control': 'no-cache, no-transform' },
     async onStart(handlers) {
       const send = (event: string, data: unknown) => handlers.send(event, data);
@@ -194,7 +199,9 @@ export async function action({ request }: ActionFunctionArgs) {
         const code = await runRipgrep(buildArgs(q, matchCase, wholeWord, useRegex, includeFiles), targetDir, {
           signal: cap.signal,
           onStdout(chunk) {
-            if (truncated) return;
+            // Teardown (client disconnect or cap) already dropped this run;
+            // parsing more of its output is work nobody can read.
+            if (truncated || handlers.isClosed()) return;
             pending += decoder.decode(chunk, { stream: true });
             const lines = pending.split('\n');
             pending = lines.pop() ?? '';
@@ -230,6 +237,10 @@ export async function action({ request }: ActionFunctionArgs) {
 
       send('done', { count, truncated, limit: MAX_SEARCH_RESULTS });
       handlers.close();
+
+      // Teardown kills the walk it was reading: a client that closed the panel
+      // or started another query must not leave ripgrep scanning the tree.
+      return () => cap.abort();
     },
   });
 

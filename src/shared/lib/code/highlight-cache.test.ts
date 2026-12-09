@@ -100,6 +100,18 @@ describe('highlightSearchLine', () => {
     expect(highlightCacheSize()).toBe(0);
   });
 
+  test('a minified-length line is not tokenized, and its match still paints', () => {
+    clearHighlightCache();
+    // 1.2 KB on one line: the shape a hit inside a bundle has. Tokenizing it
+    // costs ~1 s per row and froze the panel while results streamed in.
+    const line = `${'x'.repeat(600)}needle${'y'.repeat(600)}`;
+    const html = highlightSearchLine(line, 'typescript', [{ start: 600, end: 606 }]);
+
+    // No token spans: the line took the plain-markup path.
+    expect(html).not.toMatch(SHIKI_TOKEN_RE);
+    expect(html).toContain('<mark class="find-match">needle</mark>');
+  });
+
   test('the cache is bounded, evicting the oldest entry and keeping the newest', () => {
     clearHighlightCache();
     const line = (i: number) => `const value${i} = ${i};`;

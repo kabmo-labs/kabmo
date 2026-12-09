@@ -28,6 +28,22 @@ import { highlightCode } from '@/shared/lib/code/syntax-highlight';
 
 const MAX_ENTRIES = 2000;
 
+/**
+ * The longest line Shiki is allowed to tokenize for a search row.
+ *
+ * A workspace search includes ignored and hidden paths, so a hit inside a
+ * minified bundle is a single line of tens of kilobytes. Shiki's JavaScript
+ * regex engine pays for those lines superlinearly: measured on this machine,
+ * one 5 KB minified line took **1.0 s**, against 3 ms for a 200-character
+ * source line — and the list mounts a viewport of them while the stream is
+ * still arriving, which is the "window freezes while searching" report. Above
+ * this bound the line is rendered as escaped plain text and the match marks
+ * still paint (`tokenizeMaxLineLength` is Shiki's own escape hatch), because a
+ * row is truncated to the panel's width anyway: the text past this bound is
+ * never visible, only tokenized.
+ */
+const MAX_HIGHLIGHT_LINE = 400;
+
 /** Insertion-ordered, so the first key is the least recently used. */
 const cache = new Map<string, string>();
 
@@ -70,7 +86,7 @@ export function highlightSearchLine(
     }
   }
 
-  const html = highlightCode(content, language, { marks: ranges });
+  const html = highlightCode(content, language, { marks: ranges, maxLineLength: MAX_HIGHLIGHT_LINE });
   if (!cacheable) return html;
   cache.set(key, html);
   if (cache.size > MAX_ENTRIES) {
