@@ -45,7 +45,9 @@ describe('serveThemeCss', () => {
     expect(body).toContain(themeStyleSheet());
     expect(body).toContain(iconPaintStyleSheet());
     // The palette rules must be parsed before the icon sheet's `@layer` order.
-    expect(body.indexOf('--theme-paper')).toBeLessThan(body.indexOf('@layer theme, base, components, utilities;'));
+    expect(body.indexOf('--theme-paper')).toBeLessThan(
+      body.indexOf('@layer properties, theme, base, components, utilities;'),
+    );
   });
 
   test('compresses for a client that asks', async () => {

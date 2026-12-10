@@ -282,7 +282,13 @@ export function iconPaintStyleSheet(): string {
     `/* Generated from src/shared/lib/icons — do not edit by hand. Default hue ${DEFAULT_ICON_HUE}. */`,
     // Stated HERE because this sheet loads first: a bare `@layer utilities`
     // block would otherwise become the lowest layer and demote every utility.
-    '@layer theme, base, components, utilities;',
+    // The list must be Tailwind's FULL order, `properties` included — the
+    // bundle opens with `@layer properties;` and a statement that omitted it
+    // made `properties` the last layer of all, so its `*, ::before, ::after`
+    // reset of every `--tw-*` variable outranked the utilities layer: shadows,
+    // rings, transforms and gradients all computed as their inert defaults
+    // (measured: the brand wordmark's gradient-clipped `ab` painted nothing).
+    '@layer properties, theme, base, components, utilities;',
     '@layer utilities {',
     ...hueRules(),
     ...paperBucketRules(),

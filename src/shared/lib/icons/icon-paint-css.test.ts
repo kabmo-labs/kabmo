@@ -50,7 +50,12 @@ describe('the icon paint stylesheet', () => {
     // parsed BEFORE the bundled stylesheet — a bare `@layer utilities { … }`
     // would freeze utilities as the lowest layer and demote every utility
     // (measured: the sidebar collapsed to a 0-width column).
-    const orderIndex = css.indexOf('@layer theme, base, components, utilities;');
+    //
+    // `properties` is Tailwind's own FIRST layer. Omitting it here is the other
+    // half of the same failure: `properties` is then declared after `utilities`
+    // by the bundle, and its `--tw-*` reset outranks every utility (measured:
+    // shadow/ring/translate/gradient all rendered as their inert defaults).
+    const orderIndex = css.indexOf('@layer properties, theme, base, components, utilities;');
     const blockIndex = css.indexOf('@layer utilities {');
     expect(orderIndex).toBeGreaterThanOrEqual(0);
     expect(blockIndex).toBeGreaterThan(orderIndex);

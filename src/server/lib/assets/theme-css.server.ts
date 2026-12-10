@@ -20,8 +20,12 @@
  *
  * Order is load-bearing and matches the inline order it replaces: the palette
  * rules first, then the icon paint. The icon sheet declares Tailwind's full
- * `@layer` order, and it must be parsed before the bundled stylesheet — a
- * `<link>` in `<head>` before the bundle's own link keeps that true.
+ * `@layer` order — `properties` first, then theme/base/components/utilities —
+ * and it must be parsed before the bundled stylesheet: a `<link>` in `<head>`
+ * before the bundle's own link keeps that true. Because the layer order is
+ * fixed by the first statement, omitting `properties` there makes the bundle's
+ * later `@layer properties;` the STRONGEST layer, and its `--tw-*` reset then
+ * overrides every shadow, ring, transform and gradient utility.
  */
 
 import { iconPaintStyleSheet } from '@/shared/lib/icons/icon-paint-css';
