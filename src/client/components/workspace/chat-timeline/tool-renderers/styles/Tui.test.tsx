@@ -26,145 +26,36 @@
  *   `chat.e2e.ts`'s `[aria-label^="Expand "]` collection and `mobile.e2e.ts`'s
  *   `/^Expand Bash/` click still work, and the section's per-call intent
  *   heading is untouched (it is drawn outside the renderer).
+ *
+ * What the head DOES when clicked is `Tui.toggle.test.tsx`; the fixtures and
+ * lookups both files use are in `tui-test-util.ts`.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
-import { h, render } from 'preact';
-import { act } from 'preact/test-utils';
-import { ToolCallingSection } from '@/client/components/workspace/chat-timeline/ToolCallingSection';
-import { SessionStateProvider } from '@/client/components/common/session-state-provider';
-import { primeKabmoSettings } from '@/shared/lib/settings/client';
-import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
-import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
+import {
+  beginTuiCase,
+  EDIT_TOOL,
+  endTuiCase,
+  EVAL_TOOL,
+  FAILED_TOOL,
+  head,
+  headClasses,
+  installTuiDom,
+  LONG_COMMAND,
+  LONG_COMMAND_TOOL,
+  mount,
+  OK_TOOL,
+  outcomeSpan,
+  restoreTuiDom,
+  row,
+  RUNNING_TOOL,
+  unmountTui,
+} from '@/client/components/workspace/chat-timeline/tool-renderers/styles/tui-test-util';
 
-let container: HTMLElement;
-
-beforeAll(() => installDomGlobals(new Window({ url: 'http://localhost' })));
-afterAll(() => restoreDomGlobals());
-
-beforeEach(() => {
-  primeKabmoSettings({ kabmo_settings: { toolRenderStyle: 'tui' } });
-  container = document.createElement('div');
-  document.body.appendChild(container);
-});
-
-afterEach(() => {
-  render(null, container);
-  container.remove();
-});
-
-const OK_TOOL: ToolCallData = {
-  id: 'tui-ok',
-  type: 'bash',
-  name: 'bash',
-  title: 'Bash',
-  status: 'success',
-  command: 'bun test',
-  detail: 'bun test',
-  output: 'TUI_OUTPUT_TOKEN',
-  intent: 'Running the suite',
-  details: { wallTimeMs: 599, exitCode: 0 },
-} as ToolCallData;
-
-const FAILED_TOOL: ToolCallData = {
-  id: 'tui-fail',
-  type: 'bash',
-  name: 'bash',
-  title: 'Bash',
-  status: 'error',
-  command: 'bun test',
-  detail: 'bun test',
-  output: 'boom',
-  details: { exitCode: 1 },
-} as ToolCallData;
-
-const RUNNING_TOOL: ToolCallData = {
-  id: 'tui-run',
-  type: 'bash',
-  name: 'bash',
-  title: 'Bash',
-  status: 'running',
-  command: 'bun run build',
-  detail: 'bun run dev',
-  output: '',
-} as ToolCallData;
-
-const EDIT_TOOL: ToolCallData = {
-  id: 'tui-edit',
-  type: 'edit_file',
-  name: 'edit',
-  title: 'Edit',
-  status: 'success',
-  target: 'src/app.ts',
-  detail: 'src/app.ts',
-  output: 'Applied 6 changes.',
-  details: { diff: 'a\n+b\n+c\n-d\n' },
-} as ToolCallData;
-
-/** A command longer than any row can show, so the browser must ellipsize it
- *  (its text is never pre-clipped in the header). */
-const LONG_COMMAND = `bun test ${'--filter '.repeat(14)}`;
-const LONG_COMMAND_TOOL: ToolCallData = {
-  id: 'tui-long',
-  type: 'bash',
-  name: 'bash',
-  title: 'Bash',
-  status: 'success',
-  command: LONG_COMMAND,
-  detail: LONG_COMMAND,
-  input: { command: LONG_COMMAND },
-  output: '',
-} as ToolCallData;
-
-/** `eval` names its cell in the TITLE (`input.title`) and has no subject, so
- *  the trailing group must still reach the right edge. */
-const EVAL_TOOL: ToolCallData = {
-  id: 'tui-eval',
-  type: 'eval',
-  name: 'eval',
-  title: 'Eval',
-  status: 'success',
-  input: { code: '1 + 1', title: 'Run the suite' },
-  output: '2',
-} as ToolCallData;
-
-async function mount(tools: ToolCallData[]): Promise<HTMLElement> {
-  await act(async () => {
-    render(
-      h(SessionStateProvider, {
-        sessionId: 'spec-tui',
-        children: h(ToolCallingSection, { tools }),
-      }),
-      container,
-    );
-  });
-  return container;
-}
-
-function row(el: HTMLElement): HTMLElement {
-  const found = el.querySelector('[data-tool-row="tui"]');
-  if (!found) throw new Error('no tui row');
-  return found as HTMLElement;
-}
-
-function head(el: HTMLElement): HTMLElement {
-  return row(el).querySelector('button') as HTMLElement;
-}
-
-/** The head's own spans, in order: glyph wrapper, title, subject, outcome… */
-function headClasses(el: HTMLElement): string[] {
-  return Array.from(head(el).children).map((child) => (child as HTMLElement).className);
-}
-
-/** The bracketed outcome — the row's last word, beside the toggle glyph. */
-function outcomeSpan(el: HTMLElement): HTMLElement {
-  const found = Array.from(row(el).querySelectorAll('span')).find((node) =>
-    /^\[(done|failed|running|aborted|skipped)\]$/.test(node.textContent ?? ''),
-  );
-  if (!found) throw new Error('no outcome span in the row');
-  return found as HTMLElement;
-}
+beforeAll(installTuiDom);
+afterAll(restoreTuiDom);
+beforeEach(beginTuiCase);
+afterEach(endTuiCase);
 
 describe('the tui style', () => {
   test('the section announces the style and draws a LINE, not a card', async () => {
@@ -251,12 +142,12 @@ describe('the tui style', () => {
     expect(outcomeSpan(ok).textContent).toBe('[done]');
     expect(outcomeSpan(ok).className).toContain('text-success-text');
 
-    render(null, container);
+    unmountTui();
     const failed = await mount([FAILED_TOOL]);
     expect(outcomeSpan(failed).textContent).toBe('[failed]');
     expect(outcomeSpan(failed).className).toContain('text-error-text');
 
-    render(null, container);
+    unmountTui();
     const running = await mount([RUNNING_TOOL]);
     expect(outcomeSpan(running).textContent).toBe('[running]');
     expect(outcomeSpan(running).className).toContain('text-info-text');
@@ -273,25 +164,6 @@ describe('the tui style', () => {
     expect(head(el).textContent).toContain('599ms');
   });
 
-  test('expanding shows the shared body and collapsing hides it', async () => {
-    const el = await mount([OK_TOOL]);
-    expect(head(el).getAttribute('aria-label')).toBe('Expand Bash — bun test');
-    expect(el.querySelector('.code-surface')).toBeNull();
-
-    await act(async () => {
-      head(el).click();
-    });
-    expect(head(el).getAttribute('aria-expanded')).toBe('true');
-    expect(head(el).getAttribute('aria-label')).toBe('Collapse Bash — bun test');
-    expect(el.querySelector('.code-surface')).not.toBeNull();
-    expect(row(el).textContent).toContain('TUI_OUTPUT_TOKEN');
-
-    await act(async () => {
-      head(el).click();
-    });
-    expect(el.querySelector('.code-surface')).toBeNull();
-  });
-
   test('a diff keeps its two halves coloured inside one fact', async () => {
     const el = await mount([EDIT_TOOL]);
     const text = row(el).textContent ?? '';
@@ -305,51 +177,5 @@ describe('the tui style', () => {
   test('the per-card intent heading the section draws survives the style', async () => {
     const el = await mount([OK_TOOL]);
     expect(el.textContent).toContain('Running the suite');
-  });
-
-  test('the outcome label toggles like the chevron beside it', async () => {
-    const el = await mount([OK_TOOL]);
-    expect(el.querySelector('.code-surface')).toBeNull();
-
-    await act(async () => {
-      outcomeSpan(el).click();
-    });
-    expect(head(el).getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelector('.code-surface')).not.toBeNull();
-
-    await act(async () => {
-      outcomeSpan(el).click();
-    });
-    expect(head(el).getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('.code-surface')).toBeNull();
-  });
-
-  test('a call with nothing to expand keeps the outcome label inert', async () => {
-    const el = await mount([
-      {
-        ...OK_TOOL,
-        id: 'tui-bodyless',
-        type: 'custom',
-        name: 'custom-tool',
-        output: undefined,
-        input: {},
-        render: { normalized: true, key: 'custom' },
-      } as ToolCallData,
-    ]);
-    expect(head(el).getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('.code-surface')).toBeNull();
-    outcomeSpan(el).click();
-    expect(head(el).getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('.code-surface')).toBeNull();
-  });
-
-  test('the toggle affordance follows the open state', async () => {
-    const el = await mount([OK_TOOL]);
-    // `▸` closed, `▾` open — omp's own navigator glyphs.
-    expect(row(el).textContent).toContain('▸');
-    await act(async () => {
-      head(el).click();
-    });
-    expect(row(el).textContent).toContain('▾');
   });
 });

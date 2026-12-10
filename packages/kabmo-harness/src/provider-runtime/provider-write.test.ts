@@ -22,6 +22,8 @@ import { removeDir } from '@/test-support/remove-dir';
 import { writeProvider } from './provider-write.server';
 
 let home: string;
+/** Captured at module load, before any case points HOME at a temp directory. */
+const savedHome = Bun.env.HOME;
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'kabmo-provider-write-'));
@@ -31,6 +33,12 @@ beforeEach(() => {
 
 afterEach(() => {
   delete Bun.env.KABMO_TEST_HOME;
+  // `homeDir()` prefers `$HOME` over `os.homedir()`, so a HOME left behind
+  // leaks every later suite on the same process to this temp directory —
+  // measured on Windows, where `discovery-roots` then compared its expectations
+  // against a deleted temp dir.
+  if (savedHome === undefined) delete Bun.env.HOME;
+  else Bun.env.HOME = savedHome;
   removeDir(home);
 });
 
