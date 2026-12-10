@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { canonicalPath } from '@kabmo-labs/kabmo-fs/canonical';
 import {
   invalidateWorktreeTopology,
   sessionWorktreeMap,
@@ -24,9 +25,16 @@ function makeRoot(): string {
   return dir;
 }
 
-function entry(pathname: string, isPrimary = false): WorktreeEntry {
+/**
+ * An entry the way `listWorktrees` builds it: `canonicalPath` is the resolver the
+ * comparison itself uses. `fs.realpathSync` is NOT interchangeable on Windows —
+ * it answers the 8.3 SHORT spelling while `fs/promises.realpath` answers the
+ * long one, so fixtures built with the sync flavour never matched the canonical
+ * cwd and the lookup answered `undefined`/`null`.
+ */
+async function entry(pathname: string, isPrimary = false): Promise<WorktreeEntry> {
   return {
-    path: fs.realpathSync(pathname),
+    path: await canonicalPath(pathname),
     branch: isPrimary ? 'main' : path.basename(pathname),
     head: 'abc123',
     detached: false,
@@ -65,31 +73,31 @@ afterAll(() => {
 });
 
 describe('worktreeForCanonicalCwd', () => {
-  test('the deepest worktree containing the cwd wins', () => {
+  test('the deepest worktree containing the cwd wins', async () => {
     const root = makeRoot();
     const outer = path.join(root, 'outer');
     const inner = path.join(outer, 'inner');
     fs.mkdirSync(path.join(inner, 'chat'), { recursive: true });
 
-    const entries = [entry(root, true), entry(outer), entry(inner)];
+    const entries = await Promise.all([entry(root, true), entry(outer), entry(inner)]);
     const info = worktreeForCanonicalCwd(
       entries,
-      fs.realpathSync(path.join(inner, 'chat')),
-      fs.realpathSync(root),
+      await canonicalPath(path.join(inner, 'chat')),
+      await canonicalPath(root),
     );
 
-    expect(info?.path).toBe(fs.realpathSync(inner));
+    expect(info?.path).toBe(await canonicalPath(inner));
     expect(info?.branch).toBe('inner');
   });
 
-  test('a chat in the primary checkout or outside every worktree has no badge', () => {
+  test('a chat in the primary checkout or outside every worktree has no badge', async () => {
     const root = makeRoot();
     const outside = makeRoot();
     fs.mkdirSync(path.join(root, 'worktree'), { recursive: true });
 
-    const entries = [entry(root, true), entry(path.join(root, 'worktree'))];
-    expect(worktreeForCanonicalCwd(entries, fs.realpathSync(root), fs.realpathSync(root))).toBeNull();
-    expect(worktreeForCanonicalCwd(entries, fs.realpathSync(outside), fs.realpathSync(root))).toBeNull();
+    const entries = await Promise.all([entry(root, true), entry(path.join(root, 'worktree'))]);
+    expect(worktreeForCanonicalCwd(entries, await canonicalPath(root), await canonicalPath(root))).toBeNull();
+    expect(worktreeForCanonicalCwd(entries, await canonicalPath(outside), await canonicalPath(root))).toBeNull();
   });
 
   test('worktreeForCwd canonicalizes a symlinked cwd once', async () => {
@@ -99,8 +107,9 @@ describe('worktreeForCanonicalCwd', () => {
     const alias = path.join(root, 'alias');
     fs.symlinkSync(worktree, alias);
 
-    const info = await worktreeForCwd([entry(root, true), entry(worktree)], path.join(alias, 'chat'), root);
-    expect(info?.path).toBe(fs.realpathSync(worktree));
+    const entries = await Promise.all([entry(root, true), entry(worktree)]);
+    const info = await worktreeForCwd(entries, path.join(alias, 'chat'), root);
+    expect(info?.path).toBe(await canonicalPath(worktree));
   });
 });
 
@@ -115,8 +124,9 @@ describe('sessionWorktreeMap', () => {
       { id: 'c', cwd: repo },
     ]);
 
-    expect(map.get('a')?.path).toBe(fs.realpathSync(worktree));
-    expect(map.get('b')?.path).toBe(fs.realpathSync(worktree));
+    const expected = await canonicalPath(worktree);
+    expect(map.get('a')?.path).toBe(expected);
+    expect(map.get('b')?.path).toBe(expected);
     expect(map.has('c')).toBe(false);
   });
 });
