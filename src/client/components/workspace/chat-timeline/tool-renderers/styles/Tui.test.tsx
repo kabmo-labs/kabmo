@@ -307,6 +307,42 @@ describe('the tui style', () => {
     expect(el.textContent).toContain('Running the suite');
   });
 
+  test('the outcome label toggles like the chevron beside it', async () => {
+    const el = await mount([OK_TOOL]);
+    expect(el.querySelector('.code-surface')).toBeNull();
+
+    await act(async () => {
+      outcomeSpan(el).click();
+    });
+    expect(head(el).getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('.code-surface')).not.toBeNull();
+
+    await act(async () => {
+      outcomeSpan(el).click();
+    });
+    expect(head(el).getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.code-surface')).toBeNull();
+  });
+
+  test('a call with nothing to expand keeps the outcome label inert', async () => {
+    const el = await mount([
+      {
+        ...OK_TOOL,
+        id: 'tui-bodyless',
+        type: 'custom',
+        name: 'custom-tool',
+        output: undefined,
+        input: {},
+        render: { normalized: true, key: 'custom' },
+      } as ToolCallData,
+    ]);
+    expect(head(el).getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.code-surface')).toBeNull();
+    outcomeSpan(el).click();
+    expect(head(el).getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.code-surface')).toBeNull();
+  });
+
   test('the toggle affordance follows the open state', async () => {
     const el = await mount([OK_TOOL]);
     // `▸` closed, `▾` open — omp's own navigator glyphs.

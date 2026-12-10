@@ -187,8 +187,17 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             preceded the facts, so the label slid left with their width and two
             rows never lined up. It is OUTSIDE the button now, so it restates
             the head's type (12px / 1.55): without it the label inherits the
-            transcript's body size and reads a step larger than the line. */}
-        <span className={`shrink-0 text-[12px] leading-[1.55] font-semibold ${tone}`}>{`[${status.word.toLowerCase()}]`}</span>
+            transcript's body size and reads a step larger than the line.
+            Pointer-only, like the chevron: the head already owns
+            `aria-expanded`, and `[done]` sits beside the toggle where the eye
+            lands — it was a dead zone between the head and `▸`. */}
+        <span
+          onClick={canToggle ? handleToggle : undefined}
+          aria-hidden="true"
+          className={`shrink-0 text-[12px] leading-[1.55] font-semibold ${tone} ${
+            canToggle ? 'cursor-pointer' : 'cursor-default'
+          }`}
+        >{`[${status.word.toLowerCase()}]`}</span>
         {/* Pointer-only repeat of the head's toggle: the chip must sit LEFT of
             the glyph, and a button cannot nest inside the row's own button. The
             head still owns `aria-expanded`, so this span is hidden from AT. */}
