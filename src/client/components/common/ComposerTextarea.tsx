@@ -1,10 +1,13 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ClipboardEvent, KeyboardEvent, ReactElement, RefObject } from 'preact/compat';
 import { useComposerTrigger } from '@/client/hooks/chat/composer';
 import { useComposerHistory } from '@/client/hooks/chat/composer/history';
+import { useWordPrediction } from '@/client/hooks/chat/composer/use-word-prediction';
 import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
 import { ComposerPicker, type ComposerPickerPlacement } from '@/client/components/common/ComposerPicker';
+import { ComposerGhost } from '@/client/components/common/ComposerGhost';
 import { resolveComposerKeybindings, type ComposerKeybinding } from '@/shared/lib/chat/composer/keybindings';
+import { absorbProvisionalSpace, insertWordSuffix } from '@/shared/lib/chat/composer/word-prediction';
 
 export interface ComposerTextareaProps {
   value: string;
@@ -96,6 +99,18 @@ export function ComposerTextarea({
   // and then sits under the caret, reading as draft text; it is dropped the
   // moment the box is focused and comes back on blur while the draft is empty.
   const [focused, setFocused] = useState(false);
+  // The caret drives both the prediction anchor and where a ghost suffix is
+  // painted. `hasSelection` suppresses a ghost over selected text: omp would
+  // answer for the selection's end, but accepting it would replace prose the
+  // operator highlighted.
+  const [caret, setCaret] = useState(value.length);
+  const [hasSelection, setHasSelection] = useState(false);
+  const [composing, setComposing] = useState(false);
+  // Set when accepting a suffix moves the caret; the next render places it.
+  const pendingCaret = useRef<number | null>(null);
+  // Caret just after the space a Tab acceptance added, so the next typed
+  // character can take its place instead of leaving `word .` or a double space.
+  const provisionalSpace = useRef<number | null>(null);
   // Two owners, one node: the picker needs the element to place the caret after
   // a completion, and a caller may need it to measure the box.
   const setTextareaRef = (node: HTMLTextAreaElement | null) => {
@@ -105,12 +120,75 @@ export function ComposerTextarea({
   };
   const composer = useComposerTrigger({ value, setValue: onChange, textareaRef, disabled, rootPath, sessionId, harness, enabled: enablePicker });
   const history = useComposerHistory({ value, onChange, sessionId: sessionId ?? null, textareaRef });
+  const prediction = useWordPrediction({
+    value,
+    cursor: caret,
+    hasSelection,
+    sessionId,
+    // Only the focused box ghosts; a picker's own Tab/arrow handling must win,
+    // and a disabled or composing box has no caret to complete.
+    enabled: focused && !disabled && !composing && !composer.isOpen,
+  });
+
+  const syncSelection = (element: HTMLTextAreaElement) => {
+    const start = element.selectionStart ?? element.value.length;
+    const end = element.selectionEnd ?? start;
+    setCaret(end);
+    setHasSelection(start !== end);
+  };
+
+  useEffect(() => {
+    const element = textareaRef.current;
+    if (element) syncSelection(element);
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    const caretAfterInsert = pendingCaret.current;
+    if (caretAfterInsert !== null) {
+      pendingCaret.current = null;
+      element.focus();
+      element.setSelectionRange(caretAfterInsert, caretAfterInsert);
+      syncSelection(element);
+      return;
+    }
+    // A programmatic draft change (history recall, picker insert) leaves the
+    // browser's caret somewhere; read it instead of keeping the old offset.
+    if (element.ownerDocument.activeElement === element) syncSelection(element);
+  }, [value]);
+
+  const acceptWord = (addSpace: boolean) => {
+    const suffix = prediction.suffix;
+    if (!suffix) return;
+    const next = insertWordSuffix(value, caret, addSpace ? `${suffix} ` : suffix);
+    prediction.accept();
+    pendingCaret.current = next.caret;
+    provisionalSpace.current = addSpace ? next.caret : null;
+    onChange(next.value);
+  };
 
   useOnClickOutside(wrapperRef, composer.close);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // The autocomplete owns Arrow/Enter/Tab/Escape while it is open.
     if (composer.handleKeyDown(e)) return;
+    // Tab (or Right at the end of a line) takes the ghost suffix instead of
+    // moving focus or the caret. This runs before history so a suggestion on a
+    // one-line draft cannot be swallowed by the recall hook.
+    const acceptKey = e.key === 'Tab'
+      || (e.key === 'ArrowRight' && (caret === value.length || value[caret] === '\n'));
+    if (
+      prediction.suffix
+      && !hasSelection
+      && !composing
+      && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
+      && acceptKey
+    ) {
+      e.preventDefault();
+      acceptWord(e.key === 'Tab');
+      return;
+    }
     // ArrowUp / ArrowDown recall a previous prompt when the caret is at the
     // list's edge of the draft (see the hook). Checked before Enter so a
     // recalled prompt can be sent with the composer's normal binding.
@@ -158,12 +236,43 @@ export function ComposerTextarea({
         ref={setTextareaRef}
         data-testid="composer-input"
         value={value}
-        onChange={composer.handleChange}
-        onCompositionStart={composer.handleCompositionStart}
-        onCompositionEnd={composer.handleCompositionEnd}
+        onChange={(event) => {
+          const adjusted = absorbProvisionalSpace(value, event.currentTarget.value, provisionalSpace.current);
+          provisionalSpace.current = null;
+          if (adjusted) {
+            pendingCaret.current = adjusted.caret;
+            const element = event.currentTarget;
+            if (adjusted.value === value) {
+              // The user's keystroke only added the provisional space back;
+              // the prop does not change, so Preact will not rewrite the DOM.
+              element.value = adjusted.value;
+              element.setSelectionRange(adjusted.caret, adjusted.caret);
+              syncSelection(element);
+            } else {
+              onChange(adjusted.value);
+            }
+            return;
+          }
+          composer.handleChange(event);
+          syncSelection(event.currentTarget);
+        }}
+        onSelect={(event) => syncSelection(event.currentTarget)}
+        onClick={(event) => syncSelection(event.currentTarget)}
+        onCompositionStart={() => {
+          setComposing(true);
+          composer.handleCompositionStart();
+        }}
+        onCompositionEnd={(event) => {
+          setComposing(false);
+          composer.handleCompositionEnd();
+          syncSelection(event.currentTarget);
+        }}
         onKeyDown={handleKeyDown}
         onPaste={onPaste}
-        onFocus={() => setFocused(true)}
+        onFocus={(event) => {
+          setFocused(true);
+          syncSelection(event.currentTarget);
+        }}
         onBlur={() => setFocused(false)}
         disabled={disabled}
         placeholder={focused ? '' : placeholder}
@@ -179,6 +288,16 @@ export function ComposerTextarea({
             : undefined
         }
       />
+
+      {prediction.suffix && !hasSelection ? (
+        <ComposerGhost
+          textareaRef={textareaRef}
+          value={value}
+          cursor={caret}
+          suffix={prediction.suffix}
+          onAccept={() => acceptWord(true)}
+        />
+      ) : null}
 
       <ComposerPicker
         open={composer.isOpen}

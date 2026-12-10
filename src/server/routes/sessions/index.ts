@@ -28,6 +28,7 @@ import {
   getLastOpenedSession,
   markSessionOpened,
 } from '@/server/routes/sessions/last-opened';
+import { predictWord, predictWordFeedback } from '@/server/routes/sessions/predict-word';
 
 export const sessionsBindings: HandlerBinding[] = [
   ...bindingsFor(sessionsList, '/api/sessions/list'),
@@ -90,6 +91,10 @@ export const sessionsBindings: HandlerBinding[] = [
   ...actionBindings(sessionsQueue.nudgeQueueDelivery, '/api/sessions/:sessionId/queue/deliver'),
   ...actionBindings(renameSession, '/api/sessions/:sessionId/rename'),
   ...actionBindings(renameWithAi, '/api/sessions/:sessionId/rename-with-ai'),
+  // Composer ghost text. Both are POST-only side channels to the live omp
+  // child; a GET on the path is the route shape's 405, not a session read.
+  { method: 'POST', path: '/api/sessions/:sessionId/predict-word', handler: predictWord },
+  { method: 'POST', path: '/api/sessions/:sessionId/predict-word/feedback', handler: predictWordFeedback },
   ...actionBindings(putSessionState, '/api/sessions/:sessionId/state', getSessionState),
   // What a native shell restores on its next launch. POST-only: the write is a
   // side effect of opening, and a GET on the path is the ported route shape's
