@@ -82,11 +82,6 @@ export function EditorTab({
             : 'text-ink/60 hover:text-ink'
         }`}
       >
-        {/* The close control LEADS the tab: it sits before the mark, where the
-            strip's own edge makes it a fixed target instead of one that moves
-            with the name's width. One control, two meanings — the dirty dot
-            takes this slot while the buffer differs from disk. */}
-        <TabCloseButton dirty={dirty} active={isActive} label={`Close ${file.name}`} onClose={onClose} />
         {file.isDiff ? (
           <GitCompare size={14} className="text-info-text flex-shrink-0" />
         ) : (
@@ -105,13 +100,14 @@ export function EditorTab({
             {statusInfo.charStatus}
           </span>
         )}
+        <TabCloseButton dirty={dirty} active={isActive} label={`Close ${file.name}`} onClose={onClose} />
       </div>
     </div>
   );
 }
 
 /**
- * A tab's leading control: a dot while the tab is dirty, the `×` otherwise.
+ * A tab's trailing control: a dot while the tab is dirty, the `×` otherwise.
  *
  * One control, two meanings, because a dirty tab's primary action is still
  * "close" — the dot says what closing would cost, and the pointer reveals the

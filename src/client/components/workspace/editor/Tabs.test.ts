@@ -189,14 +189,14 @@ describe('EditorTabs panel-chip style', () => {
 });
 
 describe('EditorTabs strip reveal', () => {
-  test('the close control leads the tab, before the icon', async () => {
+  test('the close control trails the name, after the icon', async () => {
     await mount(new Set());
     const chip = nameNode('keep.ts')!.parentElement as HTMLElement;
     const children = [...chip.children];
-    expect(children[0]?.getAttribute('aria-label')).toBe('Close keep.ts');
+    expect(children[children.length - 1]?.getAttribute('aria-label')).toBe('Close keep.ts');
     const icon = chip.querySelector('[data-file-brand]');
     expect(icon).not.toBeNull();
-    expect(children.indexOf(icon as unknown as Element)).toBe(1);
+    expect(children.indexOf(icon as unknown as Element)).toBe(0);
   });
 
   test('opening the rightmost tab shifts the strip instead of clipping it', async () => {
