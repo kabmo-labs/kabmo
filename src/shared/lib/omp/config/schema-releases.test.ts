@@ -307,20 +307,11 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries['prewalk.auto']?.values).toContain('escalate');
   });
 
-  test("19.2.1's background-reaping row is offered", () => {
-    // One net row. The reminder and session-end reaping are off under RPC (the
-    // description says so), so nothing in Kabmo reads it — but the panel is the
-    // only place an omp setting is reachable, and a schema regenerated without
-    // the row removes it entirely. 19.4.0 reworded the tail to "off in
-    // non-interactive runs (print, RPC, ACP)"; the RPC clause is the reason
-    // Kabmo can ignore the row, so pin that instead of the whole sentence.
-    const entry = OMP_SCHEMA.entries['bash.reapBackground'];
-    expect(entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default }).toEqual({
-      type: 'boolean',
-      tab: 'shell',
-      group: 'Bash',
-      default: true,
-    });
-    expect(entry?.ui.description).toContain('off in non-interactive runs');
+  test("19.2.1's background-reaping row is retired by 19.4.10", () => {
+    // `bash.reapBackground` (and the auto-background switches beside it) were
+    // deleted with 19.4.10's Bash rework: omp's loader drops a stale key, so a
+    // schema row that still offered it would guarantee an `Unknown setting:`
+    // refusal on write.
+    expect(OMP_SCHEMA.entries['bash.reapBackground']).toBeUndefined();
   });
 });

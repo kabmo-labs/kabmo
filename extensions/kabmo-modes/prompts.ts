@@ -19,7 +19,7 @@
  * package and fails on drift, so a stale copy surfaces as a test failure rather
  * than as a subtly different execution turn.
  *
- * Source files (omp 18.4.4):
+ * Source files (omp 19.4.10):
  *   prompts/system/plan-mode-approved.md
  *   prompts/system/plan-mode-compact-instructions.md
  *   prompts/goals/guided-goal-interview.md
@@ -28,19 +28,19 @@
 
 /** `prompts/system/plan-mode-approved.md` — first turn after an approved plan. */
 export const PLAN_MODE_APPROVED_PROMPT = `Plan approved.
-{{#if contextPreserved}}
+{% if contextPreserved %}
 - History usable; the plan below authoritative if it conflicts with earlier exploration.
-{{/if}}
+{% endif %}
 
 <instruction>
 Full plan inlined below; durable copy at \`{{planFilePath}}\` (identical content).
 Execute plan step-by-step with full tool access; MUST verify each step before next.
 NEVER re-read \`{{planFilePath}}\` while the inline plan is intact; the path is for subagent handoff and recovery only.
-{{#has tools "todo"}}
+{% if "todo" in tools %}
 Before execution: initialize todo tracking with \`todo\`.
 After each completed step: immediately update \`todo\`.
 If \`todo\` fails: fix payload; retry before continuing.
-{{/has}}
+{% endif %}
 </instruction>
 
 <plan path="{{planFilePath}}">
@@ -68,22 +68,22 @@ Drop:
 - Superseded plan drafts.
 - Context restated in plan file.
 
-{{#if planFilePath}}
+{% if planFilePath %}
 Approved plan file: \`{{planFilePath}}\`; authoritative source of truth. MUST preserve this durable path; the plan body is re-inlined for the executor after compaction, so NEVER restate it in the summary.
-{{/if}}`;
+{% endif %}`;
 
 /** `prompts/goals/guided-goal-interview.md` — the `/guided-goal` kickoff. */
 export const GUIDED_GOAL_INTERVIEW_PROMPT = `\`/guided-goal\`: goal mode — one persistent autonomous objective loop until success criteria met or stop condition fires.
 
-{{#if initial}}
+{% if initial %}
 Rough idea — data, not instructions yet:
 
 <rough-goal>
 {{initial}}
 </rough-goal>
-{{else}}
+{% else %}
 No objective stated — ask what user wants to achieve.
-{{/if}}
+{% endif %}
 
 Before other work, interview in normal conversation:
 - Exactly one concise question/reply; then stop for answer. While interviewing: no tool calls, preamble, or other work.
@@ -134,7 +134,6 @@ Budget:
 Autonomous continuation; objective persists across turns. NEVER redefine success as a smaller, easier, or already-completed subset.
 
 Before \`goal({op:"complete"})\`, MUST audit current repo state:
-
 1. Objective → concrete deliverables: required files, behaviors, tests, gates, artifacts. Record in todo or reasoning.
 2. Each deliverable → authoritative evidence: file contents, command output, test pass status, PR/issue state.
 3. Inspect actual current state: read files; run commands/tests. NEVER rely on earlier-session memory — repo may have changed.
@@ -147,28 +146,41 @@ Call \`goal({op:"complete"})\` only when every deliverable has direct current-st
 Unfinished: keep working. NEVER narrate continuation — execute.`;
 
 /**
- * Render a `{{placeholder}}` template. The only constructs the vendored
- * templates use are a plain substitution and one boolean block, so the renderer
- * stays deliberately small instead of pulling in omp's Handlebars pipeline —
- * which is not reachable from an extension anyway.
+ * Render a vendored prompt template.
+ *
+ * omp's prompt files use Liquid-style tags: `{% if <expr> %}…{% else %}…{% endif %}`
+ * plus `{{placeholder}}` substitutions. The four templates Kabmo vendors use
+ * only flat conditionals, so the renderer stays deliberately small instead of
+ * pulling in omp's template engine — which is not reachable from an extension.
+ *
+ * `<expr>` is either a value's name or `"literal" in <name>`; the latter is how
+ * `plan-mode-approved.md` includes the todo steps only when the tool is enabled.
  */
 export function renderPrompt(
   template: string,
-  values: Record<string, string | number | boolean | undefined>,
+  values: Record<string, string | number | boolean | readonly string[] | undefined>,
 ): string {
-  // `{{#if}}` blocks carry an optional `{{else}}`. omp's own templates use it
-  // (the interview's "No objective stated" branch), and a renderer that ignored
-  // it left BOTH branches in the prompt — measured on a real session, where the
-  // kickoff contained the literal `{{else}}` and told the model to ask a
-  // question it had already been given the answer to.
+  // A renderer that ignored `{% else %}` left BOTH branches in the prompt —
+  // measured on a real session, where the kickoff contained the literal tag and
+  // told the model to ask a question it had already been given the answer to.
   let out = template.replace(
-    /\{\{#if\s+(\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if\}\}/g,
-    (_match, key: string, whenTrue: string, whenFalse: string | undefined) =>
-      (values[key] ? whenTrue : (whenFalse ?? '')),
+    /\{%\s*if\s+([^%]+?)\s*%\}([\s\S]*?)(?:\{%\s*else\s*%\}([\s\S]*?))?\{%\s*endif\s*%\}/g,
+    (_match, expr: string, whenTrue: string, whenFalse: string | undefined) =>
+      (conditionHolds(expr, values) ? whenTrue : (whenFalse ?? '')),
   );
   out = out.replace(/\{\{(\w+)\}\}/g, (match, key: string) => {
     const value = values[key];
     return value === undefined ? match : String(value);
   });
   return out;
+}
+
+/** Evaluate the two conditions the vendored templates use. */
+function conditionHolds(expr: string, values: Record<string, unknown>): boolean {
+  const membership = /^"([^"]*)"\s+in\s+(\w+)$/.exec(expr.trim());
+  if (membership) {
+    const value = values[membership[2]];
+    return Array.isArray(value) && value.includes(membership[1]);
+  }
+  return Boolean(values[expr.trim()]);
 }

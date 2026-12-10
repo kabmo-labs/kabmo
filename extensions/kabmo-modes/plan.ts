@@ -270,6 +270,7 @@ export async function decidePlan(
     planFilePath: current.planFilePath,
     planContent: current.planContent,
     contextPreserved: choice !== 'Approve and execute',
+    tools: session.getEnabledToolNames?.() ?? [],
   });
   api.sendMessage?.({ customType: PLAN_MODE_REFERENCE_TYPE, content: prompt, display: false }, { triggerTurn: true });
   emitDecision(ctx, { choice, title: current.title });

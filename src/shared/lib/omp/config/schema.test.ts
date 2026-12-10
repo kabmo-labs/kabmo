@@ -185,7 +185,9 @@ describe('entriesForTab', () => {
     const keys = rows.map(([key]) => key);
     expect(rows.every(([, entry]) => entry.ui.tab === 'shell')).toBe(true);
     expect(keys).toContain('shellPath');
-    expect(keys).toContain('bash.autoBackground.thresholdMs');
+    // omp 19.4.10 retired `bash.autoBackground.thresholdMs`; offering the extra
+    // row would write a key its loader now deletes.
+    expect(keys).not.toContain('bash.autoBackground.thresholdMs');
     // Extras are appended after the upstream entries.
     expect(keys.indexOf('shellPath')).toBeGreaterThan(-1);
     const upstreamKeys = keys.filter((key) => key in OMP_SCHEMA.entries);

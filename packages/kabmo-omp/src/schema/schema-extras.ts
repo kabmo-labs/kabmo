@@ -206,17 +206,6 @@ export const SCHEMA_EXTRAS: Record<string, SchemaEntry> = {
       description: 'Override the shell binary used by bash.',
     },
   },
-  'bash.autoBackground.thresholdMs': {
-    type: 'number',
-    default: 60000,
-    ui: {
-      tab: 'shell',
-      group: 'Bash',
-      label: 'Auto-Background Threshold (ms)',
-      description: 'Threshold before auto-backgrounding long-running commands.',
-    },
-  },
-
   // ── Tasks / subagents ────────────────────────────────────────────────────
   'task.agentAdvisor': {
     type: 'record',

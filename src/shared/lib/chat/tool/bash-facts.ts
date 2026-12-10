@@ -82,9 +82,23 @@ export function bashFacts(tool: ToolCallData, isError: boolean): ToolFact[] {
     if (lines > 1) facts.push({ kind: 'count', label: `${lines} lines` });
   }
 
-  const async = asRecord(details.async);
-  if (async?.state === 'running') {
-    facts.push({ kind: 'warn', label: `background ${asString(async.jobId) ?? ''}`.trim(), tone: 'warn' });
+  // omp 19.4.10: `cmd &` returns with the jobs it left running in
+  // `details.backgroundJobs`. The command's own exit code says nothing about
+  // them, so without a chip a backed-off service read as a clean one-shot.
+  const jobs = Array.isArray(details.backgroundJobs) ? details.backgroundJobs : [];
+  if (jobs.length > 0) {
+    const first = asRecord(jobs[0]);
+    const label = asString(first?.label) ?? asString(first?.id);
+    facts.push({
+      kind: 'warn',
+      label: jobs.length === 1 && label ? `background ${label}` : `background ${jobs.length} jobs`,
+      tone: 'warn',
+    });
+  } else {
+    const async = asRecord(details.async);
+    if (async?.state === 'running') {
+      facts.push({ kind: 'warn', label: `background ${asString(async.jobId) ?? ''}`.trim(), tone: 'warn' });
+    }
   }
 
   const timeoutSeconds = asNumber(details.timeoutSeconds);

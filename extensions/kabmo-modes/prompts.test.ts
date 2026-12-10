@@ -59,24 +59,59 @@ describe('vendored omp prompt templates', () => {
 
 describe('renderPrompt', () => {
   test('substitutes placeholders and drops a falsy block', () => {
-    const rendered = renderPrompt('A {{x}} {{#if y}}YES{{/if}} B', { x: 1, y: false });
+    const rendered = renderPrompt('A {{x}} {% if y %}YES{% endif %} B', { x: 1, y: false });
     expect(rendered).toBe('A 1  B');
   });
 
   test('keeps a truthy block and leaves unknown placeholders intact', () => {
-    const rendered = renderPrompt('{{#if y}}YES {{z}}{{/if}}', { y: true });
+    const rendered = renderPrompt('{% if y %}YES {{z}}{% endif %}', { y: true });
     expect(rendered).toBe('YES {{z}}');
   });
 
-  test('an {{else}} branch replaces the block instead of surviving in it', () => {
+  test('an {% else %} branch replaces the block instead of surviving in it', () => {
     // The guided interview template uses this shape. A renderer that ignored
-    // `{{else}}` left BOTH branches in the prompt — measured on a real session,
-    // where the kickoff carried the literal `{{else}}` and told the model to ask
-    // for an objective it had just been given.
-    const template = '{{#if initial}}HAVE {{initial}}{{else}}ASK{{/if}}';
+    // the else tag left BOTH branches in the prompt — measured on a real
+    // session, where the kickoff carried the literal tag and told the model to
+    // ask for an objective it had just been given.
+    const template = '{% if initial %}HAVE {{initial}}{% else %}ASK{% endif %}';
 
     expect(renderPrompt(template, { initial: 'speed up the tests' })).toBe('HAVE speed up the tests');
     expect(renderPrompt(template, {})).toBe('ASK');
-    expect(renderPrompt(template, { initial: 'x' })).not.toContain('{{else}}');
+    expect(renderPrompt(template, { initial: 'x' })).not.toContain('{% else %}');
+  });
+
+  test('a membership check reads the enabled tool list', () => {
+    // `plan-mode-approved.md` gates its todo steps on `"todo" in tools`.
+    const template = '{% if "todo" in tools %}TODO{% else %}NO TODO{% endif %}';
+    expect(renderPrompt(template, { tools: ['todo', 'bash'] })).toBe('TODO');
+    expect(renderPrompt(template, { tools: ['bash'] })).toBe('NO TODO');
+    expect(renderPrompt(template, {})).toBe('NO TODO');
+  });
+
+  test('every vendored template renders without leaving a control tag', () => {
+    // The drift check above pins the text; this pins that the renderer covers
+    // every construct in it. omp moved these files from `{{#if}}` to Liquid's
+    // `{% if %}` syntax, and an unhandled tag would reach the model literally.
+    const cases: Array<[string, Parameters<typeof renderPrompt>[1]]> = [
+      [PLAN_MODE_APPROVED_PROMPT, {
+        planFilePath: '/tmp/PLAN.md',
+        planContent: '1. do it',
+        contextPreserved: true,
+        tools: ['todo', 'bash'],
+      }],
+      [PLAN_MODE_COMPACT_INSTRUCTIONS_PROMPT, { planFilePath: '/tmp/PLAN.md' }],
+      [GUIDED_GOAL_INTERVIEW_PROMPT, { initial: 'make it faster' }],
+      [GUIDED_GOAL_INTERVIEW_PROMPT, {}],
+      [GOAL_CONTINUATION_PROMPT, {
+        objective: 'x',
+        tokensUsed: 1,
+        tokenBudget: 2,
+        remainingTokens: 1,
+        timeUsedSeconds: 3,
+      }],
+    ];
+    for (const [template, values] of cases) {
+      expect(renderPrompt(template, values)).not.toMatch(/\{%|\{\{#|\{\{\//);
+    }
   });
 });

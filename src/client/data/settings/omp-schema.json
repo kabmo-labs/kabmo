@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 692 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 694 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -1655,6 +1655,35 @@
         "label": "Prediction Alternatives",
         "description": "Ask for up to four distinct predictions instead of one, most likely first. The ghost text shows the first one your draft matches; after inserting one, press ⇥ again to pick another. The same single request returns a few more output tokens",
         "condition": "composerPredictionsEnabled"
+      }
+    },
+    "composer.predictionTimeoutMs": {
+      "type": "number",
+      "default": 15000,
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Prediction Timeout",
+        "description": "How long to wait for a prediction; one that has not arrived by then is no longer shown. Raise it on slow providers where predictions regularly time out",
+        "condition": "composerPredictionsEnabled",
+        "options": [
+          {
+            "value": "5000",
+            "label": "5 seconds"
+          },
+          {
+            "value": "15000",
+            "label": "15 seconds"
+          },
+          {
+            "value": "30000",
+            "label": "30 seconds"
+          },
+          {
+            "value": "60000",
+            "label": "1 minute"
+          }
+        ]
       }
     },
     "spelling.autocorrect": {
@@ -5059,7 +5088,9 @@
         "remote",
         "snapcompact",
         "handoff",
+        "spotlight",
         "shake",
+        "smolscan",
         "soft"
       ],
       "ui": {
@@ -5084,14 +5115,24 @@
             "description": "Generate a handoff document and continue from it as the compaction summary"
           },
           {
-            "value": "soft",
-            "label": "Soft compaction",
-            "description": "Summarize in place with a compaction model without using server compaction"
+            "value": "spotlight",
+            "label": "Spotlight",
+            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget"
           },
           {
             "value": "shake",
             "label": "Shake",
-            "description": "Drop recoverable heavy content in place without an LLM call"
+            "description": "Progressively compact and elide recoverable heavy content in place without an LLM call"
+          },
+          {
+            "value": "smolscan",
+            "label": "Smolscan",
+            "description": "Have the @smol model scan the turn index, mark key turns verbatim, and deliver a grounded digest"
+          },
+          {
+            "value": "soft",
+            "label": "Soft compaction",
+            "description": "Summarize in place with a compaction model without using server compaction"
           }
         ],
         "ordered": true
@@ -5292,7 +5333,58 @@
         "tab": "context",
         "group": "Compaction",
         "label": "Idle Compaction",
-        "description": "Compact context while idle when token count exceeds threshold"
+        "description": "Compact context when idle exceeds threshold (warm-prefix methods run on the idle timer; prefix-free methods run on cold resumption)"
+      }
+    },
+    "compaction.idleMethodOrder": {
+      "type": "array",
+      "default": [
+        "spotlight",
+        "shake"
+      ],
+      "ui": {
+        "tab": "context",
+        "group": "Compaction",
+        "label": "Idle Compaction Method Order",
+        "description": "Preferred fallback order for idle compaction; prefix-free methods (spotlight, shake, smolscan, snapcompact) defer to cold resumption while warm-prefix methods (remote, handoff, soft) run on the idle timer",
+        "options": [
+          {
+            "value": "remote",
+            "label": "Server compaction",
+            "description": "Use provider-native server compaction (OpenAI Responses compact, Anthropic compaction beta, including on Bedrock) when the active route supports it"
+          },
+          {
+            "value": "snapcompact",
+            "label": "Snapcompact",
+            "description": "Archive history onto dense bitmap images the active vision model reads back; no LLM call"
+          },
+          {
+            "value": "handoff",
+            "label": "Handoff",
+            "description": "Generate a handoff document and continue from it as the compaction summary"
+          },
+          {
+            "value": "spotlight",
+            "label": "Spotlight",
+            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget"
+          },
+          {
+            "value": "shake",
+            "label": "Shake",
+            "description": "Progressively compact and elide recoverable heavy content in place without an LLM call"
+          },
+          {
+            "value": "smolscan",
+            "label": "Smolscan",
+            "description": "Have the @smol model scan the turn index, mark key turns verbatim, and deliver a grounded digest"
+          },
+          {
+            "value": "soft",
+            "label": "Soft compaction",
+            "description": "Summarize in place with a compaction model without using server compaction"
+          }
+        ],
+        "ordered": true
       }
     },
     "compaction.idleThresholdTokens": {
@@ -5397,6 +5489,38 @@
         "group": "Compaction",
         "label": "Elide Uneventful Results",
         "description": "Prune tool results flagged contextually useless (no matches, timed-out waits) once consumed (cache-aware)"
+      }
+    },
+    "compaction.spotlightTargetTokens": {
+      "type": "number",
+      "default": 64000,
+      "ui": {
+        "tab": "context",
+        "group": "Compaction",
+        "label": "Spotlight Target Tokens",
+        "description": "Target token budget for Spotlight contextual compaction and progressive trimming",
+        "options": [
+          {
+            "value": "32000",
+            "label": "32K tokens"
+          },
+          {
+            "value": "48000",
+            "label": "48K tokens"
+          },
+          {
+            "value": "64000",
+            "label": "64K tokens"
+          },
+          {
+            "value": "96000",
+            "label": "96K tokens"
+          },
+          {
+            "value": "128000",
+            "label": "128K tokens"
+          }
+        ]
       }
     },
     "snapcompact.systemPrompt": {
@@ -7768,16 +7892,6 @@
         ]
       }
     },
-    "async.enabled": {
-      "type": "boolean",
-      "default": true,
-      "ui": {
-        "tab": "tools",
-        "group": "Execution",
-        "label": "Async Execution",
-        "description": "Enable async bash commands and background task execution"
-      }
-    },
     "async.printWake": {
       "type": "boolean",
       "default": true,
@@ -7785,7 +7899,7 @@
         "tab": "tools",
         "group": "Execution",
         "label": "Wake Print Mode on Job Results",
-        "description": "In print mode (-p, --mode json), keep running after the last prompt while this run's background jobs are active, and start another turn in the same session with each job's result; exits once no job or result is pending. Off: print mode exits after its prompts and cancels running jobs, and slow bash/eval calls are not auto-backgrounded"
+        "description": "In print mode (-p, --mode json), keep running after the last prompt for managed job results and wake the session to handle them. Shell children left running with & do not hold the final answer. Off: print mode exits after its prompts, and slow bash/eval calls stay in the foreground"
       }
     },
     "async.widgets": {
@@ -8092,26 +8206,6 @@
         "description": "Evaluate literal && chains per command; unmatched commands use normal bash approval policy and mode"
       }
     },
-    "bash.autoBackground.enabled": {
-      "type": "boolean",
-      "default": true,
-      "ui": {
-        "tab": "shell",
-        "group": "Bash",
-        "label": "Bash Auto-Background",
-        "description": "Automatically background long-running bash commands and deliver the result later"
-      }
-    },
-    "bash.reapBackground": {
-      "type": "boolean",
-      "default": true,
-      "ui": {
-        "tab": "shell",
-        "group": "Bash",
-        "label": "Reap Background Processes",
-        "description": "Remind the agent about processes its bash calls left running (`cmd &`, `nohup`) when it stops, and kill the `&` ones at session end unless registered as services; off in non-interactive runs (print, RPC, ACP)"
-      }
-    },
     "bash.gitGuard": {
       "type": "boolean",
       "default": false,
@@ -8248,16 +8342,6 @@
         "group": "Eval & Runtimes",
         "label": "Fresh Workpool Agents",
         "description": "Spawn a new subagent for every workpool item instead of reusing workers or batching queued items"
-      }
-    },
-    "eval.autoBackground.enabled": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "shell",
-        "group": "Eval & Runtimes",
-        "label": "Eval Auto-Background",
-        "description": "Automatically background long-running eval cells and deliver the result later"
       }
     },
     "python.kernelMode": {
@@ -8603,7 +8687,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Batch Task Calls",
-        "description": "Switch the task tool to its batch shape: one call carries { context, tasks[] } — one subagent per item, with an optional per-item agent (defaulting to the session spawn-policy agent), per-item isolation, and a required shared context prepended to every assignment. With async.enabled=true, each spawn runs as an independent background agent with the normal idle/parked lifecycle; otherwise the call blocks for merged results. Disable to restore the flat single-spawn schema."
+        "description": "Switch the task tool to its batch shape: one call carries { context, tasks[] } — one subagent per item, with an optional per-item agent (defaulting to the session spawn-policy agent), per-item isolation, and a required shared context prepended to every assignment. Nonblocking agents return job IDs; blocking agents return inline. Disable to restore the flat single-spawn schema."
       }
     },
     "task.steps": {
@@ -8905,7 +8989,17 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Agent Idle TTL",
-        "description": "How long an idle subagent stays live in memory before being parked to disk (ms). Parked agents are revived automatically when messaged or resumed. 0 keeps idle agents live until exit."
+        "description": "How long an idle subagent stays live in memory before being parked to disk (ms). Parked agents are revived automatically when messaged or resumed. 0 turns the timer off; Max Idle Agents still applies."
+      }
+    },
+    "task.maxIdleAgents": {
+      "type": "number",
+      "default": 16,
+      "ui": {
+        "tab": "tasks",
+        "group": "Subagents",
+        "label": "Max Idle Agents",
+        "description": "How many finished subagents stay live in memory at once. Beyond this, the ones idle longest are parked to disk right away, even before their idle TTL; they are revived automatically when messaged or resumed. 0 removes the limit."
       }
     },
     "task.softRequestBudget": {
@@ -9363,6 +9457,61 @@
         "group": "Grep & Browser",
         "label": "Browser Relay URL",
         "description": "Override local browser relay discovery, for example to reach a relay forwarded from another machine."
+      }
+    },
+    "browser.relayBrowser": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "chrome",
+        "chrome-beta",
+        "chrome-dev",
+        "chrome-canary",
+        "chromium",
+        "brave",
+        "helium"
+      ],
+      "ui": {
+        "tab": "tools",
+        "group": "Grep & Browser",
+        "label": "Browser Relay Browser",
+        "description": "The browser `omp browser-relay install` registers the extension in and `omp browser-relay chill` restarts. Auto picks Google Chrome when installed, else the first supported browser found; a named browser that is not installed is reported, never replaced by another.",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto",
+            "description": "Google Chrome when installed, else the first browser found"
+          },
+          {
+            "value": "chrome",
+            "label": "Google Chrome"
+          },
+          {
+            "value": "chrome-beta",
+            "label": "Google Chrome Beta"
+          },
+          {
+            "value": "chrome-dev",
+            "label": "Google Chrome Dev"
+          },
+          {
+            "value": "chrome-canary",
+            "label": "Google Chrome Canary"
+          },
+          {
+            "value": "chromium",
+            "label": "Chromium"
+          },
+          {
+            "value": "brave",
+            "label": "Brave"
+          },
+          {
+            "value": "helium",
+            "label": "Helium"
+          }
+        ]
       }
     },
     "browser.headless": {
@@ -10249,6 +10398,16 @@
         "group": "Developer",
         "label": "Spotlight Experiment",
         "description": "Shape tool output and rank find results with Stencil Spotlight, and log each shaped result to the session"
+      }
+    },
+    "dev.perfSampling": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "tools",
+        "group": "Developer",
+        "label": "Background CPU Sampling",
+        "description": "While an agent run is active, CPU-profile every thread for 5-20 s at random intervals; the daemon aggregates CPU hotspots and event-loop stalls into perf/perf.db under the agent dir"
       }
     }
   }

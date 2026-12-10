@@ -1339,7 +1339,75 @@ fi
 # charts, the Secret-detected "Not a secret" paste and `/secrets rm #<n>`, and
 # the provider/terminal/ACP fixes that never leave omp's host — host-side,
 # omp-TUI, pi-wire or model-facing.
-OMP_VERSION="${OMP_VERSION:-19.4.9}"
+#
+# 19.4.10 (2026-12-09) is a BREAKING release upstream: the Bash tool no longer
+# accepts `async` (a call returns when its command does; `cmd &` leaves it
+# running, and bash/eval share a 60-second foreground window), and
+# `async.enabled`, `bash.autoBackground.*`, `eval.autoBackground.*` and
+# `bash.reapBackground` are gone. omp's loader deletes a stale key, so Kabmo
+# must not offer one.
+#
+# The schema loses four panel rows (`async.enabled`,
+# `bash.autoBackground.enabled`, `bash.reapBackground`,
+# `eval.autoBackground.enabled`); the two `*.autoBackground.thresholdMs` records
+# it also loses were config-only. It gains six panel rows plus two config-only
+# records:
+#   - `composer.predictionTimeoutMs` (interaction/Input, number, default 15000,
+#     gated on `composerPredictionsEnabled`);
+#   - `compaction.idleMethodOrder` (context/Compaction, ordered array, default
+#     `["spotlight","shake"]`) and `compaction.spotlightTargetTokens`
+#     (context/Compaction, number, default 64000);
+#   - `task.maxIdleAgents` (tasks/Subagents, number, default 16);
+#   - `browser.relayBrowser` (tools/Grep & Browser, enum
+#     `auto|chrome|chrome-beta|chrome-dev|chrome-canary|chromium|brave|helium`,
+#     default `auto`);
+#   - `dev.perfSampling` (tools/Developer, boolean, default false);
+#   - config-only `hindsight.conversationTags` and
+#     `task.agentCacheRetentionOverrides`.
+# The source total therefore moves 692 -> 694 and the panel 522 -> 524.
+# `compaction.methodOrder` gains `spotlight` and `smolscan` between `handoff`
+# and `soft`, and its option descriptions changed.
+#
+# `rpc-wire.schema.json` keeps its 78 commands and moves 312 -> 315 definitions:
+# the two advisor frames (`advisor_catchup_start` with `advisors`, and
+# `advisor_catchup_end`), `PublishedShellJob`, `Usage.tokensMissing`,
+# `session_stats.tokensMissingCalls` and `BashResult.backgroundJobs`.
+# `builtin-names.ts`, `model-roles.ts`, `settings-defs.ts`, `provider-icons.ts`,
+# `registry.ts` and `models-config.ts` are byte-identical. `model-registry.ts`
+# changes only account-coverage discovery and `all-settings.ts` only imports the
+# new perf domain, so no provider id or glyph moves. The slash registry adds
+# `/perf` (it carries a text-mode `handle`, so it is a real RPC command and must
+# NOT join `tui-only.ts`); `/compact` completion narrows to the live methods,
+# and `/annotate`, `/shake` and `/session` changed their own behavior.
+#
+# Adopted with code: the regenerated schema, the removal of the documented extra
+# `bash.autoBackground.thresholdMs` (a row for a key the binary rejects), a
+# `bash` card chip for `details.backgroundJobs` — a `cmd &` command can exit 0
+# while its jobs still run, and the exit code alone hid them — and the vendored
+# plan/goal prompt templates, which now use omp's Liquid `{% if %}` tags instead
+# of the old Handlebars spelling. `renderPrompt` handles the flat conditionals
+# and the `"todo" in tools` membership check so no tag reaches the model as
+# literal text. The release tests pin the new rows and the retirements.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `advisor_catchup_start` / `advisor_catchup_end` name advisor review at a
+#     turn boundary. Kabmo ignores advisor frames today (they have no timeline
+#     surface) and the run still settles on `agent_end`.
+#   - `Usage.tokensMissing` and `session_stats.tokensMissingCalls` say a
+#     provider reported no token counts. Both are optional, and Kabmo renders
+#     usage as reported instead of synthesizing a zero.
+#   - A `cmd &` job is named in the call's output (`proc://<id>`) and the job's
+#     settled frame is still the 19.4.9 `job_result` entry Kabmo folds.
+#   - The `wait` tool's new elapsed/output tails and service-name wake keep the
+#     same `details.jobs` shape the renderer already reads.
+#   - Extension widgets and `onTerminalInput` are scoped per conversation;
+#     Kabmo installs no such extension widget.
+#   - Ask swipe keys, Spotlight/smolscan compaction engines, `omp spot`,
+#     `omp render-system`, `omp session import-claude`, `/perf`'s report, the
+#     browser-relay CLI, EPUB/PPTX/XLSX conversion and the provider/terminal
+#     fixes never leave omp's host — host-side, omp-TUI, pi-wire or
+#     model-facing.
+OMP_VERSION="${OMP_VERSION:-19.4.10}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
