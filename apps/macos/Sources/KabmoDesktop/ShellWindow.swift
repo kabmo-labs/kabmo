@@ -117,20 +117,38 @@ open class ShellWindow: NSWindow {
   // ------------------------------------------------------------ traffic lights
 
   /**
-   The page's header, in window points — the box the native buttons are centred
-   in.
+   The row the native buttons are centred in, in window points from the window's
+   top-left corner.
 
-   `h-10` (40px) is the desktop chrome row (`layout/left-bar`,
-   `layout/controls-bar`) and `5rem` (80px) is what the page reserves for these
-   buttons (`TRAFFIC_LIGHT_INSET` in `src/client/lib/desktop/titlebar.ts`). CSS
-   pixels and window points are 1:1 at every backing scale, so the numbers
-   carry across unchanged.
+   The PAGE owns this geometry and reports it (`titlebar_metrics`, sent by
+   `reportTitlebarSlot` in `src/client/lib/desktop/titlebar.ts`), because the row
+   moves with the chrome style: the flat bar starts at the window edge and clears
+   the controls with `5rem` of padding, while the floating app-name CARD starts
+   one gutter (5px) in and one gutter down. Measured on the real page at
+   1280×860 with the shell's `5rem`: flat `(0, 0, 80, 40)`, floating
+   `(0, 5, 85, 40)`.
 
-   The phone header is 36px, so a window narrow enough to show the mobile layout
-   puts the buttons 2px below its centre; the desktop window's minimum width
-   (720) is what keeps that to the manual layout switch.
+   The default is the flat row, so a page that never reports (an older build, the
+   window suite's mock page) still gets a sane centre. CSS pixels and window
+   points are 1:1 at every backing scale, so the numbers carry across unchanged.
    */
-  public var trafficLightSlot = NSSize(width: 80, height: 40)
+  public var trafficLightSlot = CGRect(x: 0, y: 0, width: 80, height: 40)
+
+  /**
+   Take the row the page measured, and centre on it.
+
+   `top`/`height` are the app-name row's box; `right` is where that row's
+   content starts — the floating card's left edge, or the flat bar's wordmark
+   inset. Centring against that edge is what makes the left and right margins
+   equal instead of a guessed inset. A non-positive height or width is a
+   measurement that never happened (a hidden row), so it is ignored rather than
+   collapsing the buttons onto the window's corner.
+   */
+  public func setTrafficLightSlot(top: CGFloat, height: CGFloat, right: CGFloat) {
+    guard height > 0, right > 0 else { return }
+    trafficLightSlot = CGRect(x: 0, y: top, width: right, height: height)
+    centerTrafficLights()
+  }
 
   /// Tokens for the layout notifications that reset the buttons' frames. The
   /// center retains them, so `deinit` removes them: a closed window would
@@ -145,9 +163,9 @@ open class ShellWindow: NSWindow {
    built exactly as this shell builds one (the linked SDK decides the metrics):
 
    - the title bar is 28pt and its 14×16pt buttons are centred in it, so their
-     centre is 14pt below the window's top edge; the page's header is 40px, so
-     its centre is 20px and the buttons read 6px high against every control on
-     the row;
+     centre is 14pt below the window's top edge; the page's flat header is 40px,
+     so its centre is 20px and the buttons read 6px high against every control
+     on the row (the floating chrome's card puts the row's centre at 25px);
    - the three buttons span 9…63pt, whose centre (36) is 4pt left of the 80px
      the page reserves (40), so the strip looks lopsided.
 
@@ -156,10 +174,13 @@ open class ShellWindow: NSWindow {
    resets their container. The nudge is therefore not a one-shot — it is
    re-applied from the notifications in `observeTrafficLightLayout()`.
 
-   The REAL `NSButton`s are moved, so hover, click, accessibility and
-   `hitsStandardButton` follow them; nothing else has to know. Deliberately no
-   Auto Layout: pinning the private `NSTitlebarView` with a constraint set its
-   height to 0 (measured), which is a broken title bar, not a centred one.
+   The container that owns the REAL `NSButton`s is moved, so hover, click,
+   accessibility and `hitsStandardButton` follow them; nothing else has to know.
+   The buttons stay on their stock frames inside it, because that container is
+   28pt tall and clips: moving the buttons themselves to a 25px centre painted
+   three half-circles (measured in a real window render). Deliberately no Auto
+   Layout: pinning the private `NSTitlebarView` with a constraint set its height
+   to 0 (measured), which is a broken title bar, not a centred one.
 
    Full screen is left alone: the menu bar's reveal strip owns that row there,
    the page is inset below it (`applyFullScreenInset`), and the buttons' window
@@ -181,16 +202,23 @@ open class ShellWindow: NSWindow {
     // consequence of the measurement rather than a number to remember.
     var group = NSRect.null
     for button in visible { group = group.union(button.convert(button.bounds, to: nil)) }
-    let target = NSPoint(x: trafficLightSlot.width / 2, y: frame.height - trafficLightSlot.height / 2)
+    let target = NSPoint(
+      x: trafficLightSlot.minX + trafficLightSlot.width / 2,
+      y: frame.height - (trafficLightSlot.minY + trafficLightSlot.height / 2)
+    )
     let dx = target.x - group.midX
     let dy = target.y - group.midY
     guard abs(dx) > 0.01 || abs(dy) > 0.01 else { return }
-    for button in visible {
-      // Window coordinates are bottom-left in both the base and the titlebar
-      // view, so the delta carries over a translation unchanged.
-      button.frame.origin.x += dx
-      button.frame.origin.y += dy
-    }
+    // Move the CONTAINER, not the buttons. The container is 28pt tall and clips
+    // its subviews, so pushing the buttons 11pt down inside it cut the bottom
+    // off every light (measured in a real window render: a centre at 25 painted
+    // three half-circles). The container's own superview is the window frame,
+    // which is full height, so a container that moves down still paints whole.
+    guard let bar = visible[0].superview, let container = bar.superview else { return }
+    // Window coordinates are bottom-left in every one of these views, so the
+    // delta carries over a translation unchanged.
+    container.frame.origin.x += dx
+    container.frame.origin.y += dy
   }
 
   /// Re-centre after AppKit has relaid the title bar out.

@@ -248,15 +248,21 @@ edit (a cut) would be the thing undo reaches — measured, the field came back a
 - The leftmost **76px** is behind the traffic lights, so the first header on the
   strip uses `TRAFFIC_LIGHT_INSET` (`src/client/lib/desktop/titlebar.ts`).
 - **The buttons are centred in the PAGE's header, not in the native title bar.**
-  The bar is 28pt and the page's header is 40px, so the stock position read 6px
-  high; the group also sat 4px left of the 80px strip the page reserves.
-  `ShellWindow.centerTrafficLights()` measures the group's live frames and moves
-  the real `NSButton`s, which keeps hover, click, accessibility and
-  `hitsStandardButton` in one geometry. AppKit recomputes those frames on every
-  resize, so the same call is re-applied from `didResize`/full-screen/minimise
-  notifications — an Auto Layout constraint on the private title bar view set
-  its height to 0 (measured). Full screen is left to the system: the menu bar's
-  reveal strip owns that row and the page is inset below it.
+  The bar is 28pt and the page's flat header is 40px (the floating app-name card
+  puts it 5px lower), so the stock position read 6–11px high; the group also sat
+  left of the strip the page reserves. The PAGE measures the row and reports it
+  (`reportTitlebarSlot` → `titlebar_metrics` → `setTrafficLightSlot`), because
+  only it knows which chrome is on screen: flat reports `(0, 0, 80, 40)`,
+  floating `(0, 5, 85, 40)`. `centerTrafficLights()` moves the titlebar
+  CONTAINER that owns the real `NSButton`s, so hover, click, accessibility and
+  `hitsStandardButton` share one geometry. Moving the buttons themselves is not
+  equivalent: the container is 28pt tall and CLIPS, so a 25px centre painted
+  three half-circles in a real window render — the suite now asserts every
+  button stays inside it. AppKit recomputes the title bar on every resize, so the
+  same call is re-applied from `didResize`/full-screen/minimise notifications —
+  an Auto Layout constraint on the private title bar view set its height to 0
+  (measured). Full screen is left to the system: the menu bar's reveal strip owns
+  that row and the page is inset below it.
 
 
 ## The launch splash

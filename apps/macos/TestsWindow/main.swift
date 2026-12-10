@@ -857,14 +857,36 @@ final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate {
       }
       return group
     }
+    func verticalTarget() -> CGFloat {
+      window.trafficLightSlot.minY + window.trafficLightSlot.height / 2
+    }
+    func horizontalTarget() -> CGFloat {
+      window.trafficLightSlot.minX + window.trafficLightSlot.width / 2
+    }
     func verticalError() -> CGFloat {
-      abs((window.frame.height - lightGroup().midY) - window.trafficLightSlot.height / 2)
+      abs((window.frame.height - lightGroup().midY) - verticalTarget())
     }
     func horizontalError() -> CGFloat {
-      abs(lightGroup().midX - window.trafficLightSlot.width / 2)
+      abs(lightGroup().midX - horizontalTarget())
     }
     check("the lights are centred vertically in the header", verticalError() < 0.5)
     check("the lights are centred horizontally in the reserved strip", horizontalError() < 0.5)
+
+    // The titlebar container CLIPS its subviews, and the first implementation
+    // moved the buttons inside it: a centre at 25 painted three half-circles
+    // (caught in a real window render, not by geometry). Every button must stay
+    // wholly inside the container that was moved.
+    if let close = window.standardWindowButton(.closeButton),
+       let container = close.superview?.superview {
+      let box = container.convert(container.bounds, to: nil)
+      for (label, kind) in [("close", NSWindow.ButtonType.closeButton),
+                            ("minimise", .miniaturizeButton),
+                            ("zoom", .zoomButton)] {
+        guard let button = window.standardWindowButton(kind) else { continue }
+        check("the \(label) button is not clipped by the title bar",
+              box.contains(button.convert(button.bounds, to: nil)))
+      }
+    }
 
     // AppKit recomputes the button frames on every resize, which is why the
     // centring is re-applied rather than written once. Measured before the
@@ -875,6 +897,18 @@ final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     check("a resize keeps the lights centred", verticalError() < 0.5 && horizontalError() < 0.5)
     window.setContentSize(size)
     check("...and undoing the resize keeps them centred",
+          verticalError() < 0.5 && horizontalError() < 0.5)
+
+    // What the page reports in the FLOATING chrome (the shipped default): the
+    // app-name card starts one gutter (5px) in and one gutter down, so the row
+    // is 85×40 at y=5 and the centre is (42.5, 25). Measured on the live page at
+    // 1280×860 with the shell's 5rem. This is the payload `titlebar_metrics`
+    // applies; the flat row is what the default slot already encoded.
+    window.setTrafficLightSlot(top: 5, height: 40, right: 85)
+    check("a reported floating slot recentres on the card's row",
+          verticalError() < 0.5 && horizontalError() < 0.5)
+    window.setTrafficLightSlot(top: 0, height: 40, right: 80)
+    check("the flat slot restores the default centre",
           verticalError() < 0.5 && horizontalError() < 0.5)
   }
 

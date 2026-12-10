@@ -22,12 +22,13 @@
  * or a button under the close/minimise/maximise buttons is unclickable.
  */
 
+import { useEffect, useRef } from 'preact/hooks';
 import { PanelLeft } from 'lucide-preact';
 import { BrandWordmark } from '@/client/components/common/brand-wordmark';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';
 import type { AgentStreamStatus } from '@/shared/lib/chat/omp/status';
 import { withChord } from '@/client/lib/ui/with-chord';
-import { dragRegionProps, railToggleBelongsToTitle } from '@/client/lib/desktop/titlebar';
+import { dragRegionProps, railToggleBelongsToTitle, reportTitlebarSlot } from '@/client/lib/desktop/titlebar';
 import { BarSlot } from '@/client/components/layout/desktop-layout/BarSlot';
 import { useChromeStyle } from '@/client/hooks/ui/chrome-style';
 
@@ -62,6 +63,17 @@ export function LeftBar({
   // Only the FLOATING chrome gives the slot a height (`floating.css`); in the
   // flat chrome the bar keeps its own toggle and the rail keeps its row.
   const floatingChrome = useChromeStyle() === 'floating';
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // Tell a macOS shell where this row is, so its native buttons sit on the same
+  // line with equal margins. The PAGE is the only side that knows where the row
+  // landed: the floating card starts one gutter in and down, the flat bar does
+  // not. Re-sent on a chrome-style change; a browser and every other shell
+  // ignore it.
+  useEffect(() => {
+    if (!expanded) return;
+    reportTitlebarSlot(barRef.current, floatingChrome);
+  }, [expanded, floatingChrome]);
 
   // A closed rail in a native shell hands the toggle to the title row; this
   // component then draws the bar's invisible box so the card below keeps its
@@ -70,6 +82,7 @@ export function LeftBar({
 
   return (
     <div
+      ref={barRef}
       data-float-bar="app"
       // The app name is the one content a FLOATING card cannot share with the
       // shell's own window controls: `floating.css` starts the card after them

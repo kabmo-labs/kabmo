@@ -873,6 +873,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
       ]
 
     /**
+     The app-name row the page drew, so the native buttons can centre on it.
+
+     The row is the page's to measure: the FLOATING chrome starts its app-name
+     card one gutter in and one gutter down, while the flat bar starts at the
+     window edge and clears the controls with padding. `right` is where the row's
+     content begins, which is the edge that makes the two margins equal. Values
+     are CSS pixels; they map 1:1 to window points (see `trafficLightSlot`).
+     */
+    case "titlebar_metrics":
+      let top = (params["top"] as? NSNumber)?.doubleValue ?? 0
+      let height = (params["height"] as? NSNumber)?.doubleValue ?? 0
+      let right = (params["right"] as? NSNumber)?.doubleValue ?? 0
+      window?.setTrafficLightSlot(top: top, height: height, right: right)
+      return nil
+
+    /**
      Install a newer build of this app, then restart into it.
 
      The console answers `url` and `version` from the release it read; everything

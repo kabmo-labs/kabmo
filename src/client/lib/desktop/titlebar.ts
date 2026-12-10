@@ -42,7 +42,12 @@ import { isDesktopShell } from '@/client/lib/shell/transport';
 export const TRAFFIC_LIGHT_INSET = '5rem';
 
 /** The shell's own report, or null in a browser (and in an older shell). */
-function shellInfo(): { overlayTitlebar: boolean; trafficLightInset?: string; windowControls?: boolean } | null {
+function shellInfo(): {
+  platform?: string;
+  overlayTitlebar: boolean;
+  trafficLightInset?: string;
+  windowControls?: boolean;
+} | null {
   if (typeof window === 'undefined') return null;
   const injected = window.__kabmoDesktop;
   return injected ?? null;
@@ -109,6 +114,70 @@ export function shellTrafficInsetLeft(): string {
  */
 export function hasLeftWindowControls(): boolean {
   return overlayTitlebar() && Boolean(shellInfo()?.trafficLightInset);
+}
+
+/**
+ * The row the shell's native controls are centred in, in CSS pixels from the
+ * window's top-left corner.
+ *
+ * The shell owns the buttons; the PAGE owns the row they belong on. That split
+ * is what lets one answer be right in both chrome styles, which the fixed
+ * `trafficLightInset` cannot express: the flat bar starts at the window edge and
+ * clears the controls with padding, while the floating app-name CARD starts one
+ * gutter in and one gutter down (`--float-gutter`, 5px). Measured on the running
+ * page at 1280×860 with the shell's `5rem`: flat `(top 0, height 40, right 80)`,
+ * floating `(top 5, height 40, right 85)`.
+ */
+export interface TitlebarSlot {
+  /** Distance from the window's top edge to the app-name row. */
+  top: number;
+  /** The row's height. */
+  height: number;
+  /**
+   * Distance from the window's left edge to where the row's CONTENT starts: the
+   * floating card's left edge, or the flat bar's wordmark inset. Centring against
+   * this edge is what makes the two margins equal.
+   */
+  right: number;
+}
+
+/**
+ * The slot arithmetic, without a DOM — the part a test can pin.
+ *
+ * Floating uses the app-name CARD's left edge, because the card is the surface
+ * the eye reads as "the app name"; its 14px internal padding belongs to the
+ * card, not to the gap around the lights. Flat uses the wordmark's content
+ * start, because that bar spans the whole column and its left edge is the
+ * window's.
+ */
+export function titlebarSlot(
+  floating: boolean,
+  bar: { top: number; height: number; left: number },
+  contentLeft: number,
+): TitlebarSlot {
+  return { top: bar.top, height: bar.height, right: floating ? bar.left : contentLeft };
+}
+
+/**
+ * Report the slot to a macOS shell (`titlebar_metrics`), which centres its
+ * traffic lights on it.
+ *
+ * Called from the left bar whenever the app name is on screen, and again when
+ * the chrome style changes. A browser, a phone, Windows/Linux and a macOS shell
+ * too old to know the command are all no-ops: the shell keeps its flat default.
+ */
+export function reportTitlebarSlot(bar: HTMLElement | null, floating: boolean): void {
+  if (!bar || !isDesktopShell() || shellInfo()?.platform !== 'macos') return;
+  const call = typeof window === 'undefined' ? undefined : window.__kabmoCall;
+  if (!call) return;
+  const rect = bar.getBoundingClientRect();
+  if (rect.height <= 0) return;
+  const wordmark = bar.querySelector<HTMLElement>('.left-bar-wordmark');
+  const contentLeft = wordmark
+    ? wordmark.getBoundingClientRect().left +
+      (Number.parseFloat(getComputedStyle(wordmark).paddingLeft) || 0)
+    : rect.left;
+  void call('titlebar_metrics', { ...titlebarSlot(floating, rect, contentLeft) }).catch(() => undefined);
 }
 
 /**

@@ -133,3 +133,81 @@ describe('shell title-bar contract', () => {
     expect(bar.drawsWindowControls()).toBe(false);
   });
 });
+
+/**
+ * The row the macOS shell centres its traffic lights in.
+ *
+ * Two chrome styles put that row in two places, and the page is the side that
+ * measures it: the flat bar starts at the window edge and clears the controls
+ * with `5rem` of padding, while the floating app-name card starts one gutter in
+ * and one gutter down. The values below are the live page at 1280×860 with that
+ * inset — the difference is what the shell cannot know on its own.
+ */
+describe('the native traffic-light slot', () => {
+  afterEach(() => {
+    delete scope().window;
+  });
+
+  test('the floating chrome centres against the app-name card', async () => {
+    shell(MACOS);
+    const bar = await titlebar();
+    // The card's own left edge is the boundary, not the wordmark inside it: its
+    // 14px padding belongs to the card.
+    expect(bar.titlebarSlot(true, { top: 5, height: 40, left: 85 }, 100)).toEqual({
+      top: 5,
+      height: 40,
+      right: 85,
+    });
+  });
+
+  test('the flat chrome centres against the wordmark content', async () => {
+    shell(MACOS);
+    const bar = await titlebar();
+    // This bar spans the whole column, so its left edge is the window's; the
+    // content starts at the wordmark's `padding-left`.
+    expect(bar.titlebarSlot(false, { top: 0, height: 40, left: 0 }, 80)).toEqual({
+      top: 0,
+      height: 40,
+      right: 80,
+    });
+  });
+
+  test('only a macOS shell with a real row is told', async () => {
+    const calls: Array<{ method: string; params?: Record<string, unknown> }> = [];
+    const call = async (method: string, params?: Record<string, unknown>) => {
+      calls.push({ method, ...(params ? { params } : {}) });
+      return null;
+    };
+    const identity = (value: Record<string, unknown> | null) => {
+      const window: Shell = {
+        __kabmoCall: call,
+        webkit: { messageHandlers: { kabmo: { postMessage: () => {} } } },
+      };
+      if (value !== null) window.__kabmoDesktop = value;
+      scope().window = window;
+    };
+    // No wordmark: the floating boundary is the card's own edge, so the content
+    // measurement is not involved here.
+    const row = (height: number) =>
+      ({
+        getBoundingClientRect: () => ({ top: 5, left: 85, height }),
+        querySelector: () => null,
+      }) as unknown as HTMLElement;
+
+    const bar = await titlebar();
+    // A browser has no bridge, and a hidden row has nothing to centre on.
+    scope().window = {};
+    bar.reportTitlebarSlot(row(40), true);
+    identity(MACOS);
+    bar.reportTitlebarSlot(row(0), true);
+    expect(calls).toEqual([]);
+
+    bar.reportTitlebarSlot(row(40), true);
+    expect(calls).toEqual([{ method: 'titlebar_metrics', params: { top: 5, height: 40, right: 85 } }]);
+
+    // Windows keeps its own caption buttons on the right; the command is macOS.
+    identity(WINDOWS);
+    bar.reportTitlebarSlot(row(40), true);
+    expect(calls).toHaveLength(1);
+  });
+});
