@@ -1407,7 +1407,58 @@ fi
 #     browser-relay CLI, EPUB/PPTX/XLSX conversion and the provider/terminal
 #     fixes never leave omp's host — host-side, omp-TUI, pi-wire or
 #     model-facing.
-OMP_VERSION="${OMP_VERSION:-19.4.10}"
+#
+# 19.4.11 (2026-12-10): the schema's `source` line moves 694 -> 696 settings and
+# the panel to 525 entries — 696 is also what `omp config list --json` answers.
+# The ONE panel row is `display.stepSummaries` (appearance/Display, boolean,
+# default false), which captions each tool-calling step with a request to the
+# tiny role's model. It carries the NEW `ui.condition` `tokenUsageShown`, so
+# `isConditionMet` gained an arm: upstream hides the row while
+# `display.showTokenUsage` is off, and the default arm would have kept it
+# visible with its parent switched off. The other addition, `enabledExtensions`
+# (array, default `[]`), carries no `ui` block and reaches neither panel.
+# `rpc-wire.schema.json` is byte-identical (78 commands / 315 definitions), as
+# are `builtin-names.ts`, `model-roles.ts`, `settings-defs.ts`,
+# `all-settings.ts`, `model-registry.ts` and `provider-icons.ts`. The slash
+# registry's command and TUI-only name sets did not move — only `/resume`'s
+# inline hint gained `@agy` — so `tui-only.ts` needs no row, and `/login`'s
+# provider roster is unchanged.
+#
+# Breaking upstream, not adopted: a `disabledExtensions` list in a project
+# config or a `--config` overlay now ADDS to the global list instead of
+# replacing it, and the new `enabledExtensions` re-enables an id a lower layer
+# disabled. Kabmo toggles the GLOBAL list (`getOmpConfigPath`) and labels a row
+# from that list alone; a project layer's allowlist is hand-written, has no
+# control here, and survives the atomic YAML write.
+#
+# `omp update` now installs only builds whose signed manifest verifies (size and
+# checksum) and refuses a build without one, and `--force` no longer downgrades
+# to a build older than the running one. Kabmo runs `omp update` unchanged and
+# still reads "Already up to date" (case-insensitive) as the success that
+# recycles nothing.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - ACP `session/cancel` sends terminal `failed` updates for open tool calls,
+#     so a cancelled ACP turn ends its cards instead of leaving them spinning.
+#     Kabmo renders the frames it receives, unchanged.
+#   - Starting or resuming a session no longer hangs on an unresponsive network
+#     mount: repository lookup times out after five seconds, which is the reason
+#     to take the fix.
+#   - A session file resumed under a named profile selects that profile and
+#     rejects a conflicting `--profile`; Kabmo passes `--resume` and a profile
+#     only when the operator picked one.
+#   - Tool approval prompts pause the Bash timeout while the operator decides,
+#     and `/login` shows the full sign-in URL for grouped providers — host-side
+#     and TUI text Kabmo renders as it arrives.
+#
+# Not adopted, deliberately: the step captions themselves (Kabmo's timeline has
+# no caption row, and each one spends a tiny-role request), the
+# `enabledExtensions` allowlist, Antigravity (`@agy`) session import, the
+# `/tree`, `/rewind` and `/resume` lane and nesting fixes, `/fork` pane
+# handling, local ONNX title-model loading, the `/extensions` layer fix, Windows
+# Terminal cell-size image layout, and the remaining host-side, omp-TUI or
+# model-facing repairs.
+OMP_VERSION="${OMP_VERSION:-19.4.11}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

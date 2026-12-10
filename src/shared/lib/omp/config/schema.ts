@@ -61,6 +61,12 @@ export function isConditionMet(condition: string | undefined, entries: Record<st
     // a use for. Upstream evaluates `cfgComposerPredictions.get(s) === true`.
     case 'composerPredictionsEnabled':
       return configValue(entries, 'composer.predictions') === true;
+    // omp 19.4.11's `display.stepSummaries` hangs off token usage: each caption
+    // sits above a usage row, and upstream evaluates
+    // `cfgDisplayShowTokenUsage.get(s)`. Leaving it to the default arm would
+    // keep the row visible with usage turned off.
+    case 'tokenUsageShown':
+      return configValue(entries, 'display.showTokenUsage') === true;
     case 'planAutosaveEnabled':
       return configValue(entries, 'plan.enabled') === true && configValue(entries, 'plan.autosave') === true;
     case 'unexpectedStopSmart':

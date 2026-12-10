@@ -157,6 +157,16 @@ describe('isConditionMet', () => {
     expect(OMP_SCHEMA.entries['composer.predictions']?.ui.condition).toBeUndefined();
   });
 
+  test('the step-summary row follows token usage (omp 19.4.11)', () => {
+    // Upstream evaluates `cfgDisplayShowTokenUsage.get(s)` — a boolean, not a
+    // comparison — and the caption is drawn above a usage row, so the row has
+    // no meaning while usage is off.
+    expect(isConditionMet('tokenUsageShown', snapshot({ 'display.showTokenUsage': true }))).toBe(true);
+    expect(isConditionMet('tokenUsageShown', snapshot({ 'display.showTokenUsage': false }))).toBe(false);
+    expect(isConditionMet('tokenUsageShown', {})).toBe(false);
+    expect(OMP_SCHEMA.entries['display.stepSummaries']?.ui.condition).toBe('tokenUsageShown');
+  });
+
   test('an unknown condition degrades to visible', () => {
     expect(isConditionMet('someFutureCondition', {})).toBe(true);
   });
