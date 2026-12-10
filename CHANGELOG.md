@@ -4,6 +4,27 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.66.0](https://github.com/kabmo-labs/kabmo/compare/v0.65.0...v0.66.0) — 2026-12-10
+
+### Added
+
+* **chat:** add omp TUI parity for sessions, context, and commands ([1914dab](https://github.com/kabmo-labs/kabmo/commit/1914dab5e7b6d52afaf800439bcf78bd0d8e47a3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **composer:** complete words with omp's ghost suffix ([b066559](https://github.com/kabmo-labs/kabmo/commit/b0665597d7e3bdfbcff61e9a0d4a34dd15d25634)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **marketplace:** add the SSH FS plugin ([af13a9f](https://github.com/kabmo-labs/kabmo/commit/af13a9fdad4606009da67be742b4b7d92d77289f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **plugin-platform:** publish the http capability and the MenuItem type ([f82c284](https://github.com/kabmo-labs/kabmo/commit/f82c2848b3fb246a3dcb6611339c3cda6831a354)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **sidebar,chat,fs,todos:** cut repeated reads on hot paths ([6ccc8fd](https://github.com/kabmo-labs/kabmo/commit/6ccc8fd83cf417c7a225c04851248f368c6dcdbf)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** keep a reloaded transcript when get_tree names no leaf ([259d043](https://github.com/kabmo-labs/kabmo/commit/259d04384a3373d69410922ae3cdb91c7b1dc2f0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** make the tui outcome label toggle the tool row ([8e86367](https://github.com/kabmo-labs/kabmo/commit/8e8636760b7c7c1cb439bad6fec34f3545c6118c)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **desktop:** align the macOS traffic lights with the app name row ([e24343f](https://github.com/kabmo-labs/kabmo/commit/e24343f70aedae04443ad48ea977544e1b113ff4)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **editor:** restore the tab close control to the trailing edge ([2a2ac3c](https://github.com/kabmo-labs/kabmo/commit/2a2ac3c9a0d9e1f0da21975594e292eea6fd4dc6)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **theme:** keep Tailwind's properties layer from overriding utilities ([93dad11](https://github.com/kabmo-labs/kabmo/commit/93dad112c2951f9ca8b425edd984f32e7a312078)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.65.0](https://github.com/kabmo-labs/kabmo/compare/v0.64.0...v0.65.0) — 2026-12-09
 
 ### Added
