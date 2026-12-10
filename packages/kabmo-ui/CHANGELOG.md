@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.2.0...kabmo-ui/v0.3.0) — 2026-12-10
+
+### Added
+
+* **plugin-platform:** publish the http capability and the MenuItem type ([f82c284](https://github.com/kabmo-labs/kabmo/commit/f82c2848b3fb246a3dcb6611339c3cda6831a354)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-ui/v0.1.0...kabmo-ui/v0.2.0) — 2026-12-07
 
 ### Added

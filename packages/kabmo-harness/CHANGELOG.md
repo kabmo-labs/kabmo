@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4](https://github.com/kabmo-labs/kabmo/compare/kabmo-harness/v1.1.3...kabmo-harness/v1.1.4) — 2026-12-10
+
+### Changed
+
+* **sidebar,chat,fs,todos:** cut repeated reads on hot paths ([6ccc8fd](https://github.com/kabmo-labs/kabmo/commit/6ccc8fd83cf417c7a225c04851248f368c6dcdbf)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** keep a reloaded transcript when get_tree names no leaf ([259d043](https://github.com/kabmo-labs/kabmo/commit/259d04384a3373d69410922ae3cdb91c7b1dc2f0)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.1.3](https://github.com/kabmo-labs/kabmo/compare/kabmo-harness/v1.1.2...kabmo-harness/v1.1.3) — 2026-12-06
 
 ### Fixed

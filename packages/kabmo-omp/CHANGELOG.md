@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.5.0...kabmo-omp/v1.6.0) — 2026-12-10
+
+### Added
+
+* **chat:** add omp TUI parity for sessions, context, and commands ([1914dab](https://github.com/kabmo-labs/kabmo/commit/1914dab5e7b6d52afaf800439bcf78bd0d8e47a3)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* **sidebar,chat,fs,todos:** cut repeated reads on hot paths ([6ccc8fd](https://github.com/kabmo-labs/kabmo/commit/6ccc8fd83cf417c7a225c04851248f368c6dcdbf)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.5.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.4.0...kabmo-omp/v1.5.0) — 2026-12-06
 
 ### Added
