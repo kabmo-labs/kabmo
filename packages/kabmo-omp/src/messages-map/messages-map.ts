@@ -15,6 +15,7 @@ import { IRC_INCOMING_CUSTOM_TYPE, ircMessageFromDetails } from '@kabmo-labs/kab
 import { deriveTurnError } from '@kabmo-labs/kabmo-omp/session-parse/turn-error';
 import { toEpochMs } from '@kabmo-labs/kabmo-omp/session-core/timestamps';
 import { CHAMBER_GOAL_STATE_ENTRY, CHAMBER_PLAN_STATE_ENTRY, KABMO_GOAL_STATE_ENTRY, KABMO_PLAN_STATE_ENTRY } from '@kabmo-labs/kabmo-omp/mode/types';
+import { bashExecutionRow } from './bash-row';
 
 /**
  * The mode bookkeeping entry types, in both spellings.
@@ -50,6 +51,13 @@ export function toChatMessage(entry: OmpMessageEntry): ChatMessageData | null {
     startedAt: toEpochMs(msg.timestamp) ?? toEpochMs(entry.timestamp),
     attribution,
   };
+
+  // `!command` output: omp writes a bashExecution message (excluded from the
+  // model context but present in the transcript). Reloading must show the
+  // same card the live dispatch drew, or a shell run vanishes on refresh.
+  if (role === 'bashExecution') {
+    return bashExecutionRow(base.id, msg, entry.timestamp);
+  }
 
   if (role === 'user') {
     const rawText = extractText(content);

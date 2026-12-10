@@ -7,6 +7,7 @@ import { useOnClickOutside } from '@/client/hooks/ui/on-click-outside';
 import { ComposerPicker, type ComposerPickerPlacement } from '@/client/components/common/ComposerPicker';
 import { ComposerGhost } from '@/client/components/common/ComposerGhost';
 import { resolveComposerKeybindings, type ComposerKeybinding } from '@/shared/lib/chat/composer/keybindings';
+import { publishClientSignal } from '@/client/lib/signals';
 import { absorbProvisionalSpace, insertWordSuffix } from '@/shared/lib/chat/composer/word-prediction';
 
 export interface ComposerTextareaProps {
@@ -173,6 +174,21 @@ export function ComposerTextarea({
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // The autocomplete owns Arrow/Enter/Tab/Escape while it is open.
     if (composer.handleKeyDown(e)) return;
+    // Ctrl+R opens the searchable prompt history. Cmd+R stays the browser's
+    // reload: on macOS it is the platform chord and intercepting it would
+    // take away a gesture the composer has no business owning.
+    if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r' && sessionId) {
+      e.preventDefault();
+      publishClientSignal('prompt-history-open', { sessionId });
+      return;
+    }
+    // Alt+/ finds text in the transcript; it is omp's chord and does not
+    // collide with the browser's own find on any platform.
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash') && sessionId) {
+      e.preventDefault();
+      publishClientSignal('transcript-find-open', { sessionId });
+      return;
+    }
     // Tab (or Right at the end of a line) takes the ghost suffix instead of
     // moving focus or the caret. This runs before history so a suggestion on a
     // one-line draft cannot be swallowed by the recall hook.

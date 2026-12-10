@@ -21,6 +21,7 @@ import { applyComposerPick, consumeComposerPick, stashComposerPick, type Deferre
 import { useNewChatSubmit } from '@/client/hooks/chat/timeline/new-chat';
 import { blockTuiOnlySend } from '@/client/hooks/chat/timeline/tui-only-guard';
 import { dispatchLocalCommand } from '@/client/hooks/chat/timeline/local-commands';
+import { dispatchShellDraft } from '@/client/hooks/chat/timeline/shell-mode';
 import { createQueueActions } from '@/client/hooks/chat/timeline/queue-actions';
 import { reportSteerOutcome } from '@/shared/lib/chat/timeline/steer-report';
 import { createRewindActions } from '@/client/hooks/chat/timeline/rewind-actions';
@@ -173,8 +174,16 @@ export function useChatTimelineActions(deps: ChatTimelineActionsDeps): ChatTimel
     // resume delivering after this run ends.
     stopHoldRef.current = false;
 
+    // `!command` is omp's shell mode, not a prompt: it runs through the same
+    // RPC bash path the agent's own calls use, excluded from model context.
+    if (await dispatchShellDraft(textToSend, {
+      sessionId, isOmpSession, running: isGenerating || chatRunning,
+      hasAttachments: attachments.length > 0,
+      setInputValue, setLocalMessages, report: reportActionError,
+    })) return;
+
     // Commands Kabmo answers ITSELF, before anything can reach the model.
-    if (dispatchLocalCommand(textToSend, attachments)) {
+    if (dispatchLocalCommand(textToSend, attachments, sessionId)) {
       setInputValue('');
       return;
     }
@@ -237,7 +246,7 @@ export function useChatTimelineActions(deps: ChatTimelineActionsDeps): ChatTimel
     // branch would rather than losing the message. Every other failure may
     // already have been accepted, and is reported by the send path instead.
     if (result.busy) enqueueFollowUp(textToSend, attachments);
-  }, [deps, inputValue, isGenerating, chatRunning, executeSend, enqueueMessage, enqueueFollowUp, isOmpSession, harness, appSettings, steerOmpAgent, setInputValue, abortControllerRef, setGenerating, stopHoldRef, composerModelRef, accessModeRef, setLocalMessages]);
+  }, [deps, inputValue, isGenerating, chatRunning, sessionId, executeSend, enqueueMessage, enqueueFollowUp, isOmpSession, harness, appSettings, steerOmpAgent, setInputValue, abortControllerRef, setGenerating, stopHoldRef, composerModelRef, accessModeRef, setLocalMessages]);
 
   const handleEditQueueItem = useCallback((item: QueuedMessage) => {
     queueActions.handleEditQueueItem(item);

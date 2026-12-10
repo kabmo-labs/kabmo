@@ -14,7 +14,8 @@
 
 import { Loader2, MoreHorizontal, PanelLeft, PanelRight } from 'lucide-preact';
 import type { NavbarSessionMenu } from '@/client/hooks/workspace/navbar-session-actions';
-import { SessionActionsMenu, useRowMenu } from '@/client/components/common/session-actions-menu';
+import { SessionActionsMenu } from '@/client/components/common/session-actions-menu';
+import { useRowMenu } from '@/client/components/common/session-actions-menu/row-menu';
 import { BrandWordmark } from '@/client/components/common/brand-wordmark';
 import { WorkspaceMark } from '@/client/components/common/workspace-mark';
 import { StreamStatusDot } from '@/client/components/common/StreamStatusDot';

@@ -22,6 +22,10 @@ import { forkSessionRoute } from '@/server/routes/sessions/fork';
 import { getSessionAnswer } from '@/server/routes/sessions/answer';
 import { serveSessionImage } from '@/server/routes/sessions/local-image';
 import { exportSessionMarkdown } from '@/server/routes/sessions/export';
+import { exportSessionHtml } from '@/server/routes/sessions/export-html';
+import { getSessionTree } from '@/server/routes/sessions/tree';
+import { dumpSession } from '@/server/routes/sessions/dump';
+import { getSlowMode } from '@/server/routes/sessions/slow-mode';
 import { getSessionMcp, probeSessionMcp, setSessionMcp } from '@/server/routes/sessions/mcp';
 import { getSessionChangeDiff, getSessionChanges, getSessionChangeStats } from '@/server/routes/sessions/changes';
 import {
@@ -61,6 +65,10 @@ export const sessionsBindings: HandlerBinding[] = [
   // The transcript as a Markdown download. A real response, not a Blob: a
   // native shell's download path only sees an HTTP URL.
   { method: 'GET', path: '/api/sessions/:sessionId/export', handler: exportSessionMarkdown },
+  { method: 'GET', path: '/api/sessions/:sessionId/export/html', handler: exportSessionHtml },
+  { method: 'GET', path: '/api/sessions/:sessionId/tree', handler: getSessionTree },
+  { method: 'GET', path: '/api/sessions/:sessionId/dump', handler: dumpSession },
+  { method: 'GET', path: '/api/sessions/:sessionId/slow-mode', handler: getSlowMode },
   // The agent's own change journal: the per-run file list and one file's net
   // diff. Static suffixes under the same `:sessionId` position, so the
   // parameter name must stay `sessionId`.

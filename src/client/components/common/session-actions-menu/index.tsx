@@ -25,11 +25,10 @@
  * numbers.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { TargetedMouseEvent } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { placeMenu, type MenuPlacement } from '@/shared/lib/ui/menu-anchor';
-import { Archive, ArchiveRestore, Copy, Download, GitBranch, GitFork, Hourglass, Pencil, Pin, PinOff, Trash2, WandSparkles } from 'lucide-preact';
+import { Archive, ArchiveRestore, Copy, Download, Gauge, GitBranch, GitFork, Hourglass, ListTree, Pencil, Pin, PinOff, Trash2, WandSparkles } from 'lucide-preact';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { clearBranchParams } from '@/client/lib/router/branch-params';
 import { startPendingSession } from '@/client/hooks/chat/omp/pending-sessions';
@@ -41,59 +40,12 @@ import { canForkChat } from '@kabmo-labs/kabmo-harness/rewind/fork';
 import { openForkSession } from '@/client/hooks/chat/timeline/fork-open';
 import { useHarnesses } from '@/client/hooks/models/use-harnesses';
 import { copyToClipboard } from '@/client/hooks/ui/clipboard';
-import { exportSessionMarkdown } from '@/client/lib/session-export';
+import { useSessionExports } from '@/client/components/common/session-actions-menu/exports';
+import { useSlowMode } from '@/client/hooks/chat/timeline/use-slow-mode';
 import { useToasts } from '@/client/hooks/ui/toasts';
 import { MenuItem } from '@/client/components/common/session-actions-menu/MenuItem';
 
-/** Viewport coordinates the menu hangs off, plus which edge it aligns to. */
-export interface MenuAnchor {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-  /**
-   * `end` hangs the menu's right edge off the anchor's — what a row's overflow
-   * button expects, since it sits at the row's end. `start` puts the menu's
-   * left edge at the anchor's, so a context-menu click opens away from the
-   * pointer rather than under it.
-   */
-  align: 'start' | 'end';
-}
-
-export interface RowMenuHandle {
-  /** Non-null while the menu is open. */
-  anchor: MenuAnchor | null;
-  /** Open below the clicked element (the `⋯` button). */
-  openBelow: (event: TargetedMouseEvent<HTMLElement>) => void;
-  /** Open at the pointer (a right-click on the row). */
-  openAtCursor: (event: TargetedMouseEvent<HTMLElement>) => void;
-  close: () => void;
-}
-
-/** Anchor state for one row's overflow menu. */
-export function useRowMenu(): RowMenuHandle {
-  const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
-
-  const openBelow = useCallback((event: TargetedMouseEvent<HTMLElement>) => {
-    event.preventDefault();
-    // The row underneath selects the session on click; opening its menu is not
-    // a selection.
-    event.stopPropagation();
-    const rect = event.currentTarget.getBoundingClientRect();
-    setAnchor({ top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, align: 'end' });
-  }, []);
-
-  const openAtCursor = useCallback((event: TargetedMouseEvent<HTMLElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const { clientX, clientY } = event;
-    setAnchor({ top: clientY, right: clientX, bottom: clientY, left: clientX, align: 'start' });
-  }, []);
-
-  const close = useCallback(() => setAnchor(null), []);
-
-  return { anchor, openBelow, openAtCursor, close };
-}
+import type { MenuAnchor } from '@/client/components/common/session-actions-menu/row-menu';
 
 export interface SessionActionsMenuProps {
   anchor: MenuAnchor;
@@ -140,6 +92,7 @@ export function SessionActionsMenu({
   const { harnesses } = useHarnesses();
   const { pushToast } = useToasts();
   const pin = useSessionPin(sessionId);
+  const slowMode = useSlowMode(sessionId);
   const canSpawnChild =
     sessionId !== undefined &&
     !String(sessionId).startsWith('new-') &&
@@ -229,14 +182,17 @@ export function SessionActionsMenu({
    * (no transcript, a failed read) is reported in words rather than leaving
    * the user with a download that never happened.
    */
-  const exportMarkdown = () => {
+  const { exportMarkdown, exportHtml, dumpContext } = useSessionExports(sessionId, pushToast);
+
+  /** The tree is a chat surface, so the row menu only sets the URL the timeline
+   *  reads — opening a second overlay here would have nowhere to render. */
+  const openSessionTree = () => {
     if (sessionId === undefined) return;
-    void exportSessionMarkdown(String(sessionId)).then((result) => {
-      pushToast(
-        result.ok ? `Exported ${result.name}` : result.error,
-        result.ok ? 'success' : 'error',
-      );
-    });
+    setSearchParams((prev) => {
+      prev.set('sessionId', String(sessionId));
+      prev.set('tree', '1');
+      return prev;
+    }, { replace: true });
   };
 
   useLayoutEffect(() => {
@@ -306,6 +262,9 @@ export function SessionActionsMenu({
         {canForkChatHere && (
           <MenuItem icon={GitFork} label="Fork chat" onClick={run(startForkChat)} />
         )}
+        {canSpawnChild && (
+          <MenuItem icon={ListTree} label="Session tree" onClick={run(openSessionTree)} />
+        )}
         {onRename && <MenuItem icon={Pencil} label="Rename" onClick={run(onRename)} />}
         {/* Next to Rename because it is the same intent, done for you: omp
             reads the transcript and names the session itself. It replaces an
@@ -320,10 +279,21 @@ export function SessionActionsMenu({
           <MenuItem icon={Copy} label="Copy session ID" onClick={run(copySessionId)} />
         )}
         {canExport && (
-          <MenuItem icon={Download} label="Export markdown" onClick={run(exportMarkdown)} />
+          <>
+            <MenuItem icon={Download} label="Export markdown" onClick={run(exportMarkdown)} />
+            <MenuItem icon={Download} label="Export HTML" onClick={run(exportHtml)} />
+            <MenuItem icon={Download} label="Dump context" onClick={run(dumpContext)} />
+          </>
         )}
         {pin.canPin && (
           <MenuItem icon={pin.isPinned ? PinOff : Pin} label={pin.isPinned ? 'Unpin this session' : 'Pin this session'} onClick={run(pin.toggle)} />
+        )}
+        {slowMode.state.available && slowMode.state.supported && (
+          <MenuItem
+            icon={Gauge}
+            label={`Slow mode: ${slowMode.state.enabled ? 'on' : 'off'}`}
+            onClick={run(() => void slowMode.toggle())}
+          />
         )}
         {/* A held prompt is the row's whole content, so dropping it belongs in
             the same menu as the row's other verbs rather than on the row face. */}

@@ -11,6 +11,9 @@ import { LastMessageCard } from '@/client/components/workspace/context-panel/Las
 import { TokenDistributionBar } from '@/client/components/workspace/context-panel/TokenDistributionBar';
 import { RawMessagesList } from '@/client/components/workspace/context-panel/RawMessagesList';
 import { useRealtimeTopic } from '@/client/hooks/ui/realtime';
+import { ContextActions } from '@/client/components/workspace/context-panel/Actions';
+import { PromptView } from '@/client/components/workspace/context-panel/PromptView';
+import { useToasts } from '@/client/hooks/ui/toasts';
 import { sessionTelemetryTopic } from '@/shared/lib/realtime/protocol';
 
 interface ContextPanelProps {
@@ -30,6 +33,9 @@ export function ContextPanel({
 }: ContextPanelProps) {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('sessionId');
+  const { pushToast } = useToasts();
+  const [view, setView] = useState<'usage' | 'prompt'>('usage');
+  const [manualRefresh, setManualRefresh] = useState(0);
 
   const [telemetry, setTelemetry] = useState<SessionContextTelemetry>(() =>
     emptyTelemetry(sessionId || 'default', 'Session not started')
@@ -93,14 +99,6 @@ export function ContextPanel({
     );
   }
 
-  if (telemetry.messagesCount === 0) {
-    return (
-      <div className={`flex flex-col h-full bg-paper items-center justify-center text-ink/40 ${className}`}>
-        <span className="text-xs font-mono">Session not started</span>
-      </div>
-    );
-  }
-
   return (
     <div className={`flex flex-col h-full bg-paper text-ink overflow-hidden select-none ${className}`}>
       {/* Top Header with a refresh affordance: the telemetry rides a topic a
@@ -121,17 +119,48 @@ export function ContextPanel({
           </>
         }
         right={
-          <RefreshButton
-            label="Refresh context telemetry"
-            onClick={() => { topicTelemetry.refresh(); loadTelemetry(); }}
-            busy={topicTelemetry.refreshing}
-            disabled={!enabled}
-          />
+          <>
+            <ContextActions
+              sessionId={sessionId}
+              onChanged={() => { loadTelemetry(); topicTelemetry.refresh(); setManualRefresh((n) => n + 1); }}
+              onNotice={pushToast}
+            />
+            <RefreshButton
+              label="Refresh context telemetry"
+              onClick={() => { topicTelemetry.refresh(); loadTelemetry(); setManualRefresh((n) => n + 1); }}
+              busy={topicTelemetry.refreshing}
+              disabled={!enabled}
+            />
+          </>
         }
       />
 
+      <div className="flex items-center gap-1 border-b border-ink/10 px-3 py-1.5" role="tablist" aria-label="Context views">
+        {([{ id: 'usage', label: 'Usage' }, { id: 'prompt', label: 'Prompt' }] as const).map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            role="tab"
+            aria-selected={view === entry.id}
+            onClick={() => setView(entry.id)}
+            className={`rounded px-2 py-1 text-[11px] transition-colors ${
+              view === entry.id ? 'bg-ink/10 text-ink' : 'text-ink/55 hover:bg-ink/5 hover:text-ink'
+            }`}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+
       {/* Scrollable Context Body */}
       <div className="flex-1 scrollbar-overlay-container p-4 space-y-4">
+        {view === 'prompt' ? (
+          <PromptView sessionId={sessionId} refreshKey={refreshKey + rawRefreshKey + manualRefresh} />
+        ) : (
+          <>
+        {telemetry.messagesCount === 0 && (
+          <p className="text-[11.5px] text-ink/50">Session not started — no messages to measure yet.</p>
+        )}
         {/* 1. Context Window Usage Progress Card */}
         <ContextWindowCard
           used={telemetry.contextUsed}
@@ -169,6 +198,8 @@ export function ContextPanel({
 
         {/* 5. Raw Messages List (server-side paged) */}
         <RawMessagesList sessionId={sessionId} refreshKey={refreshKey + rawRefreshKey} />
+          </>
+        )}
       </div>
     </div>
   );

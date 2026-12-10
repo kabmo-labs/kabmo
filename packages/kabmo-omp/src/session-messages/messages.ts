@@ -54,23 +54,52 @@ function skillUserMessageFromRecord(record: Record<string, unknown>): ChatMessag
   };
 }
 
-/**
- * Load a session file and return the chat timeline in **file order** — the
- * order omp wrote the entries, which is the session's chronology. The API
- * response is a faithful projection of the JSONL: nothing here reorders rows,
- * and no display-side reordering is applied anywhere either (a notice row
- * renders exactly where omp wrote it).
+/** The records on the root→leaf path, in conversation order.
  *
- * `liveRun` says whether a run for this session is in flight RIGHT NOW. It is
- * the only thing that can tell a call still blocking (whose result omp has not
- * written yet) from one whose process died before writing it — the two
- * transcripts are identical. Only the first is `running`; the second keeps the
- * settled shape, because a crash must not leave a spinner in scrollback.
+ *  omp's session file is a tree; an entry keeps its `parentId`, so a branch
+ *  left by a rewrite stays in the file after the leaf moves. The timeline must
+ *  show the PATH, not every record ever written, or a tree navigation would
+ *  paint both branches at once.
+ *
+ *  Returns the input unchanged when the leaf is unknown: a corrupt or older
+ *  file must keep the old faithful-file-order behaviour rather than render
+ *  nothing. */
+function leafPathRecords(
+  records: Record<string, unknown>[],
+  leafId: string,
+): Record<string, unknown>[] {
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const record of records) {
+    if (typeof record?.id === 'string') byId.set(record.id, record);
+  }
+  if (!byId.has(leafId)) return records;
+  const path: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  let current: string | null = leafId;
+  while (current && !seen.has(current)) {
+    const record = byId.get(current);
+    if (!record) break;
+    seen.add(current);
+    path.push(record);
+    current = typeof record.parentId === 'string' ? record.parentId : null;
+  }
+  return path.reverse();
+}
+
+/**
+ * A session file has no single order when it branched: the JSONL is a tree,
+ * and the live child's leaf decides which path is the conversation. `leafId`
+ * (from `get_tree`) scopes the read to that path; absent, the loader keeps
+ * returning every record in file order.
  */
 export async function loadSessionMessages(
   filePath: string,
-  options: { liveRun?: boolean } = {},
+  options: { liveRun?: boolean; leafId?: string | null } = {},
 ): Promise<ChatMessageData[]> {
+  // An explicit NULL leaf is the start of the conversation, not "no scope".
+  // Returning file order there would resurrect the branch a tree move just
+  // left (a user row at the root rewinds past itself).
+  if (options.leafId === null) return [];
   try {
     const file = Bun.file(filePath);
     if ((await file.stat()).size > MAX_SESSION_LOAD_BYTES) return [];
@@ -85,7 +114,17 @@ export async function loadSessionMessages(
     return [];
   }
 
-  const records = parseJsonlLenient<Record<string, unknown>>(body);
+  const parsed = parseJsonlLenient<Record<string, unknown>>(body);
+  const scoped = options.leafId ? leafPathRecords(parsed, options.leafId) : parsed;
+  // `/clear` appends a boundary instead of deleting history. The visible
+  // transcript (and what the model sees) starts after the latest one; the
+  // JSONL keeps the rest for export. Slicing before the mapper also keeps
+  // pre-reset tool outputs from pairing with post-reset calls.
+  let boundary = -1;
+  for (let index = 0; index < scoped.length; index += 1) {
+    if (scoped[index]?.type === 'reset_boundary') boundary = index;
+  }
+  const records = boundary >= 0 ? scoped.slice(boundary + 1) : scoped;
   const state: SequenceState = { messages: [], outputsByCall: collectToolOutputs(records) };
   // omp records the thinking level as separate `thinking_level_change` entries
   // (session state), not as a per-message field. Walk the records in order and

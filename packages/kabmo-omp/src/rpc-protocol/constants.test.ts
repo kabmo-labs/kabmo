@@ -92,7 +92,7 @@ describe('command classification sets', () => {
   });
 
   test('conversation-moving commands are dispatched, never forwarded verbatim', () => {
-    expect([...CONVERSATION_MOVING_COMMANDS].sort()).toEqual(['branch', 'handoff', 'new_session', 'switch_session']);
+    expect([...CONVERSATION_MOVING_COMMANDS].sort()).toEqual(['branch', 'clear_context', 'handoff', 'navigate_tree', 'new_session', 'switch_session']);
     for (const command of CONVERSATION_MOVING_COMMANDS) expect(PASSTHROUGH_COMMANDS.has(command)).toBe(false);
   });
 

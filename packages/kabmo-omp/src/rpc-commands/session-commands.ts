@@ -23,6 +23,8 @@ import {
   type SessionCommandHost,
 } from './session-command-guards';
 
+import { dispatchExtraCommand, EXTRA_COMMAND_TYPES } from './extra-commands';
+
 export type { SessionCommandHost } from './session-command-guards';
 
 export async function dispatchSessionCommand(host: SessionCommandHost, command: Record<string, unknown>): Promise<unknown> {
@@ -312,6 +314,7 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
     }
 
     default: {
+      if (EXTRA_COMMAND_TYPES[type]) return dispatchExtraCommand(host, command);
       if (PASSTHROUGH_COMMANDS.has(type)) {
         // `abort_and_prompt` is the client's steer (Ctrl+Enter / Send Now) and
         // waits on an ack like `abort` does, so it takes the same two rules: a

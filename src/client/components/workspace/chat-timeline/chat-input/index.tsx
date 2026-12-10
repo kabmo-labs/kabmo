@@ -308,7 +308,7 @@ export function ChatInput({
         appSettings,
         rootPath,
         enablePicker,
-        placeholder: placeholder ?? (disabled ? "Please select a workspace above to start prompting..." : "@ for files/agents; / for commands and skills (Paste images/files here)"),
+        placeholder: placeholder ?? (disabled ? "Please select a workspace above to start prompting..." : "@ for files/agents; / for commands and skills; ! for shell commands (Paste images/files here)"),
         onPaste: handlePaste,
         variant,
         textareaRef: growRef,

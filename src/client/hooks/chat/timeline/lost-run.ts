@@ -69,7 +69,7 @@ export interface LostRunRecoveryDeps {
 export interface LostRunRecovery {
   /** Re-read the committed transcript now (used by the run's own settle path
    *  when `needsReloadRef` is set — see `omp-callbacks.ts`). */
-  reloadMessages: () => void;
+  reloadMessages: (leafId?: string | null) => void;
   /** Set when a run that lost frames is still streaming: its earlier segments
    *  can only be recovered by a full read once the run is over. */
   needsReloadRef: { current: boolean };
@@ -101,7 +101,7 @@ export function useLostRunRecovery(deps: LostRunRecoveryDeps): LostRunRecovery {
    *  would leave the partial answer in place, which is the very state this
    *  recovery exists to clear. The retry is bounded and stops at the first
    *  non-empty answer. */
-  const reloadMessages = useCallback(() => {
+  const reloadMessages = useCallback((leafId?: string | null) => {
     const current = sessionIdRef.current;
     // A spawn answers with omp's id a beat before the URL carries it, so the
     // adopted id is the one with a transcript when the pending id is still in
@@ -112,7 +112,10 @@ export function useLostRunRecovery(deps: LostRunRecoveryDeps): LostRunRecovery {
     if (!target) return;
     let attempt = 0;
     const tryRead = (): void => {
-      fetch(`/api/chat/${encodeURIComponent(target)}`)
+      const query = leafId === undefined
+        ? ''
+        : `?leafId=${leafId === null ? 'root' : encodeURIComponent(leafId)}`;
+      fetch(`/api/chat/${encodeURIComponent(target)}${query}`)
         .then(res => res.json())
         .then(data => {
           // The session may have moved while the read was in flight; applying
@@ -121,7 +124,10 @@ export function useLostRunRecovery(deps: LostRunRecoveryDeps): LostRunRecovery {
           if (now !== target && adoptedSessionIdRef.current !== target) return;
           if (!data?.session) return;
           const fetched: ChatMessageData[] = data.session.messages || [];
-          if (fetched.length > 0) {
+          // A leaf the user just selected can legitimately hold no messages
+          // (an aborted branch root). The empty-retry schedule exists for a
+          // transcript omp has not flushed yet, not for a chosen empty branch.
+          if (fetched.length > 0 || leafId !== undefined) {
             setLocalMessages(fetched);
             applyWindow(data.hasMore, data.oldestIndex);
             return;

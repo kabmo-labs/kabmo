@@ -56,6 +56,12 @@ export const KABMO_OWNED_SLASH_COMMANDS: Record<string, true> = {
   btw: true,
   plan: true,
   goal: true,
+  tree: true,
+  copy: true,
+  open: true,
+  hub: true,
+  subagents: true,
+  annotate: true,
 };
 
 /** Every TUI-only builtin name and alias, lowercased. */

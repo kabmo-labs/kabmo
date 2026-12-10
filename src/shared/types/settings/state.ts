@@ -46,10 +46,10 @@ export type SettingsCategoryId =
   | 'behavior'
   | 'commands'
   | 'mcp'
-  // omp's extension surface: plugins, skills and the skills catalog.
   | 'plugins'
   | 'skills'
   | 'skills-catalog'
+  | 'secrets'
   // HARNESSES — the agents Kabmo can drive, one PAGE each. Their own group in
   // the sidebar: a different transport and a different config file from omp.
   // The single-harness pages carry a dynamic id (`harness:claude`, from

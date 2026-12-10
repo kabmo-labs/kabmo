@@ -895,6 +895,9 @@
       "@kabmo-labs/kabmo-omp/messages-map": [
         "./packages/kabmo-omp/src/messages-map/messages-map.ts"
       ],
+      "@kabmo-labs/kabmo-omp/messages-map/bash-row": [
+        "./packages/kabmo-omp/src/messages-map/bash-row.ts"
+      ],
       "@kabmo-labs/kabmo-omp/mode-request": [
         "./packages/kabmo-omp/src/mode-request/request.ts"
       ],
@@ -1206,6 +1209,9 @@
       ],
       "@kabmo-labs/kabmo-omp/session-telemetry/scan": [
         "./packages/kabmo-omp/src/session-telemetry/scan.ts"
+      ],
+      "@kabmo-labs/kabmo-omp/session-tree/view": [
+        "./packages/kabmo-omp/src/session-tree/view.ts"
       ],
       "@kabmo-labs/kabmo-omp/sidebar-data": [
         "./packages/kabmo-omp/src/sidebar-data/data.server.ts"

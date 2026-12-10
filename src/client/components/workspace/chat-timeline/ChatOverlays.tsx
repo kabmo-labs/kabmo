@@ -14,15 +14,22 @@
  * arrived while the plan was being written.
  */
 
-import type { Attachment } from '@/shared/types';
+import type { Attachment, ChatMessageData } from '@/shared/types';
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { ExtensionDialog } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Lazy';
 import { NewChatModal } from '@/client/components/workspace/chat-timeline/NewChatModal';
 import { UndoConfirmModal } from '@/client/components/workspace/chat-timeline/UndoConfirmModal';
 import { PlanReviewPanel } from '@/client/components/workspace/chat-timeline/plan-review';
+import { PromptHistory } from '@/client/components/workspace/chat-timeline/PromptHistory';
+import { CopyPicker } from '@/client/components/workspace/chat-timeline/CopyPicker';
+import { TranscriptFind } from '@/client/components/workspace/chat-timeline/TranscriptFind';
+import { AgentHub } from '@/client/components/workspace/chat-timeline/AgentHub';
+import { AnnotateAnswer } from '@/client/components/workspace/chat-timeline/AnnotateAnswer';
 import type { ExtensionDialogResponse } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Lazy';
 import type { PlanReviewState } from '@/client/hooks/chat/timeline/plan-review';
+import { useEffect, useState } from 'preact/hooks';
+import { subscribeClientSignal } from '@/client/lib/signals';
 
 export interface ChatOverlaysProps {
   pendingUndo: { id: string; content: string } | null;
@@ -47,6 +54,13 @@ export interface ChatOverlaysProps {
   onRespondToFrame: (request: ExtensionUiDialogRequest, response: ExtensionDialogResponse) => void;
 
   planReview: PlanReviewState;
+  /** Ctrl+R prompt-history picker. */
+  sessionId: string | null;
+  /** The loaded transcript, for the `/copy` picker. */
+  messages: ChatMessageData[];
+  promptHistoryOpen: boolean;
+  onClosePromptHistory: () => void;
+  onPickPrompt: (text: string) => void;
 }
 
 export function ChatOverlays({
@@ -68,7 +82,33 @@ export function ChatOverlays({
   modalRequest,
   onRespondToFrame,
   planReview,
+  sessionId,
+  messages,
+  promptHistoryOpen,
+  onClosePromptHistory,
+  onPickPrompt,
 }: ChatOverlaysProps) {
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [annotateOpen, setAnnotateOpen] = useState(false);
+
+  useEffect(() => subscribeClientSignal('copy-picker-open', (payload) => {
+    if (payload.sessionId === sessionId) setCopyOpen(true);
+  }), [sessionId]);
+
+  useEffect(() => subscribeClientSignal('transcript-find-open', (payload) => {
+    if (payload.sessionId === sessionId) setFindOpen(true);
+  }), [sessionId]);
+
+  useEffect(() => subscribeClientSignal('agent-hub-open', (payload) => {
+    if (payload.sessionId === sessionId) setHubOpen(true);
+  }), [sessionId]);
+
+  useEffect(() => subscribeClientSignal('annotate-open', (payload) => {
+    if (payload.sessionId === sessionId) setAnnotateOpen(true);
+  }), [sessionId]);
+
   return (
     <>
       {pendingUndo && (
@@ -107,6 +147,26 @@ export function ChatOverlays({
           onDismiss={planReview.dismiss}
         />
       )}
+
+      <PromptHistory
+        sessionId={sessionId}
+        open={promptHistoryOpen}
+        onClose={onClosePromptHistory}
+        onPick={onPickPrompt}
+      />
+
+      <CopyPicker open={copyOpen} messages={messages} onClose={() => setCopyOpen(false)} />
+
+      <TranscriptFind open={findOpen} messages={messages} onClose={() => setFindOpen(false)} />
+
+      <AgentHub sessionId={sessionId} open={hubOpen} onClose={() => setHubOpen(false)} />
+
+      <AnnotateAnswer
+        open={annotateOpen}
+        messages={messages}
+        onClose={() => setAnnotateOpen(false)}
+        onCompose={onPickPrompt}
+      />
     </>
   );
 }

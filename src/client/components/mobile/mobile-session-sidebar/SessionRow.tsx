@@ -2,7 +2,8 @@ import { Check, ChevronDown, ChevronRight, CircleQuestionMark, GitBranch, Hourgl
 import type { SessionItemData } from '@/shared/types';
 import { useInlineRename } from '@/client/hooks/ui/inline-rename';
 import { useSessionRenaming } from '@/client/hooks/workspace/renaming-sessions';
-import { SessionActionsMenu, useRowMenu } from '@/client/components/common/session-actions-menu';
+import { SessionActionsMenu } from '@/client/components/common/session-actions-menu';
+import { useRowMenu } from '@/client/components/common/session-actions-menu/row-menu';
 import { SelectionCheckbox } from '@/client/components/common/batch-selection/SelectionCheckbox';
 import { HarnessGlyph, HARNESS_GLYPH_SIZE } from '@/client/components/common/harness-glyph';
 import type { BranchRowStyle } from '@/client/components/common/session-branch/style';

@@ -40,6 +40,7 @@ import { UsageSettings } from '@/client/components/settings/categories/UsageSett
 import { NotificationSettings } from '@/client/components/settings/categories/NotificationSettings';
 import { ConnectSettings } from '@/client/components/settings/categories/ConnectSettings';
 import { AccountSettings } from '@/client/components/settings/categories/AccountSettings';
+import { SecretsSettings } from '@/client/components/settings/categories/SecretsSettings';
 
 export interface CategoryContentProps {
   category: SettingsCategoryId;
@@ -111,6 +112,8 @@ export function CategoryContent({
       return <SkillCatalogSettings initialTab={catalogTab} />;
     case 'omp':
       return <OmpSettings settings={settings} onUpdate={onUpdate} />;
+    case 'secrets':
+      return <SecretsSettings />;
     case 'usage':
       return <UsageSettings />;
     default: {

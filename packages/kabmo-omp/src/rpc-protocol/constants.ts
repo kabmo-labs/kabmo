@@ -39,6 +39,10 @@ export interface RpcSessionState {
   fastMode?: boolean;
   fastModeEnabled?: boolean;
   fastModeActive?: boolean;
+  /** `/slow` is offered only where the provider has a low-priority tier. */
+  slowModeSupported?: boolean;
+  slowModeEnabled?: boolean;
+  slowModeScope?: 'session' | 'global';
   tokensPerSecond?: number | null;
   todoPhases?: unknown[];
 }
@@ -64,6 +68,9 @@ export interface WebSessionState {
   thinkingLevel: string;
   fastModeEnabled: boolean;
   fastModeActive?: boolean;
+  slowModeSupported?: boolean;
+  slowModeEnabled?: boolean;
+  slowModeScope?: 'session' | 'global';
   tokensPerSecond: number | null;
   todoPhases: unknown[];
 }
@@ -210,7 +217,7 @@ export const LIVE_RUN_COMMANDS: Record<string, true> = {
  * (`BtwController.withSessionMove` / `flush`); Kabmo refuses them with
  * `btw_busy` (409) instead.
  */
-export const CONVERSATION_MOVING_COMMANDS = new Set(['switch_session', 'branch', 'new_session', 'handoff']);
+export const CONVERSATION_MOVING_COMMANDS = new Set(['switch_session', 'branch', 'new_session', 'handoff', 'clear_context', 'navigate_tree']);
 
 // Commands that can carry user-attached images to the model. All of them must
 // pass the same server-side per-image/count/aggregate validation before the

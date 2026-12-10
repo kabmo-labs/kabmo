@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-preact';
-import { AudioLines, BarChart3, Bell, BookOpen, Bot, Boxes, Cloud, Coins, Cpu, FolderGit, GitBranch, Keyboard, Library, MessageSquare, Palette, Plug, Power, Puzzle, Radio, RefreshCw, Search, Sliders, Terminal, Users, Waypoints, X } from 'lucide-preact';
+import { AudioLines, BarChart3, Bell, BookOpen, Bot, Boxes, Cloud, Coins, Cpu, FolderGit, GitBranch, KeyRound, Keyboard, Library, MessageSquare, Palette, Plug, Power, Puzzle, Radio, RefreshCw, Search, Sliders, Terminal, Users, Waypoints, X } from 'lucide-preact';
 import { HarnessGlyph } from '@/client/components/common/harness-glyph';
 import type { SettingsCategoryId } from '@/shared/types';
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/shared/lib/settings/sections';
@@ -47,6 +47,7 @@ export const SETTINGS_CATEGORIES: CategoryDef[] = [
   { id: 'plugins', label: 'Plugins', icon: Plug, section: 'OMP', description: 'Installed omp plugins, marketplaces, features, and plugin settings.' },
   { id: 'skills', label: 'Skills', icon: Library, section: 'OMP', description: 'Manage downloaded skills and scripts.' },
   { id: 'skills-catalog', label: 'Skills Catalog', icon: BookOpen, section: 'OMP', description: 'Browse and install new skills.' },
+  { id: 'secrets', label: 'Secrets', icon: KeyRound, section: 'OMP', description: 'Encrypted named values the agent reads from its secret store.' },
   // HARNESSES
   // HARNESSES — one page per agent, derived from the catalog. `harnessMenuEntries`
   // returns the overview first, then each non-built-in harness in catalog order.

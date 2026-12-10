@@ -15,6 +15,7 @@
  */
 
 import { MODE_COMMAND_TYPE } from '@kabmo-labs/kabmo-omp/mode/types';
+import { postAgentCommand } from '@/client/hooks/chat/timeline/agent-command';
 
 export interface ModeCommandResult {
   ok: boolean;
@@ -35,24 +36,4 @@ export async function postModeCommand(
 /** POST the agent's own `set_mode` command (an ACP mode selector value). */
 export async function postSessionMode(sessionId: string, mode: string): Promise<ModeCommandResult> {
   return postAgentCommand(sessionId, { type: 'set_mode', mode });
-}
-
-async function postAgentCommand(
-  sessionId: string,
-  body: Record<string, unknown>,
-): Promise<ModeCommandResult> {
-  try {
-    const res = await fetch(`/api/agent/${encodeURIComponent(sessionId)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const answer = (await res.json().catch(() => ({}))) as { error?: string };
-      return { ok: false, error: answer.error ?? 'Mode command failed' };
-    }
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Mode command failed' };
-  }
 }

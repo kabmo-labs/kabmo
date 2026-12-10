@@ -82,6 +82,9 @@ export function buildWebState(host: WebStateHost, state: RpcSessionState): WebSe
     thinkingLevel: state.thinkingLevel ?? 'off',
     fastModeEnabled: state.fastModeEnabled ?? state.fastMode ?? host.fastModeEnabled,
     fastModeActive: state.fastModeActive,
+    slowModeSupported: state.slowModeSupported,
+    slowModeEnabled: state.slowModeEnabled,
+    slowModeScope: state.slowModeScope,
     tokensPerSecond: state.tokensPerSecond ?? null,
     todoPhases: state.todoPhases ?? [],
   };

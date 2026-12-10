@@ -1,10 +1,8 @@
-import { useCallback, useMemo } from 'preact/hooks';
-import { useSearchParams } from '@/client/lib/router/search-params';
-import { splitAskFrames } from '@/client/hooks/chat/timeline/ask-frames';
-import { AskFramesContext, type AskFramesHandle } from '@/client/hooks/chat/timeline/ask-frames-context';
-import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
+import { useCallback } from 'preact/hooks';
+import { useTimelineOverlays } from '@/client/hooks/chat/timeline/timeline-overlays';
+import { useOpenLastLink } from '@/client/hooks/chat/timeline/open-last-link';
+import { AskFramesContext } from '@/client/hooks/chat/timeline/ask-frames-context';
 import type { UserTurnRef } from '@kabmo-labs/kabmo-chat/contracts/chat';
-import type { ExtensionDialogResponse } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Lazy';
 import { PendingChatView } from '@/client/components/workspace/chat-timeline/PendingChatView';
 import { SessionSkeleton } from '@/client/components/workspace/chat-timeline/SessionSkeleton';
 import { SubagentView } from '@/client/components/workspace/chat-timeline/SubagentView';
@@ -13,7 +11,6 @@ import { ComposerDock } from '@/client/components/workspace/chat-timeline/Compos
 import { useChatTimeline } from '@/client/hooks/chat/timeline';
 import { useSessionTitle } from '@/client/hooks/chat/timeline/session-title';
 import { useSubagentView } from '@/client/hooks/chat/timeline/subagent-view';
-import { useUndoConfirmation } from '@/client/hooks/chat/timeline/undo-confirmation';
 import { usePendingBranch } from '@/client/hooks/chat/timeline/pending-branch';
 import { useForkPreview } from '@/client/hooks/chat/timeline/fork-preview';
 import { useForkSession } from '@/client/hooks/chat/timeline/use-fork-session';
@@ -23,9 +20,9 @@ import { useRunIdentity } from '@/client/hooks/chat/timeline/run-identity';
 import { useProviderNames } from '@/client/hooks/models/use-provider-names';
 import { useToasts } from '@/client/hooks/ui/toasts';
 import { ChatOverlays } from '@/client/components/workspace/chat-timeline/ChatOverlays';
+import { SessionTreePanel } from '@/client/components/workspace/session-tree';
 import { composerRootFor } from '@/shared/lib/workspace/active-project';
 import { usePendingProjectModel } from '@/client/hooks/chat/timeline/pending-model';
-import { useNewChatOpen } from '@/client/hooks/chat/timeline/new-chat-open';
 import { usePendingWarmup } from '@/client/hooks/chat/timeline/pending-warmup';
 import { useSidebarData } from '@/client/hooks/chat/omp/session-list';
 import { useComposerWait } from '@/client/hooks/chat/waiting/composer-wait';
@@ -108,17 +105,13 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
   // blocked on (an approval gate, an extension picker) has no card and keeps
   // the modal. It also waits for committed history: a replayed dialog has no
   // card to match yet, and deciding early flashed the modal and withdrew it.
-  const { framesByTool, looseByTool, orphanAsks, formByTool, modalRequest } = useMemo(() => splitAskFrames(localMessages, extensionDialogs, !sessionLoading), [localMessages, extensionDialogs, sessionLoading]);
-  const respondToFrame = useCallback((request: ExtensionUiDialogRequest, response: ExtensionDialogResponse) => {
-    void respondToExtensionUi(request, response);
-    resolveExtensionDialog(request.id);
-  }, [respondToExtensionUi, resolveExtensionDialog]);
-  // `formByTool` rides along: an ask card answers omp 19.1.0's whole-form dialog through this responder too.
-  const askFrames = useMemo<AskFramesHandle>(() => ({ framesByTool, looseByTool, orphanAsks, formByTool, harness: activeHarness.harness, respond: respondToFrame }), [framesByTool, looseByTool, orphanAsks, formByTool, activeHarness.harness, respondToFrame]);
-
-  const newChat = useNewChatOpen({ folders, sessionId, selectedFolderId, ...(activeHarness.harness ? { harness: activeHarness.harness } : {}) });
-  const { pendingUndo, undoing, error: undoError, requestUndo: handleRequestUndo, closeUndoConfirm, confirmUndo } = useUndoConfirmation(handleUndo);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const overlays = useTimelineOverlays({
+    sessionId, sessionLoading, localMessages, extensionDialogs, folders, selectedFolderId,
+    harness: activeHarness.harness, respondToExtensionUi, resolveExtensionDialog, handleUndo,
+    reloadMessages, setInputValue,
+  });
+  const { askFrames, modalRequest, respondToFrame, newChat, searchParams, setSearchParams, treeOpen, closeTree, moveTreeLeaf, promptHistoryOpen, closePromptHistory } = overlays;
+  const { pendingUndo, undoing, error: undoError, requestUndo: handleRequestUndo, closeUndoConfirm, confirmUndo } = overlays.undo;
 
   // Stop-all semantics: the run stops AND the queued follow-ups stay in the
   // panel (the auto-process holds off); the toast offers the head item.
@@ -130,6 +123,7 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
   );
 
   useSessionTitle(sessionId, sessionData?.title, onSessionTitle);
+  useOpenLastLink(sessionId, localMessages, pushToast);
 
   const handleJumpTurn = useCallback((turn: UserTurnRef) => {
     void jumpToUserTurn(turn.id, turn.index);
@@ -341,7 +335,14 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
           modalRequest={modalRequest}
           onRespondToFrame={respondToFrame}
           planReview={planReview}
+          sessionId={sessionId}
+          messages={localMessages}
+          promptHistoryOpen={promptHistoryOpen}
+          onClosePromptHistory={closePromptHistory}
+          onPickPrompt={setInputValue}
         />
+
+        <SessionTreePanel sessionId={sessionId} open={treeOpen} onClose={closeTree} onMoved={moveTreeLeaf} />
 
       </div>
     </AskFramesContext.Provider>

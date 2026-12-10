@@ -29,7 +29,18 @@ export type ClientSignalName =
   /** A Kabmo-mode notice marker parsed out of a frame. */
   | 'kabmo-mode'
   /** The agent changed its own config/mode; the composer re-reads `/modes`. */
-  | 'session-modes-changed';
+  | 'session-modes-changed'
+  /** A context reset or handoff changed the branch's visible transcript. */
+  | 'session-context-changed'
+  /** Ctrl+R in the composer: open the searchable prompt history. */
+  | 'prompt-history-open'
+  /** A Kabmo-owned slash command asked for the tree or a link opener. */
+  | 'session-tree-open'
+  | 'open-last-link'
+  | 'copy-picker-open'
+  | 'transcript-find-open'
+  | 'agent-hub-open'
+  | 'annotate-open';
 
 /** One signal's payload, keyed by the signal that carries it. */
 export interface ClientSignalPayloads {
@@ -37,6 +48,14 @@ export interface ClientSignalPayloads {
   'session-renamed': { sessionId: string; title: string };
   'kabmo-mode': { sessionId?: string; marker?: unknown };
   'session-modes-changed': { sessionId: string };
+  'session-context-changed': { sessionId: string; reason: 'clear' | 'handoff' };
+  'prompt-history-open': { sessionId: string };
+  'session-tree-open': { sessionId: string };
+  'open-last-link': { sessionId: string };
+  'copy-picker-open': { sessionId: string };
+  'transcript-find-open': { sessionId: string };
+  'agent-hub-open': { sessionId: string };
+  'annotate-open': { sessionId: string };
 }
 
 type Listener<N extends ClientSignalName> = (payload: ClientSignalPayloads[N]) => void;
@@ -46,6 +65,14 @@ const listeners: { [N in ClientSignalName]: Set<Listener<N>> } = {
   'session-renamed': new Set(),
   'kabmo-mode': new Set(),
   'session-modes-changed': new Set(),
+  'session-context-changed': new Set(),
+  'prompt-history-open': new Set(),
+  'session-tree-open': new Set(),
+  'open-last-link': new Set(),
+  'copy-picker-open': new Set(),
+  'transcript-find-open': new Set(),
+  'agent-hub-open': new Set(),
+  'annotate-open': new Set(),
 };
 
 /** Subscribe to one signal. Returns the unsubscribe. */

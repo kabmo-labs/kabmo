@@ -22,6 +22,7 @@ import * as settingsPlugins from '@/server/routes/settings/plugins';
 import * as settingsSkills from '@/server/routes/settings/skills';
 import * as settingsUsage from '@/server/routes/settings/usage';
 import * as settingsUsageReset from '@/server/routes/settings/usage-reset';
+import * as settingsSecrets from '@/server/routes/settings/secrets';
 
 export const settingsBindings: HandlerBinding[] = [
   ...bindingsFor(settingsRoot, '/api/settings'),
@@ -50,4 +51,6 @@ export const settingsBindings: HandlerBinding[] = [
   ...bindingsFor(settingsSkills, '/api/settings/skills'),
   ...bindingsFor(settingsUsage, '/api/settings/usage'),
   ...bindingsFor(settingsUsageReset, '/api/settings/usage/reset'),
+  { method: 'GET', path: '/api/settings/secrets', handler: settingsSecrets.getSecrets },
+  { method: 'POST', path: '/api/settings/secrets', handler: settingsSecrets.mutateSecrets },
 ];

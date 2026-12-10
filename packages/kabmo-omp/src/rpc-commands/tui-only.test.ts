@@ -37,7 +37,7 @@ describe('slashCommandName', () => {
 
 describe('isTuiOnlySlashCommand', () => {
   test('refuses the commands omp only implements in its TUI', () => {
-    for (const command of ['/clear', '/new', '/login', '/hotkeys', '/tree', '/resume', '/quit', '/exit']) {
+    for (const command of ['/clear', '/new', '/login', '/hotkeys', '/resume', '/quit', '/exit']) {
       expect(isTuiOnlySlashCommand(command)).toBe(true);
     }
     // `local` is `handleTui`-only in omp's registry; unguarded, a typed
@@ -57,9 +57,6 @@ describe('isTuiOnlySlashCommand', () => {
     expect(isTuiOnlySlashCommand('/q')).toBe(true);
     expect(isTuiOnlySlashCommand('/status')).toBe(true);
     expect(isTuiOnlySlashCommand('/rewind')).toBe(true);
-    // `hub` and its 18.14.0 alias `subagents` are the same TUI-only entry.
-    expect(isTuiOnlySlashCommand('/hub')).toBe(true);
-    expect(isTuiOnlySlashCommand('/subagents')).toBe(true);
   });
 
   test('lets every command omp answers over RPC through', () => {
@@ -101,6 +98,17 @@ describe('isTuiOnlySlashCommand', () => {
     expect(isTuiOnlySlashCommand('/goal Migrate the importer')).toBe(false);
     expect(isTuiOnlySlashCommand('/plan-review')).toBe(true);
     expect(isTuiOnlySlashCommand('/guided-goal make auth safer')).toBe(true);
+  });
+
+  test('does NOT refuse the UI commands Kabmo answers itself', () => {
+    // `/tree`, `/copy` and `/open` are in omp's TUI-only set, but the
+    // composer intercepts them before this predicate runs: they open a Kabmo
+    // surface (tree overlay, copy picker, link opener).
+    expect(isTuiOnlySlashCommand('/tree')).toBe(false);
+    expect(isTuiOnlySlashCommand('/copy')).toBe(false);
+    expect(isTuiOnlySlashCommand('/open')).toBe(false);
+    expect(isTuiOnlySlashCommand('/hub')).toBe(false);
+    expect(isTuiOnlySlashCommand('/subagents')).toBe(false);
   });
 
   test('ordinary prose is never a command', () => {

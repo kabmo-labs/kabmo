@@ -14,6 +14,7 @@ import { importedChat } from '@/server/routes/chat/imported';
 import { loadAcpTranscript } from '@kabmo-labs/kabmo-acp/session-core/session-transcript.server';
 import { getSessionRelation } from '@kabmo-labs/kabmo-session/relations/relations.server';
 import { windowMessages } from '@/server/routes/chat/window';
+import { resolveActiveLeaf } from '@/server/routes/chat/active-leaf';
 import { readCodexRolloutTranscript } from '@kabmo-labs/kabmo-harness/local-transcript/codex-transcript';
 import { getLiveRunSessionIds, getLiveSession, harnessOfSession } from '@/server/lib/omp/rpc/session-registry';
 import { loadStreamStates } from '@kabmo-labs/kabmo-session/stream-state';
@@ -97,11 +98,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     if (!mock) {
       const filePath = await findSessionFileById(sessionId);
       if (filePath) {
+        const leafId = await resolveActiveLeaf(sessionId, url.searchParams.get('leafId'));
         // A run in flight is what makes a resultless tool call "still running"
         // rather than "finished with nothing": a page reloaded mid-call reads
         // the transcript, which cannot tell the two apart on its own.
         const messages = await loadSessionMessages(filePath, {
           liveRun: getLiveRunSessionIds().has(sessionId),
+          ...(leafId !== undefined ? { leafId } : {}),
         });
         // Real omp JSONL only records image blocks — text/pdf attachments
         // never reach the file. The Kabmo's DB copy (written by the chat
