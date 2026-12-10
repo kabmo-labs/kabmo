@@ -17,8 +17,9 @@
  * appears without waiting the TTL out.
  */
 
-import { canonicalPath, pathHolds } from '@kabmo-labs/kabmo-fs/canonical';
-import { listWorktrees, type WorktreeEntry } from './list';
+import { canonicalPath } from '@kabmo-labs/kabmo-fs/canonical';
+import { sep } from 'node:path';
+import { listWorktrees, NotARepositoryError, type WorktreeEntry } from './list';
 import type { SessionWorktreeInfo } from '@kabmo-labs/kabmo-worktree/types';
 
 const TOPOLOGY_TTL_MS = 10_000;
@@ -46,9 +47,13 @@ export async function invalidateWorktreeTopology(primaryRoot?: string): Promise<
 }
 
 /**
- * Every worktree of `primaryRoot`, cached for a few seconds. A failure is NOT
- * cached: an unreadable repository must not look like one with no worktrees for
- * the next ten minutes.
+ * Every worktree of `primaryRoot`, cached for a few seconds.
+ *
+ * A DEFINITIVE "not a repository" answer is cached for the same TTL: a plain
+ * workspace folder does not become a repository between two sidebar builds, and
+ * re-spawning `git worktree list` for every non-repository folder on every
+ * build was pure cost. A transient failure (git missing, EACCES, a killed
+ * child) is still not cached — the next read must retry it.
  */
 export async function readProjectWorktrees(primaryRoot: string): Promise<WorktreeEntry[]> {
   const cache = topologyCache();
@@ -67,7 +72,11 @@ export async function readProjectWorktrees(primaryRoot: string): Promise<Worktre
       return entries;
     })
     .catch((error: unknown) => {
-      cache.delete(key);
+      if (error instanceof NotARepositoryError) {
+        cache.set(key, { entries: [], expiresAt: Date.now() + TOPOLOGY_TTL_MS });
+      } else {
+        cache.delete(key);
+      }
       throw error;
     });
 
@@ -82,19 +91,36 @@ export async function readProjectWorktrees(primaryRoot: string): Promise<Worktre
  *
  * Longest path wins, so a worktree nested inside another resolves to the inner
  * checkout: the directory the agent actually writes to.
+ *
+ * `entries` must be the canonical, `isPrimary`-stamped rows
+ * `readProjectWorktrees` returns; this function still canonicalizes `cwd`, but
+ * deliberately not every entry (that was one realpath per entry per session).
  */
 export async function worktreeForCwd(
   entries: WorktreeEntry[],
   cwd: string,
   primaryRoot: string,
 ): Promise<SessionWorktreeInfo | null> {
+  return worktreeForCanonicalCwd(entries, await canonicalPath(cwd), primaryRoot);
+}
+
+/**
+ * The pure half of `worktreeForCwd`, for a caller resolving many sessions: the
+ * cwd is canonicalized once per unique directory, then compared as a prefix
+ * against entries that are already canonical.
+ */
+export function worktreeForCanonicalCwd(
+  entries: WorktreeEntry[],
+  canonicalCwd: string,
+  primaryRoot: string,
+): SessionWorktreeInfo | null {
   let best: WorktreeEntry | null = null;
   let bestLength = -1;
 
   for (const entry of entries) {
     if (!entry.path || entry.isPrimary) continue;
-    if (!(await pathHolds(entry.path, cwd))) continue;
-    const length = (await canonicalPath(entry.path)).length;
+    if (!(canonicalCwd === entry.path || canonicalCwd.startsWith(`${entry.path}${sep}`))) continue;
+    const length = entry.path.length;
     if (length <= bestLength) continue;
     best = entry;
     bestLength = length;
@@ -103,7 +129,7 @@ export async function worktreeForCwd(
   if (!best) return null;
   return {
     branch: best.branch,
-    path: await canonicalPath(best.path),
+    path: best.path,
     primaryRoot,
     status: best.missing ? 'missing' : 'ready',
     detached: best.detached,
@@ -132,8 +158,23 @@ export async function sessionWorktreeMap(
   }
   if (entries.length <= 1) return result;
 
+  // Session cwds repeat heavily (every chat in a worktree names the same
+  // directory), so canonicalize each UNIQUE cwd once instead of once per
+  // session per entry.
+  const canonicalByCwd = new Map<string, Promise<string>>();
+  const canonicalFor = (cwd: string): Promise<string> => {
+    let pending = canonicalByCwd.get(cwd);
+    if (!pending) {
+      pending = canonicalPath(cwd);
+      canonicalByCwd.set(cwd, pending);
+    }
+    return pending;
+  };
   const resolved = await Promise.all(
-    sessions.map(async (session) => ({ id: session.id, info: await worktreeForCwd(entries, session.cwd, primaryRoot) })),
+    sessions.map(async (session) => ({
+      id: session.id,
+      info: worktreeForCanonicalCwd(entries, await canonicalFor(session.cwd), primaryRoot),
+    })),
   );
   for (const { id, info } of resolved) {
     if (info) result.set(id, info);

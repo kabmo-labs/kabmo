@@ -94,11 +94,28 @@ export function parseWorktreePorcelain(stdout: string): Omit<WorktreeEntry, 'isP
   return entries;
 }
 
+/**
+ * `git worktree list` answering "this is not a repository".
+ *
+ * Tagged so the topology cache can remember a DEFINITIVE miss (a plain folder
+ * will not become a repository between two sidebar builds) without hiding a
+ * transient spawn failure, which must be retried immediately.
+ */
+export class NotARepositoryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NotARepositoryError';
+  }
+}
+
 /** Every worktree of the repository `cwd` belongs to, primary first. */
 export async function listWorktrees(cwd: string): Promise<WorktreeEntry[]> {
   const primaryRoot = await resolveProjectRoot(cwd);
   const listed = await runGit(['worktree', 'list', '--porcelain'], { cwd: primaryRoot, maxBuffer: 1024 * 1024 });
-  if (listed.exitCode !== 0) throw new Error(listed.stderr.trim() || 'Failed to list git worktrees');
+  if (listed.exitCode !== 0) {
+    const message = listed.stderr.trim() || 'Failed to list git worktrees';
+    throw /not a git repository/i.test(message) ? new NotARepositoryError(message) : new Error(message);
+  }
 
   const canonicalPrimary = await canonicalPath(primaryRoot);
   const entries: WorktreeEntry[] = [];

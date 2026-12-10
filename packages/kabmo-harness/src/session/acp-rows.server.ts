@@ -37,7 +37,9 @@ import type { SessionItemData } from '@kabmo-labs/kabmo-app-contracts/workspace'
  * The resolution is cached per cwd for the duration of one sidebar build: the
  * scan walks the filesystem, and a folder loop re-resolving the same handful of
  * directories once per folder is the kind of cost that only shows up on an
- * install with many workspaces.
+ * install with many workspaces. `canonicalRoots` caches the resolved root's
+ * canonical path too — `canonicalPath` is a realpath, and re-running it for
+ * every folder was the dominant cost of a build with many ACP rows.
  */
 export async function acpRowsFor(
   sessions: readonly HarnessSessionRow[],
@@ -45,6 +47,7 @@ export async function acpRowsFor(
   folderId: number,
   archivedIds: Set<string>,
   resolvedRoots: Map<string, string> = new Map(),
+  canonicalRoots: Map<string, string> = new Map(),
 ): Promise<SessionItemData[]> {
   const rows: SessionItemData[] = [];
   for (const row of sessions) {
@@ -54,7 +57,13 @@ export async function acpRowsFor(
       root = await resolveProjectRoot(row.cwd).catch(() => '');
       resolvedRoots.set(row.cwd, root);
     }
-    if (!root || (await canonicalPath(root)) !== folderRootKey) continue;
+    if (!root) continue;
+    let canonical = canonicalRoots.get(root);
+    if (canonical === undefined) {
+      canonical = await canonicalPath(root);
+      canonicalRoots.set(root, canonical);
+    }
+    if (canonical !== folderRootKey) continue;
     const harness = knownHarness(row.harness, HARNESS_IDS);
     rows.push({
       id: row.sessionId,

@@ -14,16 +14,31 @@
 
 import type { SessionItemData } from '@kabmo-labs/kabmo-app-contracts/workspace';
 import { listSessionRelations } from './relations.server';
+import type { SessionRelation } from './relation-types';
 
+/**
+ * Decorate one folder's rows.
+ *
+ * `preloadedRelations` is the whole `session_relations` table for a caller that
+ * builds several folders in one pass: reading it once per folder turned one
+ * query into one per workspace. Passing an empty array is a real answer ("this
+ * database has no relations"), distinct from `undefined` ("read it yourself").
+ */
 export async function decorateSidebarSessions(
   sessions: readonly SessionItemData[],
+  preloadedRelations?: readonly SessionRelation[],
 ): Promise<SessionItemData[]> {
-  let relations: Awaited<ReturnType<typeof listSessionRelations>> = [];
-  try {
-    relations = await listSessionRelations();
-  } catch {
-    // A database opened before this feature's tables existed: no tree, and
-    // never an error page over the whole sidebar.
+  let relations: readonly SessionRelation[];
+  if (preloadedRelations) {
+    relations = preloadedRelations;
+  } else {
+    try {
+      relations = await listSessionRelations();
+    } catch {
+      // A database opened before this feature's tables existed: no tree, and
+      // never an error page over the whole sidebar.
+      relations = [];
+    }
   }
   const relationBySession = new Map(relations.map((relation) => [relation.sessionId, relation]));
   const childCountByParent = new Map<string, number>();

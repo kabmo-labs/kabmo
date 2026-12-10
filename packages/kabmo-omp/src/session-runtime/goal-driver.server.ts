@@ -27,7 +27,7 @@
 
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
 import { loadPersistedModes } from '@kabmo-labs/kabmo-omp/session-runtime/modes';
-import { loadSessionModel } from '@kabmo-labs/kabmo-omp/session-messages/messages';
+import { loadSessionModel } from '@kabmo-labs/kabmo-omp/session-messages/state';
 import { modeCommandPrompt } from '@kabmo-labs/kabmo-omp/mode-request';
 import { extractTextFromContent } from '@kabmo-labs/kabmo-omp/mapper';
 import { decideGoalProgress, runGoalAudit, type GoalAuditAnswers, type GoalAuditRequest } from '@kabmo-labs/kabmo-omp/session-runtime/goal-auditor.server';

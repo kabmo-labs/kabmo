@@ -14,23 +14,54 @@
  * changed.
  */
 
-import type { WorkspaceFolderData } from '@/shared/types';
-import type { SidebarActivityPayload, SidebarStatusPayload } from '@kabmo-labs/kabmo-app-contracts/realtime';
+import type { SessionItemData, WorkspaceFolderData } from '@/shared/types';
+import type { SidebarActivityPayload, SidebarStatusEntry, SidebarStatusPayload } from '@kabmo-labs/kabmo-app-contracts/realtime';
 import { compareSessions } from '@kabmo-labs/kabmo-workspace/sidebar/sidebar-sort';
 
-/** Merge a structure payload with the volatile map, by session id. */
+/** Whether a status entry would leave this row exactly as it is. */
+function sameVolatile(session: SessionItemData, volatile: SidebarStatusEntry): boolean {
+  if (volatile.streamStatus !== undefined && session.streamStatus !== volatile.streamStatus) return false;
+  if (volatile.awaitingInput !== undefined && session.awaitingInput !== volatile.awaitingInput) return false;
+  if (volatile.runFailure !== undefined && session.runFailure !== volatile.runFailure) return false;
+  if (volatile.runStartedAt !== undefined && session.runStartedAt !== volatile.runStartedAt) return false;
+  if (volatile.runModel !== undefined) {
+    const current = session.runModel;
+    if (!current || current.provider !== volatile.runModel.provider || current.modelId !== volatile.runModel.modelId) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Merge a structure payload with the volatile map, by session id.
+ *
+ * A row that did not move keeps its object, and a folder whose rows all did the
+ * same keeps ITS object; a publish that changes nothing returns the input array.
+ * The sidebar's memo chain (filter, sort, pending overlay) keys on that
+ * identity, and a status flip publishes on every stream write — cloning all 731
+ * rows for a stamp that did not change is what made every run re-render the
+ * whole list.
+ */
 export function mergeStatus(
   folders: WorkspaceFolderData[],
   status: SidebarStatusPayload | null,
 ): WorkspaceFolderData[] {
   if (!status) return folders;
-  return folders.map((folder) => ({
-    ...folder,
-    sessions: (folder.sessions ?? []).map((session) => {
+  let changed = false;
+  const merged = folders.map((folder) => {
+    let folderChanged = false;
+    const sessions = (folder.sessions ?? []).map((session) => {
       const volatile = status[String(session.id)];
-      return volatile ? { ...session, ...volatile } : session;
-    }),
-  }));
+      if (!volatile || sameVolatile(session, volatile)) return session;
+      folderChanged = true;
+      return { ...session, ...volatile };
+    });
+    if (!folderChanged) return folder;
+    changed = true;
+    return { ...folder, sessions };
+  });
+  return changed ? merged : folders;
 }
 
 /**

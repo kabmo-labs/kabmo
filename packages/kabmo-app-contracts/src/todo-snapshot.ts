@@ -118,17 +118,13 @@ function activeBranchIds(entries: TodoEntryLike[]): Set<string> {
   return branch;
 }
 
-/**
- * The deepest committed todo snapshot on the active branch, or null when this
- * transcript holds none. The returned `sourceEntryId` is the entry a later
- * snapshot has to beat — omp's own identity for the list.
- */
-export function latestTodoSnapshot(entries: readonly unknown[]): TodoSnapshot | null {
-  const typed = entries as TodoEntryLike[];
-  const branch = activeBranchIds(typed);
-
-  for (let i = typed.length - 1; i >= 0; i--) {
-    const entry = typed[i];
+/** The newest committed snapshot whose entry is on `branch`. */
+function snapshotOnBranch(
+  entries: readonly TodoEntryLike[],
+  branch: ReadonlySet<string>,
+): TodoSnapshot | null {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
     const id = entry?.id;
     // An entry with no id cannot be placed on the branch; a legacy file may
     // still carry usable snapshots, so it is read but never claims identity.
@@ -144,6 +140,60 @@ export function latestTodoSnapshot(entries: readonly unknown[]): TodoSnapshot | 
     };
   }
   return null;
+}
+
+/**
+ * The deepest committed todo snapshot on the active branch, or null when this
+ * transcript holds none. The returned `sourceEntryId` is the entry a later
+ * snapshot has to beat — omp's own identity for the list.
+ */
+export function latestTodoSnapshot(entries: readonly unknown[]): TodoSnapshot | null {
+  const typed = entries as TodoEntryLike[];
+  return snapshotOnBranch(typed, activeBranchIds(typed));
+}
+
+/**
+ * The same answer from a raw JSONL body, without keeping every parsed record.
+ *
+ * A todo read parses the whole transcript (the list may sit megabytes from
+ * EOF), but it only needs two things from the pass: the id → parent edges that
+ * define the active branch, and the handful of entries that commit phases.
+ * `latestTodoSnapshot(parseJsonlLenient(body))` retains every message object and
+ * its full text for an answer derived from a few records; this keeps the branch
+ * map and the committed entries only.
+ */
+export function latestTodoSnapshotFromJsonl(body: string): TodoSnapshot | null {
+  const parentOf = new Map<string, string | null>();
+  const committed: TodoEntryLike[] = [];
+  let lastId: string | null = null;
+
+  for (const rawLine of body.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line);
+    } catch {
+      continue; // torn write / truncated line
+    }
+    if (!isRecord(parsed)) continue;
+    // `isRecord` validated the object; every field this reader touches is
+    // re-narrowed by the helpers below (`committedPhases` / `activeBranchIds`).
+    const entry = parsed as TodoEntryLike;
+    if (typeof entry.id === 'string') {
+      parentOf.set(entry.id, typeof entry.parentId === 'string' ? entry.parentId : null);
+      lastId = entry.id;
+    }
+    if (committedPhases(entry)) committed.push(entry);
+  }
+
+  const branch = new Set<string>();
+  let cursor: string | null = lastId;
+  while (typeof cursor === 'string' && !branch.has(cursor)) {
+    branch.add(cursor);
+    cursor = parentOf.get(cursor) ?? null;
+  }
+  return snapshotOnBranch(committed, branch);
 }
 
 /** Op + storage recorded on the snapshot entry, when it carries them. */

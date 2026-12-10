@@ -29,7 +29,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { readJsonlTail } from './jsonl-tail';
-import { loadSessionModel, loadSessionThinkingLevel } from './messages';
+import { loadSessionModel, loadSessionThinkingLevel } from './state';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'kabmo-jsonl-tail-'));
 

@@ -9,6 +9,7 @@ import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
 import { ensureSessionRelationsSchema } from '@/server/lib/sessions/schema.server';
 import { createSessionRelation } from './relations.server';
 import { decorateSidebarSessions } from './sidebar-relations.server';
+import type { SessionRelation } from './relation-types';
 import type { SessionItemData } from '@/shared/types';
 
 function row(id: string): SessionItemData {
@@ -57,5 +58,29 @@ describe('decorateSidebarSessions', () => {
     });
     const rows = await decorateSidebarSessions([row('worker'), row('plain')]);
     expect(rows.map((entry) => entry.id)).toEqual(['plain']);
+  });
+
+  test('preloaded relations are used instead of reading the table', async () => {
+    // The database holds nothing; these ids exist only in the argument. A
+    // decorator that still queried would draw no tree at all.
+    const base = {
+      lifecycleOwnerSessionId: null,
+      sourceSessionId: null,
+      originKind: null,
+      visibility: 'visible' as const,
+      parentNotifications: 'auto' as const,
+      depth: 0,
+      createdAt: 0,
+    };
+    const preloaded: SessionRelation[] = [
+      { ...base, sessionId: 'child', parentSessionId: 'parent' },
+      { ...base, sessionId: 'hidden', parentSessionId: 'parent', visibility: 'hidden' },
+    ];
+
+    const rows = await decorateSidebarSessions([row('parent'), row('child'), row('hidden')], preloaded);
+
+    expect(rows.map((entry) => entry.id)).toEqual(['parent', 'child']);
+    expect(rows.find((entry) => entry.id === 'parent')?.childSessionCount).toBe(2);
+    expect(rows.find((entry) => entry.id === 'child')?.parentSessionId).toBe('parent');
   });
 });

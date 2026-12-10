@@ -87,6 +87,19 @@ describe('listDirectoryEntries', () => {
     expect(entries[0]!.type).toBe('folder');
     expect(names).toEqual(['zebra', '.env', 'alpha.txt']);
   });
+
+  test('a symlink to a folder is listed as the folder it points at', async () => {
+    const root = makeRoot();
+    fs.mkdirSync(path.join(root, 'real', 'child'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'real', 'child', 'f.txt'), 'x\n');
+    fs.symlinkSync(path.join(root, 'real'), path.join(root, 'link'));
+
+    const entries = await listDirectoryEntries(root, root);
+    const link = entries.find((entry) => entry.name.startsWith('link'));
+
+    expect(link?.type).toBe('folder');
+    expect(link?.path.startsWith('link/')).toBe(true);
+  });
 });
 
 describe('single-child chains', () => {

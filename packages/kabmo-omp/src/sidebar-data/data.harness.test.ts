@@ -31,6 +31,7 @@ import { join } from 'node:path';
 import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
 import { loadSidebarStructure } from './data.server';
 import { invalidateOmpSidebarData } from '@kabmo-labs/kabmo-omp/session-reader';
+import { invalidateWorktreeTopology } from '@kabmo-labs/kabmo-worktree/topology/topology';
 import { clearSessionFileCaches } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { importHarnessSession, saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import { noteAgentTitle, notePromptTitle } from '@kabmo-labs/kabmo-harness/session/session-title.server';
@@ -83,6 +84,7 @@ beforeEach(async () => {
   await fs.promises.rm(join(sessionsRoot, 'project'), { recursive: true, force: true });
   invalidateOmpSidebarData();
   clearSessionFileCaches();
+  await invalidateWorktreeTopology();
 });
 
 afterEach(async () => {

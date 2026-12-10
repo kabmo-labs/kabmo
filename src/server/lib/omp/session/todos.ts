@@ -26,8 +26,7 @@
  */
 
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
-import { parseJsonlLenient } from '@kabmo-labs/kabmo-omp/session-core/jsonl';
-import { latestTodoSnapshot, todoProgress } from '@kabmo-labs/kabmo-app-contracts/todo-snapshot';
+import { latestTodoSnapshotFromJsonl, todoProgress } from '@kabmo-labs/kabmo-app-contracts/todo-snapshot';
 import type { SessionTodoState } from '@kabmo-labs/kabmo-app-contracts/todo';
 
 /** Sessions larger than this are refused rather than parsed; a transcript past
@@ -93,7 +92,7 @@ export async function readSessionTodos(sessionId: string): Promise<SessionTodoSt
     return EMPTY_TODO_STATE;
   }
 
-  const snapshot = latestTodoSnapshot(parseJsonlLenient<Record<string, unknown>>(body));
+  const snapshot = latestTodoSnapshotFromJsonl(body);
   const state: SessionTodoState = { snapshot, progress: todoProgress(snapshot?.phases ?? []) };
   cache().entries.set(sessionId, { size, mtimeMs, state });
   return state;

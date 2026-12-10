@@ -34,6 +34,8 @@ import { loadSidebarStatus } from './status.server';
 import { canonicalPath } from '@kabmo-labs/kabmo-fs/canonical';
 import { acpRowsFor } from '@kabmo-labs/kabmo-harness/session/acp-rows.server';
 import { decorateSidebarSessions } from '@kabmo-labs/kabmo-session/relations/sidebar-relations.server';
+import { listSessionRelations } from '@kabmo-labs/kabmo-session/relations/relations.server';
+import type { SessionRelation } from '@kabmo-labs/kabmo-session/relations/relation-types';
 import type { SessionWorktreeInfo } from '@kabmo-labs/kabmo-worktree/types';
 import type { OmpSession } from '@kabmo-labs/kabmo-omp/contracts/session';
 
@@ -169,12 +171,9 @@ export async function loadSidebarStructure(accountId?: string): Promise<SessionL
   // have built their lists — keeps the rule in one place instead of a
   // comparator each producer would have to remember.
   for (const folder of groupedFolders) {
-    folder.sessions = sortSessionsPinnedFirst(
-      (folder.sessions ?? []).map((session) => ({
-        ...session,
-        isPinned: pinnedIds.has(String(session.id)),
-      })),
-    );
+    const sessions = folder.sessions ?? [];
+    for (const session of sessions) session.isPinned = pinnedIds.has(String(session.id));
+    folder.sessions = sortSessionsPinnedFirst(sessions);
   }
 
   // Sidebar ordering is a server concern: the endpoint applies the persisted
@@ -263,6 +262,21 @@ async function buildRealFolders(
   const visibleAcpSessions = acpSessions.filter(
     (row) => !withoutTranscript.has(row.sessionId) && !deletedSessionIds.has(row.sessionId),
   );
+  // One relation read for the whole build: decorating each folder used to run
+  // the same full-table SELECT once per workspace.
+  let sidebarRelations: SessionRelation[] = [];
+  try {
+    sidebarRelations = await listSessionRelations();
+  } catch {
+    // A database opened before this feature's tables existed: no tree, and
+    // never an error page over the whole sidebar.
+    sidebarRelations = [];
+  }
+  // ACP cwd -> resolved root -> canonical root, shared by every folder. A fresh
+  // map per folder re-resolved and re-realpath'd the same handful of
+  // directories once for every workspace in the list.
+  const acpResolvedRoots = new Map<string, string>();
+  const acpCanonicalRoots = new Map<string, string>();
 
   return Promise.all(folderRows.map(async (folder) => {
     const root = folder.project_path ?? '';
@@ -324,7 +338,7 @@ async function buildRealFolders(
     // their cwd, resolved the same way the discovery scan resolves it — a chat
     // started in a subdirectory belongs to the folder that owns it, not to none.
     const folderAcp = rootKey
-      ? await acpRowsFor(visibleAcpSessions, rootKey, folder.id, archivedIds)
+      ? await acpRowsFor(visibleAcpSessions, rootKey, folder.id, archivedIds, acpResolvedRoots, acpCanonicalRoots)
       : [];
     // A recorded row is still a chat with a working directory. An ACP agent
     // writes no session file for the scan to read, and an RPC chat exists in
@@ -356,7 +370,7 @@ async function buildRealFolders(
     // (`groupSessionsByRoot`), so this uses the same key rather than a second
     // definition of "newest".
     const allSessions = [...folderSessions, ...uniqueAcp].sort((a, b) => (b.updated_at ?? b.created_at ?? '').localeCompare(a.updated_at ?? a.created_at ?? ''));
-    const visibleSessions = await decorateSidebarSessions(allSessions);
+    const visibleSessions = await decorateSidebarSessions(allSessions, sidebarRelations);
     return {
       id: folder.id,
       name: folder.name,

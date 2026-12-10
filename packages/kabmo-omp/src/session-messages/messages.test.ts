@@ -8,6 +8,8 @@ import fs from 'fs';
 import { join } from 'path';
 
 import { loadSessionMessages } from './messages';
+import { loadSessionHead, loadSessionTitle } from './head';
+import { loadSessionModel, loadSessionRuntimeState, loadSessionThinkingLevel } from './state';
 import { isNoticeRow } from '@kabmo-labs/kabmo-chat/notices/notice-row';
 
 const tempDirs: string[] = [];
@@ -183,7 +185,7 @@ describe('loadSessionMessages reminder classification', () => {
 
 describe('loadSessionMessages developer turns', () => {
   test('a developer-role nudge renders as a notice card, never assistant prose', async () => {
-    const nudge = 'Tool call failed: your previous response tried to invoke a tool, but the tool-call markup was malformed, so it arrived as plain text, no tool was executed, and the broken markup was removed from your response.\n\nA tool call must be one complete envelope:\n\n```\n<｜DSML｜tool_calls>\n<｜DSML｜invoke name="TOOL_NAME">\n```';
+    const nudge = 'Tool call failed: your previous response tried to invoke a tool, but the tool-call markup was malformed, so it arrived as plain text, no tool was executed, and the broken markup was removed from your response.\n\nA tool call must be one complete envelope:\n\n```\n<｜​DSML｜tool_calls>\n<｜​DSML｜invoke name="TOOL_NAME">\n```';
     const file = await writeSession([
       {
         type: 'message',
@@ -199,5 +201,63 @@ describe('loadSessionMessages developer turns', () => {
     expect(message.content).toBe('');
     expect(message.notice).toBe(nudge);
     expect(isNoticeRow(message)).toBe(true);
+  });
+});
+
+describe('loadSessionHead', () => {
+  test('returns the title slot and the session header from one read', async () => {
+    const file = await writeSession([
+      { type: 'title', title: 'Slot title', timestamp: at(0) },
+      { type: 'session', id: 's1', cwd: '/tmp/project', timestamp: at(1), title: 'Header title' },
+      turn('u1', 'user', 'halo', 2),
+    ]);
+
+    const head = await loadSessionHead(file);
+
+    expect(head.title).toBe('Slot title');
+    expect(head.header).toMatchObject({ id: 's1', timestamp: at(1) });
+    expect(await loadSessionTitle(file)).toBe('Slot title');
+  });
+
+  test('falls back to the header title when no title slot is written', async () => {
+    const file = await writeSession([
+      { type: 'session', id: 's1', cwd: '/tmp/project', timestamp: at(0), title: 'Header title' },
+      turn('u1', 'user', 'halo', 1),
+    ]);
+
+    expect((await loadSessionHead(file)).title).toBe('Header title');
+  });
+});
+
+describe('loadSessionRuntimeState', () => {
+  test('reads the model and thinking level from one tail parse', async () => {
+    const file = await writeSession([
+      { type: 'session', id: 's1', cwd: '/tmp/project', timestamp: at(0) },
+      turn('u1', 'user', 'halo', 1),
+      { type: 'model_change', model: 'kenari/gpt-5', timestamp: at(2) },
+      { type: 'thinking_level_change', thinkingLevel: 'high', configured: 'auto', timestamp: at(3) },
+    ]);
+
+    const state = await loadSessionRuntimeState(file);
+
+    expect(state).toEqual({ model: { provider: 'kenari', modelId: 'gpt-5' }, thinkingLevel: 'high' });
+    expect(await loadSessionModel(file)).toEqual(state.model);
+    expect(await loadSessionThinkingLevel(file)).toBe('high');
+  });
+
+  test('falls back to one full read when the change records predate the tail window', async () => {
+    const padding = Array.from({ length: 400 }, (_, index) => turn(`p${index}`, 'assistant', 'x'.repeat(900), index));
+    const file = await writeSession([
+      { type: 'session', id: 's1', cwd: '/tmp/project', timestamp: at(0) },
+      { type: 'model_change', model: 'kenari/deepseek-v4', timestamp: at(1) },
+      { type: 'thinking_level_change', thinkingLevel: 'low', timestamp: at(2) },
+      ...padding,
+    ]);
+
+    const state = await loadSessionRuntimeState(file);
+
+    expect(state.model).toEqual({ provider: 'kenari', modelId: 'deepseek-v4' });
+    // `low` is a concrete level; normalization keeps it as-is.
+    expect(state.thinkingLevel).toBe('low');
   });
 });

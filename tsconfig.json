@@ -1090,11 +1090,17 @@
       "@kabmo-labs/kabmo-omp/session-messages/blobs.server": [
         "./packages/kabmo-omp/src/session-messages/blobs.server.ts"
       ],
+      "@kabmo-labs/kabmo-omp/session-messages/head": [
+        "./packages/kabmo-omp/src/session-messages/head.ts"
+      ],
       "@kabmo-labs/kabmo-omp/session-messages/jsonl-tail": [
         "./packages/kabmo-omp/src/session-messages/jsonl-tail.ts"
       ],
       "@kabmo-labs/kabmo-omp/session-messages/messages": [
         "./packages/kabmo-omp/src/session-messages/messages.ts"
+      ],
+      "@kabmo-labs/kabmo-omp/session-messages/state": [
+        "./packages/kabmo-omp/src/session-messages/state.ts"
       ],
       "@kabmo-labs/kabmo-omp/session-parse": [
         "./packages/kabmo-omp/src/session-parse/parse-message-blocks.ts"

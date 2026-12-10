@@ -5,9 +5,10 @@ import { getDb } from '@/server/db.server';
 import { getSessionData } from '@/client/data/mock/chat';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
-import { loadSessionMessages, loadSessionModel, loadSessionThinkingLevel, loadSessionTitle } from '@kabmo-labs/kabmo-omp/session-messages/messages';
+import { loadSessionMessages } from '@kabmo-labs/kabmo-omp/session-messages/messages';
+import { loadSessionHead } from '@kabmo-labs/kabmo-omp/session-messages/head';
+import { loadSessionRuntimeState } from '@kabmo-labs/kabmo-omp/session-messages/state';
 import { mergeOmpAttachments, overlayRowsForOmpSession } from '@kabmo-labs/kabmo-omp/session-runtime/merge-stored';
-import { readRawHeaderLine } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { formatNewSessionTitle } from '@kabmo-labs/kabmo-omp/session-core/default-title';
 import { importedChat } from '@/server/routes/chat/imported';
 import { loadAcpTranscript } from '@kabmo-labs/kabmo-acp/session-core/session-transcript.server';
@@ -109,7 +110,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
         const db = await getDb();
         const overlay = await db.get('SELECT messages FROM chat_sessions WHERE session_id = ?', [sessionId]);
         const overlaid = mergeOmpAttachments(messages, overlay?.messages);
-        const loadedTitle = await loadSessionTitle(filePath);
+        const { title: loadedTitle, header } = await loadSessionHead(filePath);
         const rawFirstUser = overlaid.find((m) => m.role === 'user')?.content?.trim();
         const jsonlFirstUser = messages.find((m) => m.role === 'user')?.content?.trim();
         const titleIsPromptEcho = Boolean(
@@ -117,13 +118,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
           && (jsonlFirstUser.startsWith(loadedTitle) || loadedTitle.startsWith(jsonlFirstUser.slice(0, 60))),
         );
         // Match the sidebar's timestamped default instead of leaking a raw UUID.
-        const header = await readRawHeaderLine(filePath);
         const headerTimestamp = typeof header?.timestamp === 'string' ? header.timestamp : undefined;
         const title = (titleIsPromptEcho ? rawFirstUser?.slice(0, 60) : loadedTitle)
           || rawFirstUser?.slice(0, 120)
           || (headerTimestamp ? formatNewSessionTitle(new Date(headerTimestamp)) : undefined)
           || `Session ${sessionId}`;
         const win = windowMessages(overlaid, limit, before);
+        const fileState = await loadSessionRuntimeState(filePath);
         // An ACP harness can own an on-disk transcript too — omp's own ACP server
         // writes the same JSONL — and this branch used to return without the live
         // session's own fields. The tab then published no selectors at all, so the
@@ -136,11 +137,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
             id: sessionId,
             title,
             messages: win.messages,
-            ...liveMetaFields(
-              liveMeta,
-              await loadSessionModel(filePath),
-              await loadSessionThinkingLevel(filePath),
-            ),
+            ...liveMetaFields(liveMeta, fileState.model, fileState.thinkingLevel),
           },
           isMock: false,
           source: 'omp-jsonl',

@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { mapBounded } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { collectIgnoredPaths } from '@/server/lib/fs/git-ignore';
 
 export interface DirectoryEntry {
@@ -88,43 +89,51 @@ async function folderChain(dir: string): Promise<string[]> {
  * two spellings of it is how a create would draw a tree the next read undoes.
  */
 export async function listDirectoryEntries(dirPath: string, rootPath: string): Promise<DirectoryEntry[]> {
-  const listed = (await fs.promises.readdir(dirPath))
-    .map((child) => {
-      const full = path.join(dirPath, child);
-      // POSIX spelling, because `rel` is not only a display value: it is the
-      // tree's id/key, the `fs:` topic's path, and the path handed to
-      // `git check-ignore` — which rejects a backslash outright, so on Windows
-      // every row came back un-dimmed and keyed `packages\android\dist`. The
-      // rest of the server states the same convention (`lib/fs/root.ts`,
-      // `lib/fs/transfer.ts`).
-      const rel = path.relative(rootPath, full).split(path.sep).join('/');
-      return { child, full, rel };
-    });
-
-  const mapped = await Promise.all(listed.map(async ({ child, full, rel }): Promise<DirectoryEntry | null> => {
-    try {
-      const st = await Bun.file(full).stat();
-      if (st.isDirectory()) {
-        const chain = await folderChain(full);
-        if (chain.length > 1) {
-          const collapsedPath = `${rel}/${chain.slice(1).join('/')}`;
-          return {
-            id: collapsedPath,
-            name: chain.join('/'),
-            type: 'folder',
-            path: collapsedPath,
-            children: null,
-            is_expanded: 0,
-            ignored: false,
-          };
-        }
-        return { id: rel, name: child, type: 'folder', path: rel, children: null, is_expanded: 0, ignored: false };
+  // `withFileTypes` answers "file or folder" from the directory read itself, so
+  // a 3000-entry folder no longer opens 3000 stat handles. Only symlinks (and
+  // exotic entries) need the stat, and the walk is bounded so a huge folder
+  // cannot create one promise per entry.
+  const dirents = await fs.promises.readdir(dirPath, { withFileTypes: true });
+  const mapped = await mapBounded(dirents, 32, async (dirent): Promise<DirectoryEntry | null> => {
+    const child = dirent.name;
+    const full = path.join(dirPath, child);
+    // POSIX spelling, because `rel` is not only a display value: it is the
+    // tree's id/key, the `fs:` topic's path, and the path handed to
+    // `git check-ignore` — which rejects a backslash outright, so on Windows
+    // every row came back un-dimmed and keyed `packages\android\dist`. The
+    // rest of the server states the same convention (`lib/fs/root.ts`,
+    // `lib/fs/transfer.ts`).
+    const rel = path.relative(rootPath, full).split(path.sep).join('/');
+    let isDirectory = dirent.isDirectory();
+    let isFile = dirent.isFile();
+    if (!isDirectory && !isFile) {
+      try {
+        const st = await Bun.file(full).stat();
+        isDirectory = st.isDirectory();
+        isFile = !isDirectory;
+      } catch {
+        return null; // unreadable entry / broken symlink — skip
       }
-      return { id: rel, name: child, type: 'file', path: rel, ignored: false };
-    } catch {
-      return null; // unreadable entry / broken symlink — skip
     }
-  }));
+    if (isDirectory) {
+      const chain = await folderChain(full);
+      if (chain.length > 1) {
+        const collapsedPath = `${rel}/${chain.slice(1).join('/')}`;
+        return {
+          id: collapsedPath,
+          name: chain.join('/'),
+          type: 'folder',
+          path: collapsedPath,
+          children: null,
+          is_expanded: 0,
+          ignored: false,
+        };
+      }
+      return { id: rel, name: child, type: 'folder', path: rel, children: null, is_expanded: 0, ignored: false };
+    }
+    if (!isFile) return null;
+    return { id: rel, name: child, type: 'file', path: rel, ignored: false };
+  });
 
   const result = mapped.filter((entry): entry is DirectoryEntry => entry !== null);
   // One `git check-ignore` for the whole listing. A collapsed row is asked about

@@ -30,7 +30,7 @@ import { getSessionRelation } from '@kabmo-labs/kabmo-session/relations/relation
 import { isSessionArchived } from '@/server/lib/sessions/resolve.server';
 import { ensureSessionLive } from '@/server/lib/sessions/dispatch.server';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
-import { loadSessionTitle } from '@kabmo-labs/kabmo-omp/session-messages/messages';
+import { loadSessionTitle } from '@kabmo-labs/kabmo-omp/session-messages/head';
 import {
   renderChildOutcomeNotice,
   type ChildOutcomeEntry,

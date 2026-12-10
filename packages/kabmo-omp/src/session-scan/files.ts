@@ -199,7 +199,7 @@ export async function scanSessionInfoCached(filePath: string): Promise<OmpSessio
  * `Promise.all` from opening one descriptor per session file on a host with a
  * low soft limit.
  */
-async function mapBounded<T, R>(items: readonly T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapBounded<T, R>(items: readonly T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   const runners = new Array(Math.min(limit, items.length)).fill(null).map(async () => {

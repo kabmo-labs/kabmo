@@ -24,7 +24,7 @@
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
 import { readRawHeaderLine } from '@kabmo-labs/kabmo-omp/session-scan/files';
-import { loadSessionModel, loadSessionThinkingSelector } from '@kabmo-labs/kabmo-omp/session-messages/messages';
+import { loadSessionModel, loadSessionThinkingSelector } from '@kabmo-labs/kabmo-omp/session-messages/state';
 import { getRpcSession } from '@/server/lib/omp/rpc/session-registry';
 import { resolveSpawnCwd } from '@/server/lib/omp/rpc/spawn-args';
 import { composeMessageWithTextAttachments, type AttachedTextFileData } from '@/shared/lib/chat/attachments';
