@@ -32,6 +32,7 @@ export const BUNDLED_PLUGINS = [
   { dir: 'marketplace/plugins/github-actions', id: 'github-actions' },
   { dir: 'marketplace/plugins/kanban', id: 'kanban' },
   { dir: 'marketplace/plugins/session-info', id: 'session-info' },
+  { dir: 'marketplace/plugins/sshfs', id: 'sshfs' },
   { dir: 'marketplace/plugins/stats', id: 'stats' },
 ];
 

@@ -138,6 +138,10 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
+    "@types/ssh2": "^1.15.4",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "ssh2": "^1.17.0",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^11.0.1",
@@ -152,7 +156,8 @@
     "happy-dom": "^20.14.5",
     "jsqr": "^1.4.0",
     "semantic-release": "^25.0.9",
-    "typescript": "~5.8.2"
+    "typescript": "~5.8.2",
+    "@codemirror/language-data": "^6.5.2"
   },
   "overrides": {
     "katex": "^0.18.7"

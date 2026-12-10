@@ -1,0 +1,64 @@
+{
+  "name": "sshfs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mount a remote server over SSH: browse, edit, upload and download its files over SFTP, with an SSH terminal and agent tools over MCP.",
+  "type": "module",
+  "kabmo": {
+    "id": "sshfs",
+    "name": "SSH FS",
+    "version": "0.1.0",
+    "description": "Mount a remote server over SSH: browse, edit, upload and download its files over SFTP, with an SSH terminal and agent tools over MCP.",
+    "app": "dist/app.js",
+    "server": "dist/server.js",
+    "css": "src/panel/terminal.css",
+    "icon": "icon.svg",
+    "color": "#16a34a",
+    "author": {
+      "name": "Kabmo Labs",
+      "url": "https://github.com/kabmo-labs"
+    },
+    "slots": [
+      "rightPanel"
+    ],
+    "capabilities": [
+      "panel",
+      "server",
+      "rpc",
+      "http",
+      "realtime",
+      "mcp"
+    ]
+  },
+  "peerDependencies": {
+    "@kabmo-labs/kabmo-sdk": "*",
+    "@kabmo-labs/kabmo-ui": "*",
+    "preact": "^10.29.8"
+  },
+  "peerDependenciesMeta": {
+    "@kabmo-labs/kabmo-sdk": {
+      "optional": true
+    },
+    "@kabmo-labs/kabmo-ui": {
+      "optional": true
+    },
+    "preact": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/search": "^6.7.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "ssh2": "^1.17.0",
+    "cpu-features": "file:scripts/cpu-features-stub",
+    "@codemirror/language": "^6.11.3",
+    "@codemirror/language-data": "^6.5.2"
+  },
+  "overrides": {
+    "cpu-features": "file:scripts/cpu-features-stub"
+  }
+}

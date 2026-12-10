@@ -1,0 +1,7 @@
+{
+  "name": "cpu-features",
+  "version": "0.0.0",
+  "description": "Stub: ssh2 loads this optional native module to read CPU flags; the flag is an optimisation, not a requirement.",
+  "main": "index.js",
+  "license": "MIT"
+}

@@ -18,7 +18,7 @@
     {
       "name": "stats",
       "source": "plugins/stats",
-      "description": "CPU and RAM used by the omp stack \u2014 Kabmo, every omp child, the daemons and the shells.",
+      "description": "CPU and RAM used by the omp stack — Kabmo, every omp child, the daemons and the shells.",
       "category": "utility",
       "author": {
         "name": "Kabmo Labs",
@@ -59,6 +59,16 @@
       "name": "kanban",
       "source": "plugins/kanban",
       "description": "A board that drives work: a card carries a prompt, an agent and a stage, and an agent moves its own cards through MCP.",
+      "category": "utility",
+      "author": {
+        "name": "Kabmo Labs",
+        "url": "https://github.com/kabmo-labs"
+      }
+    },
+    {
+      "name": "sshfs",
+      "source": "plugins/sshfs",
+      "description": "Mount a remote server over SSH: browse, edit, upload and download its files over SFTP, with an SSH terminal and agent tools over MCP.",
       "category": "utility",
       "author": {
         "name": "Kabmo Labs",
