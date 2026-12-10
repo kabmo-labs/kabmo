@@ -35,6 +35,10 @@ export const HOST_CAPABILITIES: readonly string[] = [
   // A plugin may contribute MCP servers, which the host registers with every
   // harness that can take one (`api.mcp.register`).
   'mcp',
+  // A plugin's own REST surface under `/api/plugins/<id>/http/*` — the only
+  // route that can stream a body, which a remote-filesystem plugin needs for
+  // downloads, upload chunks and a terminal's event stream.
+  'http',
 ];
 
 /** The required capabilities this host does not provide, in declared order. */

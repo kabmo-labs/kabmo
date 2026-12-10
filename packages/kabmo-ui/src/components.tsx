@@ -37,7 +37,7 @@ export { DataTable, Table, TableCell, TableRow } from './table';
 export { Breadcrumb, NavItem, NavList, Pagination, SidebarNav, TabList, TabPanel, Tabs } from './navigation';
 export { CommandMenu, CommandPalette, ConfirmDialog, DialogActions, Popconfirm } from './commands';
 export { BottomSheet, Coachmark, Lightbox, NotificationCenter, ToastAction } from './misc-overlays';
-export { ActionMenu, AlertDialog, ContextMenu, Drawer, DropdownMenu } from './menus';
+export { ActionMenu, AlertDialog, ContextMenu, Drawer, DropdownMenu, type MenuItem } from './menus';
 export { Combobox, TagsInput } from './inputs-advanced';
 export { ColorPicker, DatePicker, FieldError, FieldHint, FileInput, FormActions, FormField, InputGroup, Stepper, TimePicker } from './forms';
 export { Checkbox, Dialog, Picker, toast } from './primitives';

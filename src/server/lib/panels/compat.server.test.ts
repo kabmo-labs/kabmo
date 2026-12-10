@@ -102,7 +102,7 @@ describe('manifest compatibility', () => {
     // so a manifest requiring any of them was refused by name for something the
     // host did perfectly well. The rows are backfilled; see
     // `src/shared/lib/panels/capabilities.test.ts` for the table itself.
-    for (const capability of ['storage', 'server', 'rpc', 'realtime', 'settings', 'repo-scope']) {
+    for (const capability of ['storage', 'server', 'rpc', 'realtime', 'settings', 'repo-scope', 'mcp', 'http']) {
       const { panels, errors } = await scanWith({ ...VALID, capabilities: [capability] });
       expect(errors).toEqual([]);
       expect(panels).toHaveLength(1);
