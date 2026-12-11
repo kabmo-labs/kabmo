@@ -305,8 +305,8 @@ export function ChatTimeline({ className = '', appSettings = {}, onSessionTitle,
                 variant={variant}
                 // The same scroll geometry that draws the scroll-to-bottom
                 // button, with hysteresis: the reader is back through the
-                // transcript, so a phone composer may give its height back.
-                // `composerExpansion` ignores it on a desktop.
+                // transcript, so the composer may give its height back. A
+                // stretched composer ignores it.
                 shrinkWhileReading={readingBack}
                 // No turns yet: the `stage` composer style draws its wider,
                 // taller card only here.

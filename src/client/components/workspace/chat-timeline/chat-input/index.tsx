@@ -149,10 +149,7 @@ export function ChatInput({
   const keyboardInset = useKeyboardInset(cardRef, expandable && expanded);
   const { compact, reopen, onCardPointerDown } = useComposerCompact({
     cardRef,
-    // The COMPACT state (the textarea removed to give a phone's transcript its
-    // height back) belongs to the shell, not to the width: a narrow desktop
-    // panel still docks beside a transcript it never covers.
-    isMobile: shellMobile,
+    expanded,
     shrinkWhileReading,
     composerFocused,
     setComposerFocused,

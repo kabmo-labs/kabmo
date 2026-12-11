@@ -170,7 +170,7 @@ export function composerRows({
       />
     ),
 
-    // Not rendered at all while compact: the phone gives the transcript its
+    // Not rendered at all while compact: the reader gets the transcript's
     // height back by removing the box, not by shrinking it, and the attachment
     // row then carries the "Type here" target that brings it back. A `h-0` box
     // would keep a focusable element with no pixels.

@@ -66,18 +66,18 @@ import { useTimelineGeometryPin } from '@/client/hooks/chat/timeline/scroll-geom
 const FOLLOW_BOTTOM_THRESHOLD_PX = 100;
 
 /**
- * How much further back the reader must be for a phone composer to give its
+ * How much further back the reader must be for the docked composer to give its
  * height back, on top of {@link FOLLOW_BOTTOM_THRESHOLD_PX}.
  *
- * This is hysteresis, and it is load-bearing: shrinking the composer grows the
- * scroller's viewport by the height it gave back (68 → 44px, i.e. 24px), which
- * by itself moves the reader 24px CLOSER to the tail. Without the margin a
- * reader sitting just past the threshold would shrink the box, land inside the
- * threshold, restore it, and land outside it again — a loop that re-renders the
- * composer forever. The margin exceeds the give-back, so a compaction can never
- * cross back over the restore threshold on its own.
+ * Hysteresis, and it is load-bearing: the scroller's viewport grows by the
+ * height the card gives back — measured 192 → 118px on a phone (74) and
+ * 172 → 86px on a desktop (86) — moving the reader that much CLOSER to the
+ * tail. A margin smaller than the give-back lets a compaction cross its own
+ * release threshold (shrink → restore → shrink). 128 covers the measured 86px
+ * and a taller style with headroom.
  */
-const COMPACT_TRIGGER_PX = FOLLOW_BOTTOM_THRESHOLD_PX + 64;
+const COMPACT_GIVE_BACK_PX = 128;
+const COMPACT_TRIGGER_PX = FOLLOW_BOTTOM_THRESHOLD_PX + COMPACT_GIVE_BACK_PX;
 
 /** How long after a wheel/touch/pointer/key event an upward scroll still
  *  counts as the READER's. A layout clamp moves `scrollTop` up with nobody
@@ -117,8 +117,8 @@ export interface ChatTimelineScrollResult {
    * The reader is back through the transcript, with hysteresis: it engages
    * further from the tail than {@link showScrollBottom} does and releases at
    * the same distance, so a surface that CHANGES SIZE in response cannot
-   * oscillate around the threshold. A phone composer uses it to give its height
-   * back to the conversation.
+   * oscillate around the threshold. The docked composer uses it to give its
+   * height back to the conversation on both layouts.
    */
   readingBack: boolean;
   /** Streaming auto-scroll gates on this: pinned to the tail = true. */

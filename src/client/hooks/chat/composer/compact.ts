@@ -4,13 +4,19 @@
  */
 
 /**
- * The phone composer's "give the height back" state, and the tap that ends it.
+ * The composer's "give the height back" state, and the tap that ends it.
  *
  * A reader scrolled back through the transcript with an empty draft gets the
  * conversation's height back — the textarea is REMOVED rather than shrunk (a
  * shrunk one keeps a focusable element with no usable pixels and a
  * sentence-long placeholder clipped mid-word). `AttachmentToolbar` then carries
  * the "Type here" target that brings the box back.
+ *
+ * Both layouts compact: a phone's dock covers the transcript's bottom, and a
+ * desktop's dock sits under it, so the height the card gives back is reading
+ * space either way. A STRETCHED composer is never compact (`expanded`) — the
+ * reader asked for the big box, and the transcript scroll position they left
+ * it at must not take it back.
  *
  * Two properties are load-bearing and each was a bug first:
  *
@@ -37,8 +43,8 @@ import type { Attachment } from '@/shared/types';
 export interface ComposerCompactInput {
   /** The composer's card — the element the tap handler is bound to. */
   cardRef: RefObject<HTMLDivElement>;
-  /** Only a phone gives its height back; a desktop sits beside the chat. */
-  isMobile: boolean;
+  /** The card is stretched; a big composer is never taken back by a scroll. */
+  expanded: boolean;
   /** The timeline says the reader is back through the transcript. */
   shrinkWhileReading: boolean;
   /** Anything inside the card has focus. */
@@ -62,7 +68,7 @@ const OWN_PRESS = 'button, input, textarea, a, label, [role="button"]';
 
 export function useComposerCompact({
   cardRef,
-  isMobile,
+  expanded,
   shrinkWhileReading,
   composerFocused,
   setComposerFocused,
@@ -74,7 +80,7 @@ export function useComposerCompact({
   // A draft means the reader is writing, and a focused composer is the same
   // rule from the other side: the tap that re-opens it must not be undone by
   // the scroll position it was tapped from.
-  const compact = isMobile
+  const compact = !expanded
     && shrinkWhileReading
     && !composerFocused
     && !reopenRequested

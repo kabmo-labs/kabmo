@@ -120,10 +120,10 @@ export function composerExpansion({
       // `z-20`; at 10 the chip would paint over the popup instead.
       cardPositionClass: 'relative z-30',
       cardLayoutClass: '',
-      // The phone's compact state does not render a textarea at all (see
-      // `ChatInput`), so there is no size to return here. The class below is
-      // what a DOCKED composer uses; compact is decided one level up, by
-      // whether the element exists.
+      // The compact state does not render a textarea at all (see `ChatInput`),
+      // so there is no size to return here. The class below is what a DOCKED
+      // composer uses; compact is decided one level up, by whether the element
+      // exists.
       // Same type as the transcript it sits under: `text-[13px] leading-relaxed`
       // is what every message row uses, so a draft reads at the size of the
       // conversation it is replying to. `composer-type` carries the iOS guard —

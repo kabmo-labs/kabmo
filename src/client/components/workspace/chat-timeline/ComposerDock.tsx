@@ -56,10 +56,11 @@ interface ComposerDockProps {
   sessionThinkingLevel?: string | null;
   variant: 'desktop' | 'mobile';
   /**
-   * The phone reader is scrolled back through the transcript, so the composer
-   * may give its height back (`ChatInput.shrinkWhileReading`). Derived from the
+   * The reader is scrolled back through the transcript, so the composer may
+   * give its height back (`ChatInput.shrinkWhileReading`). Derived from the
    * timeline's own scroll geometry — the same signal that draws the
-   * scroll-to-bottom affordance.
+   * scroll-to-bottom affordance. Both layouts compact; a stretched composer
+   * ignores it.
    */
   shrinkWhileReading?: boolean;
   /**

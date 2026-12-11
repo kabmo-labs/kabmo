@@ -4,11 +4,11 @@
  */
 
 /**
- * The timeline's reading-back hysteresis, which is what a phone composer
+ * The timeline's reading-back hysteresis, which is what the docked composer
  * shrinks on.
  *
  * It is hysteretic for a reason the geometry makes unavoidable: compacting the
- * composer GROWS the scroller's viewport by the height it gave back, which
+ * composer GROWS the scroller's viewport by the height it gave back (74px), which
  * moves the reader CLOSER to the tail. A single threshold would then release
  * the flag, restore the box, and push the reader back out — a render loop.
  *
@@ -57,11 +57,36 @@ describe('timeline reading back', () => {
     expect(await readAt(tail - 400)).toEqual({ jump: true, compact: true });
 
     // Coming back: the composer stays shrunk through the jump-button window,
-    // so the 24px a compaction gives back cannot release it.
+    // so the 74px a compaction gives back cannot release it.
     expect(await readAt(tail - 150)).toEqual({ jump: true, compact: true });
 
     // The tail releases it.
     expect(await readAt(tail)).toEqual({ jump: false, compact: false });
+    await p.unmountProbe(probe);
+  });
+
+  test('a compaction can never cross its own release threshold', async () => {
+    p.scrolled.length = 0;
+    p.geometry.top = 0;
+    p.geometry.height = 5000;
+    p.geometry.viewport = 500;
+    const probe = await p.mountProbe('b', [p.message('b1')]);
+    const scroll = () => probe.holder.current!;
+    const readAt = async (top: number) => {
+      await p.act(() => { probe.el.scrollTop = top; });
+      return { jump: scroll().showScrollBottom, compact: scroll().readingBack };
+    };
+
+    // Exactly the distance that engages compaction: 100px follow + 128px margin.
+    const triggerTop = 5000 - 500 - 228;
+    expect(await readAt(triggerTop)).toEqual({ jump: true, compact: true });
+
+    // The composer's height is given to the scroller, which moves the reader
+    // 86px closer to the tail — the measured desktop give-back. The hysteresis
+    // margin must absorb it, or the same scroll event releases and re-engages
+    // the box forever.
+    p.geometry.viewport = 586;
+    expect(await readAt(triggerTop)).toEqual({ jump: true, compact: true });
     await p.unmountProbe(probe);
   });
 });

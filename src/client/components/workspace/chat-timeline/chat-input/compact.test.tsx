@@ -4,18 +4,19 @@
  */
 
 /**
- * The phone's compact composer.
+ * The composer's compact state.
  *
  * A reader scrolled back through the transcript with an empty draft gets the
- * height back — but not by shrinking the box: the textarea is REMOVED, and the
- * attachment row carries a "Type here" target that brings it back. Shrinking it
- * instead left a focusable element with no usable pixels and a sentence-long
- * placeholder clipped mid-word, and it kept the composer at a height it was
- * supposed to give away.
+ * height back on BOTH layouts — but not by shrinking the box: the textarea is
+ * REMOVED, and the attachment row carries a "Type here" target that brings it
+ * back. Shrinking it instead left a focusable element with no usable pixels and
+ * a sentence-long placeholder clipped mid-word, and it kept the composer at a
+ * height it was supposed to give away.
  *
- * These pin the three states that make that work: compact has no textarea and
- * one target, a tap on the target restores the box and focuses it, and a draft
- * (or a focused composer) never enters compact at all.
+ * These pin the states that make that work: compact has no textarea and one
+ * target, a tap on the target restores the box and focuses it, and a draft (or
+ * a focused composer) never enters compact at all. A desktop compacts too: its
+ * dock sits under the transcript, so the height is reading space there as well.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -82,15 +83,15 @@ interface MountOptions {
   shrinkWhileReading?: boolean;
   value?: string;
   variant?: 'desktop' | 'mobile';
+  expandable?: boolean;
 }
 
-async function mount({
+async function paint(host: HTMLElement, {
   shrinkWhileReading = false,
   value = '',
   variant = 'mobile',
-}: MountOptions = {}): Promise<HTMLElement> {
-  const host = document.createElement('div');
-  document.body.appendChild(host);
+  expandable = false,
+}: MountOptions = {}): Promise<void> {
   await act(async () => {
     // No `SessionStateProvider`: the composer reads no session UI state, and the
     // provider's own load kicks a realtime reconnect that outlives this file and
@@ -103,14 +104,26 @@ async function mount({
         isGenerating: false,
         composerModelRef: { current: null },
         variant,
+        expandable,
         shrinkWhileReading,
         sessionId: 'composer-compact-test',
       }),
       host,
     );
   });
+}
+
+async function mount(options: MountOptions = {}): Promise<HTMLElement> {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  await paint(host, options);
   container = host;
   return host;
+}
+
+/** Re-render the same card in place, so its own state (stretch) survives. */
+async function rerender(host: HTMLElement, options: MountOptions = {}): Promise<void> {
+  await paint(host, options);
 }
 
 const textarea = (el: HTMLElement) => el.querySelector('textarea');
@@ -136,9 +149,21 @@ describe('compact composer', () => {
     expect(typeHere(el)).toBeNull();
   });
 
-  test('a desktop is never compact — its composer sits beside the chat', async () => {
+  test('a desktop compacts too — its dock also sits under the transcript', async () => {
     const el = await mount({ shrinkWhileReading: true, variant: 'desktop' });
+    expect(textarea(el)).toBeNull();
+    expect(typeHere(el)).not.toBeNull();
+  });
+
+  test('a stretched composer is never taken back by the scroll position', async () => {
+    const el = await mount({ shrinkWhileReading: false, variant: 'desktop', expandable: true });
+    const maximize = el.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement;
+    await act(async () => { maximize.click(); });
+    // The reader scrolled back AFTER opening the big box: the card they asked
+    // for must not collapse under them.
+    await rerender(el, { shrinkWhileReading: true, variant: 'desktop', expandable: true });
     expect(textarea(el)).not.toBeNull();
+    expect(typeHere(el)).toBeNull();
   });
 
   test('tapping the target brings the textarea back, focused', async () => {

@@ -27,10 +27,10 @@ interface AttachmentToolbarProps {
   expanded?: boolean;
   onToggleExpand?: () => void;
   /**
-   * The phone's compact composer: the textarea is gone, so this row carries the
-   * affordance that brings it back — a "Type here" target beside the paperclip.
-   * Tapping it (or the card) is what expands the composer, which is why it is a
-   * button rather than a label.
+   * The compact composer: the textarea is gone, so this row carries the
+   * affordance that brings it back — a "Type here" target beside the
+   * paperclip. Tapping it (or the card) is what expands the composer, which is
+   * why it is a button rather than a label.
    */
   compact?: boolean;
   onExpandComposer?: () => void;

@@ -119,10 +119,11 @@ export interface ChatInputProps {
    */
   hero?: boolean;
   /**
-   * The reader has scrolled back through the transcript. On a phone with an
-   * empty draft the composer then gives its height back to the conversation
-   * (`composerExpansion`'s `compact`); it returns to full size as soon as the
-   * reader reaches the tail, types, or focuses the box.
+   * The reader has scrolled back through the transcript. With an empty draft
+   * the composer then gives its height back to the conversation on BOTH
+   * layouts (`useComposerCompact`); it returns to full size as soon as the
+   * reader reaches the tail, types, or focuses the box. A stretched composer
+   * ignores it.
    */
   shrinkWhileReading?: boolean;
   /**
