@@ -92,11 +92,12 @@ describe('tool phrase tables', () => {
 });
 
 describe('subjectFor', () => {
-  test('read/write/edit prefer path and fall back to the hashline header', () => {
+  test('read/write/edit prefer path and fall back to a freeform patch header', () => {
     expect(subjectFor('read', { path: 'src/a.ts' })).toBe('src/a.ts');
     expect(subjectFor('write', { file: 'b.ts' })).toBe('b.ts');
     expect(subjectFor('edit', { AbsolutePath: '/x/c.ts' })).toBe('/x/c.ts');
     expect(subjectFor('edit', { input: '[src/hash.ts#AB12]\nPUT 1:\n+x' })).toBe('src/hash.ts');
+    expect(subjectFor('edit', { input: '@@:open src/sloppy.ts\n@@:find\nx\n@@:rep\ny' })).toBe('src/sloppy.ts');
     expect(subjectFor('read', {})).toBeUndefined();
   });
 

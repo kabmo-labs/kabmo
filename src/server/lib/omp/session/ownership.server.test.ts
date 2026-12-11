@@ -28,12 +28,15 @@ import { dirname, join } from 'node:path';
 import { testPosix } from '@/test-support/platform';
 
 import {
+  acquireSessionLease,
+  kabmoSessionLeasePath,
+  releaseSessionLease,
   resolveSessionOwnership,
   SessionOwnedElsewhereError,
   sessionLeasePath,
   sessionOwnersDir,
 } from '@/server/lib/omp/session/ownership.server';
-import { holdLeaseForTest, leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
+import { holdSessionLease, leaseHeldByAnother } from '@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server';
 import { fileHolderPid } from '@kabmo-labs/kabmo-omp/session-runtime/lease-holder.server';
 import { getRpcSession, startRpcSession } from '@/server/lib/omp/rpc/session-registry';
 import { removeDir } from '@/test-support/remove-dir';
@@ -47,17 +50,20 @@ const releases: Array<() => void> = [];
 const children: number[] = [];
 
 /** A lease file that exists but is held by nobody. */
-function makeLeaseFile(sessionId: string): string {
-  const lease = sessionLeasePath(sessionId);
+function makeLeaseFileAt(lease: string): string {
   mkdirSync(dirname(lease), { recursive: true });
   writeFileSync(lease, '');
   return lease;
 }
 
+function makeLeaseFile(sessionId: string): string {
+  return makeLeaseFileAt(sessionLeasePath(sessionId));
+}
+
 /** A lease file held by this test process (a real holder, via FFI). */
 function holdLease(sessionId: string): string {
   const lease = makeLeaseFile(sessionId);
-  const handle = holdLeaseForTest(lease);
+  const handle = holdSessionLease(lease);
   releases.push(handle.release);
   return lease;
 }
@@ -72,11 +78,10 @@ function holdLease(sessionId: string): string {
  * this process's session and reparents it to init — exactly how a second
  * server's omp child looks from here.
  */
-async function holdLeaseInChild(sessionId: string): Promise<number> {
-  const lease = makeLeaseFile(sessionId);
+async function holdLeaseInChild(sessionId: string, lease = makeLeaseFile(sessionId)): Promise<number> {
   const script = `
-    const { holdLeaseForTest } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
-    holdLeaseForTest(process.argv[1]);
+    const { holdSessionLease } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
+    holdSessionLease(process.argv[1]);
     await Promise.withResolvers().promise;
   `;
   // The child must resolve the SAME lease directory this test uses, and
@@ -213,11 +218,15 @@ describe('sessionLeasePath', () => {
     expect(lease).not.toContain('..');
     expect(lease).toMatch(/h-[0-9a-f]{16}\.lock$/);
   });
+
+  test("Kabmo's own claim has a distinct suffix, so an old omp never forks on it", () => {
+    expect(kabmoSessionLeasePath('sess-1')).toBe(join(sessionOwnersDir(), 'sess-1.kabmo.lock'));
+  });
 });
 
 describe('leaseHeldByAnother', () => {
   // Every case that names a HOLDER takes the platform's real lock
-  // (`holdLeaseForTest` throws on Windows and on an architecture whose
+  // (`holdSessionLease` throws on Windows and on an architecture whose
   // `struct flock` this module does not know), and a lease file that EXISTS
   // but is not held reads back `null` (cannot answer) rather than "free". Only
   // the missing-file case is portable: absence is free on every host.
@@ -286,6 +295,24 @@ describe('resolveSessionOwnership', () => {
     const ownership = await resolveSessionOwnership(id, process.pid);
     expect(ownership?.holderPid).toBe(childPid);
     expect(ownership?.source).toBe('lease');
+  });
+
+  testPosix("Kabmo's claim is probed when omp's file is absent", async () => {
+    // 19.5.0 writes no `<id>.lock`; without this arm a second instance saw the
+    // session as free and resumed it into a split conversation.
+    const id = 'kabmo-foreign';
+    const lease = makeLeaseFileAt(kabmoSessionLeasePath(id));
+    const childPid = await holdLeaseInChild(id, lease);
+    await waitForForeignHolder(lease);
+    expect((await resolveSessionOwnership(id, process.pid))?.holderPid).toBe(childPid);
+  });
+
+  testPosix('acquire holds a claim that release drops', () => {
+    const id = 'kabmo-claim';
+    acquireSessionLease(id);
+    expect(leaseHeldByAnother(kabmoSessionLeasePath(id))).toBe(true);
+    releaseSessionLease(id);
+    expect(leaseHeldByAnother(kabmoSessionLeasePath(id))).toBe(false);
   });
 });
 

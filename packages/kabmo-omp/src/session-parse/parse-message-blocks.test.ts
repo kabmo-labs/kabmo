@@ -205,7 +205,7 @@ describe('parseMessageBlocks', () => {
     expect(empty.title).toBe('run');
   });
 
-  test('target extraction is first-string-wins and falls back to the hashline header', () => {
+  test('target extraction is first-string-wins and falls back to a freeform edit header', () => {
     const [byKey] = parseMessageBlocks([
       { type: 'toolCall', id: 'c', name: 'read', arguments: { TargetFile: 'a.ts', filePath: 'b.ts' } },
     ]).toolCalls;
@@ -218,6 +218,13 @@ describe('parseMessageBlocks', () => {
     ]).toolCalls;
     expect(byPatch.target).toBe('src/a.ts');
     expect(byPatch.title).toBe('edit — src/a.ts');
+
+    // omp 19.5.0's default sloppy mode names it under `@@:open`.
+    const [bySloppy] = parseMessageBlocks([
+      { type: 'toolCall', id: 'c', name: 'edit', arguments: { input: '@@:open src/b.ts\n@@:find\nx\n@@:rep\ny' } },
+    ]).toolCalls;
+    expect(bySloppy.target).toBe('src/b.ts');
+    expect(bySloppy.title).toBe('edit — src/b.ts');
   });
 
   test('`input` is used only when `arguments` is absent', () => {

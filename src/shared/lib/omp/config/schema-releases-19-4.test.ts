@@ -105,7 +105,8 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
       'input.confirmClear': { type: 'enum', tab: 'interaction', group: 'Input', default: 'off' },
       'input.confirmInterrupt': { type: 'boolean', tab: 'interaction', group: 'Input', default: false },
       thinkingProgressUpdates: { type: 'boolean', tab: 'model', group: 'Thinking', default: false },
-      'providers.anthropic.cacheKeepalive': { type: 'boolean', tab: 'model', group: 'Retry & Fallback', default: false },
+      // 19.5.0 turned the keepalive on by default for Claude subscriptions.
+      'providers.anthropic.cacheKeepalive': { type: 'boolean', tab: 'model', group: 'Retry & Fallback', default: true },
       'live.sleepPrevention': { type: 'enum', tab: 'providers', group: 'Services', default: 'off' },
       'tools.approvalKeys': { type: 'enum', tab: 'interaction', group: 'Approvals', default: 'default' },
       'lsp.projectConfig': {
@@ -159,7 +160,7 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('696 settings');
+    expect(OMP_SCHEMA.source).toContain('697 settings');
   });
 
   test("19.4.5's usage-refresh row and tree graph value are offered", () => {
@@ -231,18 +232,13 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     });
   });
 
-  test("19.4.9 retires encourageEdits and offers the reasoning and pending-jobs rows", () => {
+  test("19.4.9 retires encourageEdits and offers the pending-jobs row", () => {
     // Measured against `omp config list --json` on 19.4.9: 692 keys, 522 of
     // which reach the panel. The release DELETES one row (`encourageEdits`,
     // retired because the system prompt now always forbids python edits) and
-    // adds two panel rows plus one config-only record.
-    const reasoning = OMP_SCHEMA.entries.relocateForeignReasoning;
-    expect({
-      type: reasoning?.type,
-      tab: reasoning?.ui.tab,
-      group: reasoning?.ui.group,
-      default: reasoning?.default,
-    }).toEqual({ type: 'boolean', tab: 'model', group: 'Thinking', default: false });
+    // adds two panel rows plus one config-only record. Its
+    // `relocateForeignReasoning` row lasted until 19.5.0 retired the feature.
+    expect(OMP_SCHEMA.entries.relocateForeignReasoning).toBeUndefined();
 
     const pendingJobs = OMP_SCHEMA.entries['task.pendingJobs'];
     expect({

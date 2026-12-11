@@ -2477,7 +2477,7 @@ free: flock held? false  ofd l_type: 2 # F_UNLCK
 
 `lease-flock.server.ts` therefore became `lease-probe.server.ts`: `flock` on
 macOS (unchanged), `F_OFD_GETLK` on Linux — a query, so it no longer takes the
-lock it is asked about. `holdLeaseForTest` takes the same primitive per platform,
+lock it is asked about. `holdSessionLease` takes the same primitive per platform,
 so the test's second holder is a holder omp would recognise. A 32-bit Linux
 `struct flock` is a different layout and is refused (`null`, "cannot answer")
 rather than guessed at.

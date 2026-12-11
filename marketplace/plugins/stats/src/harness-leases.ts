@@ -4,10 +4,12 @@
  */
 
 /**
- * The lease Kabmo writes for every live ACP child, and what it says.
+ * The lease Kabmo writes for every live child, and what it says.
  *
- * An ACP agent holds no omp session lease: its id lives in Kabmo's
- * `harness_sessions` table and its transcript lives behind the agent. Without
+ * omp 19.5.0 stopped writing its per-session `<id>.lock` (ownership moved into
+ * the daemon), so an RPC child needs this file to be told from an idle prewarm;
+ * an ACP agent always did — its id lives in Kabmo's `harness_sessions` table and
+ * its transcript lives behind the agent. Without
  * this file the panel can only read argv, so every `claude`/`codex`/`opencode`
  * chat was drawn as a bare `npx` row inside Kabmo's own group — measured
  * against the real launch table, 12 of the 13 ACP harnesses.

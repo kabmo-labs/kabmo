@@ -19,6 +19,7 @@
 import type { ToolCallData, ToolType } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import type { ToolRender } from '@kabmo-labs/kabmo-chat/contracts/tool-render';
 import { hashlineTargetPath } from '@kabmo-labs/kabmo-omp/session-core/hashline-patch';
+import { sloppyTargetPath } from '@kabmo-labs/kabmo-omp/session-core/sloppy-patch';
 import { toolInputPath } from '@kabmo-labs/kabmo-chat/tool/tool-input-path';
 import { isToolRenderKey } from '@kabmo-labs/kabmo-chat/tool/render-key';
 import { extractToolImages, type ToolImageRef } from './tool-images';
@@ -151,10 +152,12 @@ export function parseMessageBlocks(content: unknown): ParsedMessageBlocks {
       const rawInput = (block.arguments ?? block.input) as Record<string, unknown> | undefined;
       const args = isRecord(rawInput) ? rawInput : undefined;
       const command = stringArg(args, COMMAND_KEYS);
-      // An omp `edit` carries its target inside the patch header (`input:
-      // "[PATH#TAG]\nCUT …"`) — no `path` key — so the card would otherwise
-      // render without a file name until the result's `details.path` arrives.
-      const target = toolInputPath(args) || (args ? hashlineTargetPath(args) : undefined);
+      // An omp `edit` carries its target inside the patch header — hashline's
+      // `input: "[PATH#TAG]\nCUT …"` or 19.5.0's default sloppy
+      // `input: "@@:open PATH\n…"` — with no `path` key, so the card would
+      // otherwise render without a file name until the result's `details.path`
+      // arrives.
+      const target = toolInputPath(args) || (args ? hashlineTargetPath(args) ?? sloppyTargetPath(args) : undefined);
       const intent = typeof args?.i === 'string' ? args.i : undefined;
       const detail = command || target;
       result.toolCalls.push({

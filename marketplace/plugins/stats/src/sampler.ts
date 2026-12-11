@@ -194,7 +194,8 @@ export function createSampler(deps: SampleDeps): Sampler {
       // The lease is read BEFORE grouping, because it is what separates a live
       // session from an idle prewarm — argv cannot, since a host that adopted a
       // prewarm keeps the prewarm's argv forever. Two sources, one map: omp's
-      // `flock` lease (an RPC host) and Kabmo's per-pid file (an ACP child).
+      // legacy `flock` lease (an RPC host under 19.4 and older) and Kabmo's
+      // per-pid file, which is the only source from 19.5.0 on.
       // The flag test joins argv: the two tokens arrive separately (`--mode`,
       // `rpc-ui`), never as one string.
       const acpLeases = readAcpLeases();

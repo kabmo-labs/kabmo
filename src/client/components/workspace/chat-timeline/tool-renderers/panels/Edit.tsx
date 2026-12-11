@@ -3,6 +3,7 @@ import { ArrowRight, FileCode, FileEdit, FilePlus } from 'lucide-preact';
 import type { ToolCallData } from '@/shared/types';
 import { DiffView } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/DiffView';
 import { HashlinePatch } from '@/client/components/workspace/chat-timeline/tool-renderers/hashline-patch';
+import { SloppyPatch } from '@/client/components/workspace/chat-timeline/tool-renderers/sloppy-patch';
 import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 import { EnvelopeHeader } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/EnvelopeHeader';
 import { ExcerptCode } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ExcerptCode';
@@ -14,6 +15,7 @@ import { useDeferredHighlight, useDeferredHighlightLines } from '@/client/hooks/
 import { MAX_OUTPUT_LINES, truncateTailLines } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/truncate';
 import { outputMarkdown, readToolOutput } from '@/shared/lib/chat/tool-output';
 import { hashlinePatchFromArgs } from '@kabmo-labs/kabmo-omp/session-core/hashline-patch';
+import { sloppyPatchFromArgs } from '@kabmo-labs/kabmo-omp/session-core/sloppy-patch';
 import { getToolInputPath } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-input';
 import { formatBytes } from '@kabmo-labs/kabmo-format/number';
 
@@ -77,12 +79,16 @@ export function Edit({ tool }: { tool: ToolCallData }) {
   const input = tool.input;
   const inputObj = typeof input === 'object' && input !== null ? (input as Record<string, any>) : undefined;
 
-  // omp's hashline `edit` sends the patch text instead of path/old/new strings.
+  // omp's freeform `edit` sends patch text instead of path/old/new strings:
+  // hashline's `[PATH#TAG]` form, or sloppy's `@@:open PATH` (the default
+  // since 19.5.0).
   const hashline = useMemo(() => hashlinePatchFromArgs(inputObj), [inputObj]);
+  const sloppy = useMemo(() => sloppyPatchFromArgs(inputObj), [inputObj]);
 
   const targetPath =
     tool.target ||
     hashline?.sections[0].path ||
+    sloppy?.sections.find((section) => section.path !== undefined)?.path ||
     getToolInputPath(input) ||
     (typeof tool.details?.path === 'string' ? tool.details.path : undefined) ||
     (typeof input === 'string' && (input.includes('/') || input.includes('.')) ? input : undefined) ||
@@ -216,7 +222,7 @@ export function Edit({ tool }: { tool: ToolCallData }) {
         icon={isWrite ? <FilePlus size={12} /> : <FileEdit size={12} />}
         label={targetPath || 'File modification'}
         badge={isWrite ? 'Write' : 'Edit'}
-        copyText={newContent || newString || hashline?.text || output || undefined}
+        copyText={newContent || newString || hashline?.text || sloppy?.text || output || undefined}
         copyLabel="Copy change"
       />
 
@@ -228,9 +234,10 @@ export function Edit({ tool }: { tool: ToolCallData }) {
         </div>
       )}
 
-      {/* Hashline patch (omp `edit` args) — shown until the toolResult carries
+      {/* Freeform patch (omp `edit` args) — shown until the toolResult carries
           the applied diff in `details.diff`/`details.patch`. */}
       {!diffText && hashline && <HashlinePatch sections={hashline.sections} />}
+      {!diffText && !hashline && sloppy && <SloppyPatch sections={sloppy.sections} />}
 
       {/* Replacement Diff (old_string vs new_string) */}
       {!diffText && (oldString || newString) && (

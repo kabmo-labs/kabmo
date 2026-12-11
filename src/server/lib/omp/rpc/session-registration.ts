@@ -18,10 +18,12 @@
 import type { AgentSessionWrapper } from '@/server/lib/omp/rpc/manager';
 import type { HarnessSession } from '@kabmo-labs/kabmo-harness/contract';
 import { attachChangeJournal } from '@/server/lib/changes/attach.server';
+import { releaseSessionLease } from '@/server/lib/omp/session/ownership.server';
+import { removeHarnessLease } from '@kabmo-labs/kabmo-harness/lease/session-lease.server';
 
 /** Any session this registry can hold: the function only touches `sessionId` and
  *  `onDestroy`, which both transports provide. */
-type RegistrableSession = AgentSessionWrapper | HarnessSession;
+type RegistrableSession = (AgentSessionWrapper | HarnessSession) & { readonly pid?: number };
 
 /**
  * Register `created` under the id omp reported AND, when that differs, under the
@@ -55,8 +57,16 @@ export function registerSpawnedSession(
   // The journal starts with the session and stops with it. `onDestroy` holds
   // one callback, so the detach rides the same one as the registry cleanup.
   const journal = attachChangeJournal(created);
+  // Captured now: the wrapper's pid is undefined once its child has exited, and
+  // the Stats panel's lease must not outlive the row it names.
+  const pid = created.pid;
   created.onDestroy(() => {
     journal.detach();
+    if (pid !== undefined) removeHarnessLease(pid);
+    // The cross-process claim (Kabmo's own lease since omp 19.5.0) ends with
+    // the writer, under both the requested and the reported id.
+    releaseSessionLease(realSessionId);
+    if (requestedId !== realSessionId) releaseSessionLease(requestedId);
     if (registry.get(created.sessionId) === created) registry.delete(created.sessionId);
     if (registry.get(realSessionId) === created) registry.delete(realSessionId);
     // The alias must go too, or a dead wrapper would answer for the requested id

@@ -41,6 +41,7 @@ import { Edit } from '@/client/components/workspace/chat-timeline/tool-renderers
 import { Mcp } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/Mcp';
 import { Wait } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/Wait';
 import { hashlineTargetPath } from '@kabmo-labs/kabmo-omp/session-core/hashline-patch';
+import { sloppyTargetPath } from '@kabmo-labs/kabmo-omp/session-core/sloppy-patch';
 import { getToolInputPath } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-input';
 import { toolPanelKind, type ToolPanelKind } from '@/client/components/workspace/chat-timeline/tool-renderers/registry';
 
@@ -82,7 +83,8 @@ const PANELS: Record<ToolPanelKind, (props: { tool: ToolCallData }) => ReactNode
 };
 
 /** File a tool call targets: explicit `target`, result details, its arguments
- *  (plain path keys or an omp hashline patch header), then the raw input. */
+ *  (plain path keys, a hashline `[PATH#TAG]` header or a sloppy `@@:open`
+ *  header), then the raw input. */
 export function resolveTargetFile(tool: ToolCallData): string | undefined {
   if (tool.target) return tool.target;
   if (tool.diff?.file) return tool.diff.file;
@@ -91,6 +93,8 @@ export function resolveTargetFile(tool: ToolCallData): string | undefined {
     if (fromInput) return fromInput;
     const patchPath = hashlineTargetPath(tool.input as Record<string, unknown>);
     if (patchPath) return patchPath;
+    const sloppyPath = sloppyTargetPath(tool.input as Record<string, unknown>);
+    if (sloppyPath) return sloppyPath;
   }
   if (typeof tool.details?.path === 'string') return tool.details.path;
   if (typeof tool.input === 'string' && (tool.input.includes('.') || tool.input.includes('/'))) {

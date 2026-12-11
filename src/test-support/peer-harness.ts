@@ -206,8 +206,8 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
   const lease = sessionLeasePath(sessionId);
   writeFileSync(lease, '');
   const script = `
-    const { holdLeaseForTest } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
-    holdLeaseForTest(process.argv[1]);
+    const { holdSessionLease } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
+    holdSessionLease(process.argv[1]);
     await Promise.withResolvers().promise;
   `;
   const inner = `exec ${JSON.stringify(process.execPath)} -e '${script.replace(/'/g, `'\\''`)}' '${lease}'`;

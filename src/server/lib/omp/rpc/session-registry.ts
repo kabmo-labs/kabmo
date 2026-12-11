@@ -11,21 +11,21 @@
  * a function, never at module init.
  */
 
-import { RpcProcess } from '@kabmo-labs/kabmo-omp/rpc-process/process';
-import { buildSessionSpawnArgs, type SessionPromptArgs } from '@/server/lib/omp/rpc/spawn-args';
+import type { SessionPromptArgs } from '@/server/lib/omp/rpc/spawn-args';
+import { harnessOf } from '@kabmo-labs/kabmo-harness/registry';
+import { spawnOnce } from '@/server/lib/omp/rpc/session-spawn';
 import { AgentSessionWrapper } from '@/server/lib/omp/rpc/manager';
-import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
-import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { localRuns } from '@kabmo-labs/kabmo-omp/session-runtime/local-runs.server';
-import { recordSpawnProvenance } from '@/server/lib/omp/rpc/spawn-provenance';
-import { registerSpawnedSession } from '@/server/lib/omp/rpc/session-registration';
-import { resolveSessionOwnership, SessionOwnedElsewhereError } from '@/server/lib/omp/session/ownership.server';
-import { sessionMcpSpawn } from '@/server/lib/omp/rpc/spawn-mcp';
+import {
+  acquireSessionLease,
+  moveSessionLease,
+  releaseSessionLease,
+  resolveSessionOwnership,
+  SessionOwnedElsewhereError,
+} from '@/server/lib/omp/session/ownership.server';
 import { isUnrestorableModelFailure, resolveResumableModel } from '@kabmo-labs/kabmo-omp/session-runtime/resumable-model.server';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { SelectedModel } from '@kabmo-labs/kabmo-model-contracts/models';
-import { claimHarness, harnessOf } from '@kabmo-labs/kabmo-harness/registry';
-import { saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import type { HarnessSession } from '@kabmo-labs/kabmo-harness/contract';
 import { registerLiveSessionReads, registerLiveSessionReconcile } from '@kabmo-labs/kabmo-live-sessions';
@@ -187,20 +187,26 @@ export async function startRpcSession(
   }
   if (existing?.destroyPromise) await existing.destroyPromise;
 
-  // A session file another omp process already owns must not be resumed: omp
-  // would move THIS child to a sibling file (open-elsewhere), splitting the
+  // A session file another writer already owns must not be resumed: omp would
+  // move THIS child to a sibling file (open-elsewhere), splitting the
   // conversation and adding a duplicate sidebar row with the same title. The
-  // local registry above cannot see a second Kabmo instances, so ownership is
-  // read from omp's own lease (see ownership.server.ts).
+  // local registry above cannot see a second Kabmo instance, so ownership is
+  // read from the cross-process lease (see ownership.server.ts).
+  let leaseClaimed = false;
   if (sessionFile) {
     const ownership = await resolveSessionOwnership(sessionId);
     if (ownership) throw new SessionOwnedElsewhereError(sessionId, ownership);
+    // omp 19.5.0 writes no per-session lease unless its daemon runs, so claim
+    // it for THIS process while the span between check and child start is
+    // still open. `session-registration` releases it with the wrapper.
+    acquireSessionLease(sessionId);
+    leaseClaimed = true;
   }
 
   const inflight = locks.get(sessionId);
   if (inflight) return inflight;
 
-  const starting = spawnOnce(sessionId, sessionFile, cwd, recordedCwd, approvalMode, modeEnv, undefined, promptArgs)
+  const starting = spawnOnce(getRegistry(), sessionId, sessionFile, cwd, recordedCwd, approvalMode, modeEnv, undefined, promptArgs)
     .catch(async (error) => {
       // omp restores the model the session's transcript records, and it does
       // NOT fall back when that model is gone: the child exits(1) with
@@ -221,85 +227,20 @@ export async function startRpcSession(
       if (!isUnrestorableModelFailure(error)) throw error;
       const replacement = await resolveResumableModel(resumeModel);
       if (!replacement) throw error;
-      return spawnOnce(sessionId, sessionFile, cwd, recordedCwd, approvalMode, modeEnv, replacement, promptArgs);
+      return spawnOnce(getRegistry(), sessionId, sessionFile, cwd, recordedCwd, approvalMode, modeEnv, replacement, promptArgs);
+    })
+    .then((started) => {
+      if (leaseClaimed) moveSessionLease(sessionId, started.realSessionId);
+      return started;
+    })
+    .catch((error) => {
+      if (leaseClaimed) releaseSessionLease(sessionId);
+      throw error;
     })
     .finally(() => locks.delete(sessionId));
 
   locks.set(sessionId, starting);
   return starting;
-}
-
-/** One spawn attempt: build the child, wait for it to be ready, register it. */
-async function spawnOnce(
-  sessionId: string,
-  sessionFile: string,
-  cwd: string,
-  recordedCwd: string | null | undefined,
-  approvalMode: ApprovalMode | undefined,
-  modeEnv: Record<string, string> | undefined,
-  resumeModel?: SelectedModel | undefined,
-  promptArgs?: SessionPromptArgs,
-): Promise<{ session: AgentSessionWrapper; realSessionId: string }> {
-  const registry = getRegistry();
-  const holder: { wrapper?: AgentSessionWrapper } = {};
-  // MCP is a SPAWN property for omp: it reads `mcp.json` once (see `spawn-mcp.ts`).
-  const mcp = await sessionMcpSpawn(sessionId, cwd, modeEnv);
-  const proc = new RpcProcess({
-    cwd,
-    extraArgs: [
-      ...buildSessionSpawnArgs(sessionFile, approvalMode, resumeModel, promptArgs),
-      ...mcp.extraArgs,
-    ],
-    env: mcp.env,
-    onExit: ({ stderrTail }) => holder.wrapper?.handleProcessExit(stderrTail),
-  });
-  const created = new AgentSessionWrapper(proc, cwd, recordedCwd);
-  created.mcpOverlay = mcp.overlay;
-  recordSpawnProvenance(created, approvalMode, modeEnv);
-  holder.wrapper = created;
-  created.start();
-  try {
-    await created.waitUntilReady();
-  } catch (error) {
-    await created.destroyAndWait();
-    throw error;
-  }
-
-  const realSessionId = created.sessionId;
-  registerSpawnedSession(registry, created, sessionId, realSessionId);
-  claimHarness(created, 'omp-rpc');
-  // Persist the ownership too, so the sidebar's mark does not depend on the
-  // fallback: a row is only `omp` by DEFAULT because nothing wrote the row, and
-  // a default is a guess where a record is a fact.
-  void saveHarnessSession({
-    sessionId: realSessionId,
-    harness: 'omp-rpc',
-    agentSessionId: '',
-    cwd,
-  }).catch((cause: unknown) => {
-    console.error(`[harness] could not record omp-rpc for session ${realSessionId}:`, cause);
-  });
-  // A session's cwd may sit outside every registered workspace, and omp
-  // resolves project skills from it all the same — so the discovery watcher
-  // has to learn this directory. AWAITED, not fired and forgotten: the
-  // reconcile attaches its watchers asynchronously, and a caller that wrote a
-  // skill the moment the spawn returned would land it in the gap before the
-  // watch existed (measured: the write was missed on a fast follow-up and
-  // picked up once the attach had settled).
-  await syncDiscoveryRootsWatch();
-  // A `session:<id>` topic subscribed before this spawn had no child to bind
-  // to, so it published nothing and its subscribers hold a `running:false`
-  // snapshot. The child exists now: tell the realtime layer to re-snapshot
-  // that topic for whoever is watching.
-  emitRealtimeSignal('session-attached', realSessionId);
-  // A forked resume answers a NEW id, and the client is still subscribed (and
-  // still posting) under the id it asked for. Publishing only the real id
-  // leaves that subscriber attached to a topic whose `getRpcSession` now
-  // resolves — through the alias `registerSpawnedSession` installs — while
-  // nothing ever told it to re-snapshot, so a reload-less tab would keep the
-  // pre-spawn snapshot.
-  if (sessionId !== realSessionId) emitRealtimeSignal('session-attached', sessionId);
-  return { session: created, realSessionId };
 }
 
 // ============================================================================

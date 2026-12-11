@@ -21,6 +21,8 @@ import type { SessionPromptArgs } from '@/server/lib/omp/rpc/spawn-args';
 import { claimPrewarmedSession } from '@/server/lib/omp/rpc/prewarm-pool';
 import { ompSessionRegistry, startRpcSession } from '@/server/lib/omp/rpc/session-registry';
 import { registerSpawnedSession } from '@/server/lib/omp/rpc/session-registration';
+import { noteHarnessLease } from '@kabmo-labs/kabmo-harness/lease/session-lease.server';
+import { acquireSessionLease } from '@/server/lib/omp/session/ownership.server';
 import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { mintAgentEnvironment, rememberAgentToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
@@ -61,10 +63,19 @@ export async function startNewRpcSession(
 
   const registry = ompSessionRegistry();
   const realSessionId = wrapper.sessionId;
+  // The prewarm was spawned without a claim (it had no session file); it is a
+  // resumable session now. Registration below releases it with the wrapper.
+  acquireSessionLease(realSessionId);
   // The same registration the cold path uses: it installs the destroy cleanup
   // AND starts the change journal, so a prewarmed session is not a second
   // convention.
   registerSpawnedSession(registry, wrapper, realSessionId, realSessionId);
+  // The prewarm's lease said "idle capacity"; it is a chat now. The pid's
+  // lease also lets the Stats panel name the session without omp's removed
+  // `<id>.lock`.
+  if (wrapper.pid) {
+    noteHarnessLease({ pid: wrapper.pid, harness: 'omp-rpc', cwd, state: 'session', sessionId: realSessionId });
+  }
   // A prewarmed process is adopted here, not in `startRpcSession`, so this is
   // the only spawn path that sees it — a session's cwd may sit outside every
   // registered workspace, and the discovery watcher has to learn it. Awaited

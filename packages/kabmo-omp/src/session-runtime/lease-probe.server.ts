@@ -147,12 +147,14 @@ export function leaseHeldByAnother(leasePath: string): boolean | null {
 }
 
 /**
- * Hold the lease `omp` would hold, for as long as the returned handle is alive.
- * Exported for tests, which need a REAL second holder to prove the probe
- * distinguishes held from free without spawning anything — so this takes the
+ * Hold a lease for as long as the returned handle is alive.
+ *
+ * Two callers need a REAL holder: Kabmo's own cross-process claim (omp 19.5.0
+ * stopped writing its lease unless a daemon runs), and tests proving the probe
+ * distinguishes held from free without spawning anything. Both take the
  * platform's own primitive, not a portable stand-in.
  */
-export function holdLeaseForTest(leasePath: string): { release: () => void } {
+export function holdSessionLease(leasePath: string): { release: () => void } {
   const libc = bindLibc();
   if (libc === null) throw new Error('lease locks unavailable on this host');
   const isLinux = process.platform === 'linux';

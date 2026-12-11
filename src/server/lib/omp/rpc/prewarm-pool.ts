@@ -18,6 +18,7 @@
 import { RpcProcess } from '@kabmo-labs/kabmo-omp/rpc-process/process';
 import { buildSessionSpawnArgs } from '@/server/lib/omp/rpc/spawn-args';
 import { AgentSessionWrapper } from '@/server/lib/omp/rpc/manager';
+import { noteHarnessLease, removeHarnessLease } from '@kabmo-labs/kabmo-harness/lease/session-lease.server';
 import { recordSpawnProvenance } from '@/server/lib/omp/rpc/spawn-provenance';
 import { mintAgentEnvironment, rememberAgentToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
@@ -89,6 +90,14 @@ export function prewarmRpcSession(cwd: string, approvalMode?: ApprovalMode, mode
     .then(async () => {
       // A dead wrapper (idle-kill, crash, exit) must not be handed out.
       if (!wrapper.isAlive()) throw new Error('prewarmed process exited');
+      // omp 19.5.0 stopped writing its own per-session lease, so the Stats
+      // panel learns "idle capacity, not a chat" from Kabmo's lease instead.
+      if (wrapper.pid) {
+        noteHarnessLease({ pid: wrapper.pid, harness: 'omp-rpc', cwd, state: 'prewarm' });
+        wrapper.onDestroy(() => {
+          if (wrapper.pid) removeHarnessLease(wrapper.pid);
+        });
+      }
       await rememberAgentToken(wrapper.sessionId, token).catch((cause: unknown) => {
         console.error(`[sessions] could not record the agent token for ${wrapper.sessionId}:`, cause);
       });

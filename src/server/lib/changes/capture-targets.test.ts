@@ -59,6 +59,21 @@ describe('captureTargets', () => {
     );
   });
 
+  test('a sloppy or hashline edit names its files inside the payload', () => {
+    const sloppy = '@@:open src/one.ts\n@@:find\nx\n@@:rep\ny\n@@:open src/two.ts\n@@:find\nz\n@@:rep\nw';
+    expect(captureTargets(pending('edit', { input: sloppy }), CWD)).toEqual(
+      ['src/one.ts', 'src/two.ts'].map((relative) => path.join(CWD, relative)),
+    );
+    const hashline = '[src/three.ts#A1B2]\nCUT 1.=1';
+    expect(captureTargets(pending('edit', { input: hashline }), CWD)).toEqual([path.join(CWD, 'src/three.ts')]);
+  });
+
+  test('an old sloppy `*** Edit File:` header is still a target', () => {
+    expect(captureTargets(pending('edit', { input: '*** Begin Patch\n*** Edit File: src/a.ts\n@@:find\nx\n@@:rep\ny' }), CWD)).toEqual([
+      path.join(CWD, 'src/a.ts'),
+    ]);
+  });
+
   test('a bash call takes its plan mutations, including the side a move leaves', () => {
     const plan = {
       scan: false,

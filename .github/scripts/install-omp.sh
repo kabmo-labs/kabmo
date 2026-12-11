@@ -115,7 +115,7 @@ fi
 # `CompactionResult` and the approval frames are byte-identical.
 # `builtin-names.ts` and `MODEL_ROLES` are identical again.
 #
-# Three upstream changes DO reach a Kabmo surface, each fixed with the bump:
+# Two upstream changes DO reach a Kabmo surface, each fixed with the bump:
 #   - `/subagents` is a NEW alias of the TUI-only `/hub`. Kabmo's guard list is
 #     keyed on names, so without the row the alias was forwarded to the model
 #     as literal text (`tui-only.ts`).
@@ -210,7 +210,7 @@ fi
 # which carries a text-mode `handle` (not `handleTui`), so it is NOT a TUI-only
 # name and `tui-only.ts` needs no row; the 47-name TUI-only set is unchanged.
 #
-# Three upstream changes DO reach a Kabmo surface, each fixed with the bump:
+# Two upstream changes DO reach a Kabmo surface, each fixed with the bump:
 #   - `wait` LOSES its 30-minute cap: `WAIT_MAX_MS` and the "Wait limit
 #     reached" sentence are gone. A blocking wait now returns after a window
 #     from a ladder — 5 s, 10 s, 30 s, 60 s, 5 min — that climbs across
@@ -1458,7 +1458,86 @@ fi
 # handling, local ONNX title-model loading, the `/extensions` layer fix, Windows
 # Terminal cell-size image layout, and the remaining host-side, omp-TUI or
 # model-facing repairs.
-OMP_VERSION="${OMP_VERSION:-19.4.11}"
+#
+# 19.5.0 (2026-12-11): the schema's `source` line moves 696 -> 697 settings and
+# the panel 525 -> 526 entries. It RETIRES `relocateForeignReasoning` (the
+# system prompt no longer carries foreign reasoning into Claude tool results)
+# and adds two panel rows: `providers.anthropic.dumpRefusals`
+# (providers/Privacy, boolean, default false) and
+# `providers.webSearchProviderChoice` (providers/Services, boolean, default
+# false). Neither carries a `ui.condition`, and `settings-defs.ts` is
+# byte-identical, so `isConditionMet` needs no arm. Three defaults move:
+# `providers.anthropic.cacheKeepalive` false -> true (Claude subscriptions keep
+# their cache warm), `compaction.idleEnabled` false -> true (cold sessions
+# compact before the next prompt) and `edit.mode` hashline -> sloppy.
+#
+# `rpc-wire.schema.json` is byte-identical (78 commands / 315 definitions), as
+# are `builtin-names.ts`, `model-roles.ts`, `all-settings.ts`, `registry.ts` and
+# `provider-icons.ts`. The slash registry keeps every command name and every
+# `handleTui` classification (only the `available-commands` projection narrowed
+# its subcommand fields, a TUI display change), so `tui-only.ts` needs no row.
+# The provider catalog keeps every id, so the census and glyphs do not move.
+#
+# Two upstream changes DO reach a Kabmo surface, each fixed with the bump:
+#   - **The default edit payload is `sloppy`, not hashline.** An `edit` call now
+#     sends `input: "@@:open PATH\n@@:find\nold\n@@:rep\nnew"`, so Kabmo's
+#     hashline-only parser named no target and the changes journal snapshotted
+#     no file (a post-result path fallback never revives the before-snapshot).
+#     `session-core/sloppy-patch` mirrors the native grammar
+#     (`crates/edit/grammars/sloppy.lark`: `@@:begin`/`@@:open`, `@@:find`,
+#     `@@:rep`/`@@:repn`, `@@:before`/`@@:after`, `@@:end`, column-zero
+#     headers, one-backslash escaping, JSON-quoted paths, the `all` suffix
+#     refusal), the target falls back to it in the message parser, the phrase
+#     table and `resolveTargetFile`, and the Edit card draws the anchor and
+#     replacement rows until `details.diff` arrives. `patchPaths` now reads
+#     sloppy, hashline and the old `*** Edit File:` dialect, which also closes
+#     the same gap for hashline edits recorded under 19.4.x.
+#   - **omp no longer writes a per-session lease.** 19.5.0 moved ownership into
+#     its single per-user daemon and DELETED `getSessionOwnersDir()` and the
+#     `<id>.lock` files; with no daemon running (Kabmo never starts one)
+#     `claimSession` protects only one realm and `probeSessionLeases` answers
+#     "free". Kabmo's cross-instance guard therefore silently stopped firing —
+#     two instances could resume one file and split the conversation. Kabmo now
+#     takes its OWN `<id>.kabmo.lock` in the same directory for the session's
+#     lifetime (`acquireSessionLease`, released by the wrapper's destroy, the
+#     kernel releasing it on a crash), probes omp's legacy `.lock` first and
+#     then its own, and maps a Kabmo holder by server pid instead of by parent.
+#     The distinct suffix matters: an omp 18.5–19.4 child would read a shared
+#     name as "owned elsewhere" and fork.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - Idle compaction is on by default. Kabmo folds the same compaction frames
+#     it always did; a cold resume's `[cold]`/snowflake marker is TUI text.
+#   - `@mcp:` becomes `@int:` and the theme symbol `mention.mcp` becomes
+#     `mention.integration`. Kabmo's composer owns its `@` picker and never
+#     parses omp's internal-URL mentions; a model-facing prompt may carry the
+#     new spelling, which is text it renders.
+#   - `get_session_lease` still answers, now from the daemon-backed broker; it
+#     reports "free" without a daemon, which is why the guard no longer reads
+#     the RPC instead of a file lock.
+#   - Anthropic subscription replies no longer continue automatically after a
+#     server pause; a partial reply arrives as a normal answer, which Kabmo
+#     renders.
+#   - The MCP tool-schema fix for a parameter named `properties` removes a
+#     Codex rejection; Kabmo renders the error or the turn as reported.
+#   - pi-ai dropped `StreamOptions.relocateDemotedReasoning` (and with it the
+#     "Carry Foreign Reasoning to Claude" toggle) and added
+#     `StreamOptions.dumpRefusals`, which the new row gates. Kabmo sets neither
+#     option: provider config is omp's, and the dump is its own log file.
+#
+# Not adopted, deliberately: the prompt-cache refresh split (`prewarm`/`replay`
+# axis, `promptCacheRefresh`, `claudeCacheKeepaliveHeldUntil`), the refusal dump
+# itself, `Agent.continue(firstRequestEffort)` and the dropped
+# `relocateDemotedReasoning` (model/host plumbing), per-request search-engine
+# choice (model-facing; the setting row is offered), `/handoff --local`,
+# slash-command running from the TUI draft, live `/tan` cards, the job-detail
+# context menu, Tern's rewind branch comparison, the move-folder picker, the
+# Codex/Claude/Antigravity import polish, `omp mv` across filesystems, the
+# judgment-cache/UI-stall fixes, the Windows headed Chromium window, the signed
+# install manifests and WebKit verification, and the remaining host-side,
+# omp-TUI or model-facing repairs.
+
+OMP_VERSION="${OMP_VERSION:-19.5.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

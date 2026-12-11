@@ -1075,6 +1075,9 @@
       "@kabmo-labs/kabmo-omp/session-core/skill-source": [
         "./packages/kabmo-omp/src/session-core/skill-source.ts"
       ],
+      "@kabmo-labs/kabmo-omp/session-core/sloppy-patch": [
+        "./packages/kabmo-omp/src/session-core/sloppy-patch.ts"
+      ],
       "@kabmo-labs/kabmo-omp/session-core/timestamps": [
         "./packages/kabmo-omp/src/session-core/timestamps.ts"
       ],

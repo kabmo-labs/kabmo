@@ -15,6 +15,7 @@
 
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { hashlineTargetPath } from '@kabmo-labs/kabmo-omp/session-core/hashline-patch';
+import { sloppyTargetPath } from '@kabmo-labs/kabmo-omp/session-core/sloppy-patch';
 
 /** Longest subject kept in the indicator; the tail is elided. */
 export const MAX_SUBJECT = 72;
@@ -168,9 +169,10 @@ export function subjectFor(name: string, args: Record<string, unknown>): string 
     case 'read':
     case 'write':
     case 'edit':
-      // omp's hashline `edit` has no `path` argument — the file lives in the
-      // patch header, so the phrase would otherwise degrade to the bare intent.
-      return pick(args, ['path', 'file', 'AbsolutePath', 'TargetFile']) ?? hashlineTargetPath(args);
+      // omp's freeform `edit` carries no `path` argument — the file lives in
+      // the patch header (hashline's `[PATH#TAG]`, sloppy's `@@:open PATH`), so
+      // the phrase would otherwise degrade to the bare intent.
+      return pick(args, ['path', 'file', 'AbsolutePath', 'TargetFile']) ?? hashlineTargetPath(args) ?? sloppyTargetPath(args);
     case 'ast_edit':
       return pick(args, ['paths', 'path']);
     case 'ast_grep': {

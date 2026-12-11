@@ -114,6 +114,7 @@
     "./session-core/hashline-patch": "./src/session-core/hashline-patch.ts",
     "./session-core/jsonl": "./src/session-core/jsonl.ts",
     "./session-core/skill-source": "./src/session-core/skill-source.ts",
+    "./session-core/sloppy-patch": "./src/session-core/sloppy-patch.ts",
     "./session-core/timestamps": "./src/session-core/timestamps.ts",
     "./session-locator": "./src/session-locator/locator.ts",
     "./session-locator/locator": "./src/session-locator/locator.ts",

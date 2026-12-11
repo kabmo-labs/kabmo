@@ -44,7 +44,7 @@ afterAll(() => {
   }
 });
 
-async function mount(output: string) {
+async function mount(output: string, input: Record<string, unknown> = { path: 'src/shared/lib/chat/xml-envelope.ts' }) {
   container = document.createElement('div');
   document.body.appendChild(container);
   const tool = {
@@ -52,7 +52,7 @@ async function mount(output: string) {
     type: 'edit',
     name: 'edit',
     title: 'edit',
-    input: { path: 'src/shared/lib/chat/xml-envelope.ts' },
+    input,
     output,
     status: 'success',
   } as ToolCallData;
@@ -133,6 +133,17 @@ describe('edit output', () => {
     expect(text).toContain('Auto-repaired a replacement boundary echo at line 188.');
     // The warning is prose, not a code row: it carries no gutter number.
     expect(gutters(el).map((g) => g.textContent ?? '').join('|')).not.toContain('Warnings');
+  });
+
+  test('names a sloppy edit and draws its anchor and replacement rows', async () => {
+    // omp 19.5.0's default payload has no `path` and no result diff while the
+    // call streams; the card must name the file from `@@:open` and show the ops.
+    const el = await mount('', { input: '@@:open src/sloppy.ts\n@@:find\nconst old = 1;\n@@:rep\nconst next = 2;' });
+    const text = el.textContent ?? '';
+    expect(text).toContain('src/sloppy.ts');
+    expect(text).toContain('Sloppy Patch');
+    expect(text).toContain('const old = 1;');
+    expect(text).toContain('const next = 2;');
   });
 
   test('renders a result with no excerpt as its own text, not as code', async () => {

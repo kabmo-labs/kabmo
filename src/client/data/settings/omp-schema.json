@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 696 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 697 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -118,11 +118,11 @@
       "label": "Providers",
       "groups": [
         "Services",
+        "Privacy",
         "Fireworks",
         "Tiny Model",
         "Protocol",
-        "Timeouts",
-        "Privacy"
+        "Timeouts"
       ]
     }
   ],
@@ -2367,16 +2367,6 @@
         "description": "Show the short progress notes a model writes between tool calls instead of thinking summaries (Claude Fable 5, Mythos 5.1+, Opus 5.5, Sonnet 5.5)"
       }
     },
-    "relocateForeignReasoning": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "model",
-        "group": "Thinking",
-        "label": "Carry Foreign Reasoning to Claude",
-        "description": "After switching to Claude, keep code blocks and technical notes from other models' reasoning in their tool results instead of dropping that reasoning"
-      }
-    },
     "externalThinking": {
       "type": "boolean",
       "default": false,
@@ -3311,9 +3301,19 @@
         "description": "When a Claude Fable 5 / Mythos 5 request is blocked by Anthropic's safety classifier, retry it on Claude Opus 5 server-side (Anthropic `server-side-fallback-2026-06-01` beta). Opt-in — leaving this off preserves the pre-fallback behavior for every request."
       }
     },
-    "providers.anthropic.cacheKeepalive": {
+    "providers.anthropic.dumpRefusals": {
       "type": "boolean",
       "default": false,
+      "ui": {
+        "tab": "providers",
+        "group": "Privacy",
+        "label": "Save Refused Requests",
+        "description": "When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.omp/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file"
+      }
+    },
+    "providers.anthropic.cacheKeepalive": {
+      "type": "boolean",
+      "default": true,
       "ui": {
         "tab": "model",
         "group": "Retry & Fallback",
@@ -4532,6 +4532,16 @@
         ]
       }
     },
+    "providers.webSearchProviderChoice": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Model Picks Search Engine",
+        "description": "Let the model pick one engine from your web search chain per request. A picked engine does not fall back to the rest of the chain."
+      }
+    },
     "providers.webKeyless": {
       "type": "boolean",
       "default": true,
@@ -5339,7 +5349,7 @@
     },
     "compaction.idleEnabled": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "ui": {
         "tab": "context",
         "group": "Compaction",
@@ -6478,7 +6488,7 @@
     },
     "edit.mode": {
       "type": "enum",
-      "default": "hashline",
+      "default": "sloppy",
       "values": [
         "apply_patch",
         "hashline",
@@ -6492,7 +6502,7 @@
         "tab": "files",
         "group": "Editing",
         "label": "Edit Mode",
-        "description": "Select the edit tool variant (replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled"
+        "description": "Select the edit tool variant (sloppy, replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled"
       }
     },
     "edit.magic.model": {
