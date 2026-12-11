@@ -99,7 +99,19 @@ jobs:
     # must build.
     if: ${{ inputs.mode != 'attach' }}
     # macOS is REQUIRED: the iOS SDK ships with Xcode, and no Linux runner has it.
-    runs-on: macos-15
+    #
+    # **Intel, not Apple silicon, and that is availability rather than a build
+    # requirement.** The artifact is a cross-compiled DEVICE slice
+    # (`arm64-apple-ios16.0`, below) — the same thing Xcode does on either host,
+    # and nothing in the job ever RUNS the binary — so the host architecture is
+    # not a fact about the IPA. It is a fact about the queue: the `macos-15`
+    # arm64 pool is the capacity-constrained one ("jobs targeting macOS arm64
+    # runners may experience longer queue times"), and release run 48876754708
+    # lost its whole run to it — `Build the IPA` sat 15 minutes with
+    # `runner_name: ""` and was cancelled as "not acquired by Runner of type
+    # hosted", while the release's own `macos-15-intel` row was served in three.
+    # A dispatch re-runs this body, but it re-runs it after a red release.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     permissions:
       # The build reads the tree and uploads a run artifact.
