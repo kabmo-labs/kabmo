@@ -150,7 +150,14 @@ test.describe('jump rail', () => {
 
     const rows = page.locator('[aria-label^="Jump to your message ("] > div');
     await expect(rows.first()).toBeVisible();
-    expect(await rows.count()).toBe(PAIRS);
+    // The rail is never blank on a session that already shows turns: until
+    // `/api/chat/:id/turns` lands its ticks ARE the mounted window — 60 user
+    // rows of the 120-message page — and it grows to the full history when the
+    // index arrives. A one-shot `count()` therefore read 60 on a slow runner and
+    // failed a rail that was only mid-fetch (measured on release run
+    // 48876754708, Chromium shard 3/4), so the count has to be RETRIED, exactly
+    // like the visibility above it.
+    await expect(rows).toHaveCount(PAIRS, { timeout: 15_000 });
 
     // Probe a grid over the FIRST row and report what the pointer meets. The
     // old markup answered `BUTTON`/`default` on the line's own pixels — the
