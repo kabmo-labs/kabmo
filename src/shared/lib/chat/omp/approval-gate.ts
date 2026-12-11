@@ -54,7 +54,10 @@ const APPROVAL_CHOICES = ['approve', 'deny'];
 /**
  * True for a frame omp raised as a tool-approval gate.
  *
- * TWO facts have to hold, and both are omp's own:
+ * The frame's OWN word is authoritative: 19.5.1 forwards `approval: true` on
+ * the `select` it raises for a permission (`RpcExtensionUIContext`, #22406).
+ * Before that release there is no marker, so TWO facts have to hold, and both
+ * are omp's own:
  *
  *  - the TITLE is omp's approval prompt (it leads with "Allow tool: <tool>");
  *  - the OPTIONS are the approval choices.
@@ -64,7 +67,16 @@ const APPROVAL_CHOICES = ['approve', 'deny'];
  * answered through the QUESTION's card, with its own options. Requiring the
  * choice labels as well is what keeps such a question a question.
  */
-export function isApprovalGateFrame(frame: { title?: string | null; options?: readonly string[] }): boolean {
+export function isApprovalGateFrame(frame: {
+  title?: string | null;
+  options?: readonly string[];
+  /** omp 19.5.1's own marker on an RPC `select` raised for a permission. */
+  approval?: boolean;
+}): boolean {
+  // Authoritative when present: omp 19.5.1 sets `approval: true` on the
+  // `select` it raises for a tool approval, and says nothing on any other
+  // dialog. The title shape below stays for every older release.
+  if (frame.approval === true) return true;
   const title = typeof frame.title === 'string' ? frame.title.trim().toLowerCase() : '';
   if (!title.startsWith(APPROVAL_TITLE_PREFIX)) return false;
   const options = frame.options;

@@ -1,5 +1,5 @@
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
-import { toolInputPath } from '@kabmo-labs/kabmo-chat/tool/tool-input-path';
+import { toolInputPath, toolInputRev } from '@kabmo-labs/kabmo-chat/tool/tool-input-path';
 
 /**
  * Extract the `path` a tool call's raw arguments name. The keys live in
@@ -15,4 +15,9 @@ export function getToolInputPath(input: ToolCallData['input']): string | undefin
 export function getToolInputAction(input: ToolCallData['input']): string | undefined {
   if (input && typeof input === 'object' && typeof input.action === 'string') return input.action;
   return undefined;
+}
+
+/** Extract the git revision a `read` targets (`rev`, omp 19.5.1), if any. */
+export function getToolInputRev(input: ToolCallData['input']): string | undefined {
+  return toolInputRev(input);
 }

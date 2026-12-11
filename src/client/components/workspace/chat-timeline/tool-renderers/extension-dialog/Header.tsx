@@ -6,6 +6,8 @@ interface ExtensionDialogHeaderProps {
   title?: string;
   /** The frame's choices — a gate's are "Approve" / "Deny". */
   options?: readonly string[];
+  /** omp 19.5.1's own marker on a permission `select` (see `isApprovalGateFrame`). */
+  approval?: boolean;
   methodLabel: string;
   badge: string;
   icon: ReactNode;
@@ -15,6 +17,7 @@ interface ExtensionDialogHeaderProps {
 export function ExtensionDialogHeader({
   title,
   options,
+  approval: approvalFlag,
   methodLabel,
   badge,
   icon,
@@ -26,10 +29,13 @@ export function ExtensionDialogHeader({
   // rest away — and the body below then repeated it. The header names the
   // TOOL, and the body carries the reason and the details.
   //
-  // The gate is decided by the title AND the choice labels (see
+  // The gate is decided by the frame's own `approval` marker when omp sends
+  // one (19.5.1+), and otherwise by the title AND the choice labels (see
   // `isApprovalGateFrame`): a model-authored question can carry the same
   // title, and that one is still a question.
-  const approval = isApprovalGateFrame({ title, options }) ? parseApprovalPrompt(title) : null;
+  const approval = isApprovalGateFrame({ title, options, approval: approvalFlag })
+    ? parseApprovalPrompt(title)
+    : null;
   const heading = approval ? `Allow ${approval.tool}` : title || methodLabel;
   const subtitle = approval
     ? 'The agent wants to run this. Review it before you allow.'

@@ -53,6 +53,18 @@ describe('Read panel — lazy fallback', () => {
     expect(fetchCalls[0]).toContain('/api/fs/read?path=src%2Fx.ts');
   });
 
+  test("a read at a git revision never lazy-loads the working tree (omp 19.5.1)", async () => {
+    // The result is the REVISION's bytes. Resolving the same path against disk
+    // would draw another commit's content under a header naming this one — and
+    // hand it to Copy.
+    fetchCalls.length = 0;
+    const el = await mountRead(
+      readTool({ target: 'src/x.ts', input: { path: 'src/x.ts', rev: 'HEAD~2' } })
+    );
+    expect(fetchCalls).toHaveLength(0);
+    expect(el.textContent ?? '').toContain('src/x.ts @ HEAD~2');
+  });
+
   test('an absolute path takes the allow-listed reference route', async () => {
     // `/api/fs/read` strips the leading `/` and resolves the rest UNDER the
     // workspace root, so an ACP `locations[].path` answered 404 even when the

@@ -50,6 +50,17 @@ describe('isApprovalGateFrame', () => {
     expect(isApprovalGateFrame({ title: 'ALLOW TOOL: read', options: ['Approve', 'Deny'] })).toBe(true);
   });
 
+  test("19.5.1's `approval` marker is authoritative without a title shape", () => {
+    // omp 19.5.1 sets `approval: true` on the `select` it raises for a
+    // permission and omits it on every other dialog, so the flag alone decides
+    // — including a prompt whose title is not "Allow tool: …".
+    expect(isApprovalGateFrame({ approval: true, title: 'Grant workspace write?', options: ['Approve', 'Deny'] })).toBe(
+      true
+    );
+    // The flag is absent on an ask dialog, which stays a question.
+    expect(isApprovalGateFrame({ title: 'Which language?', options: ['Python', 'Other (type your own)'] })).toBe(false);
+  });
+
   test('the CHOICES must be omp\'s approval choices', () => {
     // A model-authored question can carry the same title; it is still a
     // question, and it is answered through its own card with its own options.

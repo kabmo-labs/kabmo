@@ -33,10 +33,12 @@ interface ApprovalBodyProps {
   title?: string | null;
   /** The frame's choices — a gate's are "Approve" / "Deny". */
   options?: readonly string[];
+  /** omp 19.5.1's own marker on a permission `select` (see `isApprovalGateFrame`). */
+  approval?: boolean;
 }
 
-export function ApprovalBody({ title, options }: ApprovalBodyProps) {
-  const prompt = isApprovalGateFrame({ title, options }) ? parseApprovalPrompt(title) : null;
+export function ApprovalBody({ title, options, approval: approvalFlag }: ApprovalBodyProps) {
+  const prompt = isApprovalGateFrame({ title, options, approval: approvalFlag }) ? parseApprovalPrompt(title) : null;
   if (!prompt) return null;
 
   return (

@@ -13,7 +13,7 @@ import { MAX_OUTPUT_LINES, truncateTailLines } from '@/client/components/workspa
 import { extractLineMeta } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/read-line-meta';
 import { ToolPanelHeader } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ToolPanelHeader';
 import { NumberedCode } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/numbered-code';
-import { getToolInputPath } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-input';
+import { getToolInputPath, getToolInputRev } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-input';
 import { ReadImage } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/ReadImage';
 import { ReadDirectory } from '@/client/components/workspace/chat-timeline/tool-renderers/panels/ReadDirectory';
 import { isXdDocRead } from '@/client/components/workspace/chat-timeline/tool-renderers/registry';
@@ -45,6 +45,9 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   const [loadingFile, setLoadingFile] = useState(false);
 
   const inputPath = getToolInputPath(tool?.input);
+  /** omp 19.5.1's `rev`: the result is that commit's bytes, not the working
+   *  tree's, so the card must never resolve the path against disk. */
+  const inputRev = getToolInputRev(tool?.input);
   const filePath = targetFilePath || inputPath || tool?.target || '';
   const cleanFetchPath = stripReadSelector(filePath);
   // A `proc://`/`xd://` path names no file: pointing `/api/fs/read` at it made
@@ -95,7 +98,7 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   const isPictureOnly = isImage && !svgPreviewUrl;
 
   useEffect(() => {
-    if (cleanFetchPath && !virtualPath && !isPictureOnly && !output && lazyContent === null && !loadingFile) {
+    if (cleanFetchPath && !virtualPath && !isPictureOnly && !inputRev && !output && lazyContent === null && !loadingFile) {
       setLoadingFile(true);
       fetch(lazyReadUrl(cleanFetchPath))
         .then(async (res) => {
@@ -119,7 +122,7 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
           setLoadingFile(false);
         });
     }
-  }, [cleanFetchPath, virtualPath, output, lazyContent, loadingFile, isPictureOnly]);
+  }, [cleanFetchPath, virtualPath, output, lazyContent, loadingFile, isPictureOnly, inputRev]);
 
   const details = (tool?.details ?? {}) as Record<string, any>;
   /** omp's own display text: the rows it drew, WITHOUT the `1|` line-number
@@ -253,12 +256,15 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
     lang,
   );
 
+  const fileLabel = filePath || resultImage?.name || (isDir ? 'Directory Listing' : 'File Content');
+  const headerLabel = inputRev ? `${fileLabel} @ ${inputRev}` : fileLabel;
+
   return (
     <div className="space-y-2">
       {/* Header Info */}
       <ToolPanelHeader
         icon={isDir ? <FolderOpen size={12} /> : isImage || svgPreviewUrl ? <FileImage size={12} /> : <FileCode size={12} />}
-        label={filePath || resultImage?.name || (isDir ? 'Directory Listing' : 'File Content')}
+        label={headerLabel}
         badge={kindLabel}
         copyText={
           rawContent && !isPictureOnly

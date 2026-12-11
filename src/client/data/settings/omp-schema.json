@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 697 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 698 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -2247,7 +2247,7 @@
         "tab": "providers",
         "group": "Services",
         "label": "Max In-Flight Requests",
-        "description": "Maximum concurrent LLM requests per provider id (for example \"openai\" or \"anthropic\"), shared across local OMP processes with this config root. Omitted providers are unlimited."
+        "description": "Maximum concurrent LLM requests per provider id (for example \"openai\" or \"anthropic\"), shared across local OMP processes with this config root. Omitted providers use their auth rule's cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it."
       }
     },
     "images.describeForTextModels": {
@@ -9449,7 +9449,7 @@
         "tab": "tools",
         "group": "Available Tools",
         "label": "Browser",
-        "description": "Enable the browser eval prelude for scripted browser automation"
+        "description": "Enable the browser eval prelude and the headless browser fallback for URL reads"
       }
     },
     "browser.cdpUrl": {

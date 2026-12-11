@@ -160,7 +160,7 @@ describe('OMP_SCHEMA release rows (19.4.0+)', () => {
     ]) {
       expect(OMP_SCHEMA.entries[key]).toBeUndefined();
     }
-    expect(OMP_SCHEMA.source).toContain('697 settings');
+    expect(OMP_SCHEMA.source).toContain('698 settings');
   });
 
   test("19.4.5's usage-refresh row and tree graph value are offered", () => {

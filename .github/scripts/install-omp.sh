@@ -1537,7 +1537,72 @@ fi
 # install manifests and WebKit verification, and the remaining host-side,
 # omp-TUI or model-facing repairs.
 
-OMP_VERSION="${OMP_VERSION:-19.5.0}"
+# 19.5.1 (2026-12-11): the schema's `source` line moves 697 -> 698 settings
+# and the panel stays at 526 entries. The one addition,
+# `mnemopi.denseMinCosine` (vector-only memory recall's cosine floor), carries
+# no `ui` block, so neither omp's panel nor this schema offers it; the file
+# changes two descriptions instead — `providers.maxInFlightRequests` now names
+# the auth rule's plan cap its per-credential limit may lower but never raise,
+# and `browser.enabled` says it also gates URL reads' headless fallback.
+# `settings-defs.ts`, `all-settings.ts`, `model-roles.ts` and
+# `tools/builtin-names.ts` are byte-identical, so `isConditionMet` needs no arm
+# and the tool census does not move.
+#
+# `rpc-wire.schema.json` keeps its 78 commands and 315 definitions; the ONE
+# wire change is ADDITIVE, an `approval` boolean on the select dialog request,
+# and `rpc-mode` forwards it from the `select` branch `requestApproval` takes
+# on RPC (its RPC UI context has no `approve`). `frames.ts` and `rpc-types.ts`
+# agree with the generated artifact. The slash registry keeps every command
+# name and every `handleTui` classification, so `tui-only.ts` needs no row.
+#
+# The provider catalog adds `coralbricks-subscription` (the flat-rate
+# CoralBricks lane — its own id so its one-in-flight slot limit and seeded
+# roster never leak into the metered `coralbricks` gateway, `/login` name
+# "CoralBricks Subscription", logo `coralbricks`), grouped with metered
+# CoralBricks in the login order. Kabmo's vendor census gains both ids — the
+# metered one shipped earlier and was missing — so an import never offers
+# either as a user gateway. No CoralBricks art is vendored, so both draw the
+# initials fallback rather than another brand's mark.
+#
+# Adopted with code: the regenerated schema; the `approval` marker as the
+# AUTHORITATIVE word in `isApprovalGateFrame` (the title/choices shape stays
+# for every older omp), forwarded to the dialog's header and body; the Read
+# card's refusal to lazy-load a working-tree file for a `read rev` result it
+# does not have, with the revision named in its header; and the vendor census
+# rows.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `read rev` and `git://status`/`git://log`/diff ranges are tool output
+#     Kabmo renders as text; it implements no `git://` reader and its composer
+#     owns its own `@` picker instead of omp's internal-URL mentions. A large
+#     `git://` patch spilling to `local://<N>.log` arrives as the artifact the
+#     result text names, which the card already opens.
+#   - `omp -p --output-schema` and `-p --wait-async` are print-mode launch
+#     options. Kabmo's only print-mode caller runs `--no-tools`, so it starts
+#     no shell jobs and has nothing to wait for.
+#   - An ACP `session/prompt` failure now carries the provider's own message,
+#     and a stalled response stream keeps text it already showed while
+#     discarding unfinished tool calls. Both are the frames/text Kabmo renders.
+#   - Saved `wait` results no longer include live bash widgets; Kabmo reads the
+#     result's text and `details`, unchanged.
+#   - Hiding thinking blocks while a reply streams is omp's TUI drawing; the
+#     RPC frames Kabmo folds are not gated by `hideThinkingBlock`.
+#   - The fallback-model return to primary, the `cache_hit` scoping to main
+#     turns, the plan-mode journal and ACP reopen, Homebrew cleanup, Hindsight's
+#     end-of-session retry and control-token session titles are host, TUI or
+#     model plumbing.
+#
+# Not adopted, deliberately: the CoralBricks slot broker and per-credential
+# in-flight cap (omp's own provider plumbing; the settings row is offered),
+# `--output-schema`, JS eval's per-call `{ signal }`, Snapcompact frames on the
+# Google Interactions endpoint, the task agent-list model overrides, ACP plan
+# reopen, `/resume`'s TUI lanes, the status line's thinking marker and
+# `cache_hit` rate, HTML session exports, `history://current` parameters,
+# experimental context rollover, mid-session tool-catalog refresh, Tern's
+# rewind double-Escape, and the remaining host-side, omp-TUI or model-facing
+# repairs.
+
+OMP_VERSION="${OMP_VERSION:-19.5.1}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

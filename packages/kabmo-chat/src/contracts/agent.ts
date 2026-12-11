@@ -288,6 +288,14 @@ export interface ExtensionUiDialogRequest {
   checkedIndices?: number[];
   markableCount?: number;
   /**
+   * omp 19.5.1 marks an RPC `select` raised for a PERMISSION with
+   * `approval: true` (its own tool-approval gate), and leaves it off every
+   * other dialog. When it arrives, this IS a gate: the dialog uses that fact
+   * rather than guessing from the prompt's title, which a model-authored
+   * question can also carry.
+   */
+  approval?: boolean;
+  /**
    * Present only on the GROUPED `ask` request, which omp sends after
    * `set_ask_dialog {enabled:true}`: every question of one `ask` tool call in a
    * single frame, answered by one `answers` response instead of one `select`

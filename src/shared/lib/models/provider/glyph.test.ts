@@ -25,7 +25,8 @@ import { providerInitials, resolveProviderGlyph } from '@/shared/lib/models/prov
 const PROVIDER_IDS = [
   'abliteration', 'aiand', 'aimlapi', 'alibaba-coding-plan', 'alibaba-token-plan', 'amazon-bedrock',
   'anthropic', 'apple', 'arkanecloud', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper',
-  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek',
+  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coralbricks', 'coralbricks-subscription',
+  'coreweave', 'cursor', 'deepinfra', 'deepseek',
   'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
   'google', 'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo',
   'kimi-code', 'kimi-code-global', 'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax',

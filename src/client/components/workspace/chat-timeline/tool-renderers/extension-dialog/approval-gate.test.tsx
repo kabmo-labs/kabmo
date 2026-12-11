@@ -62,6 +62,17 @@ const QUESTION: ExtensionUiDialogRequest = {
   options: ['Python', 'Other (type your own)'],
 };
 
+/** omp 19.5.1's own marker: a permission request is a gate even when its
+ *  prompt is not "Allow tool: …". */
+const MARKED_GATE: ExtensionUiDialogRequest = {
+  type: 'extension_ui_request',
+  id: 'g3',
+  method: 'select',
+  title: 'Grant write access to src/',
+  options: ['Approve', 'Deny', 'Other (type your own)'],
+  approval: true,
+};
+
 let container: HTMLElement;
 
 beforeEach(() => {
@@ -113,6 +124,14 @@ describe('omp\'s tool-approval gate', () => {
     // option list ends in "Other (type your own)" and needs the escape hatch.
     const text = draw(QUESTION);
     expect(text).toContain('type your own answer');
+  });
+
+  test("19.5.1's `approval` flag hides the free-text field without the title shape", () => {
+    // The flag is omp's own word that this is a permission request, so the
+    // dialog treats it as a gate even though its prompt is not "Allow tool: …"
+    // — a typed answer would still be read as a deny.
+    const text = draw(MARKED_GATE);
+    expect(text).not.toContain('type your own answer');
   });
 });
 

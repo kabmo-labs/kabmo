@@ -69,6 +69,10 @@ describe('the vendor census', () => {
     expect(isVendorProviderId('anthropic')).toBe(true);
     expect(isVendorProviderId('openai')).toBe(true);
     expect(isVendorProviderId('github-copilot')).toBe(true);
+    // omp 19.5.1's flat-rate CoralBricks lane is a vendor id beside the
+    // metered gateway: importing its config must not offer it as a gateway.
+    expect(isVendorProviderId('coralbricks-subscription')).toBe(true);
+    expect(isVendorProviderId('coralbricks')).toBe(true);
     // A gateway a user registered yesterday is.
     expect(isVendorProviderId('kenari')).toBe(false);
     expect(isVendorProviderId('my-gateway')).toBe(false);

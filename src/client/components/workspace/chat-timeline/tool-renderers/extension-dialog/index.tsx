@@ -156,6 +156,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
           <ExtensionDialogHeader
             title={request.title}
             options={options}
+            approval={request.approval}
             methodLabel={methodMeta.label}
             badge={methodMeta.badge}
             icon={methodMeta.icon}
@@ -164,7 +165,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
 
           <div className="max-h-[65vh] overflow-y-auto px-6 py-5 space-y-4">
             {/* The approval gate: what is being approved, and why. */}
-            <ApprovalBody title={request.title} options={options} />
+            <ApprovalBody title={request.title} options={options} approval={request.approval} />
 
             {/* Prompt / Context Message with Markdown */}
             {request.message && (

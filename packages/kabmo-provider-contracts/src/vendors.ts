@@ -18,7 +18,9 @@
  * provider added upstream is one row here, not a new branch at a call site.
  * 19.3.0 retired `google-antigravity` and `google-gemini-cli` (they are no
  * longer vendor ids) and added `kimi-code-global`, `arkanecloud` and
- * `refuseless`; 19.4.3 added `minimax-cn`, the China-region PAYG endpoint.
+ * `refuseless`; 19.4.3 added `minimax-cn`, the China-region PAYG endpoint;
+ * 19.5.1 added `coralbricks-subscription`, the flat-rate CoralBricks lane
+ * beside the metered `coralbricks` gateway.
  *
  * Deliberately NOT here: user-registered slugs (`kenari`, `agentrouter`,
  * `custom`), which are the rows an import is FOR.
@@ -26,7 +28,8 @@
 export const VENDOR_PROVIDER_IDS: readonly string[] = [
   'abliteration', 'aiand', 'aimlapi', 'alibaba-coding-plan', 'alibaba-token-plan', 'amazon-bedrock',
   'anthropic', 'apple', 'arkanecloud', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper',
-  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coreweave', 'cursor', 'deepinfra', 'deepseek',
+  'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coralbricks', 'coralbricks-subscription', 'coreweave',
+  'cursor', 'deepinfra', 'deepseek',
   'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
   'google', 'google-vertex', 'groq', 'huggingface', 'kilo', 'kimi-code', 'kimi-code-global', 'litellm',
   'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax', 'minimax-cn', 'minimax-code', 'minimax-code-cn',

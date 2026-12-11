@@ -48,3 +48,16 @@ export function toolInputPath(input: unknown): string | undefined {
   }
   return undefined;
 }
+
+/**
+ * The git revision a `read` targets (`rev`, omp 19.5.1), or undefined.
+ *
+ * A read at a revision answers content that is NOT in the working tree, so a
+ * surface that resolves the path against disk would show (and let the reader
+ * copy) bytes from another commit.
+ */
+export function toolInputRev(input: unknown): string | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const value = (input as Record<string, unknown>).rev;
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
