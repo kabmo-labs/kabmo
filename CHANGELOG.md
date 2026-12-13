@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.69.0](https://github.com/kabmo-labs/kabmo/compare/v0.68.0...v0.69.0) — 2026-12-13
+
+### Added
+
+* **mobile:** animate drawer swipes and win the Android edge-back gesture ([661c8bb](https://github.com/kabmo-labs/kabmo/commit/661c8bb8ee43d007ded6902fbd916e6d6af31ab9)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.68.0](https://github.com/kabmo-labs/kabmo/compare/v0.67.0...v0.68.0) — 2026-12-13
 
 ### Added
