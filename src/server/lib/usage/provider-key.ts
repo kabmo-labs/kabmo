@@ -1,8 +1,9 @@
 import { getDb } from '@/server/db.server';
 import { fetchOmpRegistrySnapshot } from '@/server/lib/models/provider-registry.server';
 import { readNativeProviders } from '@kabmo-labs/kabmo-omp/models-config/models-config';
-import { listAgentDbCredentialSlugs, listModelsYmlCredentialSlugs, readOmpProviderApiKey } from '@/server/lib/omp/core/auth-credentials';
+import { listAgentDbCredentials, listModelsYmlCredentialSlugs, readOmpProviderApiKey } from '@/server/lib/omp/core/auth-credentials';
 import { isKenariProvider } from '@/shared/lib/models/provider/cleanup';
+import type { UsageCredentialKind } from '@/shared/types';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 
 const SETTINGS_KEY = 'omp_providers_config';
@@ -173,6 +174,11 @@ export interface CredentialedProvider {
   slug: string;
   /** Human-readable credential stores, e.g. ["models.yml", "agent.db"]. */
   sources: string[];
+  /**
+   * How omp resolves the credential(s): an OAuth login, a key, or an
+   * environment value. A provider can carry more than one.
+   */
+  kinds: UsageCredentialKind[];
 }
 
 /** Slugs configured in Kabmo's own provider overlay (app DB). */
@@ -220,26 +226,25 @@ export async function listCredentialedProviders(): Promise<CredentialedProvider[
   const [appDb, modelsYml, agentDb, registry] = await Promise.all([
     appDbSlugs(),
     listModelsYmlCredentialSlugs(),
-    listAgentDbCredentialSlugs(),
+    listAgentDbCredentials(),
     ompRegistrySlugs(),
   ]);
 
-  const sourcesBySlug = new Map<string, string[]>();
-  const add = (slug: string, source: string) => {
-    const sources = sourcesBySlug.get(slug) ?? [];
-    if (!sources.includes(source)) sources.push(source);
-    sourcesBySlug.set(slug, sources);
+  const bySlug = new Map<string, CredentialedProvider>();
+  const add = (slug: string, source: string, kind: UsageCredentialKind) => {
+    const entry = bySlug.get(slug) ?? { slug, sources: [], kinds: [] };
+    if (!entry.sources.includes(source)) entry.sources.push(source);
+    if (!entry.kinds.includes(kind)) entry.kinds.push(kind);
+    bySlug.set(slug, entry);
   };
-  for (const slug of modelsYml) add(slug, 'models.yml');
-  for (const slug of agentDb) add(slug, 'agent.db');
-  for (const slug of appDb) add(slug, 'app DB');
+  for (const slug of modelsYml) add(slug, 'models.yml', 'api-key');
+  for (const credential of agentDb) add(credential.slug, 'agent.db', credential.kind);
+  for (const slug of appDb) add(slug, 'app DB', 'api-key');
   // A provider omp resolves but no store accounts for: an environment variable
   // or one of omp's own bundled defaults.
   for (const slug of registry) {
-    if (!sourcesBySlug.has(slug)) add(slug, 'environment');
+    if (!bySlug.has(slug)) add(slug, 'environment', 'environment');
   }
 
-  return [...sourcesBySlug.entries()]
-    .map(([slug, sources]) => ({ slug, sources }))
-    .sort((a, b) => a.slug.localeCompare(b.slug));
+  return [...bySlug.values()].sort((a, b) => a.slug.localeCompare(b.slug));
 }

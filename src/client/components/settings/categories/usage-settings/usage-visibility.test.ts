@@ -39,6 +39,18 @@ describe('hasUsageToShow', () => {
     expect(hasUsageToShow(summary({ tracked: true, limits: [], limitsUnavailable: true }))).toBe(false);
   });
 
+  test('a signed-in OAuth login is content even when omp ships no adapter', () => {
+    // The login is a connection fact the reader asked to see; hiding it left
+    // Claude/Codex/Antigravity logins invisible while the settings list showed
+    // them.
+    expect(hasUsageToShow(summary({
+      tracked: false,
+      limits: [],
+      credentialKinds: ['oauth'],
+      ompAccounts: [{ provider: 'antigravity-cli', type: 'oauth', email: 'x@example.com' }],
+    }))).toBe(true);
+  });
+
   test('a rich report counts by its payload, not by its presence', () => {
     expect(hasUsageToShow(summary({ deepseek: { balance: { isAvailable: true, entries: [] } } }))).toBe(true);
     expect(hasUsageToShow(summary({ kenari: { quota: { planName: null, windows: [], coupon: null } } }))).toBe(true);

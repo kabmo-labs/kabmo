@@ -86,25 +86,37 @@ export async function readOmpProviderApiKey(slug: string): Promise<string | null
   return readAgentDbApiKey(slug);
 }
 
+/** A live credential in omp's agent.db, by provider and kind. */
+export interface AgentDbCredential {
+  slug: string;
+  /** `oauth` is a subscription login; every other stored type is keyed. */
+  kind: 'oauth' | 'api-key';
+}
+
 /**
- * Slugs holding a live (non-disabled) credential in omp's agent.db. Used to
- * decide which providers a usage surface may list — a provider with no
- * credential must not be shown at all. Returns slugs only, never key material.
+ * Providers holding a live (non-disabled) credential in omp's agent.db, with
+ * their kind. A usage surface lists these only — a provider with no credential
+ * must not be shown — and the kind is what tells an OAuth login from a key.
+ * Slugs and kinds only, never key material.
  */
-export async function listAgentDbCredentialSlugs(): Promise<string[]> {
+export async function listAgentDbCredentials(): Promise<AgentDbCredential[]> {
   const dbPath = join(getAgentDir(), 'agent.db');
   if (!(await Bun.file(dbPath).exists())) return [];
   let db: Database | null = null;
   try {
     db = new Database(dbPath, { readonly: true });
     const rows = db
-      .query<{ provider: string }, []>(
-        `SELECT DISTINCT provider FROM ${AUTH_CREDENTIALS_TABLE} WHERE disabled_cause IS NULL`,
+      .query<{ provider?: string; credential_type?: string }, []>(
+        `SELECT DISTINCT provider, credential_type FROM ${AUTH_CREDENTIALS_TABLE} WHERE disabled_cause IS NULL`,
       )
       .all();
     return rows
-      .map((row) => (typeof row.provider === 'string' ? row.provider.trim().toLowerCase() : ''))
-      .filter(Boolean);
+      .map((row): AgentDbCredential | null => {
+        const slug = typeof row.provider === 'string' ? row.provider.trim().toLowerCase() : '';
+        if (!slug) return null;
+        return { slug, kind: row.credential_type === 'oauth' ? 'oauth' : 'api-key' };
+      })
+      .filter((entry): entry is AgentDbCredential => entry !== null);
   } catch {
     return []; // no-excuse-ok: catch — best-effort read of an external store
   } finally {

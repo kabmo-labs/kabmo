@@ -38,16 +38,18 @@ export function UsageSidebarList({
     <div className="w-full md:w-64 md:border-r border-ink/10 h-full flex flex-col bg-paper/50 flex-shrink-0 select-none">
       <div className={`${SETTINGS_BAND} px-3.5 justify-between`} style={{ height: SETTINGS_BAND_HEIGHT }}>
         <span className="text-xs font-semibold text-ink">
-          {providers.length} provider{providers.length === 1 ? '' : 's'} with keys
+          {providers.length} provider{providers.length === 1 ? '' : 's'} connected
         </span>
       </div>
 
       <div className="flex-1 scrollbar-overlay-container p-1.5 space-y-3 text-xs">
         {providers.length === 0 ? (
           <p className="px-2.5 py-3 text-[11px] text-ink/50 leading-relaxed">
-            No provider credentials detected. Add an API key in Settings → Providers.
+            No provider credentials detected. Add an API key in Settings → Providers,
+            or sign in through omp.
           </p>
         ) : (
+
           <div>
             <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold text-ink/50 uppercase tracking-wider">
               Providers

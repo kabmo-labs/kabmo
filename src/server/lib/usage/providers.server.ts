@@ -45,7 +45,13 @@ import { fetchVendorBalance, type VendorBalance } from '@/server/lib/usage/vendo
 import { kenariProviderSlugs, listCredentialedProviders, type CredentialedProvider } from '@/server/lib/usage/provider-key';
 import { isAntigravityProviderSlug } from '@/shared/lib/models/provider/identity';
 import { canonicalProviderSlug, providerDisplayName } from '@/shared/lib/models/provider/label';
-import type { KenariUsageReport, UsageLimitWindow, UsageProviderSummary } from '@/shared/types';
+import type {
+  KenariUsageReport,
+  UsageAccountSummary,
+  UsageCredentialKind,
+  UsageLimitWindow,
+  UsageProviderSummary,
+} from '@/shared/types';
 
 /**
  * omp's own display names for the providers it knows (slug → name), e.g.
@@ -83,17 +89,38 @@ async function loadVendorBalances(slugs: string[]): Promise<Map<string, VendorBa
   return balances;
 }
 
+interface MergedCredential {
+  sources: string[];
+  kinds: UsageCredentialKind[];
+}
+
 /** Merge credentialed slugs that resolve to the same canonical provider. */
-function mergeCredentials(entries: CredentialedProvider[]): Map<string, string[]> {
-  const bySlug = new Map<string, string[]>();
+function mergeCredentials(entries: CredentialedProvider[]): Map<string, MergedCredential> {
+  const bySlug = new Map<string, MergedCredential>();
   for (const entry of entries) {
     const slug = canonicalProviderSlug(entry.slug);
     if (!slug) continue;
-    const sources = bySlug.get(slug) ?? [];
+    const merged = bySlug.get(slug) ?? { sources: [], kinds: [] };
     for (const source of entry.sources) {
-      if (!sources.includes(source)) sources.push(source);
+      if (!merged.sources.includes(source)) merged.sources.push(source);
     }
-    bySlug.set(slug, sources);
+    for (const kind of entry.kinds) {
+      if (!merged.kinds.includes(kind)) merged.kinds.push(kind);
+    }
+    bySlug.set(slug, merged);
+  }
+  return bySlug;
+}
+
+/** Account records grouped by the provider row they belong to. */
+function groupAccounts(accounts: UsageAccountSummary[]): Map<string, UsageAccountSummary[]> {
+  const bySlug = new Map<string, UsageAccountSummary[]>();
+  for (const account of accounts) {
+    const slug = canonicalProviderSlug(account.provider);
+    if (!slug) continue;
+    const rows = bySlug.get(slug) ?? [];
+    rows.push(account);
+    bySlug.set(slug, rows);
   }
   return bySlug;
 }
@@ -155,6 +182,7 @@ export function localAntigravityRow(
     name,
     ...(iconUrl ? { iconUrl } : {}),
     credentialSources: [ANTIGRAVITY_CREDENTIAL_SOURCE],
+    credentialKinds: ['oauth'],
     tracked: true,
     limits: report.windows,
     ...(report.error ? { error: report.error } : {}),
@@ -177,6 +205,7 @@ export async function buildUsageProviders(options: { force?: boolean } = {}): Pr
   ]);
 
   const credentials = mergeCredentials(credentialed);
+  const accountsByProvider = groupAccounts(snapshot.accounts);
   // Each Kenari provider carries its own report: two accounts share the same
   // upstream endpoints, so gating on the literal slug `kenari` left a second
   // one (`kenari2`) with no quota card while its key was never read. DeepSeek
@@ -199,7 +228,12 @@ export async function buildUsageProviders(options: { force?: boolean } = {}): Pr
   }
 
   const summaries: UsageProviderSummary[] = [];
-  for (const [slug, sources] of credentials) {
+  for (const [slug, { sources, kinds }] of credentials) {
+    // omp names the Antigravity login `antigravity-cli`; an account list keyed
+    // by the older `google-antigravity` spelling is still the same login.
+    const ompAccounts = accountsByProvider.get(slug)
+      ?? (isAntigravityProviderSlug(slug) ? accountsByProvider.get(ANTIGRAVITY_PROVIDER_ID) : undefined)
+      ?? [];
     const report = snapshot.reports.get(slug);
     const balance = balances.get(slug);
     const gateway = gateways.get(slug);
@@ -220,6 +254,8 @@ export async function buildUsageProviders(options: { force?: boolean } = {}): Pr
       name: names[slug] ?? providerDisplayName(slug),
       ...(iconUrls.get(slug) ? { iconUrl: iconUrls.get(slug) } : {}),
       credentialSources: sources,
+      credentialKinds: kinds,
+      ...(ompAccounts.length > 0 ? { ompAccounts } : {}),
       // A vendor balance is real quota data even when omp has no adapter for it.
       tracked: tracked
         || Boolean(balance?.limits.length)

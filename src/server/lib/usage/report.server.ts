@@ -43,6 +43,7 @@ export function mockUsageReport(): UsageReport {
       id: 'kenari',
       name: 'Kenari.id',
       credentialSources: ['models.yml'],
+      credentialKinds: ['api-key'],
       // kenari is a plain OpenAI-compatible gateway: omp ships no usage adapter.
       tracked: false,
       limits: [],
@@ -72,6 +73,7 @@ export function mockUsageReport(): UsageReport {
       id: 'token-harbour',
       name: 'Token Harbor',
       credentialSources: ['models.yml'],
+      credentialKinds: ['api-key'],
       // No omp adapter; the allowance comes from Token Harbor's own endpoint.
       tracked: false,
       limits: [],
@@ -96,6 +98,7 @@ export function mockUsageReport(): UsageReport {
       id: 'deepseek',
       name: 'DeepSeek',
       credentialSources: ['agent.db'],
+      credentialKinds: ['api-key'],
       tracked: false,
       limits: [],
       deepseek: {
@@ -111,6 +114,8 @@ export function mockUsageReport(): UsageReport {
       id: 'anthropic',
       name: 'Anthropic (Claude Pro/Max)',
       credentialSources: ['agent.db'],
+      credentialKinds: ['oauth'],
+      ompAccounts: [{ provider: 'anthropic', type: 'oauth', email: 'claude@example.com' }],
       tracked: true,
       limits: [
         {
@@ -165,6 +170,7 @@ export function mockUsageReport(): UsageReport {
       id: 'google-antigravity',
       name: 'Google Antigravity',
       credentialSources: ['agent.db'],
+      credentialKinds: ['oauth'],
       tracked: true,
       limits: [
         {
@@ -210,6 +216,7 @@ export function mockUsageReport(): UsageReport {
       id: 'openrouter',
       name: 'OpenRouter',
       credentialSources: ['agent.db'],
+      credentialKinds: ['api-key'],
       tracked: false,
       limits: [
         {

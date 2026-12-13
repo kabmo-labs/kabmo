@@ -64,6 +64,15 @@ const mixedReport: UsageReport = {
       limits: [],
       error: 'invalid or expired credential',
     },
+    {
+      id: 'antigravity-cli',
+      name: 'Antigravity CLI',
+      credentialSources: ['agent.db'],
+      credentialKinds: ['oauth'],
+      tracked: false,
+      limits: [],
+      ompAccounts: [{ provider: 'antigravity-cli', type: 'oauth', email: 'dev@example.com' }],
+    },
   ],
 };
 
@@ -121,8 +130,8 @@ function cardNames(): string[] {
 }
 
 function filterToggle(): HTMLButtonElement {
-  const button = container.querySelector<HTMLButtonElement>('button[aria-label="Hide providers without quota"]');
-  if (!button) throw new Error('the Usage panel drew no hide-without-quota toggle');
+  const button = container.querySelector<HTMLButtonElement>('button[aria-label="Hide providers with nothing to report"]');
+  if (!button) throw new Error('the Usage panel drew no hide-nothing-to-report toggle');
   return button;
 }
 
@@ -134,13 +143,17 @@ describe('right-panel Usage', () => {
     // The failure is content, not emptiness: hiding it would silence the one
     // row that says why the provider is quiet.
     expect(headers).toContain('Broken');
+    // A signed-in OAuth login is content even with no quota windows.
+    expect(headers).toContain('Antigravity CLI');
+    expect(container.textContent).toContain('dev@example.com');
+    expect(container.textContent).toContain('omp ships no Antigravity usage adapter');
     expect(headers).not.toContain('Gateway');
     expect(container.querySelector('[aria-haspopup="listbox"]')).toBeNull();
   });
 
   test('the filter starts ON, so a provider that reports nothing is not drawn', async () => {
     await mount(mixedReport);
-    expect(cardNames()).toHaveLength(2);
+    expect(cardNames()).toHaveLength(3);
     expect(filterToggle().getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -151,6 +164,7 @@ describe('right-panel Usage', () => {
     const headers = cardNames().join('|');
     expect(headers).toContain('OpenAI');
     expect(headers).toContain('Broken');
+    expect(headers).toContain('Antigravity CLI');
     expect(headers).toContain('Gateway');
     expect(filterToggle().getAttribute('aria-pressed')).toBe('false');
   });
@@ -159,9 +173,9 @@ describe('right-panel Usage', () => {
     await mount();
 
     expect(cardNames()).toHaveLength(0);
-    expect(container.textContent).toContain('report no quota usage');
+    expect(container.textContent).toContain('report nothing to show');
     const showAll = [...container.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Show providers without quota'));
+      .find((button) => button.textContent?.includes('Show providers with nothing to report'));
     expect(showAll).toBeDefined();
 
     await act(async () => showAll?.click());

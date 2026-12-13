@@ -107,18 +107,25 @@ function setRegistryView(providers: string[], models: Array<{ id: string; provid
 }
 
 /** Write the omp agent's own credential stores (models.yml + agent.db). */
-function writeOmpStores(options: { yml?: Record<string, string>; agentDb?: Record<string, string> }): void {
+function writeOmpStores(options: {
+  yml?: Record<string, string>;
+  agentDb?: Record<string, string>;
+  oauth?: string[];
+}): void {
   const providers = Object.entries(options.yml ?? {})
     .map(([slug, key]) => `  ${slug}:\n    apiKey: ${key}`)
     .join('\n');
   writeFileSync(join(agentDir, 'models.yml'), `providers:\n${providers}\n`);
 
   rmSync(join(agentDir, 'agent.db'), { force: true });
-  if (!options.agentDb) return;
+  if (!options.agentDb && !options.oauth?.length) return;
   const db = new Database(join(agentDir, 'agent.db'), { create: true });
   db.exec('CREATE TABLE auth_credentials (provider TEXT, credential_type TEXT, data TEXT, disabled_cause TEXT)');
-  for (const [slug, key] of Object.entries(options.agentDb)) {
+  for (const [slug, key] of Object.entries(options.agentDb ?? {})) {
     db.run('INSERT INTO auth_credentials VALUES (?, ?, ?, NULL)', [slug, 'api_key', JSON.stringify({ key })]);
+  }
+  for (const slug of options.oauth ?? []) {
+    db.run('INSERT INTO auth_credentials VALUES (?, ?, ?, NULL)', [slug, 'oauth', JSON.stringify({ access: 'x' })]);
   }
   db.close();
 }
@@ -160,9 +167,9 @@ describe('listCredentialedProviders', () => {
     setRegistryView([], []);
 
     expect(await listCredentialedProviders()).toEqual([
-      { slug: 'deepseek', sources: ['models.yml'] },
-      { slug: 'kenari', sources: ['models.yml', 'agent.db', 'app DB'] },
-      { slug: 'openrouter', sources: ['agent.db'] },
+      { slug: 'deepseek', sources: ['models.yml'], kinds: ['api-key'] },
+      { slug: 'kenari', sources: ['models.yml', 'agent.db', 'app DB'], kinds: ['api-key'] },
+      { slug: 'openrouter', sources: ['agent.db'], kinds: ['api-key'] },
     ]);
   });
 
@@ -172,8 +179,8 @@ describe('listCredentialedProviders', () => {
     setRegistryView(['anthropic'], [{ id: 'claude-x', provider: 'google' }]);
 
     expect(await listCredentialedProviders()).toEqual([
-      { slug: 'anthropic', sources: ['environment'] },
-      { slug: 'google', sources: ['environment'] },
+      { slug: 'anthropic', sources: ['environment'], kinds: ['environment'] },
+      { slug: 'google', sources: ['environment'], kinds: ['environment'] },
     ]);
   });
 
@@ -182,7 +189,19 @@ describe('listCredentialedProviders', () => {
     writeOmpStores({ yml: { anthropic: 'yml-key' } });
     setRegistryView(['anthropic'], [{ id: 'claude-x', provider: 'anthropic' }]);
 
-    expect(await listCredentialedProviders()).toEqual([{ slug: 'anthropic', sources: ['models.yml'] }]);
+    expect(await listCredentialedProviders()).toEqual([{ slug: 'anthropic', sources: ['models.yml'], kinds: ['api-key'] }]);
+  });
+
+  test('an OAuth login is a credential even without an API key', async () => {
+    useTempDb();
+    writeOmpStores({ oauth: ['anthropic', 'openai-codex', 'antigravity-cli'] });
+    setRegistryView([], []);
+
+    expect(await listCredentialedProviders()).toEqual([
+      { slug: 'anthropic', sources: ['agent.db'], kinds: ['oauth'] },
+      { slug: 'antigravity-cli', sources: ['agent.db'], kinds: ['oauth'] },
+      { slug: 'openai-codex', sources: ['agent.db'], kinds: ['oauth'] },
+    ]);
   });
 
   test('a masked placeholder key never counts as a credential', async () => {
@@ -194,7 +213,7 @@ describe('listCredentialedProviders', () => {
     writeOmpStores({});
     setRegistryView([], []);
 
-    expect(await listCredentialedProviders()).toEqual([{ slug: 'deepseek', sources: ['app DB'] }]);
+    expect(await listCredentialedProviders()).toEqual([{ slug: 'deepseek', sources: ['app DB'], kinds: ['api-key'] }]);
   });
 
   test('a slug-less overlay row falls back to its name, lowercased', async () => {
@@ -203,7 +222,7 @@ describe('listCredentialedProviders', () => {
     writeOmpStores({});
     setRegistryView([], []);
 
-    expect(await listCredentialedProviders()).toEqual([{ slug: 'openrouter', sources: ['app DB'] }]);
+    expect(await listCredentialedProviders()).toEqual([{ slug: 'openrouter', sources: ['app DB'], kinds: ['api-key'] }]);
   });
 
   test('an unreachable omp registry degrades to the store scan', async () => {
@@ -212,7 +231,7 @@ describe('listCredentialedProviders', () => {
     invalidateOmpCliCache();
     writeOmpStores({ yml: { deepseek: 'ds-key' } });
 
-    expect(await listCredentialedProviders()).toEqual([{ slug: 'deepseek', sources: ['models.yml'] }]);
+    expect(await listCredentialedProviders()).toEqual([{ slug: 'deepseek', sources: ['models.yml'], kinds: ['api-key'] }]);
   });
 
   test('the result carries slugs and source names only, never a key', async () => {

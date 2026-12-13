@@ -6,6 +6,8 @@ import { TokenHarborCard } from '@/client/components/settings/categories/usage-s
 import { TokenPortalCard } from '@/client/components/settings/categories/usage-settings/TokenPortalCard';
 import { LimitsSection } from '@/client/components/settings/categories/usage-settings/LimitsSection';
 import { AccountQuotaSections } from '@/client/components/settings/categories/usage-settings/AccountQuotaSections';
+import { formatDateTime } from '@/client/components/settings/categories/usage-settings/format';
+import { isAntigravityProviderSlug } from '@/shared/lib/models/provider/identity';
 
 const DEEPSEEK_NOTE =
   'DeepSeek exposes no usage or quota API — only the prepaid balance (and the web console at platform.deepseek.com) is available.';
@@ -24,6 +26,31 @@ const TOKEN_HARBOR_NOTE =
 const COMMAND_CODE_EMPTY =
   'omp tracks Command Code, but its usage read needs an API key created in Studio — the signed-in OAuth credential cannot read its billing endpoint. Add an API key in Settings → Providers to see the 5-hour, weekly and credit windows.';
 
+/** An OAuth login whose provider omp does not track at all. */
+const OAUTH_LOGIN_EMPTY =
+  'Signed in through omp. omp ships no usage adapter for this provider, so there are no quota windows to draw.';
+
+/**
+ * omp ships no Antigravity usage adapter in 19.5.x; Kabmo reads Antigravity
+ * quota only from a local `agy` sign-in (OS keyring or `~/.gemini` token file).
+ * An omp `/login antigravity-cli` therefore has an account but no quota source.
+ */
+const ANTIGRAVITY_OAUTH_EMPTY =
+  'Signed in through omp. omp ships no Antigravity usage adapter, and Kabmo reads Antigravity quota only from a local Antigravity CLI sign-in (OS keyring or ~/.gemini token file). Run the CLI once to renew or create that sign-in.';
+
+/** Credential provenance with omp logins named as logins, not `agent.db`. */
+function credentialLabels(summary: UsageProviderSummary): string[] {
+  const kinds = summary.credentialKinds ?? [];
+  const labels = summary.credentialSources.map((source) => {
+    if (source !== 'agent.db' || kinds.length === 0) return source;
+    const oauth = kinds.includes('oauth');
+    const key = kinds.includes('api-key');
+    if (oauth && key) return 'omp login + API key';
+    return oauth ? 'omp login' : 'omp API key';
+  });
+  return [...new Set(labels)];
+}
+
 interface ProviderDetailProps {
   summary: UsageProviderSummary;
 }
@@ -40,13 +67,19 @@ export function ProviderDetail({ summary }: ProviderDetailProps) {
   // With saved accounts, an empty `limits` array means "omp reported none",
   // not "this provider has nothing to show" — the account sections carry it.
   const showProviderLimits = summary.limits.length > 0 || (!summary.error && !summary.accounts?.length);
+  const oauthLogin = summary.credentialKinds?.includes('oauth') === true;
+  const emptyReason = summary.id === 'commandcode' && summary.limitsUnavailable
+    ? COMMAND_CODE_EMPTY
+    : oauthLogin && !summary.tracked && summary.limits.length === 0
+      ? isAntigravityProviderSlug(summary.id) ? ANTIGRAVITY_OAUTH_EMPTY : OAUTH_LOGIN_EMPTY
+      : undefined;
 
   return (
     <ProviderCard
       providerName={summary.name}
       providerSlug={summary.id}
       iconUrl={summary.iconUrl}
-      credentialSources={summary.credentialSources}
+      credentialSources={credentialLabels(summary)}
       error={summary.error}
       note={note}
     >
@@ -65,11 +98,32 @@ export function ProviderDetail({ summary }: ProviderDetailProps) {
           limits={summary.limits}
           tracked={summary.tracked}
           unavailable={summary.limitsUnavailable}
-          {...(summary.id === 'commandcode' && summary.limitsUnavailable
-            ? { emptyReason: COMMAND_CODE_EMPTY }
-            : {})}
+          {...(emptyReason ? { emptyReason } : {})}
           notes={summary.notes}
         />
+      )}
+
+      {summary.ompAccounts && summary.ompAccounts.length > 0 && (
+        <div className="space-y-1 border-t border-ink/10 pt-3">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/45">
+            {summary.ompAccounts.length === 1 ? 'omp account' : `omp accounts (${summary.ompAccounts.length})`}
+          </span>
+          <ul className="space-y-0.5 text-[10px] text-ink/60">
+            {summary.ompAccounts.map((account, index) => (
+              <li key={`${account.provider}:${account.email ?? account.accountId ?? index}`} className="flex items-baseline justify-between gap-2">
+                <span className="truncate">
+                  {account.email ?? account.accountId ?? account.orgName ?? account.orgId ?? 'OAuth account'}
+                </span>
+                <span className="shrink-0 text-ink/40">
+                  {[
+                    account.type === 'oauth' ? 'login' : account.type === 'api_key' ? 'API key' : '',
+                    account.expires ? `expires ${formatDateTime(new Date(account.expires).toISOString())}` : '',
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {summary.accounts && summary.accounts.length > 0 && (

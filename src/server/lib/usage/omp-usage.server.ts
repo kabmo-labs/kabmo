@@ -21,7 +21,13 @@
 
 import { resolveOmpBin } from '@kabmo-labs/kabmo-omp/cli';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
-import type { UsageLimitWindow, UsageModelShare, UsageUnit, UsageWindowStatus } from '@/shared/types';
+import type {
+  UsageAccountSummary,
+  UsageLimitWindow,
+  UsageModelShare,
+  UsageUnit,
+  UsageWindowStatus,
+} from '@/shared/types';
 import { childEnv } from '@kabmo-labs/kabmo-fs/child-env';
 
 const TIMEOUT_MS = 30_000;
@@ -45,10 +51,16 @@ export interface OmpUsageSnapshot {
   reports: Map<string, OmpUsageReportEntry>;
   /** Providers whose credentials produced no usage report at all. */
   accountsWithoutUsage: string[];
+  /**
+   * Every account omp named: the ones with a report (from each report entry's
+   * metadata) and the ones whose adapter returned nothing. The provider id is
+   * lowercased; identity fields are present only when omp supplied them.
+   */
+  accounts: UsageAccountSummary[];
 }
 
 function emptySnapshot(): OmpUsageSnapshot {
-  return { reports: new Map(), accountsWithoutUsage: [] };
+  return { reports: new Map(), accountsWithoutUsage: [], accounts: [] };
 }
 
 function toNumber(value: unknown): number | undefined {
@@ -59,6 +71,50 @@ function toStringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const items = value.filter((item): item is string => typeof item === 'string' && item.length > 0);
   return items.length > 0 ? items : undefined;
+}
+
+/** omp spells the kind `oauth` / `api_key`; nothing else is an account fact. */
+function accountType(value: unknown): 'oauth' | 'api_key' | undefined {
+  if (value === 'oauth') return 'oauth';
+  if (value === 'api_key' || value === 'api-key') return 'api_key';
+  return undefined;
+}
+
+function accountText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+/** One account record, or null when it carries no identity at all. */
+function mapAccount(raw: unknown, provider: string): UsageAccountSummary | null {
+  if (!isRecord(raw)) return null;
+  const type = accountType(raw.type);
+  const email = accountText(raw.email);
+  const accountId = accountText(raw.accountId);
+  const orgId = accountText(raw.orgId);
+  const orgName = accountText(raw.orgName);
+  if (!type && !email && !accountId && !orgId && !orgName) return null;
+  const authorizedAt = toNumber(raw.authorizedAt);
+  const expires = toNumber(raw.expires);
+  return {
+    provider,
+    ...(type ? { type } : {}),
+    ...(email ? { email } : {}),
+    ...(accountId ? { accountId } : {}),
+    ...(orgId ? { orgId } : {}),
+    ...(orgName ? { orgName } : {}),
+    ...(authorizedAt !== undefined ? { authorizedAt } : {}),
+    ...(expires !== undefined ? { expires } : {}),
+  };
+}
+
+/** A report's limits name the account they belong to when metadata omitted it. */
+function firstAccountId(rawLimits: unknown[]): string | undefined {
+  for (const raw of rawLimits) {
+    if (!isRecord(raw) || !isRecord(raw.scope)) continue;
+    const accountId = accountText(raw.scope.accountId);
+    if (accountId) return accountId;
+  }
+  return undefined;
 }
 
 /**
@@ -133,15 +189,33 @@ function mapLimit(raw: unknown): UsageLimitWindow | null {
 export function parseOmpUsageSnapshot(payload: unknown): OmpUsageSnapshot {
   if (!isRecord(payload)) return emptySnapshot();
   const snapshot = emptySnapshot();
+  const seenAccounts = new Set<string>();
+  const addAccount = (account: UsageAccountSummary | null) => {
+    if (!account) return;
+    const key = [account.provider, account.type ?? '', account.email ?? '', account.accountId ?? '', account.orgId ?? '']
+      .join('|');
+    if (seenAccounts.has(key)) return;
+    seenAccounts.add(key);
+    snapshot.accounts.push(account);
+  };
 
   const reports = Array.isArray(payload.reports) ? payload.reports : [];
   for (const entry of reports) {
     if (!isRecord(entry)) continue;
     const provider = typeof entry.provider === 'string' ? entry.provider.trim().toLowerCase() : '';
     if (!provider) continue;
-    const limits = (Array.isArray(entry.limits) ? entry.limits : [])
+    const rawLimits = Array.isArray(entry.limits) ? entry.limits : [];
+    const limits = rawLimits
       .map(mapLimit)
       .filter((limit): limit is UsageLimitWindow => limit !== null);
+    const account = mapAccount(entry.metadata, provider);
+    const accountId = account?.accountId ?? firstAccountId(rawLimits);
+    if (account) {
+      if (!account.accountId && accountId) account.accountId = accountId;
+      addAccount(account);
+    } else if (accountId) {
+      addAccount({ provider, accountId });
+    }
     const existing = snapshot.reports.get(provider);
     // One provider can report several accounts; their limits are additive, and
     // the account id already travels on each limit.
@@ -157,7 +231,9 @@ export function parseOmpUsageSnapshot(payload: unknown): OmpUsageSnapshot {
     const provider = isRecord(entry) && typeof entry.provider === 'string'
       ? entry.provider.trim().toLowerCase()
       : '';
-    if (provider && !snapshot.accountsWithoutUsage.includes(provider)) {
+    if (!provider) continue;
+    addAccount(mapAccount(entry, provider));
+    if (!snapshot.accountsWithoutUsage.includes(provider)) {
       snapshot.accountsWithoutUsage.push(provider);
     }
   }

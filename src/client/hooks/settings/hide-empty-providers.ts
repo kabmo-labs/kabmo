@@ -4,9 +4,10 @@
  */
 
 /**
- * Whether the Usage panel drops the providers that report no quota. ON by
+ * Whether the Usage panel drops providers with nothing to report. ON by
  * default: a card whose whole body is "No quota source for this provider" is
- * noise, and the header toggle (or the empty state's own link) is the way back.
+ * noise. A signed-in OAuth login is kept whatever its quota says, because the
+ * login is a connection fact; the header toggle is the way to see the rest.
  *
  * GLOBAL, like the sidebar's width and the model picker's folds: which
  * providers a reader cares about is a fact about them, not about the chat they

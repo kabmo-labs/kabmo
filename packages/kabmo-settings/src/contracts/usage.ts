@@ -2,13 +2,19 @@
  * Usage / balance contracts for the Settings → Usage panel.
  *
  * Served by `GET /api/settings/usage`. `providers` lists every provider whose
- * credential omp can resolve — a provider with no API key is omitted, never
- * shown as an empty row. Each entry carries the provider's own quota windows
- * (`omp usage --json`), the token/cost burn omp recorded locally for the
- * trailing 30 days, and — for kenari and DeepSeek — the richer provider-specific
+ * credential omp can resolve — an API key, an OAuth login, or an environment
+ * credential — instead of only the API-key half. Each entry carries the
+ * provider's own quota windows (`omp usage --json`), the accounts omp named
+ * behind them, and — for kenari and DeepSeek — the richer provider-specific
  * report described below. `error` carries a human-readable failure when an
  * upstream call could not be completed.
  */
+
+import type { UsageAccountSummary, UsageCredentialKind } from './usage-account';
+import type { UsageLimitWindow } from './usage-window';
+
+export type { UsageAccountSummary, UsageCredentialKind } from './usage-account';
+export type { UsageLimitWindow, UsageModelShare, UsageUnit, UsageWindowStatus } from './usage-window';
 
 /** A single rolling quota window from kenari's plan (week / month / 5 hours). */
 export interface KenariQuotaWindow {
@@ -175,52 +181,6 @@ export interface TokenPortalUsageReport {
 }
 
 /**
- * Unit of a provider-reported quota amount (mirrors omp's `UsageUnit`, plus
- * `idr` for the Rupiah wallets Kabmo reads itself — an IDR amount formatted as
- * USD would misstate the balance by four orders of magnitude).
- */
-export type UsageUnit = 'percent' | 'tokens' | 'requests' | 'credits' | 'usd' | 'idr' | 'minutes' | 'bytes' | 'unknown';
-
-/** Coarse state of one quota window. */
-export type UsageWindowStatus = 'ok' | 'warning' | 'exhausted' | 'unknown';
-
-/** One model's share of a shared account allowance (omp 19.6.0's Google AI Ultra). */
-export interface UsageModelShare {
-  modelId: string;
-  /** 0..100, as the provider reports it. */
-  usedPercentage: number;
-}
-
-/**
- * One quota window reported by a provider's own usage endpoint, flattened from
- * omp's `UsageLimit` (`omp usage --json`). Every amount is optional: providers
- * populate different subsets (`used`/`limit`, `usedFraction`, or
- * `remainingFraction`), and `usedFraction` is pre-resolved here with omp's own
- * precedence so the UI never has to re-derive it.
- */
-export interface UsageLimitWindow {
-  id: string;
-  label: string;
-  /** Compact window label from omp, e.g. "5h" or "7d". */
-  windowLabel?: string;
-  /** Model/account scope when the provider reports per-model windows. */
-  modelId?: string;
-  accountId?: string;
-  used?: number;
-  limit?: number;
-  remaining?: number;
-  /** Fraction used, 0..1; values above 1 mean overage. */
-  usedFraction?: number;
-  unit: UsageUnit;
-  status: UsageWindowStatus;
-  /** Epoch ms when the window rolls over. */
-  resetsAt?: number;
-  notes?: string[];
-  /** Informational split of a shared allowance; never part of the quota decision. */
-  modelUsages?: UsageModelShare[];
-}
-
-/**
  * One saved CLI account's own quota reading.
  *
  * A provider can have several of these at once (Codex/Claude/Antigravity saved
@@ -251,8 +211,8 @@ export interface UsageAccountReading {
 
 /**
  * One provider row in the Usage surfaces. Only providers whose credentials
- * were actually detected are present — a provider with no key is absent from
- * `UsageReport.providers` entirely rather than shown as "not configured".
+ * were actually detected are present — an API key, an OAuth login, or an
+ * environment credential — rather than a "not configured" placeholder.
  */
 export interface UsageProviderSummary {
   /** Stable id (provider slug, lowercased) used for selection + persistence. */
@@ -270,6 +230,13 @@ export interface UsageProviderSummary {
   iconUrl?: string;
   /** Where the credential was found ("models.yml", "agent.db", "app DB"). */
   credentialSources: string[];
+  /** Credential kinds behind this provider (OAuth login, API key, env). */
+  credentialKinds?: UsageCredentialKind[];
+  /**
+   * Accounts omp itself reported behind this provider (email, account id,
+   * expiry). Distinct from `accounts`, which are Kabmo's saved CLI homes.
+   */
+  ompAccounts?: UsageAccountSummary[];
   /**
    * Whether omp ships a usage adapter for this provider. False means omp has no
    * quota endpoint for it at all (kenari, DeepSeek, arbitrary OpenAI-compatible

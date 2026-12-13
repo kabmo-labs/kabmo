@@ -168,6 +168,7 @@ describe('localAntigravityRow', () => {
     expect(row.id).toBe('google-antigravity');
     expect(row.name).toBe('Google Antigravity');
     expect(row.credentialSources).toEqual(['antigravity']);
+    expect(row.credentialKinds).toEqual(['oauth']);
     expect(row.tracked).toBe(true);
     expect(row.iconUrl).toBe('/api/provider-icon?slug=google-antigravity&v=3');
     expect(row.limits).toHaveLength(1);

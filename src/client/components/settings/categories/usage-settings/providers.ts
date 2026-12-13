@@ -62,14 +62,18 @@ function limitHint(limits: UsageLimitWindow[]): string | undefined {
  *
  * A provider whose read FAILED is kept whatever else it has: the error is the
  * card's content, and dropping it would hide the one row that explains why a
- * configured provider is silent. Everything else with no data — an untracked
- * gateway, or an adapter that returned nothing — is what the panel's
- * "hide providers without quota" filter removes.
+ * configured provider is silent. A signed-in OAuth login is kept for the same
+ * reason: the login is a connection fact even when omp ships no adapter for it.
+ * Everything else with no data — an idle API-key gateway, or an adapter that
+ * returned nothing — is what the panel's "nothing to report" filter removes.
  */
 export function hasUsageToShow(summary: UsageProviderSummary): boolean {
   if (summary.error) return true;
-  if (summary.accounts?.length) return true;
+  if (summary.accounts?.length || summary.ompAccounts?.length) return true;
   if (summary.limits.length > 0) return true;
+  // A signed-in OAuth login is a connection fact, not an empty card: omp may
+  // ship no quota adapter for it, and the card names the login instead.
+  if (summary.credentialKinds?.includes('oauth')) return true;
   return Boolean(
     summary.kenari?.balance
     || summary.kenari?.usage
@@ -122,11 +126,28 @@ function providerHint(summary: UsageProviderSummary): string {
     if (!account.signedIn) return 'Not signed in';
     return limitHint(account.limits) ?? 'No quota reported';
   }
-  return limitHint(summary.limits) ?? 'No quota reported';
+  const quota = limitHint(summary.limits);
+  if (quota) return quota;
+  if (summary.credentialKinds?.includes('oauth')) {
+    const ompAccount = summary.ompAccounts?.find((entry) => entry.email) ?? summary.ompAccounts?.[0];
+    if (ompAccount?.email) return ompAccount.email;
+    if (ompAccount?.accountId) return `Signed in · ${ompAccount.accountId}`;
+    return 'Signed in · no quota API';
+  }
+  return 'No quota reported';
 }
 
 /** Human-readable connection state for a provider entry. */
 export function statusLabel(provider: ProviderEntry): string {
   const accountFailed = provider.summary.accounts?.some((account) => account.error);
-  return provider.error || accountFailed ? 'Error' : 'Connected';
+  if (provider.error || accountFailed) return 'Error';
+  // A login with no omp adapter is signed in, not merely "connected": the
+  // distinction is the whole reason the row survives the empty-provider filter.
+  if (provider.summary.credentialKinds?.includes('oauth')
+    && provider.limits.length === 0
+    && !provider.limitsUnavailable
+    && !provider.summary.accounts?.length) {
+    return 'Signed in';
+  }
+  return 'Connected';
 }

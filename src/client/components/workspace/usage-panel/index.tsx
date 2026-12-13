@@ -24,9 +24,9 @@ interface UsagePanelProps {
 
 /**
  * Right-panel Usage: every provider's quota and balance, one card each. The
- * header's filter toggle drops the providers that report no quota usage at all
- * (see `hasUsageToShow`) by default; the choice is a global preference, and a
- * failed read is never hidden.
+ * header's filter drops the providers with nothing to report (see
+ * `hasUsageToShow`) by default; a signed-in OAuth login survives it because the
+ * login is a connection fact, and a failed read is never hidden.
  */
 export function UsagePanel({ className = '', active = true, tabsMode = false }: UsagePanelProps) {
   const { report: fetched, isLoading, error, reload } = useUsageReport();
@@ -41,8 +41,8 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
 
   const providers = report ? buildProviders(report) : [];
   const [hideEmpty, setHideEmpty] = useHideEmptyProviders();
-  // The filter is a choice about the reader's own noise: a provider with a key
-  // but no quota source draws a card whose whole body is "nothing here".
+  // The filter is a choice about the reader's own noise: an idle API-key
+  // provider draws a card whose whole body is "nothing here". A login does not.
   const visible = hideEmpty ? providers.filter((provider) => hasUsageToShow(provider.summary)) : providers;
 
   if (error && !report) {
@@ -90,7 +90,7 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
         right={
           <>
             <HeaderButton
-              label="Hide providers without quota"
+              label="Hide providers with nothing to report"
               onClick={() => setHideEmpty(!hideEmpty)}
               pressed={hideEmpty}
             >
@@ -118,20 +118,21 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
           // reads empty has no other clue about where its rows went.
           <>
             <p className="text-[11px] text-ink/50 leading-relaxed">
-              All {providers.length} providers with a detected credential report no quota usage, so none
-              are shown while that filter is on.
+              All {providers.length} connected providers report nothing to show, so none are
+              drawn while that filter is on.
             </p>
             <button
               type="button"
               onClick={() => setHideEmpty(false)}
               className="text-[11px] font-semibold text-ink/70 hover:text-ink underline underline-offset-2"
             >
-              Show providers without quota
+              Show providers with nothing to report
             </button>
           </>
         ) : (
           <p className="text-[11px] text-ink/50 leading-relaxed">
-            No provider credentials detected. Add an API key in Settings → Providers and it will appear here.
+            No provider credentials detected. Add an API key in Settings → Providers,
+            or sign in through omp; both appear here.
           </p>
         )}
         <SavedResetsSection />

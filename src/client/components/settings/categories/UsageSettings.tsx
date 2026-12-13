@@ -96,9 +96,11 @@ export function UsageSettings() {
                 <ProviderDetail summary={selected.summary} />
               ) : (
                 <p className="text-[11px] text-ink/50 leading-relaxed">
-                  No provider credentials detected. Add an API key in Settings → Providers and it will appear here.
+                  No provider credentials detected. Add an API key in Settings → Providers,
+                  or sign in through omp; both appear here.
                 </p>
               )}
+
 
               <SavedResetsSection />
             </div>

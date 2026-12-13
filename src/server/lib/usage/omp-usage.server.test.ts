@@ -128,6 +128,51 @@ describe('parseOmpUsageSnapshot', () => {
 
     expect(snapshot.reports.size).toBe(0);
     expect(snapshot.accountsWithoutUsage).toEqual(['commandcode', 'deepseek']);
+    expect(snapshot.accounts).toEqual([
+      { provider: 'commandcode', type: 'oauth' },
+      { provider: 'deepseek', type: 'api_key' },
+    ]);
+  });
+
+  test('carries account identity from report metadata and accountsWithoutUsage', () => {
+    const snapshot = parseOmpUsageSnapshot({
+      reports: [
+        {
+          provider: 'anthropic',
+          metadata: { email: 'claude@example.com', accountId: 'acct-1', orgName: 'Anthropic Org' },
+          limits: [
+            { id: 'anthropic:5h', label: '5 hour', scope: { provider: 'anthropic', accountId: 'acct-1' }, amount: { usedFraction: 0.1, unit: 'percent' } },
+          ],
+        },
+        {
+          provider: 'openai-codex',
+          limits: [
+            { id: 'openai-codex:primary', label: 'Primary', scope: { provider: 'openai-codex', accountId: 'codex-1' }, amount: { usedFraction: 0.2, unit: 'percent' } },
+          ],
+        },
+      ],
+      accountsWithoutUsage: [
+        {
+          provider: 'antigravity-cli',
+          type: 'oauth',
+          email: 'antigravity@example.com',
+          authorizedAt: 1_780_000_000_000,
+          expires: 1_790_000_000_000,
+        },
+      ],
+    });
+
+    expect(snapshot.accounts).toEqual([
+      { provider: 'anthropic', email: 'claude@example.com', accountId: 'acct-1', orgName: 'Anthropic Org' },
+      { provider: 'openai-codex', accountId: 'codex-1' },
+      {
+        provider: 'antigravity-cli',
+        type: 'oauth',
+        email: 'antigravity@example.com',
+        authorizedAt: 1_780_000_000_000,
+        expires: 1_790_000_000_000,
+      },
+    ]);
   });
 
   test('degrades junk to an empty snapshot instead of throwing', () => {
@@ -135,6 +180,7 @@ describe('parseOmpUsageSnapshot', () => {
       const snapshot = parseOmpUsageSnapshot(payload);
       expect(snapshot.reports.size).toBe(0);
       expect(snapshot.accountsWithoutUsage).toEqual([]);
+      expect(snapshot.accounts).toEqual([]);
     }
   });
 

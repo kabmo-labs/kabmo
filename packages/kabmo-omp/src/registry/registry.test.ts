@@ -25,7 +25,7 @@ import * as path from 'node:path';
 
 import { mergeProjects, parseProjectRegistry, loadProjectRegistry } from './registry';
 import {
-  listAgentDbCredentialSlugs,
+  listAgentDbCredentials,
   listModelsYmlCredentialSlugs,
   readOmpProviderApiKey,
 } from '@/server/lib/omp/core/auth-credentials';
@@ -216,19 +216,22 @@ describe('credential slug listings', () => {
     expect(await listModelsYmlCredentialSlugs()).toEqual(['deepseek']);
   });
 
-  test('listAgentDbCredentialSlugs returns enabled providers only, lowercased', async () => {
+  test('listAgentDbCredentials returns enabled providers with their kind', async () => {
     setupAgentDir();
     writeAgentDb([
       { provider: 'OpenAI', type: 'api_key', disabled: null, data: '{}' },
       { provider: 'anthropic', type: 'api_key', disabled: 'revoked', data: '{}' },
       { provider: 'gemini', type: 'oauth', disabled: null, data: '{}' },
     ]);
-    expect(await listAgentDbCredentialSlugs()).toEqual(['openai', 'gemini']);
+    expect(await listAgentDbCredentials()).toEqual([
+      { slug: 'openai', kind: 'api-key' },
+      { slug: 'gemini', kind: 'oauth' },
+    ]);
   });
 
-  test('a missing agent dir yields no slugs', async () => {
+  test('a missing agent dir yields no credentials', async () => {
     setupAgentDir();
     expect(await listModelsYmlCredentialSlugs()).toEqual([]);
-    expect(await listAgentDbCredentialSlugs()).toEqual([]);
+    expect(await listAgentDbCredentials()).toEqual([]);
   });
 });
