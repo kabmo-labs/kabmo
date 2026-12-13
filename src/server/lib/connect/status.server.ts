@@ -23,7 +23,7 @@ import { listPairedDevices } from '@/server/lib/connect/devices.server';
 import {
   findTailscale,
   machineLabel,
-  serveIsUp,
+  serveOrigin,
   tailscaleNode,
 } from '@/server/lib/connect/tailscale.server';
 import {
@@ -65,7 +65,7 @@ function lanOrigins(port: number): string[] {
   return origins;
 }
 
-async function tailscaleState(): Promise<{ tunnel: TunnelState; address: ConnectAddress | null }> {
+async function tailscaleState(port: number): Promise<{ tunnel: TunnelState; address: ConnectAddress | null }> {
   const presence = findTailscale();
   if (!presence.binary) {
     return {
@@ -97,18 +97,20 @@ async function tailscaleState(): Promise<{ tunnel: TunnelState; address: Connect
     };
   }
 
-  const up = await serveIsUp(presence.binary);
+  // A share for ANOTHER app is not this server's address: the QR must carry the
+  // origin whose Proxy target is this process, on whichever port it published.
+  const share = await serveOrigin(presence.binary, port);
   return {
     tunnel: {
       provider: 'tailscale',
-      phase: up ? 'up' : 'off',
-      url: up ? node.url : null,
-      reason: up ? null : 'Serve is off. Turn it on to reach this server from your tailnet.',
+      phase: share ? 'up' : 'off',
+      url: share?.url ?? null,
+      reason: share ? null : 'Serve is not sharing this server\'s port. Turn it on to reach this server from your tailnet.',
     },
     address: {
       kind: 'tailscale',
-      url: node.url,
-      unavailable: up ? null : 'Serve is off, so this address does not answer yet.',
+      url: share?.url ?? node.url,
+      unavailable: share ? null : 'Serve is not sharing this server\'s port yet.',
     },
   };
 }
@@ -150,7 +152,7 @@ function cloudflareState(port: number, configPath: string): { tunnel: TunnelStat
 export async function connectStatus(accountId?: string): Promise<ConnectStatus> {
   const port = currentPort();
   const [tailscale, devices, configPath] = await Promise.all([
-    tailscaleState(),
+    tailscaleState(port),
     listPairedDevices(accountId),
     resolveCloudflaredConfigPath(),
   ]);

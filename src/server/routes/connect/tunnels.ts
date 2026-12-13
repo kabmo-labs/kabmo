@@ -67,7 +67,9 @@ export async function action({ request }: ActionFunctionArgs) {
     if (!presence.binary) {
       failure = presence.reason;
     } else {
-      const outcome = verb === 'start' ? await startServe(presence.binary, port) : await stopServe(presence.binary);
+      const outcome = verb === 'start'
+        ? await startServe(presence.binary, port)
+        : await stopServe(presence.binary, port);
       if (!outcome.ok) failure = outcome.reason;
     }
   } else if (verb === 'stop') {

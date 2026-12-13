@@ -18,7 +18,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { serveIsUp, startServe, stopServe, tailscaleNode } from '@/server/lib/connect/tailscale.server';
+import { serveOrigin, startServe, stopServe, tailscaleNode } from '@/server/lib/connect/tailscale.server';
 
 // The stand-in is a `#!/bin/sh` script, so this suite is POSIX-only: Windows
 // cannot execute it, and every case would then fail on the spawn instead of on
@@ -27,11 +27,12 @@ const posixOnly = process.platform !== 'win32';
 
 const dirs: string[] = [];
 
-function fakeTailscale(script: string): string {
+function fakeTailscale(script: string, log?: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kabmo-ts-'));
   dirs.push(dir);
   const file = path.join(dir, 'tailscale');
-  fs.writeFileSync(file, `#!/bin/sh\n${script}\n`);
+  const trailer = log ? `echo "$@" >> ${JSON.stringify(log)}\n` : '';
+  fs.writeFileSync(file, `#!/bin/sh\n${script}\n${trailer}`);
   fs.chmodSync(file, 0o755);
   return file;
 }
@@ -71,20 +72,56 @@ describe('tailscaleNode', () => {
   });
 });
 
-describe('serveIsUp', () => {
-  test.skipIf(!posixOnly)('reads a TCP share as up', async () => {
+describe('serveOrigin', () => {
+  test.skipIf(!posixOnly)('reads the portless origin for a share on 443', async () => {
+    const binary = fakeTailscale(
+      `echo '{"Web":{"node.tailnet.ts.net":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}}}'`,
+    );
+    expect(await serveOrigin(binary, 3000)).toEqual({
+      url: 'https://node.tailnet.ts.net',
+      port: 443,
+    });
+  });
+
+  test.skipIf(!posixOnly)('keeps the external port of an alternate share', async () => {
+    const binary = fakeTailscale(
+      `echo '{"Web":{"node.tailnet.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3001"}}}}}'`,
+    );
+    expect(await serveOrigin(binary, 3001)).toEqual({
+      url: 'https://node.tailnet.ts.net:8443',
+      port: 8443,
+    });
+  });
+
+  test.skipIf(!posixOnly)('a share for another app is not this server', async () => {
+    const binary = fakeTailscale(
+      `echo '{"Web":{"node.tailnet.ts.net":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8888"}}}}}'`,
+    );
+    expect(await serveOrigin(binary, 3001)).toBeNull();
+  });
+
+  test.skipIf(!posixOnly)('ignores a foreign 443 and keeps our alternate share', async () => {
+    const binary = fakeTailscale(
+      `echo '{"Web":{"node.tailnet.ts.net":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8888"}}},"node.tailnet.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3001"}}}}}'`,
+    );
+    expect((await serveOrigin(binary, 3001))?.url).toBe('https://node.tailnet.ts.net:8443');
+  });
+
+  test.skipIf(!posixOnly)('a TCP-only entry cannot be verified as ours', async () => {
+    // The portless TCP key names the listener, not the proxy target; claiming it
+    // as up is what put a foreign vhost in the pairing QR.
     const binary = fakeTailscale(`echo '{"TCP":{"443":{"HTTPS":true}}}'`);
-    expect(await serveIsUp(binary)).toBe(true);
+    expect(await serveOrigin(binary, 3000)).toBeNull();
   });
 
   test.skipIf(!posixOnly)('reads an empty config as down', async () => {
     const binary = fakeTailscale(`echo '{}'`);
-    expect(await serveIsUp(binary)).toBe(false);
+    expect(await serveOrigin(binary, 3000)).toBeNull();
   });
 
   test.skipIf(!posixOnly)('reads a failing command as down', async () => {
     const binary = fakeTailscale('exit 1');
-    expect(await serveIsUp(binary)).toBe(false);
+    expect(await serveOrigin(binary, 3000)).toBeNull();
   });
 });
 
@@ -101,6 +138,27 @@ describe('startServe / stopServe', () => {
     expect(outcome.reason).toContain('HTTPS is not enabled');
   });
 
+  test.skipIf(!posixOnly)('a busy 443 falls back to an alternate HTTPS port', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kabmo-ts-'));
+    dirs.push(dir);
+    const log = path.join(dir, 'argv');
+    const binary = fakeTailscale(
+      `case "$*" in *--https=443*) echo "listen tcp4 100.1.2.3:443: bind: address already in use" >&2; exit 1;; esac`,
+      log,
+    );
+    expect(await startServe(binary, 3000)).toEqual({ ok: true, reason: null });
+    const argv = fs.readFileSync(log, 'utf8');
+    expect(argv).toContain('--https=8443');
+    expect(argv).not.toContain('--https=443');
+  });
+
+  test.skipIf(!posixOnly)('all alternate ports busy names them', async () => {
+    const binary = fakeTailscale('echo "bind: address already in use" >&2; exit 1');
+    const outcome = await startServe(binary, 3000);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toContain('Ports 443, 8443, 10000 are all in use');
+  });
+
   test.skipIf(!posixOnly)('a silent timeout names the likely cause instead of the timeout', async () => {
     // The real CLI blocks when HTTPS is off, and "timed out" alone tells the user
     // nothing they can act on.
@@ -112,6 +170,18 @@ describe('startServe / stopServe', () => {
 
   test.skipIf(!posixOnly)('stopping a share that is not there still succeeds', async () => {
     const binary = fakeTailscale('exit 0');
-    expect(await stopServe(binary)).toEqual({ ok: true, reason: null });
+    expect(await stopServe(binary, 3000)).toEqual({ ok: true, reason: null });
+  });
+
+  test.skipIf(!posixOnly)('stopping turns off the port that was actually published', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kabmo-ts-'));
+    dirs.push(dir);
+    const log = path.join(dir, 'argv');
+    const binary = fakeTailscale(
+      `case "$*" in "serve status --json") echo '{"Web":{"node.tailnet.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}}}';; esac`,
+      log,
+    );
+    expect(await stopServe(binary, 3000)).toEqual({ ok: true, reason: null });
+    expect(fs.readFileSync(log, 'utf8')).toContain('serve --yes --https=8443 off');
   });
 });
