@@ -229,6 +229,58 @@ describe('spawnChildSession', () => {
     expect(captured).toBeNull();
   });
 
+  test('a child on another harness does not inherit the parent account', async () => {
+    const PARENT_ACCOUNT = '48706545-10d4-402e-af4b-5d9ec1636bcf';
+    await saveHarnessSession({
+      sessionId: 'parent',
+      harness: 'antigravity',
+      agentSessionId: 'agent-parent',
+      cwd: root,
+      accountId: PARENT_ACCOUNT,
+    });
+    let captured: string | null | undefined;
+    const child = fakeSession('child');
+    const deps: SpawnSessionDeps = {
+      async startRpc() {
+        throw new Error('not used');
+      },
+      async startAcp(request) {
+        captured = request.accountId;
+        return { session: child, realSessionId: child.sessionId };
+      },
+    };
+
+    await spawnChildSession({ parentSessionId: 'parent', prompt: 'review this', harness: 'claude' }, deps);
+    // `undefined` means "the selected account of the CHILD's harness"; the
+    // parent's id names a different harness and would be refused on every turn.
+    expect(captured).toBeUndefined();
+  });
+
+  test('a child on the same harness inherits the parent account', async () => {
+    const PARENT_ACCOUNT = '48706545-10d4-402e-af4b-5d9ec1636bcf';
+    await saveHarnessSession({
+      sessionId: 'parent',
+      harness: 'claude',
+      agentSessionId: 'agent-parent',
+      cwd: root,
+      accountId: PARENT_ACCOUNT,
+    });
+    let captured: string | null | undefined;
+    const child = fakeSession('child');
+    const deps: SpawnSessionDeps = {
+      async startRpc() {
+        throw new Error('not used');
+      },
+      async startAcp(request) {
+        captured = request.accountId;
+        return { session: child, realSessionId: child.sessionId };
+      },
+    };
+
+    await spawnChildSession({ parentSessionId: 'parent', prompt: 'review this', harness: 'claude' }, deps);
+    expect(captured).toBe(PARENT_ACCOUNT);
+  });
+
   test('a refused first prompt destroys the child and records nothing', async () => {
     await saveHarnessSession({
       sessionId: 'parent',

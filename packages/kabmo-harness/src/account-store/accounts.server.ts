@@ -136,6 +136,39 @@ async function assertHomeOwned(row: AccountRow): Promise<void> {
   }
 }
 
+/**
+ * Re-own a home whose database row was lost.
+ *
+ * A chat records the account id it started on. If a restored/REBUILT database
+ * loses that row while the home stays on disk and still carries ITS id in
+ * `.kabmo-account`, the account was not deleted: the pointer was. Re-inserting
+ * the row is what keeps the chat resumable, and it is safe because the marker
+ * is the same proof of ownership every other path checks. A deleted account has
+ * no home, so this never resurrects one the user removed.
+ */
+async function recoverAccountRow(
+  harness: string,
+  id: string,
+  label: string,
+): Promise<AccountRow | null> {
+  if (!ACCOUNT_ID.test(id)) return null;
+  const stored = await readFile(markerFor(id), 'utf8').then((value) => value.trim(), () => '');
+  if (stored !== id) return null;
+  const now = Date.now();
+  const db = await getDb();
+  await db.run(
+    `INSERT OR IGNORE INTO harness_accounts
+       (id, harness, label, home_path, identity, auth_kind, created_at, updated_at, verified_at)
+     VALUES (?, ?, ?, ?, '{}', 'unknown', ?, ?, 0)`,
+    [id, harness, `${label} account (recovered)`, homeFor(id), now, now],
+  );
+  // The old probe answered for the host login, which is what a lost row falls
+  // back to. The recovered home is a different login, so its capabilities must
+  // be measured again.
+  await forgetProbe(harness);
+  return loadRow(id);
+}
+
 async function state(rows?: AccountRow[]): Promise<HarnessAccountsState> {
   const all = rows ?? (await loadRows());
   const selected = await loadSelected();
@@ -221,7 +254,11 @@ export async function selectedAccountId(harness: string): Promise<string | null>
   const id = selected[harness];
   if (!id) return null;
   const row = await loadRow(id);
-  return row?.harness === harness ? row.id : null;
+  if (row) return row.harness === harness ? row.id : null;
+  // Without this, a lost row turns "the account this harness is on" into the
+  // host login in silence — the next prompt opens as the wrong account.
+  const adapter = accountAdapter(harness);
+  return adapter ? (await recoverAccountRow(harness, id, adapter.label))?.id ?? null : null;
 }
 
 /**
@@ -240,9 +277,20 @@ export async function resolveAccountLaunch(
   if (!adapter) return launch;
   const id = accountId === undefined ? await selectedAccountId(harness) : accountId;
   if (!id) return launch;
-  const row = await loadRow(id);
-  if (!row || row.harness !== harness) {
-    throw new HarnessAccountError('The selected account no longer exists.');
+  let row = await loadRow(id);
+  // A chat names its account explicitly. A lost row whose home is still ours is
+  // recovered; a genuinely deleted account is refused in words below.
+  if (!row && accountId !== undefined) row = await recoverAccountRow(harness, id, adapter.label);
+  if (!row) {
+    throw new HarnessAccountError(
+      `The saved account this chat started on is gone, along with its home. ` +
+      `The agent's history lived in that home, so this chat cannot continue — start a new chat.`,
+    );
+  }
+  if (row.harness !== harness) {
+    throw new HarnessAccountError(
+      `This chat is bound to the ${row.harness} account "${row.label}", which ${harness} cannot start. Start a new chat.`,
+    );
   }
   await assertHomeOwned(row);
   return {

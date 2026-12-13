@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
+import { getDb } from '@/server/db.server';
 import {
   createHarnessAccount,
+  listHarnessAccounts,
   removeHarnessAccount,
   renameHarnessAccount,
   resolveAccountLaunch,
@@ -136,6 +138,44 @@ describe('saved harness accounts', () => {
     writeFileSync(join(account.homePath, '.kabmo-account'), 'someone-else\n');
     await expect(removeHarnessAccount(account.id)).rejects.toThrow('different account');
     expect(existsSync(account.homePath)).toBe(true);
+  });
+
+  test('a chat bound to another harness account is refused by its name', async () => {
+    const codex = await createHarnessAccount('codex', 'work');
+    await expect(
+      resolveAccountLaunch('antigravity', EMPTY_HARNESS_CONFIG, codex.createdId),
+    ).rejects.toThrow(/codex account "work", which antigravity cannot start/);
+  });
+
+  test('a lost row whose owned home survives is re-owned, so the chat resumes', async () => {
+    const created = await createHarnessAccount('claude', 'keep');
+    const db = await getDb();
+    await db.run('DELETE FROM harness_accounts WHERE id = ?', [created.createdId]);
+
+    const launch = await resolveAccountLaunch('claude', EMPTY_HARNESS_CONFIG, created.createdId);
+
+    expect(launch.env).toMatchObject({
+      CLAUDE_CONFIG_DIR: join(Bun.env.KABMO_DATA_DIR!, 'harness-accounts', created.createdId),
+    });
+    const after = await selectedAccountId('claude');
+    // `createHarnessAccount` selected it; with the row back the selection is
+    // honoured instead of silently falling through to the host login.
+    expect(after).toBe(created.createdId);
+    expect((await listHarnessAccounts()).accounts.map((account) => account.id)).toContain(created.createdId);
+  });
+
+  test('a chat whose account home is gone refuses in words', async () => {
+    const created = await createHarnessAccount('antigravity', 'gone');
+    const db = await getDb();
+    await db.run('DELETE FROM harness_accounts WHERE id = ?', [created.createdId]);
+    rmSync(join(Bun.env.KABMO_DATA_DIR!, 'harness-accounts', created.createdId), {
+      recursive: true,
+      force: true,
+    });
+
+    await expect(
+      resolveAccountLaunch('antigravity', EMPTY_HARNESS_CONFIG, created.createdId),
+    ).rejects.toThrow(/along with its home.*cannot continue/);
   });
 
   test('remove deletes the owned home and clears the selection', async () => {

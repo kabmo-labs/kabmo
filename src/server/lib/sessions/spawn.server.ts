@@ -276,7 +276,11 @@ export async function spawnChildSession(
           harness,
           sessionId: `__new__${Bun.randomUUIDv7()}`,
           cwd,
-          accountId: parent?.accountId || null,
+          // The account is a saved HOME for the harness that owns it. A child
+          // explicitly started on a DIFFERENT harness must use that harness's
+          // own login, or the spawn refuses with "The selected account no
+          // longer exists" forever (the parent's id names another harness).
+          accountId: parent?.harness === harness ? parent.accountId || null : undefined,
           model,
           thinkingLevel: input.thinkingLevel ?? null,
           accessMode,

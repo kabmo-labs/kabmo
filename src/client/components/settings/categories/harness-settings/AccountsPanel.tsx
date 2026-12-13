@@ -233,7 +233,8 @@ export function HarnessAccountsPanel({
 
               {confirmRemove === account.id && (
                 <p className="mt-1.5 text-[10px] leading-relaxed text-muted">
-                  Deletes this home and its login. Chats already running keep their process but cannot refresh the login.
+                  Deletes this home and its login. Running chats keep their process but cannot refresh the login; chats
+                  started on this account can no longer continue, because their history lives in this home.
                 </p>
               )}
 
