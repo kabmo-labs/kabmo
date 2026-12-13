@@ -35,6 +35,9 @@ import { TURN_PREVIEW_CHARS, isRawComposerInput, userTurnsRelate } from '@/share
 describe('describeToolActivity', () => {
   test('names a known tool and its subject', () => {
     expect(describeToolActivity({ name: 'read', args: { path: 'src/a.ts' } })).toBe('Reading src/a.ts');
+    // omp 19.6.0's gated native tool; the raw name would read "Running video_read".
+    expect(describeToolActivity({ name: 'video_read', args: { action: 'frames', video_id: 'vid_7' } }))
+      .toBe('Watching video frames vid_7');
     expect(describeToolActivity({ name: 'bash', args: { command: 'ls -la' } })).toBe('Running ls -la');
   });
 

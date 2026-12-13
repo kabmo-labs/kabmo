@@ -29,6 +29,7 @@ export const MAX_SUBJECT = 72;
  */
 export const TOOL_VERBS: Record<string, string> = {
   read: 'Reading',
+  video_read: 'Watching video',
   write: 'Writing',
   edit: 'Editing',
   ast_edit: 'Rewriting AST',
@@ -217,6 +218,8 @@ export function subjectFor(name: string, args: Record<string, unknown>): string 
     case 'github':
     case 'gitlab':
       return [pick(args, ['op']), pick(args, ['repo', 'pr', 'query'])].filter(Boolean).join(' ') || undefined;
+    case 'video_read':
+      return [pick(args, ['action']), pick(args, ['video_id'])].filter(Boolean).join(' ') || undefined;
     case 'ask':
       return askSubject(args);
     case 'checkpoint':
