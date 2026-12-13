@@ -6,6 +6,7 @@ import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { usePresence } from '@/client/hooks/ui/presence';
 import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import { useMobileBackStack } from '@/client/hooks/workspace/mobile-back';
+import { useSwipeGesture } from '@/client/hooks/ui/swipe-gesture';
 import { useMobileDrawerReveals, type MobileScreen } from '@/client/components/mobile/mobile-drawer-reveals';
 import type { JournalDiffRef, SettingsCategoryId } from '@/shared/types';
 import { MobileMainView } from '@/client/components/mobile/MainView';
@@ -66,6 +67,14 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsCategory, setSettingsCategory] = useState<SettingsCategoryId>('appearance');
   const [autoOpenAddProvider, setAutoOpenAddProvider] = useState(false);
+
+  // Swipe right for sessions, swipe left for panels — the header's two buttons
+  // as gestures, disabled while a full-screen surface owns the screen.
+  const swipe = useSwipeGesture({
+    enabled: currentScreen === 'main' && !mobileEditorFile && !mobileDiff && !settingsOpen,
+    onSwipeRight: drawers.openSessionDrawer,
+    onSwipeLeft: drawers.openRightDrawer,
+  });
 
   const handleWorkspaceChanged = useCallback(() => setRefreshKey(k => k + 1), []);
 
@@ -246,6 +255,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
           editor owns its own target (it covers this one when open). */}
       <div
         className={`flex-1 min-h-0 w-full relative ${currentScreen === 'main' ? 'block' : 'hidden'}`}
+        {...swipe}
         {...editorDrop.dropProps}
         {...editorDrop.captureDropProps}
       >
