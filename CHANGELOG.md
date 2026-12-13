@@ -4,6 +4,21 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.68.0](https://github.com/kabmo-labs/kabmo/compare/v0.67.0...v0.68.0) — 2026-12-13
+
+### Added
+
+* **chat:** label the video_read tool activity ([8999a8e](https://github.com/kabmo-labs/kabmo/commit/8999a8efe1a042613509c8759f31386c1ed7f337)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** open sidebars with horizontal swipes on the main screen ([0207f12](https://github.com/kabmo-labs/kabmo/commit/0207f123dc4561eedf794870411feb4483449fb1)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **usage:** show each model's share of a shared allowance ([d9b137a](https://github.com/kabmo-labs/kabmo/commit/d9b137ada799d771b56c0f155b374bee1b0b98d0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **usage:** show every saved harness account ([4d803e3](https://github.com/kabmo-labs/kabmo/commit/4d803e37656b59136229a86144acd1d4a5182bf9)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **usage:** surface omp OAuth logins and account identity ([596b805](https://github.com/kabmo-labs/kabmo/commit/596b805c17d9ea65e648729654693ea3dc965695)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **connect:** advertise the Tailscale port that Serve actually published ([9764b52](https://github.com/kabmo-labs/kabmo/commit/9764b52c35d44cd83436ee9d58bbb3962177fecb)) (thanks [@rajebdev](https://github.com/rajebdev)), closes [#4](https://github.com/kabmo-labs/kabmo/issues/4)
+* **harness:** recover a chat whose saved account row was lost ([3cced46](https://github.com/kabmo-labs/kabmo/commit/3cced466f177bc1f7b45ea3745a0dffffcd1ee4e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.67.0](https://github.com/kabmo-labs/kabmo/compare/v0.66.0...v0.67.0) — 2026-12-11
 
 ### Added
