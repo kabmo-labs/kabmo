@@ -49,6 +49,32 @@ afterEach(() => {
 });
 
 describe('LimitsSection sections', () => {
+  test("a shared allowance lists each model's share", () => {
+    // omp 19.6.0's Google AI Ultra report: one account-wide monthly limit and
+    // the models' shares underneath. A panel that ignored `modelUsages` showed
+    // the total with no way to see which model spent it.
+    const dom = mount(
+      <LimitsSection
+        providerId="google-ai-ultra"
+        tracked
+        limits={[
+          limit('ultra:monthly', {
+            label: 'Google AI Ultra',
+            usedFraction: 0.42,
+            modelUsages: [
+              { modelId: 'gemini-4-hydrogen', usedPercentage: 31.5 },
+              { modelId: 'gemini-4-neon', usedPercentage: 10.5 },
+            ],
+          }),
+        ]}
+      />,
+    );
+    expect(dom.textContent).toContain('Share of usage by model');
+    expect(dom.textContent).toContain('gemini-4-hydrogen');
+    expect(dom.textContent).toContain('31,5%');
+    expect(dom.textContent).toContain('gemini-4-neon');
+    expect(dom.textContent).toContain('10,5%');
+  });
   test('Claude draws plan windows and its spend balance as separate sections', () => {
     const dom = mount(
       <LimitsSection

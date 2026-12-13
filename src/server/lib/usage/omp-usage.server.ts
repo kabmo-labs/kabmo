@@ -21,7 +21,7 @@
 
 import { resolveOmpBin } from '@kabmo-labs/kabmo-omp/cli';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
-import type { UsageLimitWindow, UsageUnit, UsageWindowStatus } from '@/shared/types';
+import type { UsageLimitWindow, UsageModelShare, UsageUnit, UsageWindowStatus } from '@/shared/types';
 import { childEnv } from '@kabmo-labs/kabmo-fs/child-env';
 
 const TIMEOUT_MS = 30_000;
@@ -78,6 +78,19 @@ function resolveUsedFraction(amount: Record<string, unknown>): number | undefine
   return undefined;
 }
 
+/** Model ids under a shared allowance, or undefined when the provider sends none. */
+function mapModelShares(value: unknown): UsageModelShare[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const shares: UsageModelShare[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const modelId = typeof entry.modelId === 'string' ? entry.modelId : '';
+    const usedPercentage = toNumber(entry.usedPercentage);
+    if (modelId && usedPercentage !== undefined) shares.push({ modelId, usedPercentage });
+  }
+  return shares.length > 0 ? shares : undefined;
+}
+
 function mapLimit(raw: unknown): UsageLimitWindow | null {
   if (!isRecord(raw)) return null;
   const id = typeof raw.id === 'string' ? raw.id : '';
@@ -93,6 +106,7 @@ function mapLimit(raw: unknown): UsageLimitWindow | null {
   const usedFraction = resolveUsedFraction(amount);
   const resetsAt = toNumber(window.resetsAt);
   const notes = toStringArray(raw.notes);
+  const modelUsages = mapModelShares(raw.modelUsages);
   const windowId = typeof window.id === 'string' ? window.id : '';
   const modelId = typeof scope.modelId === 'string' ? scope.modelId : '';
   const accountId = typeof scope.accountId === 'string' ? scope.accountId : '';
@@ -111,6 +125,7 @@ function mapLimit(raw: unknown): UsageLimitWindow | null {
     status,
     ...(resetsAt !== undefined ? { resetsAt } : {}),
     ...(notes ? { notes } : {}),
+    ...(modelUsages ? { modelUsages } : {}),
   };
 }
 

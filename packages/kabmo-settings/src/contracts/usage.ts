@@ -184,6 +184,13 @@ export type UsageUnit = 'percent' | 'tokens' | 'requests' | 'credits' | 'usd' | 
 /** Coarse state of one quota window. */
 export type UsageWindowStatus = 'ok' | 'warning' | 'exhausted' | 'unknown';
 
+/** One model's share of a shared account allowance (omp 19.6.0's Google AI Ultra). */
+export interface UsageModelShare {
+  modelId: string;
+  /** 0..100, as the provider reports it. */
+  usedPercentage: number;
+}
+
 /**
  * One quota window reported by a provider's own usage endpoint, flattened from
  * omp's `UsageLimit` (`omp usage --json`). Every amount is optional: providers
@@ -209,6 +216,8 @@ export interface UsageLimitWindow {
   /** Epoch ms when the window rolls over. */
   resetsAt?: number;
   notes?: string[];
+  /** Informational split of a shared allowance; never part of the quota decision. */
+  modelUsages?: UsageModelShare[];
 }
 
 /**

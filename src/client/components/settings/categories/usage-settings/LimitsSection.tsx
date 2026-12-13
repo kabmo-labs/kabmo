@@ -73,6 +73,22 @@ function LimitRow({ limit }: LimitRowProps) {
           ))}
         </ul>
       )}
+
+      {limit.modelUsages && limit.modelUsages.length > 0 && (
+        <div className="space-y-0.5 border-t border-ink/10 pt-2">
+          <div className="text-[10px] text-ink/40">Share of usage by model</div>
+          <ul className="text-[10px] text-ink/60 space-y-0.5">
+            {limit.modelUsages.map((share) => (
+              <li key={share.modelId} className="flex items-baseline justify-between gap-2">
+                <span className="truncate">{share.modelId}</span>
+                <span className="shrink-0 font-semibold text-ink/70">
+                  {formatFractionPercent(share.usedPercentage / 100)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -83,6 +83,39 @@ describe('parseOmpUsageSnapshot', () => {
     expect(report?.notes).toEqual(['OMP-observed spend only']);
   });
 
+  test("carries a shared allowance's per-model shares (omp 19.6.0)", () => {
+    // 19.6.0 reports Google AI Ultra as ONE account-wide limit plus the
+    // models' shares, instead of one limit per model. The shares are
+    // informational, but dropping them leaves the panel unable to say where
+    // the spend went.
+    const snapshot = parseOmpUsageSnapshot({
+      reports: [
+        {
+          provider: 'google-ai-ultra',
+          limits: [
+            {
+              id: 'ultra:monthly',
+              label: 'Google AI Ultra',
+              scope: { provider: 'google-ai-ultra', accountId: 'a1' },
+              amount: { usedFraction: 0.42, unit: 'percent' },
+              modelUsages: [
+                { modelId: 'gemini-4-hydrogen', usedPercentage: 31.5 },
+                { modelId: 'gemini-4-neon', usedPercentage: 10.5 },
+                { modelId: '', usedPercentage: 5 },
+                { modelId: 'junk', usedPercentage: 'nope' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(snapshot.reports.get('google-ai-ultra')?.limits[0]?.modelUsages).toEqual([
+      { modelId: 'gemini-4-hydrogen', usedPercentage: 31.5 },
+      { modelId: 'gemini-4-neon', usedPercentage: 10.5 },
+    ]);
+  });
+
   test('collects providers whose credentials produced no report', () => {
     const snapshot = parseOmpUsageSnapshot({
       reports: [],
