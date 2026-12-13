@@ -7,9 +7,12 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 
 import {
+  BACK_GESTURE_PROPERTY,
   BACK_PROPERTY,
   dispatchBack,
   installBackDispatcher,
+  installBackGestureDispatcher,
+  registerBackGestureHandler,
   registerBackHandler,
 } from '@/client/lib/native/back';
 
@@ -85,6 +88,48 @@ describe('dispatchBack', () => {
     expect(dispatchBack()).toBe(false);
     expect(calls).toBe(0);
   });
+});
+
+describe('installBackGestureDispatcher', () => {
+  test('exposes window.__kabmoBackGesture and validates its arguments', () => {
+    const win = new Window({ url: 'http://localhost/' });
+    const target = globalThis as unknown as Record<string, unknown>;
+    const previous = target.window;
+    target.window = win;
+    const seen: Array<{ phase: string; edge: string; progress: number }> = [];
+    const remove = registerBackGestureHandler((event) => {
+      seen.push(event);
+      return event.phase === 'commit';
+    });
+    try {
+      installBackGestureDispatcher();
+      const installed = (win as unknown as Record<string, unknown>)[BACK_GESTURE_PROPERTY] as (
+        phase: string,
+        edge: string,
+        progress: number,
+      ) => boolean;
+
+      expect(installed('start', 'left', 0.4)).toBe(false);
+      expect(installed('progress', 'right', 0.8)).toBe(false);
+      expect(installed('commit', 'none', 0)).toBe(true);
+      // An unknown phase is not a gesture, and an unknown edge falls back to
+      // "no edge" (the 3-button path).
+      expect(installed('bogus', 'left', 0)).toBe(false);
+      expect(installed('start', 'bogus', Number.NaN)).toBe(false);
+
+      expect(seen).toEqual([
+        { phase: 'start', edge: 'left', progress: 0.4 },
+        { phase: 'progress', edge: 'right', progress: 0.8 },
+        { phase: 'commit', edge: 'none', progress: 0 },
+        { phase: 'start', edge: 'none', progress: 0 },
+      ]);
+    } finally {
+      remove();
+      target.window = previous;
+      win.close();
+    }
+  });
+
 });
 
 describe('installBackDispatcher', () => {

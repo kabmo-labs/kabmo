@@ -17,7 +17,7 @@ import { installAuthFetchBridge, primeAuthState } from '@/client/hooks/ui/auth';
 import { installPluginRuntime } from '@/client/lib/plugins/runtime';
 import { installUiKit } from '@/client/lib/plugins/kit';
 import { installScrollbarActivity } from '@/client/lib/scrollbar-activity';
-import { installBackDispatcher } from '@/client/lib/native/back';
+import { installBackDispatcher, installBackGestureDispatcher } from '@/client/lib/native/back';
 import { installPalettePublisher } from '@/client/lib/native/palette';
 import { installShellTransport } from '@/client/lib/shell/transport';
 import { applyTitlebarInset } from '@/client/hooks/ui/titlebar-inset';
@@ -110,6 +110,9 @@ installScrollbarActivity();
 // Installed before the first render for the same reason the listener above is:
 // a back press during hydration must find the dispatcher, not `undefined`.
 installBackDispatcher();
+// The same shell's predictive-back stream (Android 14+), installed beside the
+// press delegate so an edge gesture that starts before hydration is not lost.
+installBackGestureDispatcher();
 
 // A native shell's launch overlay is drawn before this page exists, so the
 // palette has to cross to it as VALUES. It asks here (`__kabmoPalette()`), and

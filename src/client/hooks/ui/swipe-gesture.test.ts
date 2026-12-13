@@ -4,15 +4,16 @@
  */
 
 /**
- * The phone's swipe-to-drawer gesture.
+ * The live horizontal drag the phone drawers follow.
  *
- * These pin the rules a drawer swipe depends on, each of which was a way the
- * gesture would misbehave on a real phone: a vertical scroll must not open a
- * drawer, a horizontal carousel must keep its own drag, a caret drag in a text
- * field is not a drawer request, and a slow pan is not a flick.
+ * These pin the rules an interactive drawer depends on, each of which was a
+ * way the gesture would misbehave on a real phone: a vertical scroll must not
+ * preview a drawer, a horizontal carousel must keep its own drag, a caret drag
+ * in a text field is not a drawer request, and the caller must hear every move
+ * so the drawer can follow the finger and a reverse drag can cancel.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -24,13 +25,17 @@ let container: HTMLElement;
 let surface: HTMLElement;
 let scroller: HTMLElement;
 let field: HTMLElement;
-let calls: string[];
+let events: string[];
+let edges: string[];
 
 function Probe({ enabled = true }: { enabled?: boolean }) {
   const handlers = useSwipeGesture({
     enabled,
-    onSwipeLeft: () => calls.push('left'),
-    onSwipeRight: () => calls.push('right'),
+    onStart: (direction) => events.push(`start:${direction}`),
+    onMove: (dx) => events.push(`move:${dx}`),
+    onEnd: (dx) => events.push(`end:${dx}`),
+    onCancel: () => events.push('cancel'),
+    onEdge: (edge) => edges.push(edge),
   });
   return h(
     'div',
@@ -49,7 +54,7 @@ async function mount(enabled = true): Promise<void> {
   field = container.querySelector('[data-field]') as HTMLElement;
 }
 
-/** A touch event carrying one finger, or none when the finger leaves. */
+/** A touch event carrying `fingers` fingers, or none when the finger leaves. */
 function touchEvent(type: string, x: number, y: number, fingers = 1): globalThis.TouchEvent {
   const event = new win.Event(type, { bubbles: true, cancelable: true }) as unknown as globalThis.TouchEvent;
   const touching = type === 'touchstart' || type === 'touchmove' ? fingers : 0;
@@ -62,90 +67,92 @@ function touchEvent(type: string, x: number, y: number, fingers = 1): globalThis
   return event;
 }
 
-function gesture(source: Element, from: [number, number], to: [number, number], fingers = 1): void {
-  source.dispatchEvent(touchEvent('touchstart', from[0], from[1], fingers));
+function drag(source: Element, from: [number, number], to: [number, number]): void {
+  source.dispatchEvent(touchEvent('touchstart', from[0], from[1]));
+  source.dispatchEvent(touchEvent('touchmove', to[0], to[1]));
   source.dispatchEvent(touchEvent('touchend', to[0], to[1]));
 }
 
 beforeEach(() => {
   win = new Window({ url: 'http://localhost' });
+  Object.defineProperty(win, 'innerWidth', { value: 400, configurable: true });
   installDomGlobals(win);
   container = document.createElement('div');
   document.body.appendChild(container);
-  calls = [];
+  events = [];
+  edges = [];
 });
 
 afterEach(() => {
   render(null, container);
   container.remove();
   restoreDomGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('useSwipeGesture', () => {
-  test('a rightward swipe opens the left drawer', async () => {
+  test('a rightward drag reports start, every move, and the release', async () => {
     await mount();
-    gesture(surface, [80, 200], [180, 210]);
+    drag(surface, [80, 200], [180, 205]);
 
-    expect(calls).toEqual(['right']);
+    expect(events).toEqual(['start:right', 'move:100', 'end:100']);
   });
 
-  test('a leftward swipe opens the right drawer', async () => {
+  test('a leftward drag reports the opposite direction', async () => {
     await mount();
-    gesture(surface, [250, 200], [150, 195]);
+    drag(surface, [250, 200], [150, 195]);
 
-    expect(calls).toEqual(['left']);
+    expect(events).toEqual(['start:left', 'move:-100', 'end:-100']);
   });
 
-  test('a short horizontal drift is a tap, not a swipe', async () => {
+  test('a touch that never moves is a tap', async () => {
     await mount();
-    gesture(surface, [80, 200], [120, 205]);
+    surface.dispatchEvent(touchEvent('touchstart', 80, 200));
+    surface.dispatchEvent(touchEvent('touchend', 80, 200));
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
-  test('a mostly vertical drag is a scroll', async () => {
+  test('a short horizontal drift is a tap, not a drag', async () => {
     await mount();
-    gesture(surface, [80, 200], [140, 250]);
+    drag(surface, [80, 200], [88, 202]);
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
-  test('a disabled gesture ignores a full swipe', async () => {
+  test('a mostly vertical drag is a scroll and stays abandoned', async () => {
+    await mount();
+    surface.dispatchEvent(touchEvent('touchstart', 80, 200));
+    surface.dispatchEvent(touchEvent('touchmove', 85, 260));
+    // A later horizontal drift belongs to the scroll, not to a drawer.
+    surface.dispatchEvent(touchEvent('touchmove', 220, 260));
+    surface.dispatchEvent(touchEvent('touchend', 220, 260));
+
+    expect(events).toEqual([]);
+  });
+
+  test('a disabled gesture ignores a full drag', async () => {
     await mount(false);
-    gesture(surface, [80, 200], [180, 205]);
+    drag(surface, [80, 200], [180, 205]);
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
-  test('a swipe that starts in a horizontal scroller belongs to it', async () => {
+  test('a drag that starts in a horizontal scroller belongs to it', async () => {
     await mount();
     scroller.style.overflowX = 'auto';
     Object.defineProperty(scroller, 'scrollWidth', { value: 400, configurable: true });
     Object.defineProperty(scroller, 'clientWidth', { value: 100, configurable: true });
 
-    gesture(scroller, [80, 200], [180, 205]);
+    drag(scroller, [80, 200], [180, 205]);
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
-  test('a swipe that starts in a text field moves the caret', async () => {
+  test('a drag that starts in a text field moves the caret', async () => {
     await mount();
-    gesture(field, [80, 200], [180, 205]);
+    drag(field, [80, 200], [180, 205]);
 
-    expect(calls).toEqual([]);
-  });
-
-  test('a slow pan is not a flick', async () => {
-    let now = 10_000;
-    vi.spyOn(Date, 'now').mockImplementation(() => now);
-    await mount();
-
-    surface.dispatchEvent(touchEvent('touchstart', 80, 200));
-    now += 900;
-    surface.dispatchEvent(touchEvent('touchend', 180, 205));
-
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
   test('a second finger cancels the first', async () => {
@@ -153,15 +160,57 @@ describe('useSwipeGesture', () => {
     surface.dispatchEvent(touchEvent('touchstart', 80, 200, 2));
     surface.dispatchEvent(touchEvent('touchend', 180, 205));
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual([]);
   });
 
-  test('a cancelled touch never fires', async () => {
+  test('a cancelled touch reports the abandon', async () => {
     await mount();
     surface.dispatchEvent(touchEvent('touchstart', 80, 200));
-    surface.dispatchEvent(touchEvent('touchcancel', 80, 200));
-    surface.dispatchEvent(touchEvent('touchend', 180, 205));
+    surface.dispatchEvent(touchEvent('touchmove', 160, 205));
+    surface.dispatchEvent(touchEvent('touchcancel', 160, 205));
 
-    expect(calls).toEqual([]);
+    expect(events).toEqual(['start:right', 'move:80', 'cancel']);
+  });
+
+  test('a touch at the left edge is reported as a system-back candidate', async () => {
+    await mount();
+    surface.dispatchEvent(touchEvent('touchstart', 5, 300));
+    surface.dispatchEvent(touchEvent('touchend', 5, 300));
+
+    expect(edges).toEqual(['left']);
+  });
+
+  test('a touch at the right edge is reported as a system-back candidate', async () => {
+    await mount();
+    surface.dispatchEvent(touchEvent('touchstart', 396, 300));
+    surface.dispatchEvent(touchEvent('touchend', 396, 300));
+
+    expect(edges).toEqual(['right']);
+  });
+
+  test('a touch in the middle is not an edge', async () => {
+    await mount();
+    surface.dispatchEvent(touchEvent('touchstart', 200, 300));
+    surface.dispatchEvent(touchEvent('touchend', 200, 300));
+
+    expect(edges).toEqual([]);
+  });
+
+  test('a text field owns its edge touch too', async () => {
+    await mount();
+    field.dispatchEvent(touchEvent('touchstart', 5, 300));
+    field.dispatchEvent(touchEvent('touchend', 5, 300));
+
+    expect(edges).toEqual([]);
+  });
+
+  test('dragging back still reports every move and the final travel', async () => {
+    await mount();
+    surface.dispatchEvent(touchEvent('touchstart', 80, 200));
+    surface.dispatchEvent(touchEvent('touchmove', 160, 205));
+    surface.dispatchEvent(touchEvent('touchmove', 60, 202));
+    surface.dispatchEvent(touchEvent('touchend', 60, 202));
+
+    expect(events).toEqual(['start:right', 'move:80', 'move:-20', 'end:-20']);
   });
 });

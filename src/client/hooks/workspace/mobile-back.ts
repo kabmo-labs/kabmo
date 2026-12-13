@@ -29,6 +29,8 @@ export interface MobileBackStack {
   settingsOpen: boolean;
   /** Anything other than the chat screen is showing. */
   offMainScreen: boolean;
+  /** The page claims a system back gesture that began as a drawer drag. */
+  consumeEdgeBack?: () => boolean;
   onCloseEditor: () => void;
   onCloseDiff: () => void;
   onCloseSettings: () => void;
@@ -41,6 +43,7 @@ export function useMobileBackStack(stack: MobileBackStack): void {
     diffOpen,
     settingsOpen,
     offMainScreen,
+    consumeEdgeBack,
     onCloseEditor,
     onCloseDiff,
     onCloseSettings,
@@ -65,7 +68,10 @@ export function useMobileBackStack(stack: MobileBackStack): void {
         onReturnToMain();
         return true;
       }
+      // The system's edge-back begins as a touch the page already turned into
+      // a drawer drag. On the chat screen the page wins that gesture.
+      if (consumeEdgeBack?.()) return true;
       return false;
     });
-  }, [editorOpen, diffOpen, settingsOpen, offMainScreen, onCloseEditor, onCloseDiff, onCloseSettings, onReturnToMain]);
+  }, [editorOpen, diffOpen, settingsOpen, offMainScreen, consumeEdgeBack, onCloseEditor, onCloseDiff, onCloseSettings, onReturnToMain]);
 }

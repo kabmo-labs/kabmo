@@ -20,10 +20,9 @@
  * request CLEARS the right drawer's counter, because it already says which view
  * it wants and the stored tab is the answer.
  *
- * Extracted for the file ceiling, and it earns the boundary: the reveal rule,
- * the keyboard arming and the drawer/screen mapping are one decision a reader
- * should be able to follow without the layout's editor, drop target and diff
- * screens in the way.
+ * The finger drag that opens the same screens lives in `mobile-drawer-swipe`;
+ * this hook composes it because a swipe is a third way to move these screens,
+ * and its claim on Android's edge-back needs the same counters and open paths.
  */
 
 import { useCallback, useState } from 'preact/hooks';
@@ -32,6 +31,12 @@ import { getSessionValue, setSessionKey } from '@/shared/lib/workspace/session-s
 import { DEFAULT_RIGHT_PANEL_TYPE } from '@/shared/lib/workspace/right-panels';
 import { armTerminalSoftKeyboard } from '@/client/components/workspace/terminal-panel/soft-keyboard';
 import { OPEN_PANEL_EVENT, phoneDrawerForPanel, type OpenPanelDetail } from '@/shared/lib/workspace/panel-open';
+import {
+  useMobileDrawerSwipe,
+  type MobileRightScreen,
+  type MobileScreenChrome,
+} from '@/client/components/mobile/mobile-drawer-swipe';
+import type { SwipeGestureHandlers } from '@/client/hooks/ui/swipe-gesture';
 import type { LeftDockHandle } from '@/client/hooks/workspace/left-dock';
 
 /** The phone's three screens. The drawers ARE two of them. */
@@ -48,6 +53,17 @@ export interface MobileDrawerReveals {
   openRightDrawer: () => void;
   /** `omp:open-panel` from a plugin's navbar readout, resolved by placement. */
   openNamedPanel: (panelKey: string) => void;
+  /** Touch handlers for the main screen's container. */
+  swipeHandlers: SwipeGestureHandlers;
+  /** Chrome for the session screen, which stays mounted on purpose. */
+  sessionScreen: MobileScreenChrome;
+  /** Presence and chrome for the right screen, which mounts on demand. */
+  rightScreen: MobileRightScreen;
+  /**
+   * A system back gesture that began as a drawer drag on the main screen.
+   * Returns true when the page claimed it, so the shell must not exit.
+   */
+  consumeEdgeBack: () => boolean;
 }
 
 export interface MobileDrawerRevealInput {
@@ -55,6 +71,8 @@ export interface MobileDrawerRevealInput {
   sessionId: string;
   currentScreen: MobileScreen;
   setCurrentScreen: (screen: MobileScreen) => void;
+  /** Whether the main screen owns the swipe (no overlay on top of it). */
+  swipeEnabled: boolean;
 }
 
 /**
@@ -70,6 +88,7 @@ export function useMobileDrawerReveals({
   sessionId,
   currentScreen,
   setCurrentScreen,
+  swipeEnabled,
 }: MobileDrawerRevealInput): MobileDrawerReveals {
   const [right, setRight] = useState(0);
   const [left, setLeft] = useState(0);
@@ -134,5 +153,20 @@ export function useMobileDrawerReveals({
     if (panelKey) openNamedPanel(panelKey);
   });
 
-  return { right, left, openSessionDrawer, openRightDrawer, openNamedPanel };
+  const swipe = useMobileDrawerSwipe({
+    enabled: swipeEnabled,
+    sessionOpen: currentScreen === 'session',
+    rightOpen: currentScreen === 'right',
+    openLeft: openSessionDrawer,
+    openRight: openRightDrawer,
+  });
+
+  return {
+    right,
+    left,
+    openSessionDrawer,
+    openRightDrawer,
+    openNamedPanel,
+    ...swipe,
+  };
 }

@@ -17,6 +17,8 @@
  * - a named open of the RIGHT drawer clears its counter, so a fresh drawer opens
  *   on the stored tab instead of reading as a reveal;
  * - an `editor`-slot takeover resolves to no drawer and changes nothing.
+ *
+ * The finger drag and its edge-back claim live in `mobile-drawer-swipe.test`.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -50,13 +52,14 @@ let container: HTMLElement;
 let drawers: MobileDrawerReveals;
 
 /** The hook needs a real screen state: it must re-render when the drawer moves. */
-function Probe({ dock }: { dock: LeftDockHandle }) {
+function Probe({ dock, swipeEnabled = true }: { dock: LeftDockHandle; swipeEnabled?: boolean }) {
   const [screen, setScreen] = useState<MobileScreen>('main');
   drawers = useMobileDrawerReveals({
     dock,
     sessionId: SESSION,
     currentScreen: screen,
     setCurrentScreen: setScreen,
+    swipeEnabled,
   });
   return h('p', null, screen);
 }
@@ -109,9 +112,9 @@ afterEach(async () => {
   restoreRealtime();
 });
 
-async function mount(dock: LeftDockHandle) {
+async function mount(dock: LeftDockHandle, swipeEnabled = true) {
   await act(async () => {
-    render(h(Probe, { dock }), container);
+    render(h(Probe, { dock, swipeEnabled }), container);
   });
 }
 

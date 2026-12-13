@@ -3,10 +3,7 @@ import { useSearchParams } from '@/client/lib/router/search-params';
 import { clearBranchParams, newSessionParams } from '@/client/lib/router/branch-params';
 import { useMobileWorkspacePanels } from '@/client/hooks/workspace/mobile-workspace-panels';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
-import { usePresence } from '@/client/hooks/ui/presence';
-import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 import { useMobileBackStack } from '@/client/hooks/workspace/mobile-back';
-import { useSwipeGesture } from '@/client/hooks/ui/swipe-gesture';
 import { useMobileDrawerReveals, type MobileScreen } from '@/client/components/mobile/mobile-drawer-reveals';
 import type { JournalDiffRef, SettingsCategoryId } from '@/shared/types';
 import { MobileMainView } from '@/client/components/mobile/MainView';
@@ -50,15 +47,6 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   const folderId = folderParam ? (Number.isNaN(Number(folderParam)) ? folderParam : Number(folderParam)) : null;
 
   const [currentScreen, setCurrentScreen] = useState<MobileScreen>('main');
-  // The two drawers as SCREENS: which one a request opens, and whether that
-  // request was a header REVEAL (which must show a view, not the catalog). One
-  // hook, because a named open and a header press are the same two facts.
-  const drawers = useMobileDrawerReveals({ dock, sessionId: stateSessionId, currentScreen, setCurrentScreen });
-  // The right drawer is a SCREEN, so it still unmounts with the screen — but
-  // only after its exit: the panels cost real CPU, and keeping them alive
-  // behind the chat is what the mount rule exists to avoid. The extra 160ms is
-  // the animation, not a second lifetime.
-  const rightScreen = usePresence(currentScreen === 'right', OVERLAY_EXIT_MS);
   const [mobileEditorFile, setMobileEditorFile] = useState<MobileEditorFile | null>(null);
   const [mobileDiff, setMobileDiff] = useState<{ path: string; status?: string; staged?: boolean; repo?: string; root?: string; journal?: JournalDiffRef } | null>(null);
   // Bumped whenever a write lands so the workspace panels (explorer, git,
@@ -68,12 +56,15 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   const [settingsCategory, setSettingsCategory] = useState<SettingsCategoryId>('appearance');
   const [autoOpenAddProvider, setAutoOpenAddProvider] = useState(false);
 
-  // Swipe right for sessions, swipe left for panels — the header's two buttons
-  // as gestures, disabled while a full-screen surface owns the screen.
-  const swipe = useSwipeGesture({
-    enabled: currentScreen === 'main' && !mobileEditorFile && !mobileDiff && !settingsOpen,
-    onSwipeRight: drawers.openSessionDrawer,
-    onSwipeLeft: drawers.openRightDrawer,
+  // The two drawers as SCREENS: which one a request opens, whether that request
+  // was a header REVEAL, and how a finger drag previews it. Swiping is disabled
+  // while a full-screen surface owns the screen.
+  const drawers = useMobileDrawerReveals({
+    dock,
+    sessionId: stateSessionId,
+    currentScreen,
+    setCurrentScreen,
+    swipeEnabled: currentScreen === 'main' && !mobileEditorFile && !mobileDiff && !settingsOpen,
   });
 
   const handleWorkspaceChanged = useCallback(() => setRefreshKey(k => k + 1), []);
@@ -102,6 +93,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
     diffOpen: mobileDiff !== null,
     settingsOpen,
     offMainScreen: currentScreen !== 'main',
+    consumeEdgeBack: drawers.consumeEdgeBack,
     onCloseEditor: () => setMobileEditorFile(null),
     onCloseDiff: () => setMobileDiff(null),
     onCloseSettings: () => {
@@ -255,7 +247,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
           editor owns its own target (it covers this one when open). */}
       <div
         className={`flex-1 min-h-0 w-full relative ${currentScreen === 'main' ? 'block' : 'hidden'}`}
-        {...swipe}
+        {...drawers.swipeHandlers}
         {...editorDrop.dropProps}
         {...editorDrop.captureDropProps}
       >
@@ -270,7 +262,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
         />
       </div>
 
-      <div data-mobile-screen="drawer" className={`flex-1 min-h-0 w-full ${currentScreen === 'session' ? 'block' : 'hidden'}`}>
+      <div data-mobile-screen="drawer" {...drawers.sessionScreen}>
         <MobileSessionSidebar
           activeSessionId={sessionId}
           onSelectSession={handleSelectSession}
@@ -295,12 +287,13 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
           session screen above stays mounted on purpose: its status-ack effect
           must run even while the drawer is closed, and its stream poll is
           already inert when nothing is running. */}
-      {rightScreen.mounted && (
+      {drawers.rightScreen.mounted && (
         <div
           data-mobile-screen="drawer"
-          className={`flex-1 min-h-0 w-full ${rightScreen.leaving ? 'presence-leaving pointer-events-none' : 'presence-fade'}`}
-          data-presence={rightScreen.leaving ? 'leaving' : 'open'}
-          inert={rightScreen.leaving}
+          className={drawers.rightScreen.className}
+          style={drawers.rightScreen.style}
+          data-presence={drawers.rightScreen.leaving ? 'leaving' : 'open'}
+          inert={drawers.rightScreen.leaving}
         >
           <MobileRightSidebar
             enabled={hasContext}

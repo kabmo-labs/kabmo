@@ -640,6 +640,7 @@ Every one of these is a Kabmo feature that dies silently without it:
 | `onReceivedSslError` | a named refusal instead of a blank page |
 | `shouldOverrideUrlLoading` | external links leave the shell instead of replacing Kabmo — and a SUBFRAME is answered first, so the user browser panel's `<iframe>` keeps its page (`request.isForMainFrame`) |
 | `window.__kabmoBack()` | the back button closes the drawer / editor / settings first |
+| `window.__kabmoBackGesture()` + predictive back | on Android 14+ an edge swipe streams its edge and progress to the page, which drives the matching drawer live and claims the completed gesture; Android 13 gets the callback without the live phases, so the touch-origin claim still turns the finished gesture into a drawer |
 | `onTrimMemory` | the shell survives a low-memory moment instead of being killed: the renderer releases what it can rebuild, and a critical level also drops the HTTP cache and pauses timers (`TrimPolicy`) |
 
 The back button is a **page-delegated** decision: Kabmo's phone layout keeps its
@@ -647,6 +648,14 @@ screens in React state (`MobileLayoutWrapper`'s `currentScreen`), not in the URL
 so `history.back()` alone would reopen a previous session while leaving the drawer
 that opened it on screen. `src/client/lib/native/back.ts` owns the handler stack;
 the shell calls it and falls back to WebView history, then to `finish()`.
+
+The manifest opts into **predictive back** (`enableOnBackInvokedCallback`), so
+from Android 13 the platform calls the shell's registered callback instead of
+`onBackPressed`. Android 14 also reports the gesture's progress and originating
+edge; `MainActivity` forwards each phase to `window.__kabmoBackGesture`, and the
+page answers `commit` with `true` when it started a drawer preview. A page that
+did not claim it (a drawer, editor or dialog already on screen) returns `false`
+and the legacy delegate closes that surface.
 
 ## Layout
 
@@ -679,11 +688,12 @@ apps/android/
 
 Two files in the main app serve this shell:
 
-- `src/client/lib/native/back.ts` — `window.__kabmoBack()` and the handler stack,
+- `src/client/lib/native/back.ts` — `window.__kabmoBack()` (the handler stack,
   which is how the hardware back button closes a drawer, the editor or a dialog
-  before the shell walks WebView history. Inert in a browser: the shell is the
-  only caller, and `main.tsx` installs the dispatcher unconditionally because a
-  function nothing calls costs nothing.
+  before the shell walks WebView history) and `window.__kabmoBackGesture()`
+  (the predictive stream, owned by the phone layout's drawer drag). Inert in a
+  browser: the shell is the only caller, and `main.tsx` installs both
+  dispatchers unconditionally because a function nothing calls costs nothing.
 - `src/client/lib/shell/transport.ts` — adapts `window.kabmoHost` into the same
   `__kabmoCall` the desktop shells install, so the Server chip in the drawer is
   drawn on the first paint with no per-shell branch in the UI.

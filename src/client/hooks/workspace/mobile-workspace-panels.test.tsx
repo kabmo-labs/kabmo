@@ -32,6 +32,15 @@ function drawers(count: { opened: number }): MobileDrawerReveals {
     openSessionDrawer: () => {},
     openRightDrawer: () => { count.opened += 1; },
     openNamedPanel: () => {},
+    swipeHandlers: {
+      onTouchStart: () => {},
+      onTouchMove: () => {},
+      onTouchEnd: () => {},
+      onTouchCancel: () => {},
+    },
+    sessionScreen: { className: '' },
+    rightScreen: { mounted: false, leaving: false, className: '' },
+    consumeEdgeBack: () => false,
   };
 }
 

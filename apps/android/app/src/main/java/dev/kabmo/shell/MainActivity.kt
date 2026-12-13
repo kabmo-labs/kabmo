@@ -14,6 +14,10 @@ import android.util.Base64
 import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.WebView
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import java.util.concurrent.Executors
 
 /**
@@ -114,6 +118,7 @@ class MainActivity : Activity() {
         root.requestApplyInsets()
 
         configureWebView()
+        configureBackGesture()
 
         pendingPairLink = intent?.getStringExtra(EXTRA_PAIR_LINK)?.takeIf { it.isNotBlank() }
 
@@ -591,12 +596,79 @@ class MainActivity : Activity() {
         chromeClient?.onCapturePermissionResult(granted)
     }
 
+    /**
+     * Predictive back, delegated to the page.
+     *
+     * From Android 13 the platform delivers back as callbacks, and from 14 it
+     * also streams the gesture's progress and the edge it started from. That is
+     * exactly the information the phone layout needs to drive its drawer: the
+     * page starts a preview on `start`, moves it on `progress`, and opens or
+     * releases it on commit/cancel. The page answers from its own screen state,
+     * so a gesture that begins over an open drawer, editor or dialog still
+     * closes that surface through the legacy delegate.
+     */
+    private fun configureBackGesture() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (Build.VERSION.SDK_INT >= 34) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                object : OnBackAnimationCallback {
+                    override fun onBackStarted(backEvent: BackEvent) = sendBackGesture("start", backEvent)
+                    override fun onBackProgressed(backEvent: BackEvent) = sendBackGesture("progress", backEvent)
+                    override fun onBackCancelled() = sendBackGesture("cancel", null)
+                    override fun onBackInvoked() = commitBackGesture()
+                },
+            )
+            return
+        }
+        // Android 13 has the callback but not the animation phases. The page's
+        // touch-origin claim still turns the completed gesture into a drawer.
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            OnBackInvokedCallback { legacyBack() },
+        )
+    }
+
+    /** Forward one phase of the system gesture to `window.__kabmoBackGesture`. */
+    private fun sendBackGesture(phase: String, event: BackEvent?) {
+        val edge = when (event?.swipeEdge) {
+            BackEvent.EDGE_LEFT -> "left"
+            BackEvent.EDGE_RIGHT -> "right"
+            else -> "none"
+        }
+        val progress = event?.progress ?: 0f
+        webView.evaluateJavascript(
+            "window.__kabmoBackGesture && window.__kabmoBackGesture('$phase', '$edge', $progress)",
+            null,
+        )
+    }
+
+    /**
+     * The gesture committed. If the page started a drawer preview it claims the
+     * press and answers `true`; otherwise the legacy delegate decides.
+     */
+    private fun commitBackGesture() {
+        webView.evaluateJavascript(
+            "window.__kabmoBackGesture ? String(window.__kabmoBackGesture('commit', 'none', 0)) : 'false'",
+        ) { result ->
+            if (result?.trim()?.trim('"') != "true") legacyBack()
+        }
+    }
+
     @Deprecated("Deprecated in the platform; see the method's own comment")
     override fun onBackPressed() {
-        // The page gets the first refusal. Kabmo's phone layout keeps its
-        // drawers in React state, not in the URL, so `canGoBack()` alone would
-        // walk history and leave an open drawer behind; the client installs
-        // `window.__kabmoBack` to close what it owns.
+        // Only reached below Android 13, where the predictive dispatcher does
+        // not exist. From 13 the registered callback owns the press.
+        legacyBack()
+    }
+
+    /**
+     * The page gets the first refusal. Kabmo's phone layout keeps its drawers
+     * in React state, not in the URL, so `canGoBack()` alone would walk history
+     * and leave an open drawer behind; the client installs `window.__kabmoBack`
+     * to close what it owns.
+     */
+    private fun legacyBack() {
         webView.evaluateJavascript("window.__kabmoBack ? String(window.__kabmoBack()) : 'false'") { result ->
             val consumed = result?.trim()?.trim('"') == "true"
             when {

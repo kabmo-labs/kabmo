@@ -58,3 +58,61 @@ export function installBackDispatcher(): void {
   if (typeof window === 'undefined') return;
   (window as unknown as Record<string, unknown>)[BACK_PROPERTY] = dispatchBack;
 }
+
+/**
+ * The LIVE back gesture, for Android 14's predictive-back stream.
+ *
+ * The shell reports a gesture the PAGE already owns: the finger starts at an
+ * edge, the page decides whether that edge opens a drawer, and the system
+ * streams its progress here. Unlike `__kabmoBack`, this is not a stack: one
+ * screen owns the edge gesture at a time, so the last registration wins.
+ */
+export type BackGesturePhase = 'start' | 'progress' | 'cancel' | 'commit';
+export type BackGestureEdge = 'left' | 'right' | 'none';
+
+export interface BackGestureEvent {
+  phase: BackGesturePhase;
+  /** Which screen edge the system gesture started from. */
+  edge: BackGestureEdge;
+  /** How far the system gesture has travelled, 0 to 1. */
+  progress: number;
+}
+
+/** Returns true only for `commit` when the page opened a screen for it. */
+export type BackGestureHandler = (event: BackGestureEvent) => boolean;
+
+export const BACK_GESTURE_PROPERTY = '__kabmoBackGesture';
+
+let backGestureHandler: BackGestureHandler | null = null;
+
+/** Register the one owner of the edge gesture; the returned function removes it. */
+export function registerBackGestureHandler(handler: BackGestureHandler): () => void {
+  backGestureHandler = handler;
+  return () => {
+    if (backGestureHandler === handler) backGestureHandler = null;
+  };
+}
+
+/** Ask the registered owner to handle a phase; a throwing owner is not claimed. */
+export function dispatchBackGesture(event: BackGestureEvent): boolean {
+  try {
+    return backGestureHandler?.(event) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** Install `window.__kabmoBackGesture`. Idempotent — a hot reload re-runs it. */
+export function installBackGestureDispatcher(): void {
+  if (typeof window === 'undefined') return;
+  (window as unknown as Record<string, unknown>)[BACK_GESTURE_PROPERTY] = (
+    phase: unknown,
+    edge: unknown,
+    progress: unknown,
+  ): boolean => {
+    if (phase !== 'start' && phase !== 'progress' && phase !== 'cancel' && phase !== 'commit') return false;
+    const safeEdge: BackGestureEdge = edge === 'left' || edge === 'right' ? edge : 'none';
+    const safeProgress = typeof progress === 'number' && Number.isFinite(progress) ? progress : 0;
+    return dispatchBackGesture({ phase, edge: safeEdge, progress: safeProgress });
+  };
+}

@@ -4,56 +4,66 @@
  */
 
 /**
- * A horizontal finger swipe, for the phone layout's two drawers.
+ * A horizontal finger drag, reported LIVE so a drawer can follow the finger.
  *
- * The main screen is the only place both drawers are closed, so a swipe there
- * is unambiguous: dragging the content to the RIGHT reveals the left drawer
- * (sessions), dragging it to the LEFT reveals the right one (panels). The hook
- * returns touch handlers to spread onto that screen's container, which keeps
- * the gesture scoped to the surface that owns it — a swipe inside an editor or
- * a dialog is not a drawer request.
+ * The main screen is the only place both drawers are closed, so a drag there
+ * is unambiguous: moving the content to the RIGHT previews the left drawer
+ * (sessions), moving it LEFT previews the right one (panels). The hook does not
+ * decide whether the drawer opens — it reports the travel and lets the caller
+ * animate, commit or snap back, which is what makes a reverse swipe a cancel.
  *
- * Three rules keep the gesture from stealing scrolls and selection:
+ * The gesture is armed by a HORIZONTAL move, not by the touch alone: a mostly
+ * vertical drag is a scroll and is abandoned before it ever becomes a preview.
+ * Three surfaces also keep their own drag:
  *
- * - **Vertical movement wins.** A flick that is mostly vertical is a scroll,
- *   so a horizontal drag must clear the axis ratio as well as the distance.
- * - **A horizontal scroller owns its own drag.** Code blocks, screenshot tracks
- *   and diff tables pan sideways; a swipe that starts inside one is theirs.
- * - **A text field owns its own drag.** Dragging in an input moves the caret.
+ * - **A horizontal scroller** — code blocks, screenshot tracks, diff tables —
+ *   pans sideways by itself; a drag that starts inside one is theirs.
+ * - **A text field** — dragging in an input or textarea moves the caret.
+ * - **A second finger** — two fingers are a pinch/zoom, never one drawer.
+ *
+ * A drag that starts at a screen EDGE is also reported through `onEdge`: on
+ * Android that touch is the system's back gesture, and the native shell hands
+ * the decision back to the page. The caller can use the report to let a
+ * deliberate edge drag win over the system's exit.
  *
  * No `preventDefault`, no `touch-action`: the listeners are passive leaves, so
  * the native scroll, tap and text-selection gestures keep working while the
- * swipe is observed.
+ * drag is observed.
  */
 
 import { useRef } from 'preact/hooks';
 
-/** Distance a finger must travel horizontally to count, in CSS pixels. */
-const SWIPE_MIN_PX = 56;
-/** A drag slower than this is a deliberate pan or a selection, not a flick. */
-const SWIPE_MAX_MS = 700;
-/** Horizontal travel must beat vertical travel by this factor. */
+/** Horizontal travel that turns a touch into a drag, in CSS pixels. */
+const SWIPE_SLOP_PX = 10;
+/** Horizontal travel must beat vertical travel by this factor to start. */
 const SWIPE_AXIS_RATIO = 1.5;
+/** Width of the screen edge the system back gesture owns, in CSS pixels. */
+const EDGE_ZONE_PX = 24;
+
+export type SwipeDirection = 'left' | 'right';
 
 export interface SwipeGestureOptions {
   /** Only the screen that owns the gesture turns it on. */
   enabled: boolean;
-  /** The finger moved LEFT: the right drawer's gesture. */
-  onSwipeLeft: () => void;
-  /** The finger moved RIGHT: the left drawer's gesture. */
-  onSwipeRight: () => void;
+  /** The finger committed to a horizontal drag, once per gesture. */
+  onStart: (direction: SwipeDirection) => void;
+  /** The finger moved: `dx` is the signed travel from the start point. */
+  onMove: (dx: number) => void;
+  /** The finger lifted after a started drag; `dx` is the final travel. */
+  onEnd: (dx: number) => void;
+  /** The platform abandoned the drag (a scroll, a second finger, a cancel). */
+  onCancel: () => void;
+  /** A new accepted touch began; any previous gesture state is abandoned. */
+  onBegin?: () => void;
+  /** The touch began on the screen edge the system back gesture owns. */
+  onEdge?: (edge: SwipeDirection) => void;
 }
 
 export interface SwipeGestureHandlers {
   onTouchStart: (event: globalThis.TouchEvent) => void;
+  onTouchMove: (event: globalThis.TouchEvent) => void;
   onTouchEnd: (event: globalThis.TouchEvent) => void;
   onTouchCancel: () => void;
-}
-
-interface SwipeOrigin {
-  x: number;
-  y: number;
-  at: number;
 }
 
 /** True when the press lands in a field where a horizontal drag moves a caret. */
@@ -86,45 +96,86 @@ function startsInHorizontalScroller(target: EventTarget | null): boolean {
 
 export function useSwipeGesture({
   enabled,
-  onSwipeLeft,
-  onSwipeRight,
+  onStart,
+  onMove,
+  onEnd,
+  onCancel,
+  onBegin,
+  onEdge,
 }: SwipeGestureOptions): SwipeGestureHandlers {
-  const originRef = useRef<SwipeOrigin | null>(null);
-  // The latest callbacks, so a re-render never leaves a gesture reading a
-  // handler from the render it started in.
-  const optionsRef = useRef({ enabled, onSwipeLeft, onSwipeRight });
-  optionsRef.current = { enabled, onSwipeLeft, onSwipeRight };
+  /** Where this gesture started, or `null` when it was abandoned. */
+  const originRef = useRef<{ x: number; y: number } | null>(null);
+  /** The direction the drag committed to; `null` until a horizontal move. */
+  const directionRef = useRef<SwipeDirection | null>(null);
+  // The latest callbacks, so a gesture in flight never calls a handler from the
+  // render it started in.
+  const optionsRef = useRef({ enabled, onStart, onMove, onEnd, onCancel, onBegin, onEdge });
+  optionsRef.current = { enabled, onStart, onMove, onEnd, onCancel, onBegin, onEdge };
 
-  const cancel = () => {
+  const reset = () => {
     originRef.current = null;
+    directionRef.current = null;
   };
 
   return {
     onTouchStart: (event) => {
-      cancel();
+      reset();
       if (!optionsRef.current.enabled) return;
       if (event.touches?.length !== 1) return;
       if (startsInTextEntry(event.target) || startsInHorizontalScroller(event.target)) return;
       const touch = event.touches[0];
-      originRef.current = { x: touch.clientX, y: touch.clientY, at: Date.now() };
+      originRef.current = { x: touch.clientX, y: touch.clientY };
+      optionsRef.current.onBegin?.();
+
+      const width = typeof window === 'undefined' ? 0 : window.innerWidth;
+      if (touch.clientX <= EDGE_ZONE_PX) optionsRef.current.onEdge?.('left');
+      else if (width > 0 && touch.clientX >= width - EDGE_ZONE_PX) optionsRef.current.onEdge?.('right');
+    },
+    onTouchMove: (event) => {
+      const origin = originRef.current;
+      if (!origin) return;
+      const touch = event.touches?.[0];
+      if (!touch) return;
+
+      const dx = touch.clientX - origin.x;
+      const dy = touch.clientY - origin.y;
+      let direction = directionRef.current;
+
+      if (!direction) {
+        // A vertical drag is a scroll: give the gesture up entirely, so a later
+        // horizontal drift cannot turn a scroll into a drawer.
+        if (Math.abs(dy) >= SWIPE_SLOP_PX && Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) {
+          reset();
+          return;
+        }
+        if (Math.abs(dx) < SWIPE_SLOP_PX) return;
+        if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) return;
+        direction = dx > 0 ? 'right' : 'left';
+        directionRef.current = direction;
+        optionsRef.current.onStart(direction);
+      }
+
+      optionsRef.current.onMove(dx);
     },
     onTouchEnd: (event) => {
       const origin = originRef.current;
-      cancel();
-      if (!origin) return;
-      if (!optionsRef.current.enabled) return;
-      if (event.changedTouches?.length !== 1) return;
-
-      const touch = event.changedTouches[0];
-      const dx = touch.clientX - origin.x;
-      const dy = touch.clientY - origin.y;
-      if (Date.now() - origin.at > SWIPE_MAX_MS) return;
-      if (Math.abs(dx) < SWIPE_MIN_PX) return;
-      if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) return;
-
-      if (dx > 0) optionsRef.current.onSwipeRight();
-      else optionsRef.current.onSwipeLeft();
+      const direction = directionRef.current;
+      reset();
+      if (!origin || !direction) return;
+      if (!optionsRef.current.enabled) {
+        optionsRef.current.onCancel();
+        return;
+      }
+      if (event.changedTouches?.length !== 1) {
+        optionsRef.current.onCancel();
+        return;
+      }
+      optionsRef.current.onEnd(event.changedTouches[0].clientX - origin.x);
     },
-    onTouchCancel: cancel,
+    onTouchCancel: () => {
+      const started = directionRef.current !== null;
+      reset();
+      if (started) optionsRef.current.onCancel();
+    },
   };
 }
