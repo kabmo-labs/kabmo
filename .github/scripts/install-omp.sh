@@ -1602,7 +1602,59 @@ fi
 # rewind double-Escape, and the remaining host-side, omp-TUI or model-facing
 # repairs.
 
-OMP_VERSION="${OMP_VERSION:-19.5.1}"
+# 19.6.0 (2026-12-13): the schema's `source` line stays at 698 settings and
+# the panel at 526 entries, but two rows are REPLACED. `display.showTokenUsage`
+# and `display.showTurnTime` are gone; `display.usage.enabled` (boolean,
+# default true) and `display.usage.items` (array of 12 turn/request items,
+# default turn.time/turn.tokens/turn.cost) arrive, and omp migrates the old
+# boolean pair into `items` itself. `display.stepSummaries` moves from
+# `tokenUsageShown` to `requestUsageShown` (usage on AND a request-scoped item
+# drawn). Kabmo's condition table reads the generated schema's default when
+# config.yml holds no value, so a fresh install keeps the rows visible.
+#
+# `rpc-wire.schema.json` keeps its 78 commands and moves 315 -> 316
+# definitions: an `AudioContent` block (base64 audio, mimeType, optional
+# format/sampleRate/durationSeconds/sourcePath) joins UserContent and
+# ToolResult's `audios`, and `persistent` joins every thinking selector.
+# `rpc-types.ts` and the command map are unchanged.
+#
+# `video_read` joins omp's HIDDEN_TOOL_NAMES (native, model-gated), so the
+# phrase table names it instead of "Running video_read".
+#
+# Adopted with code: the regenerated schema; the panel's `usageLinesShown` /
+# `requestUsageShown` conditions; `persistent` in the agent thinking selectors,
+# the model-ladder order, the models.yml effort validator and the advertised
+# provider ladder; the `/precise` TUI-only guard; Google AI Ultra's shared
+# allowance with its `modelUsages` carried through `omp usage --json` into the
+# quota card; and the `video_read` phrase.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `read` loses its `rev` parameter; `git://show/<rev>:<path>` replaces it.
+#     `git://` is a virtual path here (never resolved against the worktree),
+#     and the 19.5.1 `rev` guard stays because a session already recorded with
+#     it still carries that input.
+#   - ACP edit `tool_call` locations now carry `firstChangedLine`. Kabmo's ACP
+#     mapper forwards a location's PATH as the card target and never draws a
+#     line, so the new field has no surface to reach.
+#   - Audio attachments are new wire content. Kabmo extracts images only and
+#     ignores other blocks, and it has no audio attachment surface (dictation
+#     is its own pipeline), so nothing renders differently.
+#   - `display.usage.*` drives omp's own TUI/status usage lines; Kabmo's
+#     timeline renders omp's RPC/ACP frames, not those rows.
+#   - Google AI Ultra's one-account bucket changes `omp usage`'s TEXT capacity
+#     line and the CLI's per-model meters; the JSON still carries one limit
+#     plus `modelUsages`, which the panel now shows.
+#   - `/fast` and `/ultrafast` refusals now report failure to ACP hosts; the
+#     command result is text Kabmo already renders.
+#   - `git://show`, HTML session exports, the ACP rule/context reread, idle
+#     compaction and usage-fetch repairs are host/TUI plumbing.
+#
+# Not adopted, deliberately: `video_read` execution itself (it is gated on a
+# model that supports native video, and the phrase is the only surface Kabmo
+# would otherwise see), audio attachment playback, `/precise` as a Kabmo mode
+# toggle, and the remaining host-side, omp-TUI or model-facing repairs.
+
+OMP_VERSION="${OMP_VERSION:-19.6.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

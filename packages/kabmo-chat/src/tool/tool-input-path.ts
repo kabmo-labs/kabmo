@@ -52,9 +52,10 @@ export function toolInputPath(input: unknown): string | undefined {
 /**
  * The git revision a `read` targets (`rev`, omp 19.5.1), or undefined.
  *
- * A read at a revision answers content that is NOT in the working tree, so a
- * surface that resolves the path against disk would show (and let the reader
- * copy) bytes from another commit.
+ * omp 19.6.0 REMOVED the parameter — `git://show/<rev>:<path>` replaces it —
+ * but a session recorded on 19.5.1 still carries `rev`, and its bytes are not
+ * in the working tree. A surface that resolved that path against disk would
+ * show (and let the reader copy) bytes from another commit.
  */
 export function toolInputRev(input: unknown): string | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;

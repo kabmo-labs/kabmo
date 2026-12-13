@@ -119,6 +119,10 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   // again `handleTui`-only, and it opens a hidden value prompt the RPC bridge
   // has no way to render.
   secrets: true,
+  // omp 19.6.0 added `precise` (auto-continue when Jev detects cut corners),
+  // `handleTui`-only because it toggles a live TUI session mode. Forwarded, a
+  // typed `/precise` would reach the model as literal prose.
+  precise: true,
   skills: true,
   live: true,
   record: true,

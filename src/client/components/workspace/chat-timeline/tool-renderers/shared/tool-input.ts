@@ -17,7 +17,8 @@ export function getToolInputAction(input: ToolCallData['input']): string | undef
   return undefined;
 }
 
-/** Extract the git revision a `read` targets (`rev`, omp 19.5.1), if any. */
+/** Extract the git revision a `read` targets (`rev`, omp 19.5.1; removed in
+ *  19.6.0 in favour of `git://show`, but old sessions still carry it). */
 export function getToolInputRev(input: ToolCallData['input']): string | undefined {
   return toolInputRev(input);
 }

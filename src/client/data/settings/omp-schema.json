@@ -1111,24 +1111,89 @@
         ]
       }
     },
-    "display.showTokenUsage": {
+    "display.usage.enabled": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "ui": {
         "tab": "appearance",
         "group": "Display",
-        "label": "Show Token Usage",
-        "description": "Show per-turn token usage on assistant messages"
+        "label": "Usage Lines",
+        "description": "Show usage under assistant replies; Usage Items picks what they hold"
       }
     },
-    "display.showTurnTime": {
-      "type": "boolean",
-      "default": false,
+    "display.usage.items": {
+      "type": "array",
+      "default": [
+        "turn.time",
+        "turn.tokens",
+        "turn.cost"
+      ],
       "ui": {
         "tab": "appearance",
         "group": "Display",
-        "label": "Show Turn Time",
-        "description": "Show the total prompt-to-yield time (including tool calls) on assistant message usage rows"
+        "label": "Usage Items",
+        "description": "Turn items draw one line under the answer that ends a turn; request items draw a row under each request",
+        "condition": "usageLinesShown",
+        "options": [
+          {
+            "value": "turn.time",
+            "label": "Turn time",
+            "description": "Prompt to yield, tool calls included"
+          },
+          {
+            "value": "turn.tokens",
+            "label": "Turn tokens",
+            "description": "Prompt and output tokens of every request"
+          },
+          {
+            "value": "turn.cost",
+            "label": "Turn cost"
+          },
+          {
+            "value": "request.stamp",
+            "label": "Request time",
+            "description": "When the request finished"
+          },
+          {
+            "value": "request.delta",
+            "label": "Request delta",
+            "description": "Prompt to this request (Δ)"
+          },
+          {
+            "value": "request.duration",
+            "label": "Request duration",
+            "description": "How long this API call took"
+          },
+          {
+            "value": "request.input",
+            "label": "Request input",
+            "description": "Prompt tokens, cache writes included"
+          },
+          {
+            "value": "request.output",
+            "label": "Request output"
+          },
+          {
+            "value": "request.cache",
+            "label": "Request cache",
+            "description": "Cache-read tokens"
+          },
+          {
+            "value": "request.ttft",
+            "label": "Request TTFT",
+            "description": "Time to first token"
+          },
+          {
+            "value": "request.rate",
+            "label": "Request speed",
+            "description": "Output tokens per second"
+          },
+          {
+            "value": "request.cost",
+            "label": "Request cost",
+            "description": "What this API call cost"
+          }
+        ]
       }
     },
     "display.stepSummaries": {
@@ -1139,7 +1204,7 @@
         "group": "Display",
         "label": "Step Summaries",
         "description": "Caption each tool-calling step in plain English above its usage row; a step of reads folded into a read group has no row of its own and stays uncaptioned. Each caption sends a small request to the tiny role's model, which may be another provider unless models.offline is on. The request carries the step's text and its tool calls and results, but not your request or the model's thinking.",
-        "condition": "tokenUsageShown"
+        "condition": "requestUsageShown"
       }
     },
     "display.cacheMissMarker": {
@@ -2270,13 +2335,14 @@
         "high",
         "xhigh",
         "max",
+        "persistent",
         "auto"
       ],
       "ui": {
         "tab": "model",
         "group": "Thinking",
         "label": "Thinking Level",
-        "description": "Reasoning depth for thinking-capable models",
+        "description": "Reasoning depth or mode for thinking-capable models",
         "options": [
           {
             "value": "auto",
@@ -2312,6 +2378,11 @@
             "value": "max",
             "label": "max",
             "description": "Maximum reasoning the model supports"
+          },
+          {
+            "value": "persistent",
+            "label": "persistent",
+            "description": "Sustained reasoning for long-running tasks"
           }
         ]
       }
@@ -9077,7 +9148,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Maximum Per-Spawn Effort",
-        "description": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; the default preserves the model's full range.",
+        "description": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; even `max` excludes persistent mode.",
         "options": [
           {
             "value": "minimal",
@@ -9364,7 +9435,7 @@
         "tab": "tools",
         "group": "Extensions",
         "label": "Extension Mode Control",
-        "description": "Let extensions enter and exit plan, vibe, goal, and loop modes via ctx.sessionModes.set(); reading mode state stays available"
+        "description": "Let extensions enter and exit plan, vibe, precise, goal, and loop modes via ctx.sessionModes.set(); reading mode state stays available"
       }
     },
     "extensionRenderers.assistantText": {

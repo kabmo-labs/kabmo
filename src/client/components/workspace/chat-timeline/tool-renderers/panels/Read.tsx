@@ -45,8 +45,8 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   const [loadingFile, setLoadingFile] = useState(false);
 
   const inputPath = getToolInputPath(tool?.input);
-  /** omp 19.5.1's `rev`: the result is that commit's bytes, not the working
-   *  tree's, so the card must never resolve the path against disk. */
+  /** omp 19.5.1's `rev` (removed in 19.6.0 for `git://show`): another commit's
+   *  bytes, so an old session's card never resolves the path against disk. */
   const inputRev = getToolInputRev(tool?.input);
   const filePath = targetFilePath || inputPath || tool?.target || '';
   const cleanFetchPath = stripReadSelector(filePath);

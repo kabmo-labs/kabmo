@@ -52,6 +52,9 @@ describe('isTuiOnlySlashCommand', () => {
     // prompt, so a forward would hand the model the literal command.
     expect(isTuiOnlySlashCommand('/secrets')).toBe(true);
     expect(isTuiOnlySlashCommand('/secrets add token')).toBe(true);
+    // `precise` joined in 19.6.0 as another `handleTui`-only session mode.
+    expect(isTuiOnlySlashCommand('/precise')).toBe(true);
+    expect(isTuiOnlySlashCommand('/precise on')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);

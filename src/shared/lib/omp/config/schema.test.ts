@@ -157,14 +157,33 @@ describe('isConditionMet', () => {
     expect(OMP_SCHEMA.entries['composer.predictions']?.ui.condition).toBeUndefined();
   });
 
-  test('the step-summary row follows token usage (omp 19.4.11)', () => {
-    // Upstream evaluates `cfgDisplayShowTokenUsage.get(s)` — a boolean, not a
-    // comparison — and the caption is drawn above a usage row, so the row has
-    // no meaning while usage is off.
-    expect(isConditionMet('tokenUsageShown', snapshot({ 'display.showTokenUsage': true }))).toBe(true);
-    expect(isConditionMet('tokenUsageShown', snapshot({ 'display.showTokenUsage': false }))).toBe(false);
-    expect(isConditionMet('tokenUsageShown', {})).toBe(false);
-    expect(OMP_SCHEMA.entries['display.stepSummaries']?.ui.condition).toBe('tokenUsageShown');
+  test('usage rows follow the 19.6 switches, defaults included', () => {
+    // omp 19.6.0 replaced `display.showTokenUsage`/`showTurnTime` with
+    // `display.usage.enabled` (default ON) + `display.usage.items`. An unset
+    // config uses the schema default, so a fresh install must keep both rows
+    // visible; an explicit `false` hides them.
+    expect(isConditionMet('usageLinesShown', {})).toBe(true);
+    expect(isConditionMet('usageLinesShown', snapshot({ 'display.usage.enabled': true }))).toBe(true);
+    expect(isConditionMet('usageLinesShown', snapshot({ 'display.usage.enabled': false }))).toBe(false);
+
+    // Step summaries sit above a REQUEST usage row, so they need an enabled
+    // panel that actually draws one. The unset default is turn-only.
+    expect(isConditionMet('requestUsageShown', {})).toBe(false);
+    expect(isConditionMet('requestUsageShown', snapshot({
+      'display.usage.enabled': true,
+      'display.usage.items': ['turn.time', 'request.rate'],
+    }))).toBe(true);
+    expect(isConditionMet('requestUsageShown', snapshot({
+      'display.usage.enabled': true,
+      'display.usage.items': ['turn.time', 'turn.cost'],
+    }))).toBe(false);
+    expect(isConditionMet('requestUsageShown', snapshot({
+      'display.usage.enabled': false,
+      'display.usage.items': ['request.rate'],
+    }))).toBe(false);
+
+    expect(OMP_SCHEMA.entries['display.stepSummaries']?.ui.condition).toBe('requestUsageShown');
+    expect(OMP_SCHEMA.entries['display.usage.items']?.ui.condition).toBe('usageLinesShown');
   });
 
   test('an unknown condition degrades to visible', () => {

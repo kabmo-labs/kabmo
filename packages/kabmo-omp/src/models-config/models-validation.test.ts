@@ -135,3 +135,27 @@ describe('validateModelsDocument — override-only providers', () => {
     expect(errors).toEqual(['Provider p: "models" must be an array']);
   });
 });
+
+describe('validateModelsDocument — thinking efforts', () => {
+  const model = (efforts: string[]) => ({
+    providers: {
+      p: {
+        api: 'openai-completions',
+        baseUrl: 'https://x/v1',
+        apiKey: 'k',
+        models: [{ id: 'm', thinking: { mode: 'effort', efforts } }],
+      },
+    },
+  });
+
+  test("accepts persistent as an advertised effort (omp 19.6.0)", () => {
+    // omp 19.6.0's `EffortSchema` includes persistent; rejecting it here would
+    // drop a level the model explicitly advertises.
+    expect(validateModelsDocument(model(['minimal', 'persistent']))).toEqual([]);
+  });
+
+  test('still rejects an unknown effort', () => {
+    const errors = validateModelsDocument(model(['minimal', 'turbo']));
+    expect(errors.some((error) => error.includes('unknown thinking effort "turbo"'))).toBe(true);
+  });
+});

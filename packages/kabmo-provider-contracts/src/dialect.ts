@@ -62,12 +62,14 @@ export const PROVIDER_API_LABELS: Readonly<Record<OmpProviderApi, string>> = {
  * omp's `EffortSchema` — the reasoning ladder, lowest first, in omp's own
  * `EFFORT_ORDER`.
  *
- * `off` is deliberately absent: omp rejects it inside `thinking.efforts`
- * ("must be minimal, low, medium, high, xhigh or max"), because turning thinking
- * off is a per-turn choice rather than a declared capability. A model that
- * declares no effort ladder at all still gets omp's default one.
+ * `off` is deliberately absent: omp rejects it inside `thinking.efforts`,
+ * because turning thinking off is a per-turn choice rather than a declared
+ * capability. `persistent` IS accepted there as an opt-in mode a model may
+ * advertise (19.6.0), but it is not a `defaultLevel`: see the standard ladder
+ * in `model-overrides.ts` for the default. A model that declares no effort
+ * ladder at all still gets omp's default one.
  */
-export const PROVIDER_THINKING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export const PROVIDER_THINKING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'persistent'] as const;
 
 export type ProviderThinkingEffort = (typeof PROVIDER_THINKING_EFFORTS)[number];
 

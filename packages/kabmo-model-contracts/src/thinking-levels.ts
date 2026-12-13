@@ -18,7 +18,7 @@
 
 import type { ThinkingModelMeta } from './models';
 
-const DEFAULT_THINKING_LEVELS = ['auto', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+const DEFAULT_THINKING_LEVELS = ['auto', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'persistent'] as const;
 
 /**
  * Order the model's own ladder by the familiar sequence while preserving

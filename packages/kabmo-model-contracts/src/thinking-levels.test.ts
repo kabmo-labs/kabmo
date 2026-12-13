@@ -26,6 +26,9 @@ import type { ThinkingModelMeta } from './models';
 describe('selectableThinkingLevels', () => {
   test('orders the model ladder by the familiar sequence, keeping extras', () => {
     expect(selectableThinkingLevels(['high', 'low', 'turbo', 'minimal'])).toEqual(['minimal', 'low', 'high', 'turbo']);
+    // omp 19.6.0's opt-in mode sits after the effort ladder, before `auto`
+    // (which is always filtered out of a model's own ladder).
+    expect(selectableThinkingLevels(['persistent', 'max', 'auto', 'off'])).toEqual(['off', 'max', 'persistent']);
   });
 
   test('drops the injected "auto" but keeps "off"', () => {

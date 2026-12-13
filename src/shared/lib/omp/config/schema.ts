@@ -30,6 +30,11 @@ export function configValue(entries: Record<string, ConfigEntry>, key: string): 
   return entries[key]?.value;
 }
 
+/** Live value, or the generated schema's default when config.yml holds none. */
+function effectiveValue(entries: Record<string, ConfigEntry>, key: string): unknown {
+  return entries[key]?.value ?? OMP_SCHEMA.entries[key]?.default;
+}
+
 /**
  * Evaluate a `ui.condition` against the live config snapshot. Conditions
  * that describe the host terminal (macOS, image protocol) always hold in
@@ -61,12 +66,18 @@ export function isConditionMet(condition: string | undefined, entries: Record<st
     // a use for. Upstream evaluates `cfgComposerPredictions.get(s) === true`.
     case 'composerPredictionsEnabled':
       return configValue(entries, 'composer.predictions') === true;
-    // omp 19.4.11's `display.stepSummaries` hangs off token usage: each caption
-    // sits above a usage row, and upstream evaluates
-    // `cfgDisplayShowTokenUsage.get(s)`. Leaving it to the default arm would
-    // keep the row visible with usage turned off.
-    case 'tokenUsageShown':
-      return configValue(entries, 'display.showTokenUsage') === true;
+    // omp 19.6.0 replaced the two boolean usage switches with
+    // `display.usage.enabled` + `display.usage.items`. Upstream gates every
+    // usage row on the first (default ON) and `display.stepSummaries` on a
+    // request-scoped item actually being drawn.
+    case 'usageLinesShown':
+      return effectiveValue(entries, 'display.usage.enabled') === true;
+    case 'requestUsageShown': {
+      if (effectiveValue(entries, 'display.usage.enabled') !== true) return false;
+      const items = effectiveValue(entries, 'display.usage.items');
+      return Array.isArray(items)
+        && items.some((item) => typeof item === 'string' && item.startsWith('request.'));
+    }
     case 'planAutosaveEnabled':
       return configValue(entries, 'plan.enabled') === true && configValue(entries, 'plan.autosave') === true;
     case 'unexpectedStopSmart':

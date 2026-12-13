@@ -100,7 +100,8 @@ describe('OMP_SCHEMA release rows (19.4.10+)', () => {
   test("19.4.11's step-summary row and extension allowlist", () => {
     // Measured against `omp config list --json` on 19.4.11: 696 keys, 525 of
     // which reach the panel. `enabledExtensions` is the other addition and
-    // carries no `ui` block, so the panel never offers it.
+    // carries no `ui` block, so the panel never offers it. omp 19.6.0 moved
+    // this row's condition to `requestUsageShown` (see schema-releases-19-6).
     const summaries = OMP_SCHEMA.entries['display.stepSummaries'];
     expect({
       type: summaries?.type,
@@ -113,7 +114,7 @@ describe('OMP_SCHEMA release rows (19.4.10+)', () => {
       tab: 'appearance',
       group: 'Display',
       default: false,
-      condition: 'tokenUsageShown',
+      condition: 'requestUsageShown',
     });
     expect(OMP_SCHEMA.entries.enabledExtensions).toBeUndefined();
   });

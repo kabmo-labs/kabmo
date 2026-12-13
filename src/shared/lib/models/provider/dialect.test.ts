@@ -61,7 +61,7 @@ describe('dialect vocabulary', () => {
   test('effort ladder excludes "off" and is lowest-first', () => {
     // `off` is a per-turn choice, not a declared capability: omp rejects it
     // inside `thinking.efforts`.
-    expect([...PROVIDER_THINKING_EFFORTS]).toEqual(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+    expect([...PROVIDER_THINKING_EFFORTS]).toEqual(['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'persistent']);
     expect(PROVIDER_THINKING_EFFORTS as readonly string[]).not.toContain('off');
   });
 

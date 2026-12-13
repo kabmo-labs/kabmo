@@ -61,8 +61,8 @@ const THINKING_MODES = new Set([
   'anthropic-budget-effort',
 ]);
 
-/** Every value omp's `EffortSchema` accepts. `off` is NOT one of them. */
-const EFFORT_VALUES = new Set(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+/** Every value omp's `EffortSchema` accepts. `off` is NOT one of them; `persistent` is, as an advertised opt-in. */
+const EFFORT_VALUES = new Set(['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'persistent']);
 
 /**
  * Every reason a `thinking` block would fail omp's `ModelThinkingSchema`.
