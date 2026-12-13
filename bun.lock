@@ -187,7 +187,7 @@
     },
     "packages/kabmo-harness": {
       "name": "@kabmo-labs/kabmo-harness",
-      "version": "1.1.4",
+      "version": "1.2.0",
       "dependencies": {
         "@kabmo-labs/kabmo-acp": "workspace:*",
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
@@ -230,7 +230,7 @@
     },
     "packages/kabmo-omp": {
       "name": "@kabmo-labs/kabmo-omp",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
@@ -283,7 +283,7 @@
     },
     "packages/kabmo-realtime-signals": {
       "name": "@kabmo-labs/kabmo-realtime-signals",
-      "version": "1.0.0",
+      "version": "1.1.0",
     },
     "packages/kabmo-refresh-cadence": {
       "name": "@kabmo-labs/kabmo-refresh-cadence",
@@ -323,7 +323,7 @@
     },
     "packages/kabmo-settings": {
       "name": "@kabmo-labs/kabmo-settings",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "dependencies": {
         "@kabmo-labs/kabmo-db": "workspace:*",
         "@kabmo-labs/kabmo-runtime-flags": "workspace:*",
