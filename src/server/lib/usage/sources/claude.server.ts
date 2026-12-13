@@ -20,6 +20,7 @@
 import fs from 'node:fs';
 import { join } from 'node:path';
 
+import { listHarnessAccountHomes } from '@kabmo-labs/kabmo-harness/account-store';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import type { UsageRollupRow } from '@/server/lib/usage/index-parse';
@@ -153,21 +154,30 @@ function claudeHome(): string {
 }
 
 async function list(): Promise<UsageSourceFile[]> {
-  const root = join(claudeHome(), 'projects');
+  // A saved account is its own CLAUDE_CONFIG_DIR, so its transcripts are under
+  // its own `projects/` tree. Reading only the host home silently omitted every
+  // chat that ran on an idle (or active) saved account.
+  const roots = new Set([join(claudeHome(), 'projects')]);
+  for (const account of await listHarnessAccountHomes()) {
+    if (account.harness === 'claude') roots.add(join(account.homePath, 'projects'));
+  }
+
   const out: UsageSourceFile[] = [];
-  for (const project of await names(root)) {
-    const dir = join(root, project);
-    let files: string[];
-    try {
-      files = await fs.promises.readdir(dir);
-    } catch {
-      continue;
-    }
-    for (const name of files) {
-      if (!name.endsWith('.jsonl')) continue;
-      const path = join(dir, name);
-      const stat = await statOrNull(path);
-      if (stat) out.push({ key: `claude:${path}`, harness: HARNESS, project, ...stat });
+  for (const root of roots) {
+    for (const project of await names(root)) {
+      const dir = join(root, project);
+      let files: string[];
+      try {
+        files = await fs.promises.readdir(dir);
+      } catch {
+        continue;
+      }
+      for (const name of files) {
+        if (!name.endsWith('.jsonl')) continue;
+        const path = join(dir, name);
+        const stat = await statOrNull(path);
+        if (stat) out.push({ key: `claude:${path}`, harness: HARNESS, project, ...stat });
+      }
     }
   }
   return out;

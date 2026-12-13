@@ -68,6 +68,7 @@ function limitHint(limits: UsageLimitWindow[]): string | undefined {
  */
 export function hasUsageToShow(summary: UsageProviderSummary): boolean {
   if (summary.error) return true;
+  if (summary.accounts?.length) return true;
   if (summary.limits.length > 0) return true;
   return Boolean(
     summary.kenari?.balance
@@ -113,10 +114,19 @@ function providerHint(summary: UsageProviderSummary): string {
   // "No quota reported" would read as a provider with no quota at all; this
   // account HAS quota, and the missing piece is the credential type.
   if (summary.id === 'commandcode' && summary.limitsUnavailable) return 'API key needed';
+  const account = summary.accounts?.find((entry) => entry.active)
+    ?? summary.accounts?.find((entry) => entry.limits.length > 0)
+    ?? summary.accounts?.[0];
+  if (account) {
+    if (account.error) return 'Error';
+    if (!account.signedIn) return 'Not signed in';
+    return limitHint(account.limits) ?? 'No quota reported';
+  }
   return limitHint(summary.limits) ?? 'No quota reported';
 }
 
 /** Human-readable connection state for a provider entry. */
 export function statusLabel(provider: ProviderEntry): string {
-  return provider.error ? 'Error' : 'Connected';
+  const accountFailed = provider.summary.accounts?.some((account) => account.error);
+  return provider.error || accountFailed ? 'Error' : 'Connected';
 }

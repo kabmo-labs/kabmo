@@ -28,6 +28,8 @@
 import { fetchOmpRegistrySnapshot } from '@/server/lib/models/provider-registry.server';
 import { readProviderIconUrls } from '@/server/lib/models/provider-icon.server';
 import { buildLocalAntigravityReport } from '@/server/lib/usage/antigravity';
+import { buildHarnessAccountUsage } from '@/server/lib/usage/accounts/account-quota.server';
+import { attachAccountUsage } from '@/server/lib/usage/accounts/attach';
 import {
   ANTIGRAVITY_CREDENTIAL_SOURCE,
   ANTIGRAVITY_PROVIDER_ID,
@@ -166,11 +168,12 @@ export function localAntigravityRow(
  * `force` bypasses the provider-quota cache (see `fetchOmpUsageSnapshot`).
  */
 export async function buildUsageProviders(options: { force?: boolean } = {}): Promise<UsageProviderSummary[]> {
-  const [credentialed, snapshot, names, iconUrls] = await Promise.all([
+  const [credentialed, snapshot, names, iconUrls, accountUsage] = await Promise.all([
     listCredentialedProviders(),
     fetchOmpUsageSnapshot({ force: options.force }),
     loadProviderNames(),
     readProviderIconUrls(),
+    buildHarnessAccountUsage({ force: options.force }),
   ]);
 
   const credentials = mergeCredentials(credentialed);
@@ -274,5 +277,6 @@ export async function buildUsageProviders(options: { force?: boolean } = {}): Pr
     ));
   }
 
+  attachAccountUsage(summaries, accountUsage, names, iconUrls);
   return summaries.sort((a, b) => a.name.localeCompare(b.name));
 }

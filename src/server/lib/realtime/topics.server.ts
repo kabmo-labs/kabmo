@@ -85,6 +85,7 @@ export function initRealtimeTopics(): void {
     else if (signal === 'session-attached' && sessionId) publishSessionState(sessionId);
     else if (signal === 'schedule-changed') publishTopic(TOPIC_SCHEDULE);
     else if (signal === 'panels-changed') publishTopic(TOPIC_PANELS);
+    else if (signal === 'usage-changed') publishTopic(TOPIC_USAGE);
     else if (signal === 'models-changed') {
       publishTopic(TOPIC_MODELS);
       // A provider write is also a CREDENTIAL write (connect/disconnect, a new

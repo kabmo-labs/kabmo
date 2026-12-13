@@ -20,6 +20,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { listHarnessAccountHomes } from '@kabmo-labs/kabmo-harness/account-store';
 import { codexHome } from '@kabmo-labs/kabmo-harness/local-transcript/codex-transcript';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { dayOfIso, addUsage, countOf, projectFromCwd, statOrNull } from '@/server/lib/usage/sources/helpers';
@@ -127,16 +128,25 @@ async function root(): Promise<string> {
 }
 
 async function list(): Promise<UsageSourceFile[]> {
-  const home = await root();
+  // The host home plus every saved CODEX_HOME. A saved account's rollouts are
+  // its own history; omitting them made the Token Usage panel disagree with the
+  // quota card, which now lists those same accounts.
+  const roots = new Set([await root()]);
+  for (const account of await listHarnessAccountHomes()) {
+    if (account.harness === 'codex') roots.add(account.homePath);
+  }
+
   const out: UsageSourceFile[] = [];
-  try {
-    for (const path of new Bun.Glob('sessions/**/rollout-*.jsonl').scanSync({ cwd: home, absolute: true, onlyFiles: true })) {
-      const stat = await statOrNull(path);
-      if (stat) out.push({ key: `codex:${path}`, harness: HARNESS, project: 'codex', ...stat });
+  for (const home of roots) {
+    try {
+      for (const path of new Bun.Glob('sessions/**/rollout-*.jsonl').scanSync({ cwd: home, absolute: true, onlyFiles: true })) {
+        const stat = await statOrNull(path);
+        if (stat) out.push({ key: `codex:${path}`, harness: HARNESS, project: 'codex', ...stat });
+      }
+    } catch {
+      // An absent store is not a scan failure; it contributes nothing.
+      continue;
     }
-  } catch {
-    // An absent store is not a scan failure; it contributes nothing.
-    return [];
   }
   return out;
 }

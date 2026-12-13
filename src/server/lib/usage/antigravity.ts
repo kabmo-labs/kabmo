@@ -94,21 +94,40 @@ async function readKeyringValue(): Promise<string | null> {
   }
 }
 
-async function readTokenFile(): Promise<string | null> {
-  try {
-    return await readFile(join(antigravityHome(), TOKEN_FILE), 'utf8');
-  } catch {
-    // no-excuse-ok: catch — the file is optional; the keyring is the primary store
-    return null;
+/**
+ * Token files, in the order `agy` has written them. A saved account is a HOME,
+ * so every path is relative to it; the host login adds the keyring first.
+ */
+async function readTokenFile(home?: string): Promise<string | null> {
+  const files = home
+    ? [
+        join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'),
+        join(home, '.gemini', TOKEN_FILE),
+        join(home, 'antigravity-acp', 'acp_token.json'),
+      ]
+    : [
+        join(antigravityHome(), 'antigravity-cli', 'antigravity-oauth-token'),
+        join(antigravityHome(), TOKEN_FILE),
+      ];
+  for (const path of files) {
+    const value = await readFile(path, 'utf8').catch(() => null);
+    if (value) return value;
   }
+  return null;
 }
 
-/** The local Antigravity sign-in, or null when this machine has none. */
-export async function readLocalAntigravityCredential(): Promise<AntigravityCredential | null> {
-  const keyring = await readKeyringValue();
-  const fromKeyring = keyring ? parseAntigravityCredential(decodeKeyringSecret(keyring)) : null;
-  if (fromKeyring) return fromKeyring;
-  const file = await readTokenFile();
+/**
+ * The local Antigravity sign-in, or null when this machine (or saved home) has
+ * none. A saved account never consults the keyring: that item is machine-wide,
+ * so reading it would report another account's quota under this one's name.
+ */
+export async function readLocalAntigravityCredential(home?: string): Promise<AntigravityCredential | null> {
+  if (!home) {
+    const keyring = await readKeyringValue();
+    const fromKeyring = keyring ? parseAntigravityCredential(decodeKeyringSecret(keyring)) : null;
+    if (fromKeyring) return fromKeyring;
+  }
+  const file = await readTokenFile(home);
   return file ? parseAntigravityCredential(decodeKeyringSecret(file)) : null;
 }
 
@@ -126,13 +145,10 @@ export function usableAccessToken(credential: AntigravityCredential): string | n
 }
 
 /** The project the quota endpoint scopes by, from the CLI's own cache file. */
-async function readProjectId(): Promise<string | null> {
-  try {
-    return parseAntigravityProject(await readFile(join(antigravityHome(), PROJECT_FILE), 'utf8'));
-  } catch {
-    // no-excuse-ok: catch — a missing cache file falls through to loadCodeAssist
-    return null;
-  }
+async function readProjectId(home?: string): Promise<string | null> {
+  const root = home ? join(home, '.gemini') : antigravityHome();
+  const value = await readFile(join(root, PROJECT_FILE), 'utf8').catch(() => null);
+  return value ? parseAntigravityProject(value) : null;
 }
 
 /** Discover the Cloud Code project the way omp's oauth hook does. */
@@ -222,7 +238,8 @@ async function fetchQuotaSummary(token: string, project: string): Promise<LocalA
   return { windows: [], error: 'Antigravity quota request failed: no endpoint answered.' };
 }
 
-let cache: { until: number; report: LocalAntigravityReport } | null = null;
+/** One cache entry per account home; the host login is the `''` key. */
+const caches = new Map<string, { until: number; report: LocalAntigravityReport }>();
 
 /**
  * The machine's Antigravity quota, or null when this machine has no Antigravity
@@ -233,12 +250,14 @@ let cache: { until: number; report: LocalAntigravityReport } | null = null;
  * minute-old reading.
  */
 export async function buildLocalAntigravityReport(
-  options: { force?: boolean } = {},
+  options: { force?: boolean; home?: string } = {},
 ): Promise<LocalAntigravityReport | null> {
   const now = Date.now();
-  if (!options.force && cache && cache.until > now) return cache.report;
+  const key = options.home ?? '';
+  const cached = caches.get(key);
+  if (!options.force && cached && cached.until > now) return cached.report;
 
-  const credential = await readLocalAntigravityCredential();
+  const credential = await readLocalAntigravityCredential(options.home);
   if (!credential) return null;
 
   const token = usableAccessToken(credential);
@@ -247,21 +266,22 @@ export async function buildLocalAntigravityReport(
       windows: [],
       error: 'The Antigravity sign-in has expired. Open Antigravity once so it can renew its session.',
     };
-    cache = { until: now + CACHE_TTL_MS, report };
+    caches.set(key, { until: now + CACHE_TTL_MS, report });
     return report;
   }
 
-  const project = (await readProjectId()) ?? (await discoverProjectId(token));
+  const where = options.home ? 'this account home' : 'this machine';
+  const project = (await readProjectId(options.home)) ?? (await discoverProjectId(token));
   if (!project) {
     const report: LocalAntigravityReport = {
       windows: [],
-      error: 'Antigravity has no Cloud Code project on this machine yet. Open Antigravity once so it can create one.',
+      error: `Antigravity has no Cloud Code project in ${where} yet. Open Antigravity once so it can create one.`,
     };
-    cache = { until: now + CACHE_TTL_MS, report };
+    caches.set(key, { until: now + CACHE_TTL_MS, report });
     return report;
   }
 
   const report = await fetchQuotaSummary(token, project);
-  cache = { until: now + CACHE_TTL_MS, report };
+  caches.set(key, { until: now + CACHE_TTL_MS, report });
   return report;
 }

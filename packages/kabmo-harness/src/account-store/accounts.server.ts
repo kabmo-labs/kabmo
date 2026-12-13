@@ -184,6 +184,37 @@ export async function listHarnessAccounts(): Promise<HarnessAccountsState> {
   return state();
 }
 
+/** A saved account's home without reading its token files.
+ *
+ *  The usage readers need the DIRECTORY (and the selection), not the identity:
+ *  scanning a transcript store or querying a quota endpoint is the consumer's
+ *  job, and paying for `readAccountIdentity` once per file would turn a stat
+ *  pass into a token read. */
+export interface HarnessAccountHome {
+  id: string;
+  harness: AccountHarness;
+  label: string;
+  homePath: string;
+  /** True for the account this harness launches with. */
+  selected: boolean;
+}
+
+export async function listHarnessAccountHomes(): Promise<HarnessAccountHome[]> {
+  const [rows, selected] = await Promise.all([loadRows(), loadSelected()]);
+  const homes: HarnessAccountHome[] = [];
+  for (const row of rows) {
+    if (!accountAdapter(row.harness)) continue;
+    homes.push({
+      id: row.id,
+      harness: row.harness,
+      label: row.label,
+      homePath: row.home_path,
+      selected: selected[row.harness] === row.id,
+    });
+  }
+  return homes;
+}
+
 /** Selected account for a harness, or null for the host login. */
 export async function selectedAccountId(harness: string): Promise<string | null> {
   const selected = await loadSelected();

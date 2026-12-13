@@ -25,6 +25,8 @@ import {
   startAccountLogin,
   submitAccountLoginInput,
 } from '@kabmo-labs/kabmo-harness/account-store/account-login.server';
+import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
+import { invalidateHarnessAccountUsageCache } from '@/server/lib/usage/accounts/account-quota.server';
 
 type AccountBody = {
   op?: unknown;
@@ -39,6 +41,14 @@ function failure(error: unknown): Response {
   return json({ error: message }, { status: 400 });
 }
 
+/** A write that changes which accounts exist, or which one is active. */
+async function accountMutation(action: () => Promise<unknown>): Promise<Response> {
+  const result = await action();
+  invalidateHarnessAccountUsageCache();
+  emitRealtimeSignal('usage-changed');
+  return json(result);
+}
+
 export async function harnessAccountAction(raw: unknown): Promise<Response> {
   const body = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as AccountBody;
   const op = typeof body.op === 'string' ? body.op : '';
@@ -47,7 +57,7 @@ export async function harnessAccountAction(raw: unknown): Promise<Response> {
       const harness = typeof body.harness === 'string' ? body.harness : '';
       if (!harness) return json({ error: 'harness is required' }, { status: 400 });
       const label = typeof body.label === 'string' ? body.label : undefined;
-      return json(await createHarnessAccount(harness, label));
+      return await accountMutation(() => createHarnessAccount(harness, label));
     }
     if (op === 'select') {
       const harness = typeof body.harness === 'string' ? body.harness : '';
@@ -57,18 +67,18 @@ export async function harnessAccountAction(raw: unknown): Promise<Response> {
       if (!harness || accountId === undefined) {
         return json({ error: 'harness and accountId are required' }, { status: 400 });
       }
-      return json(await selectHarnessAccount(harness, accountId));
+      return await accountMutation(() => selectHarnessAccount(harness, accountId));
     }
     if (op === 'rename') {
       const accountId = typeof body.accountId === 'string' ? body.accountId : '';
       const label = typeof body.label === 'string' ? body.label : '';
       if (!accountId) return json({ error: 'accountId is required' }, { status: 400 });
-      return json(await renameHarnessAccount(accountId, label));
+      return await accountMutation(() => renameHarnessAccount(accountId, label));
     }
     if (op === 'verify') {
       const accountId = typeof body.accountId === 'string' ? body.accountId : '';
       if (!accountId) return json({ error: 'accountId is required' }, { status: 400 });
-      return json(await verifyHarnessAccount(accountId));
+      return await accountMutation(() => verifyHarnessAccount(accountId));
     }
     if (op === 'login-start') {
       const accountId = typeof body.accountId === 'string' ? body.accountId : '';
@@ -97,7 +107,7 @@ export async function harnessAccountAction(raw: unknown): Promise<Response> {
     if (op === 'remove') {
       const accountId = typeof body.accountId === 'string' ? body.accountId : '';
       if (!accountId) return json({ error: 'accountId is required' }, { status: 400 });
-      return json(await removeHarnessAccount(accountId));
+      return await accountMutation(() => removeHarnessAccount(accountId));
     }
     return json({ error: `Unknown account operation: ${op || '(empty)'}` }, { status: 400 });
   } catch (error) {

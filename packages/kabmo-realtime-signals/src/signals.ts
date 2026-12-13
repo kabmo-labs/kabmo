@@ -41,6 +41,11 @@ export type RealtimeSignal =
   /** The model catalog changed (a provider or model was written). */
   | 'models-changed'
   /**
+   * A saved harness account was added, removed, selected or verified. The Usage
+   * topic lists per-account credentials, so its cached report is now stale.
+   */
+  | 'usage-changed'
+  /**
    * A run's work may have changed files on disk or advanced its usage.
    *
    * Raised at a turn boundary rather than per tool: a run routinely edits

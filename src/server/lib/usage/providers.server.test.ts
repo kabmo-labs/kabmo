@@ -11,6 +11,8 @@ import {
   localAntigravityRow,
   resolveUsageTracking,
 } from '@/server/lib/usage/providers.server';
+import { attachAccountUsage } from '@/server/lib/usage/accounts/attach';
+import type { UsageAccountReading, UsageProviderSummary } from '@/shared/types';
 
 /**
  * `tracked` decides which explanation the Usage card shows when a provider has
@@ -85,6 +87,74 @@ describe('localAntigravityLimits', () => {
 
   test('a machine with no Antigravity sign-in contributes nothing', () => {
     expect(localAntigravityLimits([], null)).toEqual({ windows: [] });
+  });
+});
+
+const account = (overrides: Partial<UsageAccountReading> = {}): UsageAccountReading => ({
+  id: 'acct-1',
+  harness: 'claude',
+  label: 'Work',
+  active: true,
+  signedIn: true,
+  authKind: 'oauth',
+  limits: [{ id: 'anthropic:five_hour', label: '5-hour window', unit: 'percent', status: 'ok', usedFraction: 0.1 }],
+  ...overrides,
+});
+
+describe('attachAccountUsage', () => {
+  test('attaches readings to the provider row omp already reported', () => {
+    const summary: UsageProviderSummary = {
+      id: 'anthropic',
+      name: 'Anthropic',
+      credentialSources: ['agent.db'],
+      tracked: true,
+      limits: [],
+    };
+    attachAccountUsage(
+      [summary],
+      new Map([['anthropic', [account()]]]),
+      {},
+      new Map(),
+    );
+    expect(summary.accounts).toHaveLength(1);
+    expect(summary.credentialSources).toEqual(['agent.db', 'saved account']);
+    expect(summary.tracked).toBe(true);
+  });
+
+  test('creates a row for a login omp does not know', () => {
+    const summaries: UsageProviderSummary[] = [];
+    attachAccountUsage(
+      summaries,
+      new Map([['openai-codex', [account({ harness: 'codex', label: 'Personal', active: false })]]]),
+      {},
+      new Map([['openai-codex', '/api/provider-icon?slug=openai-codex']]),
+    );
+    expect(summaries).toEqual([{
+      id: 'openai-codex',
+      name: 'OpenAI Codex',
+      iconUrl: '/api/provider-icon?slug=openai-codex',
+      credentialSources: ['saved account'],
+      tracked: false,
+      limits: [],
+      accounts: [account({ harness: 'codex', label: 'Personal', active: false })],
+    }]);
+  });
+
+  test('an Antigravity row reaches its alternate slug', () => {
+    const summary: UsageProviderSummary = {
+      id: 'antigravity-cli',
+      name: 'Antigravity CLI',
+      credentialSources: ['antigravity'],
+      tracked: true,
+      limits: [],
+    };
+    attachAccountUsage(
+      [summary],
+      new Map([['google-antigravity', [account({ harness: 'antigravity', label: 'Google' })]]]),
+      {},
+      new Map(),
+    );
+    expect(summary.accounts?.[0]?.label).toBe('Google');
   });
 });
 

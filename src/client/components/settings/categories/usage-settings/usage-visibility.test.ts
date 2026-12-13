@@ -57,4 +57,15 @@ describe('hasUsageToShow', () => {
   test('a failed read is kept, whatever the windows say', () => {
     expect(hasUsageToShow(summary({ error: 'invalid or expired credential', limits: [] }))).toBe(true);
   });
+
+  test('a saved account is content even when it has no windows yet', () => {
+    expect(hasUsageToShow(summary({
+      tracked: false,
+      limits: [],
+      accounts: [{
+        id: 'acct-1', harness: 'claude', label: 'Work', active: false,
+        signedIn: false, authKind: 'unknown', limits: [],
+      }],
+    }))).toBe(true);
+  });
 });

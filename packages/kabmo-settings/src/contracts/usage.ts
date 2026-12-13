@@ -221,6 +221,35 @@ export interface UsageLimitWindow {
 }
 
 /**
+ * One saved CLI account's own quota reading.
+ *
+ * A provider can have several of these at once (Codex/Claude/Antigravity saved
+ * accounts are separate CLI homes), and the selected one is only a launch
+ * preference — the other accounts still have quota worth showing. The reading
+ * is per account so one expired login cannot paint the whole provider row as
+ * failed.
+ */
+export interface UsageAccountReading {
+  /** Saved-account UUID, or `system-default` for the host login. */
+  id: string;
+  /** `codex`, `claude` or `antigravity`. */
+  harness: string;
+  /** The user's label for the account. */
+  label: string;
+  email?: string;
+  /** True for the harness's currently selected launch account. */
+  active: boolean;
+  signedIn: boolean;
+  /** `oauth`, `api-key`, or `unknown`. */
+  authKind: string;
+  /** The account's own sentence about its state (sign-in hint, error, …). */
+  detail?: string;
+  limits: UsageLimitWindow[];
+  /** A failure of this account's quota read, never of the provider as a whole. */
+  error?: string;
+}
+
+/**
  * One provider row in the Usage surfaces. Only providers whose credentials
  * were actually detected are present — a provider with no key is absent from
  * `UsageReport.providers` entirely rather than shown as "not configured".
@@ -256,6 +285,11 @@ export interface UsageProviderSummary {
   limitsUnavailable?: boolean;
   /** Provider-wide caveats from its usage report (e.g. spend is omp-observed). */
   notes?: string[];
+  /**
+   * Saved CLI accounts' own readings. Present even when a provider has no
+   * omp-known credential, because a saved account IS a credential Kabmo owns.
+   */
+  accounts?: UsageAccountReading[];
   /** Human-readable failure from the provider's usage endpoint, when it failed. */
   error?: string;
   /** Native quota windows; empty when the provider exposes no usage endpoint. */

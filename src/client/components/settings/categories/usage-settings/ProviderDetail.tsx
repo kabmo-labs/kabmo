@@ -5,6 +5,7 @@ import { DeepSeekCard } from '@/client/components/settings/categories/usage-sett
 import { TokenHarborCard } from '@/client/components/settings/categories/usage-settings/TokenHarborCard';
 import { TokenPortalCard } from '@/client/components/settings/categories/usage-settings/TokenPortalCard';
 import { LimitsSection } from '@/client/components/settings/categories/usage-settings/LimitsSection';
+import { AccountQuotaSections } from '@/client/components/settings/categories/usage-settings/AccountQuotaSections';
 
 const DEEPSEEK_NOTE =
   'DeepSeek exposes no usage or quota API — only the prepaid balance (and the web console at platform.deepseek.com) is available.';
@@ -36,6 +37,9 @@ interface ProviderDetailProps {
 export function ProviderDetail({ summary }: ProviderDetailProps) {
   const hasRichReport = Boolean(summary.kenari || summary.deepseek || summary.tokenHarbor || summary.tokenPortal);
   const note = summary.tokenHarbor ? TOKEN_HARBOR_NOTE : summary.deepseek ? DEEPSEEK_NOTE : undefined;
+  // With saved accounts, an empty `limits` array means "omp reported none",
+  // not "this provider has nothing to show" — the account sections carry it.
+  const showProviderLimits = summary.limits.length > 0 || (!summary.error && !summary.accounts?.length);
 
   return (
     <ProviderCard
@@ -55,7 +59,7 @@ export function ProviderDetail({ summary }: ProviderDetailProps) {
           the generic windows would only duplicate them. When the provider
           failed outright and reported no windows, the error line above already
           says so — a second "no quota source" note would contradict it. */}
-      {!hasRichReport && (summary.limits.length > 0 || !summary.error) && (
+      {!hasRichReport && showProviderLimits && (
         <LimitsSection
           providerId={summary.id}
           limits={summary.limits}
@@ -66,6 +70,10 @@ export function ProviderDetail({ summary }: ProviderDetailProps) {
             : {})}
           notes={summary.notes}
         />
+      )}
+
+      {summary.accounts && summary.accounts.length > 0 && (
+        <AccountQuotaSections providerId={summary.id} accounts={summary.accounts} />
       )}
     </ProviderCard>
   );
