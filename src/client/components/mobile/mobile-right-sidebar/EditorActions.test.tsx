@@ -21,7 +21,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
-import { EditorHeader } from '@/client/components/mobile/mobile-right-sidebar/Header';
+import { EditorActions } from '@/client/components/mobile/mobile-right-sidebar/EditorActions';
 import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
@@ -49,7 +49,7 @@ afterAll(() => {
  * `header-controls/index.test.tsx` established.
  */
 function mount(
-  overrides: Partial<Parameters<typeof EditorHeader>[0]> = {},
+  overrides: Partial<Parameters<typeof EditorActions>[0]> = {},
   width = 390,
 ): HTMLElement {
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true, writable: true });
@@ -57,8 +57,7 @@ function mount(
   document.body.append(container);
   act(() =>
     render(
-      h(EditorHeader, {
-        fileName: 'AGENTS.md',
+      h(EditorActions, {
         hasPreview: true,
         isPreview: true,
         hasReview: true,
@@ -66,7 +65,6 @@ function mount(
         onToggleReview: () => {},
         wordWrap: true,
         copied: false,
-        onClose: () => {},
         onTogglePreview: () => {},
         onToggleFind: () => {},
         findOpen: false,
@@ -86,7 +84,7 @@ function mount(
 const labels = (root: HTMLElement) =>
   [...root.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'));
 
-describe('the phone editor title bar', () => {
+describe('the phone editor actions row', () => {
   test('every control carries an accessible name, not just a title', () => {
     const root = mount();
     for (const button of root.querySelectorAll('button')) {

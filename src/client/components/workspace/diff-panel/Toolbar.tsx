@@ -292,7 +292,7 @@ export function DiffToolbar({
     <div className="@container flex items-center justify-between px-3 py-1.5 bg-paper border-b border-ink/10 text-xs font-sans select-none flex-shrink-0 gap-2 min-w-0">
       {/* Left: File name and status badge. Hidden when the panel is narrow —
           the editor tab already carries the name and the status character, and
-          the mobile diff header carries both. */}
+          the mobile tab carries both. */}
       <div className="hidden @[560px]:flex items-center space-x-2 min-w-0 pr-2">
         <FileIcon name={fileName} size={14} className="flex-shrink-0" />
         <span className="font-mono text-ink font-medium truncate" title={filePath}>

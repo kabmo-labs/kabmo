@@ -4,7 +4,7 @@
  */
 
 /**
- * Mobile editor top bar: back/close, file identity, and the file actions.
+ * The phone editor's actions row, under the tab strip like a desktop pane.
  *
  * **Nine controls never fit one 390px row.** They used to try, at `p-1.5` each,
  * which measured every control at **27x27** — under the 36px phone-chrome box
@@ -22,7 +22,6 @@
 
 import { useMemo } from 'preact/hooks';
 import {
-  ArrowLeft,
   Check,
   Copy,
   Download,
@@ -35,14 +34,12 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-preact';
-import { FileIcon } from '@/client/components/common/file-icon';
 import { EditorAction, EDITOR_ACTION_GLYPH_PX } from '@/client/components/mobile/mobile-right-sidebar/Action';
 import { EditorOverflowMenu } from '@/client/components/mobile/mobile-right-sidebar/Overflow';
-import { phoneRowStyle } from '@/client/lib/ui/phone-row';
+import { CONTROL_ROW_HEIGHT } from '@/client/lib/ui/control-plate';
 import { useViewportAtLeast } from '@/client/hooks/ui/media-query';
 
-interface EditorHeaderProps {
-  fileName: string;
+interface EditorActionsProps {
   /** The file has a rendered form (markdown prose, CSV grid, SVG), so the eye toggles. */
   hasPreview: boolean;
   isPreview: boolean;
@@ -58,7 +55,6 @@ interface EditorHeaderProps {
   missing?: boolean;
   /** Save, offered ONLY while the file is missing. */
   onSave?: () => void;
-  onClose: () => void;
   onTogglePreview: () => void;
   /** Find/replace in the file. The phone had no way to search a file at all. */
   onToggleFind: () => void;
@@ -81,8 +77,7 @@ interface EditorHeaderProps {
  */
 const FOLD_BELOW_PX = 420;
 
-export function EditorHeader({
-  fileName,
+export function EditorActions({
   hasPreview,
   isPreview,
   hasReview,
@@ -93,7 +88,6 @@ export function EditorHeader({
   byteViewer = false,
   missing = false,
   onSave,
-  onClose,
   onTogglePreview,
   onToggleFind,
   findOpen,
@@ -102,7 +96,7 @@ export function EditorHeader({
   onZoomIn,
   onCopy,
   onDownload,
-}: EditorHeaderProps) {
+}: EditorActionsProps) {
   // A hook, so it is called before any early return (there is none here, but the
   // rule is the reason it sits at the top).
   const roomy = useViewportAtLeast(FOLD_BELOW_PX);
@@ -126,32 +120,11 @@ export function EditorHeader({
   }, [byteViewer, roomy, wordWrap, copied, onToggleWrap, onZoomOut, onZoomIn, onCopy, onDownload]);
 
   return (
-    <header
-      data-mobile-editor-header=""
-      className="bg-canvas border-b border-ink/10 flex items-center justify-between gap-1 px-3 flex-shrink-0 titlebar-drag-region"
-      style={{
-        ...phoneRowStyle(),
-        // The floating card owns the notch, so its header is the same 40px row
-        // the rest of the phone chrome draws. Classic keeps the phone row.
-        height:
-          'var(--mobile-editor-header-height, calc(3.5rem + env(safe-area-inset-top, 0px)))',
-        paddingTop: 'var(--mobile-editor-header-padding-top, env(safe-area-inset-top, 0px))',
-      }}
+    <div
+      data-mobile-editor-actions=""
+      className={`${CONTROL_ROW_HEIGHT.desktop} bg-paper border-b border-ink/10 flex items-center justify-end gap-1 px-3 flex-shrink-0`}
     >
-      <div className="flex items-center gap-1 min-w-0 titlebar-no-drag">
-        <EditorAction label="Close editor" onClick={onClose}>
-          <ArrowLeft size={EDITOR_ACTION_GLYPH_PX} strokeWidth={2} />
-        </EditorAction>
-
-        <div className="flex min-w-0 items-center gap-1.5">
-          <FileIcon name={fileName} size={15} className={`flex-shrink-0${missing ? ' text-error-text' : ''}`} />
-          <span className={`truncate font-semibold text-xs${missing ? ' text-error-text line-through' : ' text-ink'}`}>
-            {fileName}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-none items-center gap-0.5 text-ink/70 titlebar-no-drag">
+      <div className="flex flex-none items-center gap-0.5 text-ink/70">
         {/* Only while the file is gone. With it present the debounced autosave
             and the closing flush already own every write, and a Save here would
             be a second way to do what typing already did. Missing is the one
@@ -205,6 +178,6 @@ export function EditorHeader({
 
         {folded.length > 0 && <EditorOverflowMenu actions={folded} />}
       </div>
-    </header>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import type { CodeSurfaceHandle } from '@/client/components/common/code-surface';
 import { countConflicts } from '@/client/components/common/code-surface/conflict-markers';
-import { EditorHeader } from '@/client/components/mobile/mobile-right-sidebar/Header';
+import { EditorActions } from '@/client/components/mobile/mobile-right-sidebar/EditorActions';
 import { MobileSurfaceTabs } from '@/client/components/mobile/mobile-right-sidebar/Tabs';
 import { SaveDeletedFileModal } from '@/client/components/workspace/editor/SaveDeletedFileModal';
 import { ExternalChangeStrip } from '@/client/components/workspace/editor/ExternalChangeStrip';
@@ -192,8 +192,17 @@ export function MobileFullEditor({ file, tabs, missing = false, onClose, onFileS
     >
       <EditorDropOverlay visible={drop.isDragging} />
       
-      <EditorHeader
-        fileName={file.name}
+      <MobileSurfaceTabs
+        files={tabs.files}
+        activeId={file.id}
+        missingIds={tabs.missingIds}
+        onSelect={tabs.onSelect}
+        onClose={tabs.onClose}
+        onCloseSurface={onClose}
+        closeLabel="Close editor"
+      />
+
+      <EditorActions
         hasPreview={hasPreview}
         isPreview={isPreview}
         wordWrap={wordWrap}
@@ -201,7 +210,6 @@ export function MobileFullEditor({ file, tabs, missing = false, onClose, onFileS
         byteViewer={byteViewer}
         missing={missing}
         onSave={editor.saveNow}
-        onClose={onClose}
         onTogglePreview={togglePreview}
         hasReview={hasReview}
         isReviewing={hasReview && review.active}
@@ -213,14 +221,6 @@ export function MobileFullEditor({ file, tabs, missing = false, onClose, onFileS
         onZoomIn={() => setFontSize(prev => Math.min(EDITOR_MAX_FONT_SIZE, prev + 1))}
         onCopy={editor.copy}
         onDownload={editor.download}
-      />
-
-      <MobileSurfaceTabs
-        files={tabs.files}
-        activeId={file.id}
-        missingIds={tabs.missingIds}
-        onSelect={tabs.onSelect}
-        onClose={tabs.onClose}
       />
 
 {missing && <MissingFileBanner />}
@@ -236,7 +236,7 @@ export function MobileFullEditor({ file, tabs, missing = false, onClose, onFileS
         />
       )}
 
-      {/* Find/replace, as a ROW under the header rather than a floating card: the
+      {/* Find/replace, as a ROW under the actions rather than a floating card: the
           desktop bar is 330px wide, and on a 390px screen a floating card would cover
           the very lines it is searching. `FindWidget` is absolutely positioned in its
           own stylesheet, so it is wrapped in a `relative` box that owns its own row. */}

@@ -67,7 +67,7 @@ describe('the phone surface tab strip', () => {
   test('draws one tab per open file and diff, marking the active one', () => {
     const root = mount();
     const chips = tabs(root);
-    expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['notes.txt', 'a.ts (Diff)']);
+    expect(chips.map((chip) => chip.querySelector('span')?.textContent)).toEqual(['notes.txt', 'a.ts (Diff)']);
     expect(chips[0]?.getAttribute('aria-selected')).toBe('true');
     expect(chips[1]?.getAttribute('aria-selected')).toBe('false');
   });
@@ -98,6 +98,52 @@ describe('the phone surface tab strip', () => {
     expect(name?.className).toContain('text-error-text');
     expect(name?.className).toContain('line-through');
     expect(tabs(root)[0]?.getAttribute('title')).toContain('file no longer exists');
+  });
+
+  test('a diff tab carries the git status badge', () => {
+    const root = mount();
+    const diffTab = tabs(root)[1]!;
+    const badge = [...diffTab.querySelectorAll('span')].find((span) => span.textContent === 'M');
+    expect(badge).toBeDefined();
+    expect(badge?.getAttribute('title')).toBe('Modified');
+  });
+
+  test('the strip carries the surface close action', () => {
+    let closed = 0;
+    const root = mount({
+      onCloseSurface: () => {
+        closed += 1;
+      },
+      closeLabel: 'Close editor',
+    });
+    const close = root.querySelector('[aria-label="Close editor"]') as HTMLElement | null;
+    expect(close).not.toBeNull();
+    act(() => close?.click());
+    expect(closed).toBe(1);
+  });
+
+  test('the active tab uses the right panel connected-tab surface', () => {
+    const root = mount();
+    const active = tabs(root)[0]!;
+    const chip = active.parentElement as HTMLElement;
+    expect(chip.className).toContain('bg-paper');
+    expect(chip.className).toContain('rounded-t-md');
+    expect(chip.className).toContain('border-x');
+    expect(chip.className).toContain('border-t');
+    expect(chip.className).toContain('border-ink/20');
+    expect(chip.className).not.toContain('bg-ink');
+    expect(chip.style.borderTopLeftRadius).toBe('8px');
+    expect(chip.style.borderTopRightRadius).toBe('8px');
+  });
+
+  test('an inactive tab draws the shared hover plate behind it', () => {
+    const root = mount();
+    const wrapper = tabs(root)[1]!.closest('[data-editor-tab]') as HTMLElement;
+    const hover = wrapper.querySelector('[data-mobile-tab-hover]') as HTMLElement | null;
+    expect(hover).not.toBeNull();
+    expect(hover?.className).toContain('top-0.5');
+    expect(hover?.className).toContain('bottom-0');
+    expect(hover?.className).toContain('rounded-t-md');
   });
 
   test('arrow keys move the selection and focus along the strip', () => {

@@ -279,7 +279,7 @@ describe('the phone floating chrome', () => {
     expect(
       ruleBody(
         css,
-        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-header],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff-header],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-surface-tabs],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-status]",
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-surface-tabs],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-actions],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-status]",
       ),
     ).toContain('background-color: transparent');
 
@@ -296,6 +296,7 @@ describe('the phone floating chrome', () => {
     expect(band).toContain('var(--settings-band-height');
     expect(editor).toContain('data-mobile-editor=""');
     expect(editor).toContain('MobileSurfaceTabs');
+    expect(editor).toContain('EditorActions');
     expect(diff).toContain('data-mobile-diff=""');
     expect(diff).toContain('MobileSurfaceTabs');
   });

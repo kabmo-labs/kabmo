@@ -94,8 +94,7 @@ describe('window-drag contract', () => {
       'src/client/components/mobile/mobile-main-view/Header.tsx',
       'src/client/components/mobile/mobile-session-sidebar/Header.tsx',
       'src/client/components/mobile/mobile-right-sidebar/Chrome.tsx',
-      'src/client/components/mobile/mobile-right-sidebar/Header.tsx',
-      'src/client/components/mobile/mobile-right-sidebar/FullDiff.tsx',
+      'src/client/components/mobile/mobile-right-sidebar/Tabs.tsx',
     ]) {
       expect(source(path)).toContain('phoneRowStyle(');
     }

@@ -606,9 +606,8 @@ html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff] 
 
 /* The header is the card's own top edge; the shared row is a flat canvas strip
  * and would paint a second surface inside the card. */
-html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-header],
-html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff-header],
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-surface-tabs],
+html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-actions],
 html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-status] {
   background-color: transparent;
   border-color: var(--float-hairline);
