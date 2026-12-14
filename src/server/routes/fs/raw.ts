@@ -10,6 +10,7 @@ import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { getDefaultFsRoot, resolveReferencedPath, resolveRoot, resolveWithinRoot } from '@kabmo-labs/kabmo-workspace/root/root';
 import { EDITOR_MAX_BYTES_BY_EXT, unsupportedEditorMessage } from '@kabmo-labs/kabmo-fs/media/file-kind';
 import { getFileExtension, getRawContentType } from '@kabmo-labs/kabmo-fs/media/mime';
+import { downloadDisposition, safeDownloadFileName } from '@/server/lib/http/download-name';
 
 /**
  * GET /api/fs/raw?path=<rel>&root=<abs>&repo=<rel> — the file's bytes, verbatim.
@@ -35,6 +36,8 @@ import { getFileExtension, getRawContentType } from '@kabmo-labs/kabmo-fs/media/
 export async function serveRawFile({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const filePath = url.searchParams.get('path');
+  const download = url.searchParams.get('download') === '1';
+  const probe = url.searchParams.get('probe') === '1';
 
   if (!filePath) {
     return json({ error: 'Missing path' }, { status: 400 });
@@ -103,6 +106,12 @@ export async function serveRawFile({ request }: LoaderFunctionArgs) {
       );
     }
 
+    const name = safeDownloadFileName(cleanPath);
+    // The client validates a download before handing the URL to a native
+    // shell's own download machinery, so a refusal is reported in words
+    // instead of saved as a JSON error body under a `.png` name.
+    if (probe) return json({ ok: true, name });
+
     // `no-store` because a raw read is how a refreshed view sees a file that
     // changed on disk under the same path; an immutable image URL would pin the
     // old bytes for the life of the tab.
@@ -110,7 +119,7 @@ export async function serveRawFile({ request }: LoaderFunctionArgs) {
       headers: {
         'content-type': getRawContentType(cleanPath) ?? 'application/octet-stream',
         'content-length': String(stat.size),
-        'content-disposition': `inline; filename="${safeFileName(cleanPath)}"`,
+        'content-disposition': downloadDisposition(name, download ? 'attachment' : 'inline'),
         'cache-control': 'no-store',
       },
     });
@@ -119,13 +128,3 @@ export async function serveRawFile({ request }: LoaderFunctionArgs) {
   }
 }
 
-/**
- * The filename for `content-disposition`. Only ASCII-printable characters
- * survive: the header is latin-1, and a non-ASCII byte (or a quote) in a
- * filename would either corrupt the header or break out of the quoted string.
- */
-function safeFileName(cleanPath: string): string {
-  const base = cleanPath.split('/').pop() ?? 'file';
-  const ascii = base.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
-  return ascii || 'file';
-}

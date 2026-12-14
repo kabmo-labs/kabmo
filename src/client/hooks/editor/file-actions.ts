@@ -11,7 +11,7 @@
  * needs the URL variant.
  */
 
-import { saveBlob } from '@/client/lib/browser/download';
+import { saveUrl, withDownloadFlag, withQueryParam } from '@/client/lib/browser/download';
 
 /**
  * Download a URL's bytes under `name`. Used for images, whose content never
@@ -19,9 +19,14 @@ import { saveBlob } from '@/client/lib/browser/download';
  * picture is never held in memory just because its tab is open.
  */
 export async function downloadUrl(url: string, name: string): Promise<void> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  saveBlob(await res.blob(), name);
+  const target = withDownloadFlag(url);
+  const probe = withQueryParam(target, 'probe', '1');
+  const res = await fetch(probe, { headers: { accept: 'application/json' } });
+  const body = (await res.json().catch(() => null)) as
+    | { ok?: boolean; name?: string; error?: string }
+    | null;
+  if (!res.ok || !body?.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
+  saveUrl(target, body.name ?? name);
 }
 
 /**

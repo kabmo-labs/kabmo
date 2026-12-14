@@ -46,6 +46,17 @@ pub fn safe_name(suggested: &str) -> String {
     }
 }
 
+/// The destination for one suggested filename: sanitized, then numbered if it
+/// already exists. Both halves decide whether a download is findable and whether
+/// it overwrites the user's own file, so they travel together.
+pub fn destination(
+    suggested: &str,
+    directory: &Path,
+    exists: impl Fn(&Path) -> bool,
+) -> PathBuf {
+    unique_path(directory, &safe_name(suggested), exists)
+}
+
 /// `name.png` → `name 2.png` when `name.png` is taken.
 ///
 /// A duplicate is never overwritten: the existing file may be the user's own,

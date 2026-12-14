@@ -105,8 +105,15 @@
       dialog still closes that surface. Without this flag the platform always
       runs the legacy press after the gesture, with no live information.
     -->
+    <!--
+      Cleartext is declared BOTH here and in the network security config:
+      DownloadManager runs the fetch outside the WebView process and on some
+      releases asks the app's coarse cleartext flag, so a plain-http download
+      would queue and fail while the page itself loaded fine.
+    -->
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

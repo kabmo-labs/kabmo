@@ -576,18 +576,23 @@ impl Shell {
             return;
         };
         context.connect_download_started(|_context, download| {
-            let Some(directory) = downloads::directory() else {
-                eprintln!("[kabmo] download: no Downloads directory to save into");
-                return;
-            };
-            let suggested = download
-                .response()
-                .and_then(|response| response.suggested_filename())
-                .map(|name| name.to_string())
-                .unwrap_or_default();
-            let name = downloads::safe_name(&suggested);
-            let target = downloads::unique_path(&directory, &name, |path| path.exists());
-            download.set_destination(&target.to_string_lossy());
+            // `decide-destination` fires AFTER the response, with WebKit's own
+            // suggested filename. Choosing the destination in
+            // `download-started` read `response()` too early: it was None, so
+            // every file was saved as `download` without its extension.
+            download.connect_decide_destination(|download, suggested_filename| {
+                let Some(directory) = downloads::directory() else {
+                    eprintln!("[kabmo] download: no Downloads directory to save into");
+                    return false;
+                };
+                let target = downloads::destination(
+                    suggested_filename,
+                    &directory,
+                    |path| path.exists(),
+                );
+                download.set_destination(&target.to_string_lossy());
+                true
+            });
         });
     }
 

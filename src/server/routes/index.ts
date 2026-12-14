@@ -14,6 +14,7 @@ import { fsBindings } from '@/server/routes/fs';
 import { foldersBindings } from '@/server/routes/folders';
 import { worktreesBindings } from '@/server/routes/worktrees';
 import { filesBindings } from '@/server/routes/files';
+import { downloadBindings } from '@/server/routes/download';
 import { telemetryBindings } from '@/server/routes/telemetry';
 import { terminalBindings } from '@/server/routes/terminal';
 import { terminalWsRoutes } from '@/server/routes/terminal/ws';
@@ -54,6 +55,7 @@ const allBindings: HandlerBinding[] = [
   ...foldersBindings,
   ...worktreesBindings,
   ...filesBindings,
+  ...downloadBindings,
   ...telemetryBindings,
   ...terminalBindings,
   ...browserBindings,

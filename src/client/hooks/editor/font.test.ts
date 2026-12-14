@@ -12,9 +12,10 @@
  * Fira Code still behind it, and a live change reaches an already-mounted editor
  * through the window event rather than a prop captured at boot.
  *
- * The file-action cases pin the request each path makes — a download anchor for
- * `saveBlob`, a fetch for an image's bytes — because the two paths must not
- * drift apart, and the failure of either is the caller's only signal.
+ * The file-action cases pin the request each path makes — a validated server
+ * download URL handed to the anchor, a fetch for an image's bytes — because the
+ * two paths must not drift apart, and the failure of either is the caller's
+ * only signal.
  *
  * The save cases pin the multipart shape the server rebuilds the file from,
  * including the line ending that travels as its own field, and the rule that
@@ -32,7 +33,6 @@ import {
   useEditorFontStack,
 } from '@/client/hooks/editor/font';
 import { copyImageToClipboard, downloadUrl } from '@/client/hooks/editor/file-actions';
-import { saveBlob } from '@/client/lib/browser/download';
 import { EDITOR_DEFAULT_FONT_FAMILY, EDITOR_FONT_FAMILY } from '@/shared/lib/code/editor/typography';
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 
@@ -44,13 +44,8 @@ const DOM_GLOBALS = [
 /** The runner's own fetch, restored after every test that stubs one. */
 /** The runner's own fetch, reached through `Bun` so a stub leaked onto the global cannot be mistaken for it. */
 const nativeFetch = Bun.fetch;
-/** Set by a stub so a test can read the Blob handed to the download anchor. */
-let lastBlob: Blob | null = null;
-/** URLs handed to `createObjectURL`, and the ones revoked. */
-let created: string[] = [];
-let revoked: string[] = [];
 /** The anchor the download path actually clicked. */
-let clicked: { href: string; download: string }[] = [];
+let clicked: { href: string; download: string; connected: boolean }[] = [];
 
 /** The runner's own globals, put back once this file's DOM work is done. */
 const native: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
@@ -64,15 +59,8 @@ beforeAll(() => {
   }
   nativeClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   nativeClipboardItem = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
-  URL.createObjectURL = (blob: Blob | MediaSource) => {
-    lastBlob = blob as Blob;
-    const url = `blob:test/${created.length + 1}`;
-    created.push(url);
-    return url;
-  };
-  URL.revokeObjectURL = (url: string) => { revoked.push(url); };
   HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
-    clicked.push({ href: this.href, download: this.download });
+    clicked.push({ href: this.href, download: this.download, connected: this.isConnected });
   };
 });
 
@@ -89,9 +77,6 @@ afterEach(() => {
   if (container) render(null, container);
   container?.remove();
   globalThis.fetch = nativeFetch;
-  lastBlob = null;
-  created = [];
-  revoked = [];
   clicked = [];
 });
 
@@ -192,7 +177,12 @@ describe('the editor font setting', () => {
 // ── file-actions.ts ─────────────────────────────────────────────────────────
 
 /** A canned fetch, recording the URL it was asked for. */
-function stubFetch(answer: { ok: boolean; status: number; blob?: () => Promise<Blob> }): { urls: string[] } {
+function stubFetch(answer: {
+  ok: boolean;
+  status: number;
+  blob?: () => Promise<Blob>;
+  json?: () => Promise<unknown>;
+}): { urls: string[] } {
   const urls: string[] = [];
   globalThis.fetch = (async (input: unknown) => {
     urls.push(String(input));
@@ -200,34 +190,40 @@ function stubFetch(answer: { ok: boolean; status: number; blob?: () => Promise<B
       ok: answer.ok,
       status: answer.status,
       blob: answer.blob ?? (async () => new Blob(['bytes'], { type: 'image/png' })),
+      json: answer.json ?? (async () => ({})),
     };
   }) as unknown as typeof fetch;
   return { urls };
 }
 
-describe('saveBlob', () => {
-  test('hands the browser a download and releases the object URL again', () => {
-    const blob = new Blob(['# hi'], { type: 'text/markdown' });
-    saveBlob(blob, 'notes.md');
-
-    expect(clicked).toEqual([{ href: 'blob:test/1', download: 'notes.md' }]);
-    expect(revoked).toEqual(['blob:test/1']);
-  });
-});
-
 describe('downloadUrl', () => {
-  test('fetches the bytes and downloads them under the given name', async () => {
-    const { urls } = stubFetch({ ok: true, status: 200 });
-    await downloadUrl('/api/fs/raw?path=a.png', 'a.png');
+  test('validates the raw URL, then hands the shell an attachment URL', async () => {
+    const { urls } = stubFetch({ ok: true, status: 200, json: async () => ({ ok: true, name: 'a.png' }) });
+    await downloadUrl('/api/fs/raw?path=a.png&root=%2Fws', 'ignored.png');
 
-    expect(urls).toEqual(['/api/fs/raw?path=a.png']);
-    expect(lastBlob?.type).toBe('image/png');
-    expect(clicked.map((c) => c.download)).toEqual(['a.png']);
+    expect(urls).toEqual(['/api/fs/raw?path=a.png&root=%2Fws&download=1&probe=1']);
+    expect(clicked).toEqual([
+      {
+        href: 'http://localhost/api/fs/raw?path=a.png&root=%2Fws&download=1',
+        download: 'a.png',
+        connected: true,
+      },
+    ]);
   });
 
-  test('a refused response throws instead of downloading an error page', async () => {
+  test('a refused probe throws instead of downloading an error page', async () => {
     stubFetch({ ok: false, status: 404 });
     await expect(downloadUrl('/api/fs/raw?path=gone.png', 'gone.png')).rejects.toThrow('HTTP 404');
+    expect(clicked).toEqual([]);
+  });
+
+  test('the server refusal sentence is reported', async () => {
+    stubFetch({
+      ok: false,
+      status: 415,
+      json: async () => ({ error: 'This file is too large to open.' }),
+    });
+    await expect(downloadUrl('/api/fs/raw?path=big.pdf', 'big.pdf')).rejects.toThrow('too large');
     expect(clicked).toEqual([]);
   });
 });

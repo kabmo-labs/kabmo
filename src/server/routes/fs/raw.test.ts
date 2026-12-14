@@ -31,10 +31,11 @@ afterEach(() => {
   fs.rmSync(DIR, { recursive: true, force: true });
 });
 
-async function raw(relPath: string, init?: RequestInit) {
+async function raw(relPath: string, init?: RequestInit, extra: Record<string, string> = {}) {
   const url = new URL('http://localhost/api/fs/raw');
   url.searchParams.set('path', relPath);
   url.searchParams.set('root', DIR);
+  for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
   const res = await serveRawFile({ request: new Request(url, init) } as never);
   return res;
 }
@@ -165,5 +166,35 @@ describe('fs raw route', () => {
   test('a missing file is a 404', async () => {
     const res = await raw('ghost.pdf');
     expect(res.status).toBe(404);
+  });
+
+  // A native shell downloads only an HTTP URL, so the editor's image and document
+  // downloads come through this route with `download=1`; the probe validates it
+  // before the shell is handed the URL, and the attachment disposition is what
+  // makes an image save instead of open in place.
+  test('download=1 serves an attachment with a safe name', async () => {
+    write('notes: draft?.txt', new TextEncoder().encode('hello'));
+    const res = await raw('notes: draft?.txt', undefined, { download: '1' });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="notes_ draft_.txt"');
+    expect(await res.text()).toBe('hello');
+  });
+
+  test('probe=1 validates the file and names it without streaming bytes', async () => {
+    write('report.pdf', new Uint8Array([0x25, 0x50]));
+    const res = await raw('report.pdf', undefined, { download: '1', probe: '1' });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual({ ok: true, name: 'report.pdf' });
+  });
+
+  test('probe=1 reports the same refusal as the download itself', async () => {
+    write('huge.pdf', new Uint8Array(PDF_MAX_FILE_BYTES + 1).fill(0x25));
+    const res = await raw('huge.pdf', undefined, { download: '1', probe: '1' });
+
+    expect(res.status).toBe(415);
+    expect((await res.json()) as { error?: string }).toMatchObject({ kind: 'too-large' });
   });
 });

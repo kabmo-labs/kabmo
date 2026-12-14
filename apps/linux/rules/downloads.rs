@@ -11,7 +11,7 @@
 
 use std::path::PathBuf;
 
-use kabmo_desktop::downloads::{is_attachment, safe_name, unique_path};
+use kabmo_desktop::downloads::{destination, is_attachment, safe_name, unique_path};
 
 use crate::support::Runner;
 
@@ -56,6 +56,14 @@ pub fn cases(r: &mut Runner) {
     r.check(
         "a name without an extension still numbers",
         unique_path(&directory, "qr", exists(vec!["qr"])) == directory.join("qr 2"),
+    );
+    r.check(
+        "the destination sanitizes and numbers in one rule",
+        destination(
+            "../../qr.png",
+            &directory,
+            exists(vec!["qr.png"]),
+        ) == directory.join("qr 2.png"),
     );
 
     r.group("downloads — the disposition");

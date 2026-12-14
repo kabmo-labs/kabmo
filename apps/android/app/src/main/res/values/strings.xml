@@ -131,4 +131,10 @@
          file is the point — the user picked it and has no other way to learn
          which one failed. -->
     <string name="open_failed">Could not read %1$s.</string>
+
+    <!-- A download the WebView could not hand to DownloadManager. Every
+         failure is a sentence rather than a button that does nothing. -->
+    <string name="download_not_supported">Kabmo could not download this link. Try downloading the file again.</string>
+    <string name="download_failed">The download could not start.</string>
+    <string name="download_storage_permission">Storage permission is needed to save the download in Downloads.</string>
 </resources>

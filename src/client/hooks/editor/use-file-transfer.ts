@@ -9,17 +9,18 @@
  * Split from `useFileEditor` because the paths genuinely differ by kind, and
  * the difference is not cosmetic — it decides WHERE the bytes come from:
  *
- * - text is copied from the in-memory buffer and written to a Blob;
- * - an image is copied as a picture and downloaded from its URL (or its live
- *   handle, for a dropped file);
+ * - text is copied from the in-memory buffer and downloaded by staging that
+ *   buffer through the server, because native shells cannot download a Blob;
+ * - an image is copied as a picture and downloaded from its server URL (or its
+ *   live handle, for a dropped file);
  * - every other byte viewer (PDF, DOCX, workbook) has NO text buffer at all —
- *   the read is skipped — so a download that fell back to `content` would write
- *   a zero-byte file. It fetches the bytes from the byte source instead.
+ *   the read is skipped — so a server-backed viewer downloads its raw URL and a
+ *   handle/device-backed one stages the bytes it reads.
  */
 
 import { useCallback, useState } from 'preact/hooks';
 import { copyImageToClipboard, downloadUrl } from '@/client/hooks/editor/file-actions';
-import { saveBlob } from '@/client/lib/browser/download';
+import { stageDownload } from '@/client/lib/browser/download';
 import type { ByteSource } from '@/client/components/workspace/editor/viewers/bytes';
 
 interface FileTransferTarget {
@@ -97,17 +98,26 @@ export function useFileTransfer({
       void downloadUrl(imageUrl, target.name).catch(() => {});
       return;
     }
-    // A byte viewer with no URL (a dropped file): read its bytes and save them.
+    // A server-backed byte viewer downloads its own raw URL, with the same
+    // validation as an image; only a handle/device file needs its bytes staged.
     if (byteViewer) {
+      if (byteSource?.url) {
+        void downloadUrl(byteSource.url, target.name).catch(() => {});
+        return;
+      }
       const load = byteSource?.loadBytes;
       if (!load) return;
       const mimeType = byteSource?.mimeType;
       void load()
-        .then((bytes) => saveBlob(mimeType ? new Blob([bytes], { type: mimeType }) : new Blob([bytes]), target.name))
+        .then((bytes) =>
+          stageDownload(mimeType ? new Blob([bytes], { type: mimeType }) : new Blob([bytes]), target.name),
+        )
         .catch(() => {});
       return;
     }
-    saveBlob(new Blob([downloadContent], { type: downloadMimeType }), target.name);
+    // Text is the in-memory buffer (it may be unsaved), so the bytes travel to
+    // the server and the download is the returned HTTP URL.
+    void stageDownload(new Blob([downloadContent], { type: downloadMimeType }), target.name).catch(() => {});
   }, [target, downloadContent, downloadMimeType, imageUrl, byteViewer, byteSource]);
 
   return { copied, copy, download };

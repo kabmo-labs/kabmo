@@ -587,6 +587,9 @@ class MainActivity : Activity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // The download storage prompt (API <= 28) is its own flow; it belongs
+        // to KabmoDownloads and must not be read as a capture answer.
+        if (KabmoDownloads.onRequestPermissionsResult(this, requestCode, grantResults)) return
         if (requestCode != KabmoChromeClient.REQUEST_CAPTURE) return
         val granted = permissions
             .filterIndexed { index, _ ->
