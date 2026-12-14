@@ -19,6 +19,7 @@
 
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 import { toTitleCase } from '@/shared/lib/chat/title-case';
+import { capitalizeFirstLetter } from '@/shared/lib/chat/capitalize';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { parseAskQuestions } from '@/shared/lib/chat/ask-questions';
 import { procOpLabel, procPathOf, procViewOf } from '@kabmo-labs/kabmo-omp/proc/proc';
@@ -51,7 +52,7 @@ function subtitleFromTitle(title: string): { title: string; subtitle?: string } 
   return { title: toTitleCase(parts[0].trim()), subtitle: parts.slice(1).join(' — ').trim() };
 }
 
-export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHeader {
+function deriveToolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHeader {
   // ── proc:// calls: the URL names the process and the operation ────────────
   // The transport is `read`/`write`, so without this the card said "Write" for
   // a service stop and "Read" for a job status. The op comes from the result
@@ -162,6 +163,19 @@ export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHea
 
   if (tool.title) return { title: toTitleCase(tool.title) };
   return { title: toTitleCase(toolKey || tool.name || 'Tool Call') };
+}
+
+/**
+ * The header a card draws. Its title is PROSE, so it always opens with a
+ * capital: most branches title-case their input, but the branch that forwards a
+ * producer's own label (an `eval`'s `input.title`) would print the model's
+ * lower-case sentence as the card's name. Enforced here, once, so a new branch
+ * cannot reintroduce a lower-cased header.
+ */
+export function toolCardHeader(tool: ToolCallData, toolKey: string): ToolCardHeader {
+  const header = deriveToolCardHeader(tool, toolKey);
+  const title = capitalizeFirstLetter(header.title);
+  return title === header.title ? header : { ...header, title };
 }
 
 /**

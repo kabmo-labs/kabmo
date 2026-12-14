@@ -78,9 +78,19 @@ describe('toolCardHeader — shell', () => {
 });
 
 describe('toolCardHeader — self-naming tools', () => {
-  test('an eval uses omp’s own label for the cell', () => {
+  test('an eval uses omp’s own label for the cell, capitalised as a header', () => {
+    // `input.title` is the model's own sentence, written in lower case when it
+    // labels an action ("open app and locate composer"). A card's title opens
+    // with a capital; forwarding the label verbatim printed it lower-cased.
     expect(header({ type: 'eval', input: { title: 'open app and locate composer' } }))
-      .toEqual({ title: 'open app and locate composer', subtitle: undefined });
+      .toEqual({ title: 'Open app and locate composer', subtitle: undefined });
+  });
+
+  test('an eval label that is already capitalised is not rewritten', () => {
+    expect(header({ type: 'eval', input: { title: 'Opening example.com' } })).toEqual({
+      title: 'Opening example.com',
+      subtitle: undefined,
+    });
   });
 
   test('a todo call is titled Todo, with its progress left to the summary chips', () => {
