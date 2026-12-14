@@ -24,10 +24,14 @@
  *   pass the parts down (this component stays presentational so a test can drive
  *   it without a session), so the handle is assembled here from the props the
  *   panel already holds.
+ * - **The custom-folder door.** Discovery only reports git repositories, while
+ *   every panel can browse any directory under the root; the row above Manage
+ *   opens `FolderDialog`, whose walk the host confines to `rootPath`.
  */
 
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { RepoPicker } from '@kabmo-labs/kabmo-ui';
+import { FolderDialog } from '@/client/components/workspace/repo-picker/FolderDialog';
 import { RepoModal } from '@/client/components/workspace/repo-picker/Modal';
 import { repoRows } from '@/shared/lib/fs/repo-label';
 
@@ -51,6 +55,7 @@ export function GitRepoPicker({
   onRefreshRepos,
 }: GitRepoPickerProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [folderOpen, setFolderOpen] = useState(false);
 
   // The rows carry their own labels, because the naming rule is the host's (see
   // `repo-label`): the root reads as its folder's name, a list row keeps its
@@ -75,7 +80,12 @@ export function GitRepoPicker({
 
   return (
     <div className="relative min-w-0">
-      <RepoPicker scope={scope} onManage={openModal} />
+      <RepoPicker
+        scope={scope}
+        onManage={openModal}
+        onSelectFolder={() => setFolderOpen(true)}
+        selectFolderLabel="Select custom folder…"
+      />
       <RepoModal
         isOpen={modalOpen}
         rootPath={rootPath}
@@ -85,6 +95,16 @@ export function GitRepoPicker({
         onSelectRepo={onSelectRepo}
         onRefreshRepos={onRefreshRepos}
         onClose={() => setModalOpen(false)}
+      />
+      <FolderDialog
+        isOpen={folderOpen}
+        rootPath={rootPath}
+        activeRepo={activeRepo}
+        onSelect={(repo) => {
+          onSelectRepo(repo);
+          setFolderOpen(false);
+        }}
+        onClose={() => setFolderOpen(false)}
       />
     </div>
   );

@@ -43,6 +43,17 @@ export interface RepoPickerProps {
   onManage?: () => void;
   /** The manage row's label. Only read when `onManage` is given. */
   manageLabel?: string;
+  /**
+   * A row ABOVE the manage row that opens the host's folder picker, so a
+   * directory that is not a repository can become the scope.
+   *
+   * Host chrome, like `onManage`: the kit has no directory listing service, and
+   * which folders are legal is the host's rule (this host confines the walk to
+   * the workspace root). Absent, no row is drawn.
+   */
+  onSelectFolder?: () => void;
+  /** The select-folder row's label. Only read when `onSelectFolder` is given. */
+  selectFolderLabel?: string;
 }
 
 /** One inline glyph. `currentColor` so it follows the theme with no CSS. */
@@ -127,7 +138,15 @@ function anchorFor(trigger: HTMLElement | null): MenuAnchor | null {
   return { top, left, width, maxHeight: Math.max(120, window.innerHeight - top - VIEWPORT_PAD_PX) };
 }
 
-export function RepoPicker({ scope, className, disabled = false, onManage, manageLabel = 'Manage repositories…' }: RepoPickerProps) {
+export function RepoPicker({
+  scope,
+  className,
+  disabled = false,
+  onManage,
+  manageLabel = 'Manage repositories…',
+  onSelectFolder,
+  selectFolderLabel = 'Select folder…',
+}: RepoPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
@@ -323,20 +342,36 @@ export function RepoPicker({ scope, className, disabled = false, onManage, manag
               ))
             )}
           </div>
-          {onManage && (
+          {(onSelectFolder || onManage) && (
             <div class="border-t border-ink/10 flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onManage();
-                  setOpen(false);
-                  setQuery('');
-                }}
-                class="w-full text-left px-3 py-2 hover:bg-ink/5 flex items-center gap-2 transition-colors text-ink/80"
-              >
-                <Glyph path={ICON.manage} size={12} />
-                <span>{manageLabel}</span>
-              </button>
+              {onSelectFolder && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectFolder();
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  class="w-full text-left px-3 py-2 hover:bg-ink/5 flex items-center gap-2 transition-colors text-ink/80"
+                >
+                  <Glyph path={ICON.folder} size={12} />
+                  <span>{selectFolderLabel}</span>
+                </button>
+              )}
+              {onManage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onManage();
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  class="w-full text-left px-3 py-2 hover:bg-ink/5 flex items-center gap-2 transition-colors text-ink/80"
+                >
+                  <Glyph path={ICON.manage} size={12} />
+                  <span>{manageLabel}</span>
+                </button>
+              )}
             </div>
           )}
         </div>,

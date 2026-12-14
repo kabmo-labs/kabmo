@@ -245,4 +245,53 @@ describe('useRepoScope', () => {
     });
     expect(document.querySelector('button[aria-label="Clear search"]')).not.toBeNull();
   });
+
+  test('the select-folder row sits above Manage and closes the list', async () => {
+    scope = {
+      root: '/ws',
+      repo: '.',
+      rows: [{ repo: '.', label: 'Workspace', short: 'ws' }],
+      scanning: false,
+      ready: true,
+    };
+    let folderOpened = 0;
+    let managed = 0;
+    function Picker() {
+      const handle = useRepoScope();
+      return h(RepoPicker, {
+        scope: handle,
+        onManage: () => {
+          managed += 1;
+        },
+        onSelectFolder: () => {
+          folderOpened += 1;
+        },
+      });
+    }
+
+    await act(async () => render(h(Picker, {}), container));
+    await settle();
+    await act(async () => {
+      (container.querySelector('button[title="Switch git project"]') as HTMLButtonElement).click();
+    });
+    await settle();
+
+    const labels = [...document.querySelectorAll('[role="listbox"] button')].map((button) =>
+      button.textContent?.trim(),
+    );
+    expect(labels.indexOf('Select folder…')).toBeGreaterThan(-1);
+    expect(labels.indexOf('Select folder…')).toBeLessThan(labels.indexOf('Manage repositories…'));
+
+    const row = [...document.querySelectorAll('[role="listbox"] button')].find(
+      (button) => button.textContent?.trim() === 'Select folder…',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      row.click();
+    });
+    await settle();
+
+    expect(folderOpened).toBe(1);
+    expect(managed).toBe(0);
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+  });
 });

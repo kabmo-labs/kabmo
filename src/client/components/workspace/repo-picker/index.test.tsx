@@ -33,6 +33,8 @@ const nativeFetch = Bun.fetch;
 let container: HTMLElement;
 /** Repos the picker was handed. */
 let selections: string[];
+/** Every directory the folder dialog asked the server to list. */
+let browsePaths: string[];
 
 beforeAll(() => {
   installDomGlobals(new Window({ url: 'http://localhost' }));
@@ -44,6 +46,7 @@ afterEach(() => {
     container.remove();
   }
   selections = [];
+  browsePaths = [];
   (globalThis as unknown as Record<string, unknown>).fetch = nativeFetch;
 });
 
@@ -51,12 +54,31 @@ afterAll(() => {
   restoreDomGlobals();
 });
 
-async function mount(repos: string[], activeRepo = '.'): Promise<void> {
-  (globalThis as unknown as Record<string, unknown>).fetch = async () =>
-    new Response(JSON.stringify({ success: true, details: [] }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    });
+async function mount(
+  repos: string[],
+  activeRepo = '.',
+  listings: Record<string, string[]> = {},
+): Promise<void> {
+  browsePaths = [];
+  (globalThis as unknown as Record<string, unknown>).fetch = async (input: unknown) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
+    if (!url.includes('/api/fs/browse')) {
+      return new Response(JSON.stringify({ success: true, details: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    const target = new URL(url, 'http://localhost').searchParams.get('path') ?? '';
+    browsePaths.push(target);
+    return new Response(
+      JSON.stringify({
+        path: target,
+        parentPath: null,
+        directories: (listings[target] ?? []).map((name) => ({ name, path: `${target}/${name}` })),
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
 
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -189,6 +211,90 @@ describe('GitRepoPicker', () => {
     // gone — two lists on screen at once is what the close exists to prevent.
     expect(container.textContent).toContain('Repositories');
     expect(document.querySelector('input[placeholder="Search repos..."]')).toBeNull();
+  });
+
+  test('offers the custom-folder row above Manage repositories', async () => {
+    await mount(['.', 'projects/a/token']);
+    await act(async () => {
+      trigger().click();
+    });
+    const labels = [...menu().querySelectorAll('button')].map((button) => button.textContent?.trim());
+    expect(labels.indexOf('Select custom folder…')).toBeGreaterThan(-1);
+    expect(labels.indexOf('Select custom folder…')).toBeLessThan(labels.indexOf('Manage repositories…'));
+  });
+
+  test('picks a folder that discovery never reported', async () => {
+    await mount(['.'], '.', { '/ws/Workspace': ['projects'] });
+    await act(async () => {
+      trigger().click();
+    });
+    const custom = [...menu().querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Select custom folder…',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      custom.click();
+    });
+    for (let i = 0; i < 5; i += 1) await act(async () => {});
+
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Select folder');
+    expect(dialog.textContent).toContain('projects');
+
+    const pick = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Select',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      pick.click();
+    });
+    for (let i = 0; i < 5; i += 1) await act(async () => {});
+
+    expect(selections).toEqual(['projects']);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('walks only inside the workspace and can pick its root', async () => {
+    await mount(['.'], 'projects/a', {
+      '/ws/Workspace/projects/a': ['src'],
+      '/ws/Workspace': ['projects', 'other'],
+    });
+    await act(async () => {
+      trigger().click();
+    });
+    const custom = [...menu().querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Select custom folder…',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      custom.click();
+    });
+    for (let i = 0; i < 5; i += 1) await act(async () => {});
+
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(browsePaths).toEqual(['/ws/Workspace/projects/a']);
+    expect(dialog.textContent).toContain('src');
+    // No typed path: a second client-side scope check is not the walk's rule.
+    expect(dialog.querySelector('input')).toBeNull();
+
+    const crumb = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Workspace',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      crumb.click();
+    });
+    for (let i = 0; i < 5; i += 1) await act(async () => {});
+
+    expect(browsePaths).toEqual(['/ws/Workspace/projects/a', '/ws/Workspace']);
+    expect(browsePaths.every((path) => path.startsWith('/ws/Workspace'))).toBe(true);
+    expect(dialog.textContent).toContain('other');
+
+    const use = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Use this folder',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      use.click();
+    });
+    for (let i = 0; i < 5; i += 1) await act(async () => {});
+
+    expect(selections).toEqual(['.']);
   });
 
   test('the filter narrows the dropdown list', async () => {
