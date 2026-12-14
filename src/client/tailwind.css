@@ -957,6 +957,24 @@
   padding-left: 0.75rem; margin: 0.5rem 0; color: color-mix(in srgb, var(--theme-ink) 80%, transparent);
   font-style: italic; line-height: inherit;
 }
+/* GFM footnotes (`marked-footnote` emits `<sup>` refs and a trailing
+ * `<section class="footnotes">`). The section's `<h2 class="sr-only">` is the
+ * accessible label the refs' `aria-describedby` names — Tailwind never sees
+ * that class string (it comes from the parser, not from component source), so
+ * without this rule the label renders as a visible "Footnotes" heading. */
+.prose-content sup { line-height: 0; }
+.prose-content .footnotes {
+  margin-top: 1rem; padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--theme-ink) 15%, transparent);
+  font-size: 0.75rem;
+}
+.prose-content .footnotes > h2 {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.prose-content .footnotes ol { margin: 0; padding-left: 1.5em; }
+.prose-content .footnotes li { line-height: var(--markdown-list-line-height); }
+.prose-content .footnotes li p { margin: 0; }
 .prose-content a {
   text-decoration: underline; text-underline-offset: 2px;
   text-decoration-color: color-mix(in srgb, var(--theme-ink) 40%, transparent);

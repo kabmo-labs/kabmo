@@ -91,6 +91,7 @@
     "lucide-preact": "^1.47.0",
     "mammoth": "^1.13.0",
     "marked": "^18.0.11",
+    "marked-footnote": "^1.4.0",
     "marked-linkify-it": "^4.0.2",
     "mermaid": "^12.0.0",
     "postcss": "^8.5.16",

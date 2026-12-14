@@ -28,6 +28,7 @@
  */
 
 import { Marked, Renderer, type Tokens } from 'marked';
+import markedFootnote from 'marked-footnote';
 import { codeSafeAutolink } from '@/shared/lib/markdown/autolink';
 import { healAsciiBoxes } from '@/shared/lib/markdown/ascii-art';
 import { healDegenerateEmphasis } from '@/shared/lib/markdown/degenerate-emphasis';
@@ -57,6 +58,14 @@ const marked = new Marked({
 });
 
 marked.use(codeSafeAutolink());
+
+// GFM footnotes (`text[^1]` + `[^1]: note`). Marked has no footnote grammar of
+// its own, and without it a definition is read as a LINK REFERENCE definition
+// while the reference becomes a link to the definition's text — the reader saw
+// `[^1]` pointing at a sentence. The extension numbers references by first use
+// and emits the `<section class="footnotes">` block itself, so it must be part
+// of the same instance the renderer overrides below use.
+marked.use(markedFootnote());
 
 /**
  * Class of the scroll container `marked` puts around every table (styled by
@@ -175,11 +184,21 @@ marked.use({ extensions: mathExtensions() });
 // `defaults.extensions.renderers` — see `blocks/renderer.ts`.
 registerBlockMapper(marked);
 
-/** Escape HTML special chars in text, leaving backtick-delimited code intact
- *  (inline `code` and fenced ``` blocks) so code like `a < b` is not mangled
- *  by double-escaping. */
+/** Neutralize the source's own HTML outside backtick-delimited code (inline
+ *  `code` and fenced ``` blocks), so `a < b` arrives as text instead of being
+ *  double-escaped by the code rule.
+ *
+ *  `>` stays raw: a tag cannot open without `<`, so escaping it bought no
+ *  safety, and it ate the blockquote marker — every `> quoted` line in agent
+ *  output rendered as the literal text `&gt; quoted`. Marked escapes a literal
+ *  `>` in prose itself. */
 function escapeHtmlOutsideCode(source: string): string {
-  const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escape = (s: string) =>
+    s
+      .replace(/&/g, '&amp;')
+      // Keep GFM's angle autolinks (`<https://…>`, `<a@b.co>`) parseable: marked
+      // needs the raw brackets, and a `<` that opens neither is just text.
+      .replace(/<(?![a-z][a-z0-9+.-]*:[^\s<>]*>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>)/gi, '&lt;');
   return source
     .split('`')
     .map((part, i) => (i % 2 === 1 ? part : escape(part)))
@@ -233,11 +252,33 @@ export function renderMarkdown(markdown: string, options: RenderMarkdownOptions 
   setProseEscaped(options.allowHtml !== true);
   healBoxes = options.allowHtml !== true;
   try {
-    return (marked.parse(healed) as string).trim();
+    return namespaceFootnotes((marked.parse(healed) as string).trim());
   } finally {
     setProseEscaped(false);
     healBoxes = false;
   }
+}
+
+/**
+ * Make one render's footnote anchors unique on the page.
+ *
+ * `marked-footnote` numbers every document from `footnote-1`, and a chat page
+ * mounts MANY documents: two answers carrying notes both emitted
+ * `id="footnote-1"`, so a reference in the second answer jumped to the first
+ * answer's note (duplicate ids resolve to the first in the DOM). The extension's
+ * `prefixId` is fixed at registration, so the uniqueness has to be applied to
+ * the produced markup. Only the three attributes that address an anchor are
+ * touched — `data-footnote-ref`/`-backref` stay as they are.
+ */
+let footnoteNamespace = 0;
+
+function namespaceFootnotes(html: string): string {
+  if (!html.includes('class="footnotes"')) return html;
+  const prefix = `fn${++footnoteNamespace}-`;
+  return html.replace(
+    /\b(id|href|aria-describedby)="(#?)footnote-/g,
+    (_, attribute: string, hash: string) => `${attribute}="${hash}${prefix}footnote-`,
+  );
 }
 
 /** The mapped render: the same HTML, plus the block each element came from. */
@@ -265,7 +306,7 @@ export function renderMappedMarkdown(markdown: string, options: RenderMarkdownOp
   setProseEscaped(options.allowHtml !== true);
   healBoxes = options.allowHtml !== true;
   try {
-    const html = (marked.parser(tokens) as string).trim();
+    const html = namespaceFootnotes((marked.parser(tokens) as string).trim());
     return { html, blocks };
   } finally {
     setProseEscaped(false);

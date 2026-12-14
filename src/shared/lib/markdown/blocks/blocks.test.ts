@@ -54,6 +54,16 @@ const CORPUS = [
 ].join('\n');
 
 describe('the block map', () => {
+  test('a footnote definition is source, never a block of its own', () => {
+    const { html, blocks } = renderMappedMarkdown('Teks[^1].\n\n[^1]: Catatan.');
+    // The definition renders inside the generated footnote section; the
+    // reference paragraph is the only source block.
+    expect(blocks.map((block) => block.type)).toEqual(['paragraph']);
+    expect(blocks[0]?.lineStart).toBe(1);
+    expect(html).toContain('class="footnotes"');
+    expect(html).not.toContain('data-md-block="footnote');
+  });
+
   test('every top-level block carries its identity and its source lines', () => {
     const { blocks } = renderMappedMarkdown(CORPUS, { allowHtml: true });
     expect(blocks.map((block) => block.type)).toEqual([

@@ -63,6 +63,14 @@ export function useMathHydration(container: RefObject<HTMLElement>, html: string
   }, [container, active, html]);
 }
 
+/** How long the content must stay still before a first diagram render starts. */
+export const MERMAID_SETTLE_MS = 120;
+
+/** One automatic retry for a block whose first render failed. */
+const MERMAID_RETRY_MS = 400;
+
+type MermaidHydrator = typeof hydrateMermaidBlocks;
+
 export interface MermaidHydrationOptions {
   container: RefObject<HTMLElement>;
   html: string;
@@ -77,37 +85,77 @@ export interface MermaidHydrationOptions {
    * diagram IS.
    */
   onDiagramBlock: (block: HTMLElement) => void;
+  /** The hydrator; a test substitutes its own so timing is observable. */
+  hydrate?: MermaidHydrator;
 }
 
-/** Draw every `mermaid-block` placeholder, and re-draw on a palette change. */
+/**
+ * Draw every `mermaid-block` placeholder, and re-draw on a palette change.
+ *
+ * A full render WAITS for the content to settle. Streaming replaces the whole
+ * container's `innerHTML` on every chunk, so a render started per frame targets
+ * a node the next chunk throws away; worse, the FIRST render of a node is its
+ * only chance to start, and a transient mermaid failure there left the block on
+ * `error` with no later content change to retry it — the reported "the diagram
+ * only appears after a reload". Cached SVGs still restore synchronously, and a
+ * block that comes out of the settled render in `error` gets one delayed retry.
+ */
 export function useMermaidHydration({
   container,
   html,
   active,
   diagramBlock,
   onDiagramBlock,
+  hydrate = hydrateMermaidBlocks,
 }: MermaidHydrationOptions): void {
   useIsomorphicLayoutEffect(() => {
     if (!active || typeof window === 'undefined') return;
     const element = container.current;
     if (!element) return;
 
-    let timer: number | undefined;
-    const hydrate = async () => {
-      if (!element.isConnected) return;
-      await hydrateMermaidBlocks(element);
+    let settleTimer: number | undefined;
+    let retryTimer: number | undefined;
+    let disposed = false;
+
+    const run = async () => {
+      if (disposed || !element.isConnected) return;
+      await hydrate(element);
     };
 
-    void hydrate();
+    /**
+     * Render once the markup has been quiet for a beat. Every content change
+     * re-runs this effect, whose cleanup clears the timer — so a streaming row
+     * gets exactly one render, after its last chunk.
+     */
+    const scheduleSettled = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        void (async () => {
+          await run();
+          if (disposed || !element.isConnected) return;
+          if (!element.querySelector('.mermaid-block[data-mermaid-state="error"]')) return;
+          // Exactly one retry: a diagram that still fails is deterministic, and
+          // the block's own Refresh button is the manual path back.
+          window.clearTimeout(retryTimer);
+          retryTimer = window.setTimeout(() => void run(), MERMAID_RETRY_MS);
+        })();
+      }, MERMAID_SETTLE_MS);
+    };
+
+    // Cached SVGs are synchronous and cheap; they are what keeps a remounted
+    // block from flashing the placeholder during scrolling.
+    void hydrate(element, { cachedOnly: true });
+    scheduleSettled();
+
     const observer = new MutationObserver(() => {
-      if (element.isConnected) void hydrateMermaidBlocks(element, { cachedOnly: true });
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => void hydrate(), 120);
+      if (disposed || !element.isConnected) return;
+      void hydrate(element, { cachedOnly: true });
+      scheduleSettled();
     });
     observer.observe(element, { childList: true });
 
     const rehydrateForTheme = async () => {
-      await hydrate();
+      await run();
       const block = diagramBlock.current;
       // A timeline re-render can replace the block under an open viewer; keep
       // the last snapshot then rather than closing the viewer on the user.
@@ -118,11 +166,13 @@ export function useMermaidHydration({
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     return () => {
-      window.clearTimeout(timer);
+      disposed = true;
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(retryTimer);
       observer.disconnect();
       themeObserver.disconnect();
     };
-  }, [container, html, active, diagramBlock, onDiagramBlock]);
+  }, [container, html, active, diagramBlock, onDiagramBlock, hydrate]);
 }
 
 /**
