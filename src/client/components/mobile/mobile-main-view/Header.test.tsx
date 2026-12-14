@@ -108,6 +108,24 @@ describe('phone session picker', () => {
     expect(picker.querySelector('svg.project-accent-mark')).not.toBeNull();
   });
 
+  test('the title stacks the folder name above the session title, leaving the app wordmark alone', () => {
+    const titleBlock = container.querySelector('[data-mobile-header-title]') as HTMLElement;
+    // The app name stays in its own slot beside the picker.
+    expect(titleBlock.querySelector('.brand-wordmark-glow')).not.toBeNull();
+    const button = trigger();
+    expect(button.className).toContain('flex-col');
+    const rows = [...button.children] as HTMLElement[];
+    expect(rows.length).toBe(2);
+    const [folderRow, titleRow] = rows;
+    const folderLabel = folderRow.querySelector('span[title="kabmo"]') as HTMLElement;
+    expect(folderLabel.textContent).toBe('kabmo');
+    const sessionTitle = [...titleRow.querySelectorAll('span')].find((el) => el.textContent === 'Shell') as HTMLElement;
+    expect(sessionTitle).toBeTruthy();
+    // Folder and session title share the same 11px size.
+    expect(folderLabel.className).toContain('text-[11px]');
+    expect(sessionTitle.className).toContain('text-[11px]');
+  });
+
   test('it opens a panel in the document, placed below its trigger', () => {
     expect(panel()).toBeNull();
 

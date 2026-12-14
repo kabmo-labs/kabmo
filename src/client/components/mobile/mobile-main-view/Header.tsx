@@ -165,41 +165,41 @@ export function MobileHeader({
             onClick={(event: TargetedMouseEvent<HTMLButtonElement>) => {
               setPickerAnchor((was) => (was ? null : anchorRectOf(event.currentTarget)));
             }}
-            className="tap-chip flex w-full items-center space-x-1 text-xs font-semibold text-ink hover:text-ink/80 transition-colors py-1 min-w-0"
+            className="tap-chip flex w-full flex-col items-start justify-center gap-0.5 text-[11px] font-semibold text-ink hover:text-ink/80 transition-colors py-0.5 min-w-0 text-left"
             title={displayTitle}
             aria-haspopup="menu"
             aria-expanded={pickerAnchor !== null}
           >
-            {/* The desktop session title leads with `FOLDER / title` so two
-                chats with the same name are told apart; the phone's title is
-                the same line, with the folder name capped to leave the session
-                title the rest of the row. */}
+            {/* Two lines: the workspace on top so two chats with the same name
+                are told apart, the session title below with the rest of the
+                row. */}
             {activeSessionTitle && activeFolder ? (
-              <span className="flex min-w-0 items-center gap-1">
+              <span className="flex w-full min-w-0 items-center gap-1">
                 <WorkspaceMark folder={activeFolder} size={12} className="text-ink/50" />
                 <span
-                  className="min-w-0 max-w-[4.5rem] truncate text-[10px] uppercase tracking-wide text-ink/45"
+                  className="min-w-0 truncate text-[11px] uppercase leading-tight tracking-wide text-ink/45"
                   title={activeFolder.name}
                 >
                   {activeFolder.name}
                 </span>
-                <span className="shrink-0 text-ink/35" aria-hidden="true">/</span>
               </span>
             ) : null}
-            <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
-            {/* The phone's drawer row spins too, but the drawer is closed while
-                the user reads the chat — and "Rename with AI" is reachable from
-                the drawer alone, so without this the click would look like it
-                did nothing at all until the name changed. */}
-            {renaming && (
-              <Loader2
-                size={12}
-                className="animate-spin text-ink/50 flex-shrink-0"
-                role="status"
-                aria-label="Generating a session name…"
-              />
-            )}
-            <ChevronDown size={13} className="text-ink/50 flex-shrink-0" />
+            <span className="flex w-full min-w-0 items-center gap-1">
+              <span className="min-w-0 flex-1 truncate text-[11px] leading-tight">{displayTitle}</span>
+              {/* The phone's drawer row spins too, but the drawer is closed while
+                  the user reads the chat — and "Rename with AI" is reachable from
+                  the drawer alone, so without this the click would look like it
+                  did nothing at all until the name changed. */}
+              {renaming && (
+                <Loader2
+                  size={12}
+                  className="animate-spin text-ink/50 flex-shrink-0"
+                  role="status"
+                  aria-label="Generating a session name…"
+                />
+              )}
+              <ChevronDown size={13} className="text-ink/50 flex-shrink-0" />
+            </span>
           </button>
 
           {/* Hangs under the title it belongs to, from the rectangle captured at
