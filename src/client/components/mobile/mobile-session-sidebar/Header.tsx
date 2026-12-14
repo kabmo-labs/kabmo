@@ -12,12 +12,13 @@ import { phoneRowStyle } from '@/client/lib/ui/phone-row';
  * Two controls on the right, and the second one is why this row exists in the
  * shape it does:
  *
- * - the **server chip** — which server this window is on. A PHONE puts its
- *   server control here rather than in the chat header because this row has the
- *   room and that one does not: measured at 390px with a password set, the chat
- *   header has ~100px spare while the session title is the one thing that may
- *   give up width, and adding 40px there left the title 49px. This row has
- *   ~158px spare and truncates nothing to pay for the chip.
+ * - the **server chip** — which server this window is on, drawn as the
+ *   server's label with its status dot like the desktop navbar. A PHONE puts
+ *   its server control here rather than in the chat header because this row has
+ *   the room and that one does not: measured at 390px with a password set, the
+ *   chat header has ~100px spare while the session title is the one thing that
+ *   may give up width, and adding 40px there left the title 49px. This row has
+ *   ~158px spare; the label is capped so the row keeps its view name.
  * - the **close** button.
  *
  * The chip is also what a DESKTOP shell window narrowed below the layout

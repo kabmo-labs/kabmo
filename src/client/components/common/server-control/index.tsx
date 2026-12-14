@@ -12,10 +12,11 @@
  *
  * - `nav` — the desktop navbar's labelled button (icon, label, status dot). The
  *   macOS / Windows / Linux windows have the room.
- * - `chip` — a phone's icon-only button. The chat header has no room left (a
- *   measured 100px free at 390 once the session title and the control cluster
- *   are paid for), so it sits in the DRAWER's title bar instead, where the row
- *   has ~158px spare and nothing has to be truncated to pay for it.
+ * - `chip` — a phone's labelled button in the DRAWER's title bar. The chat
+ *   header has no room left (a measured 100px free at 390 once the session
+ *   title and the control cluster are paid for), so it sits in the drawer,
+ *   where the row has ~158px spare. It shows the active server's label like
+ *   the desktop trigger, capped so the row keeps its view name.
  *
  * The store lives HERE and not in the panel: the trigger and its popover must
  * read one list. Two copies is how a trigger says "running" over rows that say
@@ -32,7 +33,6 @@ import { ServerCog } from 'lucide-preact';
 import { useShellServers } from '@/client/hooks/shell/servers';
 import { hasShellBridge } from '@/client/lib/shell/transport';
 import { ServerPanel } from '@/client/components/common/server-control/Panel';
-import { CONTROL_BOX } from '@/client/lib/ui/control-plate';
 
 export type ServerControlVariant = 'nav' | 'chip';
 
@@ -40,9 +40,15 @@ interface ServerControlProps {
   variant: ServerControlVariant;
 }
 
-/** The chip's box: the shared phone control plate, the drawer header's own size. */
+/** The chip's box: a 36px floor height, widening for the active server's label. */
 const CHIP_CLASS =
-  `${CONTROL_BOX.mobile} text-ink/60 hover:text-ink hover:bg-ink/5 active:bg-ink/10 transition-colors cursor-pointer flex-shrink-0 titlebar-no-drag`;
+  'min-w-9 h-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-xl text-ink/60 hover:text-ink hover:bg-ink/5 active:bg-ink/10 transition-colors cursor-pointer flex-shrink-0 titlebar-no-drag';
+
+/** The label's cap in each trigger: the drawer is narrower than the navbar. */
+const LABEL_MAX: Record<ServerControlVariant, string> = {
+  chip: 'max-w-[96px]',
+  nav: 'max-w-[120px]',
+};
 
 export function ServerControl({ variant }: ServerControlProps) {
   // A native host has to be PRESENT before the control exists at all: a browser
@@ -71,6 +77,17 @@ export function ServerControl({ variant }: ServerControlProps) {
   const summary = active
     ? `Server: ${active.label}, ${active.running ? 'running' : 'stopped'}`
     : 'Choose a server';
+  const activeLabel = active && (
+    <span className={`${LABEL_MAX[variant]} truncate text-[11px] font-medium text-ink/70`}>
+      {active.label}
+    </span>
+  );
+  const statusDot = (
+    <span
+      className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${active?.running ? 'bg-success' : 'bg-ink/25'}`}
+      aria-hidden="true"
+    />
+  );
 
   if (variant === 'chip') {
     return (
@@ -86,6 +103,8 @@ export function ServerControl({ variant }: ServerControlProps) {
           aria-expanded={open}
         >
           <ServerCog size={18} strokeWidth={1.8} />
+          {activeLabel}
+          {statusDot}
         </button>
         <ServerPanel open={open} onClose={() => setOpen(false)} variant="chip" store={store} triggerRef={triggerRef} />
       </div>
@@ -105,15 +124,8 @@ export function ServerControl({ variant }: ServerControlProps) {
         aria-expanded={open}
       >
         <ServerCog size={16} />
-        {active && (
-          <span className="max-w-[120px] truncate text-[11px] font-medium text-ink/70">
-            {active.label}
-          </span>
-        )}
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${active?.running ? 'bg-success' : 'bg-ink/25'}`}
-          aria-hidden="true"
-        />
+        {activeLabel}
+        {statusDot}
       </button>
       <ServerPanel open={open} onClose={() => setOpen(false)} variant="nav" store={store} triggerRef={triggerRef} />
     </div>

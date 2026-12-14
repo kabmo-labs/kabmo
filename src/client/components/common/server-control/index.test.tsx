@@ -238,14 +238,19 @@ describe('ServerControl', () => {
     expect(text()).toContain('Start a local server');
   });
 
-  test('a phone is offered no Start, and no local discovery', async () => {
+  test('a phone is offered no Start, no local discovery, and labels the active server', async () => {
     mount(PHONE, 'chip');
     await settle();
     expect(text()).toContain('Home NAS');
     expect(text()).not.toContain('Start a local server');
     expect(text()).not.toContain('Found on this machine');
-    // The chip's own accessible name carries the server, since it has no label.
-    expect(container.querySelector('[aria-label^="Server: Home NAS"]')).not.toBeNull();
+    const trigger = container.querySelector('[aria-label^="Server: Home NAS"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain('Home NAS');
+    const label = [...(trigger?.querySelectorAll('span') ?? [])].find(
+      (span) => span.textContent === 'Home NAS',
+    );
+    expect(label?.className).toContain('truncate');
   });
 
   /**
