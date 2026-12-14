@@ -25,12 +25,22 @@
  * intent heading above the row and every e2e selector (`[aria-label^="Expand "]`,
  * `/^Expand Bash/`) behave exactly as they do for the card.
  *
+ * The connectors are conditional, because a terminal only prints them where
+ * they carry a continuation:
+ *
+ *  - the dot before the facts exists while the subject is ELLIPSIZED (`…`), so
+ *    the cut reads as continuing into the facts; with the whole subject on the
+ *    line the facts are flush right and the gap already separates them, and the
+ *    dot then floated in front of the right-aligned group;
+ *  - the outcome is always led by its own dot, so `11 lines` and `[done]` are
+ *    two claims and never one run of text.
+ *
  * Nothing here derives text: `useToolView` owns what a call SAYS
  * (`shared/tool-view.ts`), `ToolBody` owns what it SHOWS when opened, so this
  * file is colour and line shape only.
  */
 
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import type { ToolCallData } from '@/shared/types';
 import { ToolBody } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ToolBody';
@@ -41,6 +51,7 @@ import {
 } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/status-glyph';
 import { useToolView } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-view';
 import { toolToggleLabel } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/toggle-label';
+import { useIsTruncated } from '@/client/hooks/ui/text-overflow';
 import type { ToolRowProps } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/props';
 import type { ToolFact } from '@/shared/lib/chat/tool/summary';
 
@@ -123,6 +134,11 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
   const tone = STATE_COLOR[runState(tool, status.tone)];
   const facts = view.summary?.facts ?? [];
   const canToggle = view.hasBody && !view.alwaysExpanded;
+  // The subject is the only pre-clipped text in the row, and the dot in front
+  // of the facts marks its continuation. `useIsTruncated` measures the node the
+  // browser itself ellipsizes, so the dot cannot disagree with the `…` on screen.
+  const subjectRef = useRef<HTMLSpanElement | null>(null);
+  const subjectClipped = useIsTruncated(subjectRef, view.subtitle);
 
   const handleToggle = useCallback(() => {
     if (onToggle) onToggle(tool.id);
@@ -160,7 +176,10 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
                   right; the browser ellipsizes it at that edge. The row must
                   not pre-clip the text (a literal `…` sat far from `[done]`
                   and left the group short of the row's edge). */}
-              <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta-text">{view.subtitle}</span>
+              <span
+                ref={subjectRef}
+                className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-meta-text"
+              >{view.subtitle}</span>
             </>
           )}
           {facts.length > 0 && (
@@ -173,10 +192,14 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             // space. The whole group carries the tooltip with every fact, so a
             // clipped tail is still recoverable.
             <span
+              data-tui-facts
               className="ml-auto min-w-0 shrink truncate font-mono text-[10px]"
               title={facts.map((fact) => fact.label).join(' · ')}
             >
-              <span className="text-ink/25">· </span>
+              {/* The dot leads the facts only while the subject is cut: it
+                  continues an ellipsis, and in front of the flush-right group
+                  it read as a stray bullet on a subject that fits. */}
+              {subjectClipped && <span className="text-ink/25">· </span>}
               <Facts facts={facts} max={HEAD_FACT_LIMIT} />
             </span>
           )}
@@ -190,7 +213,10 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             transcript's body size and reads a step larger than the line.
             Pointer-only, like the chevron: the head already owns
             `aria-expanded`, and `[done]` sits beside the toggle where the eye
-            lands — it was a dead zone between the head and `▸`. */}
+            lands — it was a dead zone between the head and `▸`. The terminal's
+            connector leads it (`11 lines · [done]`, never `11 lines [done]`),
+            because the outcome is its own claim. */}
+        <span className="shrink-0 text-ink/25" aria-hidden="true">·</span>
         <span
           onClick={canToggle ? handleToggle : undefined}
           aria-hidden="true"

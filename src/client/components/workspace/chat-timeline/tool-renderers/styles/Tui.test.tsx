@@ -19,6 +19,11 @@
  *   defect — the head then reads as one undifferentiated run of text.
  * - Facts are terminal text (`599ms · exit 0`), not pills, and a diff keeps
  *   `+4` green and `−1` red inside one statement.
+ * - The connector before the facts exists only while the subject is clipped
+ *   (the browser's `…`): it continues a cut, and on a subject that fits the
+ *   facts are flush right so the dot floated in front of them.
+ * - The outcome is ALWAYS led by its own dot — `11 lines · [done]` — because
+ *   the facts and the outcome are two claims, not one run of text.
  * - The trailing group (facts, `[done]`, toggle) is FLUSH RIGHT: the subject
  *   fills the gap and the browser ellipsizes it there. The subject is never
  *   pre-clipped — a literal `…` mid-row left the group short of the edge.
@@ -38,6 +43,7 @@ import {
   endTuiCase,
   EVAL_TOOL,
   FAILED_TOOL,
+  factsSpan,
   head,
   headClasses,
   installTuiDom,
@@ -52,10 +58,39 @@ import {
   unmountTui,
 } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/tui-test-util';
 
-beforeAll(installTuiDom);
-afterAll(restoreTuiDom);
+/**
+ * happy-dom lays nothing out, so the subject's clipping is stubbed at the
+ * PROTOTYPE level (the same shim `OptionRow.test.tsx` uses). Without it the
+ * subject would always measure as fitting and the conditional connector could
+ * not be tested at all.
+ */
+let subjectOverflows = false;
+let originalClientWidth: PropertyDescriptor | undefined;
+let originalScrollWidth: PropertyDescriptor | undefined;
+
+beforeAll(() => {
+  installTuiDom();
+  originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  originalScrollWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => 140,
+  });
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+    configurable: true,
+    get: () => (subjectOverflows ? 420 : 140),
+  });
+});
+afterAll(() => {
+  if (originalClientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+  if (originalScrollWidth) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', originalScrollWidth);
+  restoreTuiDom();
+});
 beforeEach(beginTuiCase);
-afterEach(endTuiCase);
+afterEach(() => {
+  subjectOverflows = false;
+  endTuiCase();
+});
 
 describe('the tui style', () => {
   test('the section announces the style and draws a LINE, not a card', async () => {
@@ -90,11 +125,34 @@ describe('the tui style', () => {
     const el = await mount([OK_TOOL]);
     const outcome = outcomeSpan(el);
     // Document order is the visual order on one flex line: the facts end the
-    // head, and the outcome is the last text before the toggle.
+    // head, the connector leads the outcome, and the toggle closes the row.
     const headEl = head(el);
-    expect(headEl.textContent).toContain('· 599ms');
-    expect(headEl.nextElementSibling).toBe(outcome);
+    expect(headEl.textContent).toContain('599ms');
+    expect(headEl.nextElementSibling?.textContent).toBe('·');
+    expect(outcome.previousElementSibling?.textContent).toBe('·');
     expect(outcome.nextElementSibling?.textContent).toContain('▸');
+  });
+
+  test('the connector before the facts follows the subject’s ellipsis', async () => {
+    const fits = await mount([OK_TOOL]);
+    // The whole subject is on the line, so the facts stand alone at the right
+    // edge — no dot floats in front of them.
+    expect(factsSpan(fits).textContent?.startsWith('exit 0')).toBe(true);
+
+    unmountTui();
+    subjectOverflows = true;
+    const clipped = await mount([OK_TOOL]);
+    // The subject is cut by the browser's `…`, and the dot continues it into
+    // the facts.
+    expect(factsSpan(clipped).textContent?.startsWith('· exit 0')).toBe(true);
+  });
+
+  test('the outcome is led by its own connector dot', async () => {
+    const el = await mount([OK_TOOL]);
+    const dot = outcomeSpan(el).previousElementSibling as HTMLElement | null;
+    // `11 lines · [done]` — the facts and the outcome never read as one run.
+    expect(dot?.textContent).toBe('·');
+    expect(dot?.className).toContain('text-ink/25');
   });
 
   test('the subject fills up to the facts, which own the auto margin', async () => {
@@ -121,7 +179,7 @@ describe('the tui style', () => {
     // toggle follow it at the row's right edge.
     expect(head(el).className).toContain('flex-1');
     const outcome = outcomeSpan(el);
-    expect(head(el).nextElementSibling).toBe(outcome);
+    expect(head(el).nextElementSibling?.textContent).toBe('·');
     expect(outcome.nextElementSibling?.textContent).toContain('▸');
   });
 

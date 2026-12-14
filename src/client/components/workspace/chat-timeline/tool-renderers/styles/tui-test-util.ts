@@ -8,8 +8,8 @@
  *
  * `Tui.test.tsx` pins the LINE the style draws; `Tui.toggle.test.tsx` pins what
  * the head does when clicked. Both need the same fixtures, the same DOM and the
- * same three lookups, and a second copy of them would drift — so they live
- * here, following `panels/wait-test-util.ts`.
+ * same lookups, and a second copy of them would drift — so they live here,
+ * following `panels/wait-test-util.ts`.
  */
 
 import { Window } from 'happy-dom';
@@ -149,6 +149,13 @@ export function head(el: HTMLElement): HTMLElement {
 /** The head's own spans, in order: glyph wrapper, title, subject, outcome… */
 export function headClasses(el: HTMLElement): string[] {
   return Array.from(head(el).children).map((child) => (child as HTMLElement).className);
+}
+
+/** The trailing facts group — its leading dot is conditional on the subject. */
+export function factsSpan(el: HTMLElement): HTMLElement {
+  const found = row(el).querySelector('[data-tui-facts]');
+  if (!found) throw new Error('no facts group in the row');
+  return found as HTMLElement;
 }
 
 /** The bracketed outcome — the row's last word, beside the toggle glyph. */
