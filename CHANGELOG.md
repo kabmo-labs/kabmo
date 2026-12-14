@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.70.0](https://github.com/kabmo-labs/kabmo/compare/v0.69.0...v0.70.0) — 2026-12-14
+
+### Added
+
+* **workspace:** add custom folder selection to the repo picker ([c69662c](https://github.com/kabmo-labs/kabmo/commit/c69662cac7ce53e4d36bc998a836fa339e2b5141)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **diff-panel:** stopped a spread-out edit from reporting the whole span ([e3e6b8b](https://github.com/kabmo-labs/kabmo/commit/e3e6b8b22687f1774527b7bf0c6c0196a9b5ac0a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.69.0](https://github.com/kabmo-labs/kabmo/compare/v0.68.0...v0.69.0) — 2026-12-13
 
 ### Added
