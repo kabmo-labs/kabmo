@@ -1,5 +1,6 @@
 import { Minus, Plus, Undo2 } from 'lucide-preact';
 import { FileIcon } from '@/client/components/common/file-icon';
+import { PathLabel } from '@/client/components/workspace/git-panel/PathLabel';
 import { getGitStatusInfo } from '@/shared/lib/fs/git-status';
 import type { GitChange } from '@/shared/types';
 
@@ -16,9 +17,7 @@ export function GitFileItem({ change, isStaged, repo, rootPath, onAction }: GitF
   const charStatus = statusInfo.charStatus;
   const colorClass = statusInfo.colorClass;
 
-  const parts = change.file.split('/');
-  const fileName = parts.pop() || change.file;
-  const dirPath = parts.length > 0 ? parts.join('/') : '';
+  const fileName = change.file.split('/').pop() || change.file;
 
   const handleOpenDiff = () => {
     window.dispatchEvent(new CustomEvent('omp:open-diff', {
@@ -42,14 +41,7 @@ export function GitFileItem({ change, isStaged, repo, rootPath, onAction }: GitF
           {charStatus}
         </span>
         <FileIcon name={fileName} size={12} className="flex-shrink-0" />
-        <span className={`truncate ${colorClass}`} title={change.file}>
-          {fileName}
-        </span>
-        {dirPath && (
-          <span className="text-[10px] text-ink/40 truncate ml-1">
-            {dirPath}
-          </span>
-        )}
+        <PathLabel file={change.file} fileNameClassName={colorClass} />
       </div>
       <div className="flex items-center space-x-1 text-ink/40 flex-shrink-0">
         <div className="flex items-center touch-visible opacity-0 group-hover:opacity-100 space-x-1">

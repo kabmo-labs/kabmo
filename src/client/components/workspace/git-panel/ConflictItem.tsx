@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Check, ChevronDown, ChevronUp, FileWarning } from 'lucide-preact';
 import { FileIcon } from '@/client/components/common/file-icon';
+import { PathLabel } from '@/client/components/workspace/git-panel/PathLabel';
 import { isUnmergedCode } from '@kabmo-labs/kabmo-git/runner/git-unmerged';
 import type { GitChange } from '@/shared/types';
 import type { ConflictMarkers } from '@kabmo-labs/kabmo-git/runner/git-unmerged';
@@ -34,9 +35,7 @@ export function GitConflictItem({ change, repo, rootPath, onResolve }: GitConfli
   const [open, setOpen] = useState(false);
   const [markers, setMarkers] = useState<ConflictMarkers | null>(null);
 
-  const parts = change.file.split('/');
-  const fileName = parts.pop() || change.file;
-  const dirPath = parts.length > 0 ? parts.join('/') : '';
+  const fileName = change.file.split('/').pop() || change.file;
 
   const openDiff = () => {
     window.dispatchEvent(new CustomEvent('omp:open-diff', {
@@ -76,8 +75,7 @@ export function GitConflictItem({ change, repo, rootPath, onResolve }: GitConfli
         <div className="flex items-center space-x-1.5 flex-1 min-w-0 pr-2">
           <FileWarning size={11} className="text-warning-text flex-shrink-0" />
           <FileIcon name={fileName} size={12} className="flex-shrink-0" />
-          <span className="truncate text-warning-text" title={change.file}>{fileName}</span>
-          {dirPath && <span className="text-[10px] text-ink/40 truncate ml-1">{dirPath}</span>}
+          <PathLabel file={change.file} fileNameClassName="text-warning-text" />
           {isUnmergedCode(change.status) && (
             <span className="text-[10px] text-warning-text font-mono flex-shrink-0">{change.status}</span>
           )}
