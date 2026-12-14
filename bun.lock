@@ -188,7 +188,7 @@
     },
     "packages/kabmo-harness": {
       "name": "@kabmo-labs/kabmo-harness",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "dependencies": {
         "@kabmo-labs/kabmo-acp": "workspace:*",
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
