@@ -1,134 +1,65 @@
 import { useCallback } from 'preact/hooks';
 import { readKabmoSetting } from '@/shared/lib/settings/client';
+import {
+  DEFAULT_DONE_SOUND_ID,
+  DEFAULT_WAIT_SOUND_ID,
+  NOTIFICATION_SOUND_SETTING_KEYS,
+  customSoundIdFromChoice,
+  notificationSoundPreset,
+  resolveNotificationSoundChoice,
+  type NotificationSoundSlot,
+} from '@/shared/lib/notifications/sound-catalog';
 import { nativeBannerPlaysSound } from '@/client/lib/notifications/native-banner-sound';
+import { playSynthPreset } from '@/client/lib/notifications/sound-synth';
+import { playCustomSound } from '@/client/lib/notifications/custom-sound';
 
-interface WebkitWindow extends Window {
-  webkitAudioContext?: typeof AudioContext;
-}
-
-/**
- * Web Audio API based notification sound synthesizer.
- * Generates an organic, pleasant two-tone chime without relying on external MP3 assets.
- */
+/** The shipped done cue, played by the menu's own test button and old callers. */
 export function playNotificationSound() {
-  if (typeof window === 'undefined') return;
-
-  try {
-    const AudioCtx = window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-
-    const now = ctx.currentTime;
-
-    // Tone 1: Gentle root frequency (587.33 Hz - D5)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(587.33, now);
-    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.1);
-
-    gain1.gain.setValueAtTime(0, now);
-    gain1.gain.linearRampToValueAtTime(0.14, now + 0.02);
-    gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-
-    osc1.start(now);
-    osc1.stop(now + 0.32);
-
-    // Tone 2: Crisp overtone (880 Hz - A5 ramping up to 1174.66 Hz - D6)
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(880, now + 0.06);
-    osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.18);
-
-    gain2.gain.setValueAtTime(0, now + 0.06);
-    gain2.gain.linearRampToValueAtTime(0.1, now + 0.08);
-    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-
-    osc2.start(now + 0.06);
-    osc2.stop(now + 0.42);
-
-    // Automatically clean up audio context after playback completes
-    setTimeout(() => {
-      try {
-        ctx.close();
-      } catch {
-        // Safe to ignore
-      }
-    }, 550);
-  } catch (err) {
-    console.warn('Unable to play notification audio chime:', err);
-  }
+  const preset = notificationSoundPreset(DEFAULT_DONE_SOUND_ID);
+  if (preset) playSynthPreset(preset);
 }
 
-/**
- * Web Audio cue for "the agent is blocked on you" — an ask question or an
- * approval gate. Deliberately the mirror image of the completion chime: a
- * triangle wave stepping DOWN (A5 → E5) instead of two sines climbing, so the
- * two are never mistaken for each other when the tab is in the background.
- */
+/** The shipped wait-answer cue, kept as a public surface for existing callers. */
 export function playInputRequiredSound() {
-  if (typeof window === 'undefined') return;
+  const preset = notificationSoundPreset(DEFAULT_WAIT_SOUND_ID);
+  if (preset) playSynthPreset(preset);
+}
 
-  try {
-    const AudioCtx = window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-
-    const now = ctx.currentTime;
-    const notes = [
-      { at: 0, frequency: 880, duration: 0.18, peak: 0.11 },
-      { at: 0.16, frequency: 659.25, duration: 0.46, peak: 0.13 },
-    ];
-
-    for (const note of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(note.frequency, now + note.at);
-
-      gain.gain.setValueAtTime(0, now + note.at);
-      gain.gain.linearRampToValueAtTime(note.peak, now + note.at + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.at + note.duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now + note.at);
-      osc.stop(now + note.at + note.duration);
-    }
-
-    setTimeout(() => {
-      try {
-        ctx.close();
-      } catch {
-        // Safe to ignore
-      }
-    }, 800);
-  } catch (err) {
-    console.warn('Unable to play input-required audio cue:', err);
-  }
+/** The stored choice for a slot, resolved to a valid preset or uploaded id. */
+export function soundChoiceForSlot(
+  slot: NotificationSoundSlot,
+  appSettings?: Record<string, any>,
+): string {
+  const raw = readKabmoSetting<string>(NOTIFICATION_SOUND_SETTING_KEYS[slot], appSettings);
+  return resolveNotificationSoundChoice(raw, slot);
 }
 
 /**
- * Checks whether chat completion sound is enabled in user preferences.
+ * Play one choice: a synth preset starts synchronously, an upload resolves
+ * after its cached bytes and decoding are ready. Returns false when playback
+ * failed, so the settings page can say why a test stayed silent.
+ */
+export function playNotificationSoundChoice(
+  choice: string,
+  slot: NotificationSoundSlot,
+): Promise<boolean> {
+  const resolved = resolveNotificationSoundChoice(choice, slot);
+  const preset = notificationSoundPreset(resolved);
+  if (preset) return Promise.resolve(playSynthPreset(preset));
+  const id = customSoundIdFromChoice(resolved);
+  if (id) return playCustomSound(id);
+  return Promise.resolve(false);
+}
+
+export function playSoundForSlot(
+  slot: NotificationSoundSlot,
+  appSettings?: Record<string, any>,
+): Promise<boolean> {
+  return playNotificationSoundChoice(soundChoiceForSlot(slot, appSettings), slot);
+}
+
+/**
+ * Checks whether notification sound is enabled in user preferences.
  */
 export function isChatSoundEnabled(appSettings?: Record<string, any>): boolean {
   if (typeof window === 'undefined') return true;
@@ -146,7 +77,7 @@ export function isChatSoundEnabled(appSettings?: Record<string, any>): boolean {
 export function triggerChatCompletionSound(appSettings?: Record<string, any>) {
   if (!isChatSoundEnabled(appSettings)) return;
   if (nativeBannerPlaysSound('finish', appSettings)) return;
-  playNotificationSound();
+  void playSoundForSlot('done', appSettings);
 }
 
 /**
@@ -160,7 +91,7 @@ export function triggerChatCompletionSound(appSettings?: Record<string, any>) {
 export function triggerInputRequiredSound() {
   if (!isChatSoundEnabled()) return;
   if (nativeBannerPlaysSound('ask')) return;
-  playInputRequiredSound();
+  void playSoundForSlot('wait');
 }
 
 export function useNotificationSound() {

@@ -27,6 +27,7 @@ import { ensureSessionRelationsSchema } from '@/server/lib/sessions/schema.serve
 import { ensurePromptHistorySchema } from '@/server/lib/chat/schema.server';
 import { ensureSessionMcpSchema } from '@/server/lib/mcp/schema.server';
 import { ensureNotificationSchema } from '@/server/lib/notifications/schema.server';
+import { ensureNotificationSoundSchema } from '@/server/lib/notifications/sound-store.server';
 import { ensureConnectSchema } from '@/server/lib/connect/devices.server';
 import { ensureAccountsSchema } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { ensureWorkspaceTenancySchema } from '@/server/lib/workspace/tenancy-schema.server';
@@ -205,6 +206,8 @@ export async function initSchema(db: DbClient): Promise<void> {
   // The system-notification outbox: written by the run settles, read by a page
   // over the realtime socket and by the Android watcher over SSE.
   await ensureNotificationSchema(db);
+  // Uploaded notification sounds: bytes stay here, settings hold only their id.
+  await ensureNotificationSoundSchema(db);
   // Paired devices and their token hashes: the Connect page's list, and the
   // credential the auth gate verifies on every request from a phone.
   await ensureConnectSchema(db);

@@ -10,13 +10,9 @@ import {
   CircleQuestionMark,
   Monitor,
   Smartphone,
-  Sparkles,
   TriangleAlert,
-  Volume2,
-  VolumeX,
 } from 'lucide-preact';
 import type { SettingsState } from '@/shared/types';
-import { playNotificationSound } from '@/client/hooks/ui/notification-sound';
 import {
   notificationPermission,
   readNotificationGrant,
@@ -26,39 +22,12 @@ import {
 import { PermissionNotice } from '@/client/components/settings/categories/notification-settings/PermissionNotice';
 import { syncNativeNotificationWatch } from '@/client/lib/notifications/watch';
 import { notificationPlatformForClient } from '@/client/lib/notifications/platform';
+import { SoundSection } from '@/client/components/settings/categories/notification-settings/SoundSection';
+import { Switch } from '@/client/components/settings/categories/notification-settings/Switch';
 
 interface NotificationSettingsProps {
   settings: SettingsState;
   onUpdate: (updater: Partial<SettingsState> | ((prev: SettingsState) => SettingsState)) => void;
-}
-
-interface SwitchProps {
-  /** Named device or event: the accessible label reads "Enable <label>". */
-  label: string;
-  enabled: boolean;
-  onToggle: () => void;
-}
-
-function Switch({ label, enabled, onToggle }: SwitchProps) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      aria-label={`${enabled ? 'Disable' : 'Enable'} ${label}`}
-      onClick={onToggle}
-      className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-        enabled ? 'bg-ink' : 'bg-ink/20'
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-paper shadow ring-0 transition duration-200 ease-in-out ${
-          enabled ? 'translate-x-5' : 'translate-x-0'
-        }`}
-      />
-    </button>
-  );
 }
 
 interface SystemToggleProps {
@@ -124,17 +93,9 @@ const PLATFORM_KEYS = {
 type NotificationEventKey = 'notifyOnFinish' | 'notifyOnAsk' | 'notifyOnError';
 
 export function NotificationSettings({ settings, onUpdate }: NotificationSettingsProps) {
-  const [isPlayingTest, setIsPlayingTest] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>(notificationPermission);
   const [canOpenSettings, setCanOpenSettings] = useState(false);
 
-  const handleTestSound = () => {
-    setIsPlayingTest(true);
-    playNotificationSound();
-    setTimeout(() => setIsPlayingTest(false), 600);
-  };
-
-  const isSoundEnabled = settings.chatCompletionSound ?? settings.soundAlerts ?? true;
   const desktopEnabled = settings.notifyDesktopEnabled !== false;
   const mobileEnabled = settings.notifyMobileEnabled !== false;
   const anySystemNotification = settings.notifyOnFinish === true
@@ -198,65 +159,7 @@ export function NotificationSettings({ settings, onUpdate }: NotificationSetting
 
   return (
     <div className="w-full space-y-6 text-xs text-ink">
-      {/* Primary Section: AI Response Sound Notification */}
-      <div className="bg-paper border border-ink/15 rounded-lg p-4 shadow-xs space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-md bg-ink/5 border border-ink/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-              {isSoundEnabled ? (
-                <Volume2 size={16} className="text-ink" />
-              ) : (
-                <VolumeX size={16} className="text-ink/40" />
-              )}
-            </div>
-            <div>
-              <div className="text-sm font-semibold text-ink flex items-center gap-2">
-                <span>AI Response Completion Sound</span>
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-ink/10 text-ink/80 font-bold">
-                  Audio Chime
-                </span>
-              </div>
-              <p className="text-ink/65 text-[11px] mt-1 leading-relaxed">
-                Play an audible notification chime when the AI completes generating its response, thinking blocks, or diagnostic execution.
-              </p>
-            </div>
-          </div>
-
-          <Switch
-            label="AI response completion sound"
-            enabled={isSoundEnabled}
-            onToggle={() => {
-              const next = !isSoundEnabled;
-              onUpdate({
-                chatCompletionSound: next,
-                soundAlerts: next,
-              });
-              if (next) {
-                playNotificationSound();
-              }
-            }}
-          />
-        </div>
-
-        {/* Test Button & Audio Preview */}
-        <div className="pt-3 border-t border-ink/10 flex items-center justify-between">
-          <span className="text-[11px] text-ink/60 flex items-center gap-1.5">
-            <Sparkles size={13} className="text-ink/60" />
-            Warm two-tone chime — the app's system notification plays it; a browser plays it here
-          </span>
-
-          <button
-            type="button"
-            onClick={handleTestSound}
-            className={`px-3 py-1.5 rounded-md border border-ink/20 bg-paper hover:bg-ink/5 text-ink font-medium text-[11px] flex items-center gap-1.5 transition-all shadow-xs ${
-              isPlayingTest ? 'border-ink bg-ink/10' : ''
-            }`}
-          >
-            <Volume2 size={13} className={isPlayingTest ? 'animate-bounce text-ink' : 'text-ink/70'} />
-            <span>{isPlayingTest ? 'Playing...' : 'Test Sound'}</span>
-          </button>
-        </div>
-      </div>
+      <SoundSection settings={settings} onUpdate={onUpdate} />
 
       {/* System Notifications */}
       <div className="bg-paper border border-ink/15 rounded-lg p-4 shadow-xs space-y-4">

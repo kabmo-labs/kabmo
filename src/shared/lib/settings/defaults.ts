@@ -36,6 +36,7 @@ import { EDITOR_DEFAULT_FONT_FAMILY } from '@/shared/lib/code/editor/typography'
 import { EDITOR_DEFAULT_THEME_ID } from '@/shared/lib/code/editor/themes';
 import { DEFAULT_DICTATION_CONFIG } from '@/shared/lib/dictation/settings';
 import { DEFAULT_TTS_CONFIG } from '@/shared/lib/tts/settings';
+import { DEFAULT_DONE_SOUND_ID, DEFAULT_WAIT_SOUND_ID } from '@/shared/lib/notifications/sound-catalog';
 
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME_ID,
@@ -50,6 +51,8 @@ export const DEFAULT_SETTINGS = {
   gitIdentities: [],
   soundAlerts: true,
   chatCompletionSound: true,
+  notificationSoundDone: DEFAULT_DONE_SOUND_ID,
+  notificationSoundWait: DEFAULT_WAIT_SOUND_ID,
   notifyDesktopEnabled: true,
   notifyMobileEnabled: true,
   notifyOnFinish: false,

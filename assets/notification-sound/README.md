@@ -32,11 +32,13 @@ is bound to a channel or a path, not to a cached lookup.
 |Linux|`notify-send --hint=string:sound-file:` (or a local player when `GetCapabilities` has no `sound`)|a path the daemon can read|
 |Windows|`Shell_NotifyIcon` with `NIIF_NOSOUND`, then `PlaySound`|an embedded WAV written to `%TEMP%`|
 
-`generate.mjs` renders both envelopes from the same numbers as
-`src/client/hooks/ui/notification-sound.ts`
-(`bun assets/notification-sound/generate.mjs`). Each render is normalized once
-to -2.5 dBFS: the raw Web Audio envelopes peak at -17 and -14 dBFS, which is
-right for a cue mixed against nothing and inaudible as a system banner.
+`generate.mjs` renders both envelopes from the same numbers as the `classic`
+and `attention` presets in `src/shared/lib/notifications/sound-catalog.ts`
+(`bun assets/notification-sound/generate.mjs`). The console's other presets and
+saved uploads are browser-only choices; native banners keep these two files.
+Each render is normalized once to -2.5 dBFS: the raw Web Audio envelopes peak
+at -17 and -14 dBFS, which is right for a cue mixed against nothing and
+inaudible as a system banner.
 
 Nothing copies these files into a source tree — the Android Gradle build, the
 iOS/macOS bundle scripts, the Linux binary (`include_bytes!`) and the Windows

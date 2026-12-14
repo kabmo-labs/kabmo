@@ -14,23 +14,70 @@
  * because the settings modal persists the diff.
  */
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 
 import { NotificationSettings } from '@/client/components/settings/categories/NotificationSettings';
 import { DEFAULT_SETTINGS } from '@/shared/lib/settings/defaults';
+import {
+  DEFAULT_DONE_SOUND_ID,
+  customSoundChoice,
+  type NotificationSoundRecord,
+} from '@/shared/lib/notifications/sound-catalog';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 import type { SettingsState } from '@/shared/types';
 
 let container: HTMLElement | undefined;
+const originalFetch = globalThis.fetch;
+const SAVED: NotificationSoundRecord = {
+  id: 'snd-1',
+  name: 'Airhorn',
+  mime: 'audio/wav',
+  size: 2048,
+  createdAt: 1,
+  url: '/api/settings/notification-sounds?id=snd-1',
+};
+
+interface RecordedRequest {
+  url: string;
+  method: string;
+  form?: FormData;
+}
+
+/** Answer the saved-sound list and record writes. */
+function stubLibrary(sounds: NotificationSoundRecord[] = [], uploaded?: NotificationSoundRecord): RecordedRequest[] {
+  const requests: RecordedRequest[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    if (method === 'POST') {
+      if (init?.body instanceof FormData) {
+        requests.push({ url, method, form: init.body });
+        return Response.json({ success: true, sound: uploaded ?? SAVED });
+      }
+      const body = JSON.parse(String(init?.body));
+      requests.push({ url, method });
+      if (body.action === 'delete') return Response.json({ success: true, deleted: body.id });
+      return Response.json({ success: true });
+    }
+    requests.push({ url, method });
+    return Response.json({ sounds });
+  }) as typeof fetch;
+  return requests;
+}
 
 beforeAll(() => {
   installDomGlobals(new Window({ url: 'http://localhost' }));
 });
 
+beforeEach(() => {
+  stubLibrary();
+});
+
 afterEach(() => {
+  globalThis.fetch = originalFetch;
   delete window.__kabmoCall;
   if (container) {
     render(null, container);
@@ -74,6 +121,25 @@ function tick(): Promise<void> {
 
 function switchNamed(label: string): HTMLElement | undefined {
   return switches().find((toggle) => toggle.getAttribute('aria-label')?.includes(label));
+}
+
+function pickerNamed(label: string): HTMLButtonElement {
+  const picker = document.querySelector(`button[role="combobox"][aria-label="${label}"]`) as HTMLButtonElement | null;
+  if (!picker) throw new Error(`no picker named "${label}"`);
+  return picker;
+}
+
+function chooseOption(trigger: HTMLButtonElement, text: string): void {
+  act(() => {
+    trigger.click();
+  });
+  const option = [...document.querySelectorAll('[role="option"]')].find((row) =>
+    row.textContent?.includes(text),
+  ) as HTMLButtonElement | undefined;
+  expect(option, `no option containing "${text}"`).toBeDefined();
+  act(() => {
+    option?.click();
+  });
 }
 
 describe('NotificationSettings', () => {
@@ -153,6 +219,79 @@ describe('NotificationSettings', () => {
 
     act(() => open?.click());
     expect(calls).toContain('notification_settings_open');
+  });
+
+  test('the two cues default differently and choosing one writes only its key', () => {
+    const updates: Updater[] = [];
+    mount((update) => updates.push(update));
+
+    const done = pickerNamed('Done sound');
+    expect(done.textContent).toContain('Classic chime');
+    expect(pickerNamed('Waiting for answer sound').textContent).toContain('Waiting cue');
+
+    chooseOption(done, 'Soft bell');
+    expect(updates).toEqual([{ notificationSoundDone: 'soft-bell' }]);
+  });
+
+  test('a saved upload is listed in both pickers and selectable', async () => {
+    stubLibrary([SAVED]);
+    const updates: Updater[] = [];
+    const host = mount((update) => updates.push(update));
+    await act(async () => {
+      await tick();
+    });
+    expect(host.textContent).toContain('Airhorn');
+
+    chooseOption(pickerNamed('Waiting for answer sound'), 'Airhorn');
+    expect(updates).toEqual([{ notificationSoundWait: customSoundChoice(SAVED.id) }]);
+  });
+
+  test('uploading saves the sound and selects it for that cue', async () => {
+    const uploaded: NotificationSoundRecord = {
+      ...SAVED,
+      id: 'snd-2',
+      name: 'My Bell',
+      url: '/api/settings/notification-sounds?id=snd-2',
+    };
+    const requests = stubLibrary([], uploaded);
+    const updates: Updater[] = [];
+    const host = mount((update) => updates.push(update));
+
+    const input = host.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array([1, 2, 3])], 'My Bell.wav', { type: 'audio/wav' });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new window.Event('change', { bubbles: true }));
+      await tick();
+    });
+
+    const upload = requests.find((request) => request.method === 'POST');
+    expect(upload?.url).toBe('/api/settings/notification-sounds');
+    expect(upload?.form?.get('name')).toBe('My Bell.wav');
+    expect(updates).toEqual([{ notificationSoundDone: customSoundChoice(uploaded.id) }]);
+    expect(host.textContent).toContain('Saved "My Bell"');
+  });
+
+  test('deleting a selected saved sound resets only the cues that used it', async () => {
+    const choice = customSoundChoice(SAVED.id);
+    stubLibrary([SAVED]);
+    const updates: Updater[] = [];
+    const host = mount((update) => updates.push(update), {
+      notificationSoundDone: choice,
+      notificationSoundWait: 'deep-settle',
+    });
+    await act(async () => {
+      await tick();
+    });
+
+    const remove = host.querySelector(`button[aria-label="Delete ${SAVED.name}"]`) as HTMLButtonElement | null;
+    expect(remove).not.toBeNull();
+    await act(async () => {
+      remove?.click();
+      await tick();
+    });
+    expect(updates).toEqual([{ notificationSoundDone: DEFAULT_DONE_SOUND_ID }]);
+    expect(host.querySelector(`button[aria-label="Delete ${SAVED.name}"]`)).toBeNull();
   });
 
   test('a fresh install with every event off says nothing about the grant', async () => {

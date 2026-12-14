@@ -15,6 +15,7 @@ import type { SettingsSection } from '@/shared/lib/settings/sections';
 import type { GitIdentity } from '@/shared/lib/git/identity';
 import type { DictationConfig } from '@/shared/lib/dictation/settings';
 import type { TtsConfig } from '@/shared/lib/tts/settings';
+import type { NotificationSoundSettings } from '@/shared/types/settings/sound';
 
 /** Wire protocol for the live agent event stream (chat timeline). */
 export type SettingsCategoryId =
@@ -68,7 +69,7 @@ export interface SettingsCategoryItem {
   description?: string;
 }
 
-export interface SettingsState {
+export interface SettingsState extends NotificationSoundSettings {
   /** Palette id from the theme catalog (`shared/lib/theme/catalog.ts`). A
    *  built-in is the catalog's own union; a user-defined palette carries the
    *  `custom-` prefix and is resolved through the registered table. */
@@ -118,8 +119,6 @@ export interface SettingsState {
   commitMessagePrompt: string;
   /** Saved commit identities (name + email). */
   gitIdentities: GitIdentity[];
-  soundAlerts: boolean;
-  chatCompletionSound: boolean;
   /**
    * Whether this client's DESKTOP delivery is on: a browser tab, a PWA, or
    * the desktop shell. Defaults to true because the key postdates the feature —

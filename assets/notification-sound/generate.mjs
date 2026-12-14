@@ -12,8 +12,8 @@
  * - `kabmo_attention.wav` — the agent is blocked on you. The triangle wave
  *   stepping down, which is the console's "waiting for you" cue.
  *
- * The browser/PWA synthesizes both at playback time in
- * `src/client/hooks/ui/notification-sound.ts`. A system notification cannot run
+ * The browser/PWA synthesizes the default cues at playback time from
+ * `src/shared/lib/notifications/sound-catalog.ts`. A system notification cannot run
  * Web Audio: Android plays a channel's sound resource, iOS/macOS an
  * `UNNotificationSound`, and the freedesktop daemon a `sound-file`. Those need
  * files, so the envelopes are rendered once and committed.

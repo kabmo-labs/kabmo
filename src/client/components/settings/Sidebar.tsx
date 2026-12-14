@@ -26,7 +26,7 @@ export const SETTINGS_CATEGORIES: CategoryDef[] = [
   { id: 'chats', label: 'Chats', icon: MessageSquare, section: 'KABMO', description: 'Chat width, composer style, tool call rendering, session titles, and goal mode.' },
   { id: 'voice', label: 'Voice', icon: AudioLines, section: 'KABMO', description: 'The composer mic (speech to text) and spoken answers (text to speech): engines, voices, keys and autoplay.' },
   { id: 'keyboard', label: 'Keyboard', icon: Keyboard, section: 'KABMO', description: 'Every command shortcut, the composer Enter keys, and chord conflicts.' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, section: 'KABMO', description: 'Completion sound, separate Desktop and Mobile delivery switches, and the finished, waiting-for-you and failed run triggers.' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, section: 'KABMO', description: 'Done and waiting sounds with saved uploads, separate Desktop and Mobile delivery switches, and the finished, waiting-for-you and failed run triggers.' },
   { id: 'usage', label: 'Usage', icon: BarChart3, section: 'KABMO', description: 'Build minutes quota, storage, and general usage.' },
   { id: 'token-usage', label: 'Token Usage', icon: Coins, section: 'KABMO', description: 'Token telemetry, cache, and cost breakdown.' },
   { id: 'panel-plugins', label: 'Plugins Kabmo', icon: Puzzle, section: 'KABMO', description: 'Plugins installed into Kabmo: panels, background services, and the MCP servers they register.' },
