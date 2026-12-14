@@ -211,3 +211,31 @@ describe('MessageList mounted window', () => {
     expect(el.textContent).toContain('without sending an answer');
   });
 });
+
+describe('MessageList pending steering row', () => {
+  const pendingSteer = (id: string): ChatMessageData => ({
+    id,
+    role: 'user',
+    content: 'steer me',
+    pendingSteer: true,
+  });
+
+  test('renders below the streaming assistant with a spinner and no footer', async () => {
+    const messages = [user('u1'), ai('a1'), pendingSteer('p1')];
+    const el = await mount(messages, true);
+    expect([...el.querySelectorAll('[data-row-id]')].map((node) => node.getAttribute('data-row-id'))).toEqual([
+      'u1',
+      'a1',
+      'p1',
+    ]);
+    const status = el.querySelector('[data-row-id="p1"] [role="status"]');
+    expect(status?.textContent).toContain('Waiting for response');
+    expect(status?.querySelector('svg')?.getAttribute('class') ?? '').toContain('animate-spin');
+    expect(footers(el)).toBe(0);
+  });
+
+  test('the spinner clears once the stream has settled', async () => {
+    const el = await mount([user('u1'), ai('a1'), pendingSteer('p1')], false);
+    expect(el.querySelector('[data-row-id="p1"] [role="status"]')).toBeNull();
+  });
+});

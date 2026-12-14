@@ -45,6 +45,7 @@ import { useCallback, useRef } from 'preact/hooks';
 import { SESSION_META_RETRY_SCHEDULE_MS } from '@kabmo-labs/kabmo-refresh-cadence';
 import type { ChatMessageData } from '@/shared/types';
 import { useReconnectSettle } from '@/client/hooks/chat/omp/reconnect';
+import { settlePendingSteers } from '@/shared/lib/chat/timeline/pending-steer';
 
 export interface LostRunRecoveryDeps {
   sessionId: string | null;
@@ -171,7 +172,7 @@ export function useLostRunRecovery(deps: LostRunRecoveryDeps): LostRunRecovery {
       // mid-flight also carries `thinking.isGenerating`, which is what pulses
       // the collapsed accordion; the run is over, so nothing is generating.
       aiPlaceholderIdRef.current = null;
-      setLocalMessages(prev => prev.map(m => (typeof m.thinking === 'object' && m.thinking?.isGenerating
+      setLocalMessages(prev => settlePendingSteers(prev).map(m => (typeof m.thinking === 'object' && m.thinking?.isGenerating
         ? { ...m, thinking: { ...m.thinking, isGenerating: false } }
         : m)));
       needsReloadRef.current = false;

@@ -21,7 +21,7 @@
  */
 
 import { useMemo } from 'preact/hooks';
-import { Bot, GitFork, MessageSquarePlus, Undo2, User } from 'lucide-preact';
+import { Bot, GitFork, Loader2, MessageSquarePlus, Undo2, User } from 'lucide-preact';
 import type { Attachment, ChatMessageData } from '@/shared/types';
 import type { ForkAnchorRole } from '@/shared/lib/chat/timeline/fork-anchor';
 import { toAttachmentList } from '@/shared/lib/chat/attachments';
@@ -45,6 +45,8 @@ export interface UserTurnProps {
   userActions: boolean;
   canFork: boolean;
   className: string;
+  /** Steering prompt still waiting for the running stream to consume it. */
+  steerPending?: boolean;
   onUndo?: (msgId: string, content?: string) => void;
   onNewChat?: (content: string, attachments?: Attachment[]) => void;
   onFork?: (msgId: string, role: ForkAnchorRole) => void;
@@ -57,6 +59,7 @@ export function UserTurn({
   userActions,
   canFork,
   className,
+  steerPending = false,
   onUndo,
   onNewChat,
   onFork,
@@ -129,65 +132,77 @@ export function UserTurn({
               {formatMessageStamp(msg) && <span>{formatMessageStamp(msg)}</span>}
             </div>
 
-            <div className="flex items-center space-x-1">
-              {/* Undo Button (to the left of copy button) */}
-              {userActions && (
-                <button
-                  type="button"
+            {steerPending ? (
+              <span
+                role="status"
+                aria-label="Waiting for the current response to finish"
+                title="Waiting for the current response to finish"
+                className="flex items-center space-x-1.5 text-[11px] text-ink/60 whitespace-nowrap"
+              >
+                <Loader2 size={12} className="animate-spin motion-reduce:animate-none shrink-0" />
+                <span>Waiting for response…</span>
+              </span>
+            ) : (
+              <div className="flex items-center space-x-1">
+                {/* Undo Button (to the left of copy button) */}
+                {userActions && (
+                  <button
+                    type="button"
+                    className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
+                    title="Undo / Edit message"
+                    aria-label="Undo this message"
+                    onClick={() => onUndo?.(msg.id, displayText)}
+                  >
+                    <Undo2 size={12} />
+                  </button>
+                )}
+
+                {/* Copy Button — the operator's words, never the injected contract. */}
+                <CopyButton
+                  text={displayText}
                   className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
-                  title="Undo / Edit message"
-                  aria-label="Undo this message"
-                  onClick={() => onUndo?.(msg.id, displayText)}
-                >
-                  <Undo2 size={12} />
-                </button>
-              )}
+                  iconSize={12}
+                  title="Copy prompt"
+                  ariaLabel="Copy prompt"
+                  emptyTitle="Nothing to copy — attachment-only prompt"
+                />
 
-              {/* Copy Button — the operator's words, never the injected contract. */}
-              <CopyButton
-                text={displayText}
-                className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
-                iconSize={12}
-                title="Copy prompt"
-                ariaLabel="Copy prompt"
-                emptyTitle="Nothing to copy — attachment-only prompt"
-              />
+                {/* Fork Button — branches the session at this row, leaving the
+                    source untouched. Separate from New Chat: a fork carries the
+                    history, a new chat does not. */}
+                {userActions && canFork && (
+                  <button
+                    type="button"
+                    className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
+                    title="Fork from here"
+                    aria-label="Fork this session from this message"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onFork?.(msg.id, 'user');
+                    }}
+                  >
+                    <GitFork size={12} />
+                  </button>
+                )}
 
-              {/* Fork Button — branches the session at this row, leaving the
-                  source untouched. Separate from New Chat: a fork carries the
-                  history, a new chat does not. */}
-              {userActions && canFork && (
-                <button
-                  type="button"
-                  className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
-                  title="Fork from here"
-                  aria-label="Fork this session from this message"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onFork?.(msg.id, 'user');
-                  }}
-                >
-                  <GitFork size={12} />
-                </button>
-              )}
+                {/* New Chat Button */}
+                {userActions && (
+                  <button
+                    type="button"
+                    className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
+                    title="New Chat from here"
+                    aria-label="Start a new chat from this message"
+                    onClick={handleNewChat}
+                  >
+                    <MessageSquarePlus size={12} />
+                  </button>
+                )}
 
-              {/* New Chat Button */}
-              {userActions && (
-                <button
-                  type="button"
-                  className="flex items-center hover:text-ink transition-colors p-1 rounded hover:bg-ink/5 cursor-pointer"
-                  title="New Chat from here"
-                  aria-label="Start a new chat from this message"
-                  onClick={handleNewChat}
-                >
-                  <MessageSquarePlus size={12} />
-                </button>
-              )}
-
-              {/* Plugin contributions, in store order. The empty slot renders
-                  nothing, so a Kabmo with no plugins keeps this strip intact. */}
-              <PluginMessageActions messageId={String(msg.id)} role="user" text={displayText} />
-            </div>
+                {/* Plugin contributions, in store order. The empty slot renders
+                    nothing, so a Kabmo with no plugins keeps this strip intact. */}
+                <PluginMessageActions messageId={String(msg.id)} role="user" text={displayText} />
+              </div>
+            )}
           </div>
         </div>
       )}

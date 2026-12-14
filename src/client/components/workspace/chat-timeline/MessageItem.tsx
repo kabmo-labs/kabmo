@@ -18,6 +18,8 @@ import { useToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode
 interface ChatMessageItemProps {
   msg: ChatMessageData | any;
   isStreaming?: boolean;
+  /** A steering row still waiting for the live stream to consume it. */
+  steerPending?: boolean;
   /**
    * This row belongs to the run in flight (it sits after the last user turn).
    * A thinking block in it opens even when its own segment already settled —
@@ -62,6 +64,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   msg,
   isStreaming = false,
   isLiveRun = false,
+  steerPending = false,
   onUndo,
   onNewChat,
   onFork,
@@ -100,6 +103,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         userActions={userActions}
         canFork={canFork}
         className={className}
+        steerPending={steerPending}
         onUndo={onUndo}
         onNewChat={onNewChat}
         onFork={onFork}

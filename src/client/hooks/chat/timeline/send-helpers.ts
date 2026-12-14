@@ -26,6 +26,25 @@ export function collectImages(attachments: Attachment[]): AgentImage[] | undefin
   return images.length ? images : undefined;
 }
 
+/** Attachment chips a user bubble draws, shared by the send and steer paths. */
+function displayAttachments(
+  attachments: Attachment[],
+  textContentById: Map<string, string | undefined>,
+): ChatMessageData['attachments'] {
+  return attachments.map((a) => ({
+    name: attachmentName(a),
+    // A pasted filename the user edited in the draft is the display name;
+    // the file's own name is what classification reads on retry.
+    ...(a.sourceName ? { sourceName: a.sourceName } : {}),
+    // The blob URL only lives as long as this page, so the data URL wins
+    // where it exists — a persisted turn re-renders its images from it.
+    preview: a.dataBase64 ? `data:${attachmentType(a)};base64,${a.dataBase64}` : a.preview,
+    type: attachmentType(a),
+    size: attachmentSize(a),
+    content: textContentById.get(a.id),
+  }));
+}
+
 /** The two optimistic rows a send renders before any child answers: the user's
  *  own turn and the AI placeholder it streams into. */
 export function buildOptimisticRows(args: {
@@ -49,20 +68,29 @@ export function buildOptimisticRows(args: {
       // string fallback would inflate the measured span by up to 59s.
       startedAt: now,
       content: text,
-      attachments: attachments.map((a) => ({
-        name: attachmentName(a),
-        // A pasted filename the user edited in the draft is the display name;
-        // the file's own name is what classification reads on retry.
-        ...(a.sourceName ? { sourceName: a.sourceName } : {}),
-        // The blob URL only lives as long as this page, so the data URL wins
-        // where it exists — a persisted turn re-renders its images from it.
-        preview: a.dataBase64 ? `data:${attachmentType(a)};base64,${a.dataBase64}` : a.preview,
-        type: attachmentType(a),
-        size: attachmentSize(a),
-        content: textContentById.get(a.id),
-      })),
+      attachments: displayAttachments(attachments, textContentById),
     },
     initialAiMsg: { id: aiPlaceholderId, role: 'ai', date: `Today, ${time}`, startedAt: now, content: '' },
+  };
+}
+
+/** The row a steering prompt renders immediately, below the live stream. */
+export function buildPendingSteerRow(args: {
+  id: string;
+  text: string;
+  attachments: Attachment[];
+  time: string;
+  now: number;
+}): ChatMessageData {
+  const { id, text, attachments, time, now } = args;
+  return {
+    id,
+    role: 'user',
+    date: `Today, ${time}`,
+    startedAt: now,
+    content: text,
+    attachments: displayAttachments(attachments, new Map()),
+    pendingSteer: true,
   };
 }
 

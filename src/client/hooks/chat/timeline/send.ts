@@ -16,7 +16,7 @@ import type { ChatTimelineSendDeps, ChatTimelineSendResult } from '@/client/hook
 export type { ChatTimelineSendDeps, ChatTimelineSendResult };
 import type { AgentImage, Attachment, PromptDispatchResult, QueuedMessageModel } from '@/shared/types';
 import { flushDeferredPick } from '@/client/hooks/chat/timeline/deferred-model';
-import { buildOptimisticRows, collectImages, assemblePrompt, streamMockFallback } from '@/client/hooks/chat/timeline/send-helpers';
+import { buildOptimisticRows, buildPendingSteerRow, collectImages, assemblePrompt, streamMockFallback } from '@/client/hooks/chat/timeline/send-helpers';
 import { markPendingSessionSent } from '@/client/hooks/chat/omp/pending-sessions';
 import { dispatchPendingChat } from '@/client/hooks/chat/timeline/pending-dispatch';
 import { postModeCommand } from '@/client/hooks/chat/timeline/mode-post';
@@ -25,6 +25,8 @@ import { blockTuiOnlySend } from '@/client/hooks/chat/timeline/tui-only-guard';
 import { PHASE_VERBS } from '@/shared/lib/chat/timeline/tool-phrases';
 import { describeOversizedAttachments, oversizedAttachments } from '@/shared/lib/chat/attachment-budget';
 import { formatClock } from '@kabmo-labs/kabmo-format/time';
+
+let pendingSteerSeq = 0;
 
 export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSendResult {
   const {
@@ -106,6 +108,7 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
   // the caller can report a refusal: the composer is cleared before this runs.
   const steerOmpAgent = useCallback(async (text: string, attachments: Attachment[]): Promise<PromptDispatchResult> => {
     const targetSessionId = sessionId;
+    const targetIsOnScreen = () => Boolean(targetSessionId) && sessionIdRef.current === targetSessionId;
     // A queued item's "Send now" can steer a turn with a snapshot queued before
     // the ceiling existed; the draft comes back so the prompt is not lost.
     const oversized = describeOversizedAttachments(oversizedAttachments(attachments));
@@ -113,6 +116,25 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
       setInputValue(text);
       return { ok: false, busy: false, error: oversized };
     }
+    // Render the steering prompt immediately, BELOW the assistant segment that
+    // is still streaming. omp consumes a steer on its own boundary, so without
+    // this row the prompt disappeared until the run ended (or the ack timed
+    // out) — the reported "steering message hilang".
+    const pendingSteerId = `pending-steer-${Date.now()}-${++pendingSteerSeq}`;
+    const pendingRow = buildPendingSteerRow({
+      id: pendingSteerId,
+      text,
+      attachments,
+      time: formatClock(),
+      now: Date.now(),
+    });
+    if (targetIsOnScreen()) {
+      setLocalMessages((prev) => [...prev, pendingRow]);
+    }
+    const removePendingRow = () => {
+      if (!targetIsOnScreen()) return;
+      setLocalMessages((prev) => prev.filter((row) => row.id !== pendingSteerId));
+    };
     // A steer IS a new prompt: a pick made during the interrupted turn belongs
     // to it, so it is pushed before the interrupt-and-reply starts the turn.
     await flushDeferredPick(ompAgent, deferredComposerPickRef, targetSessionId ?? undefined);
@@ -123,12 +145,16 @@ export function useChatTimelineSend(deps: ChatTimelineSendDeps): ChatTimelineSen
       const message = error instanceof Error ? error.message : String(error);
       reportActionError(message);
       setInputValue(text);
+      removePendingRow();
       return { ok: false, busy: false, error: message };
     }
     const result = await ompAgent.steerOmpRun(deliverable.promptText, deliverable.images, targetSessionId ?? undefined);
-    if (!result.ok) setInputValue(text);
+    if (!result.ok) {
+      setInputValue(text);
+      removePendingRow();
+    }
     return result;
-  }, [ompAgent, prepareDeliverable, setInputValue, deferredComposerPickRef, reportActionError, sessionId]);
+  }, [ompAgent, prepareDeliverable, setInputValue, deferredComposerPickRef, reportActionError, sessionId, sessionIdRef, setLocalMessages]);
 
   const executeSend = useCallback(async (
     text: string,

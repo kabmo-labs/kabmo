@@ -240,6 +240,19 @@ describe('steerOmpAgent', () => {
     });
     expect(h1.agent.calls.steers).toEqual([{ text: 'steer me', images: undefined }]);
     expect(h1.drafts).toEqual(['steer me']);
+    // A refused steer must not leave its optimistic row behind.
+    expect(h1.state.messages).toHaveLength(0);
+  });
+
+  test('renders the steering prompt immediately below the streaming assistant row', async () => {
+    const h1 = makeSendHarness();
+    h1.state.messages.push({ id: 'ai-live', role: 'ai', content: 'working' });
+    await act(async () => {
+      await h1.sends.steerOmpAgent('steer me', []);
+    });
+    expect(h1.state.messages.map((row) => row.role)).toEqual(['ai', 'user']);
+    expect(h1.state.messages[1]?.content).toBe('steer me');
+    expect(h1.state.messages[1]?.pendingSteer).toBe(true);
   });
 
   test('a successful steer leaves the composer alone', async () => {

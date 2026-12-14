@@ -8,6 +8,7 @@ import { TurnRail } from '@/client/components/workspace/chat-timeline/TurnRail';
 import { useToolRenderMode } from '@/client/hooks/chat/timeline/tool-render-mode';
 import { isNoticeRow } from '@kabmo-labs/kabmo-chat/notices/notice-row';
 import { previousNonNoticeIndex, resolveRunFooters, streamingRowIndex } from '@/shared/lib/chat/timeline/run-footer';
+import { isPendingSteerRow } from '@/shared/lib/chat/timeline/pending-steer';
 import { bucketChangesByRun } from '@/shared/lib/chat/timeline/changed-files';
 import { runWindowMs } from '@/shared/lib/chat/duration';
 import { groupTraceRows } from '@/shared/lib/chat/timeline/trace-groups';
@@ -90,7 +91,8 @@ export const MessageList = memo(function MessageList({
   const { streamingIdx, footers, prevNonNoticeIdx, lastUserIdx } = useMemo(() => {
     let lastUser = -1;
     for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i]?.role === 'user') { lastUser = i; break; }
+      const row = messages[i];
+      if (row?.role === 'user' && !isPendingSteerRow(row)) { lastUser = i; break; }
     }
     return {
       // The streaming AI row is the last non-notice row (see streamingRowIndex).
@@ -163,6 +165,7 @@ export const MessageList = memo(function MessageList({
             const prev = messages[idx - 1];
             const isLoading = isGenerating && idx === streamingIdx && msg.role === 'ai';
             const isLiveRun = isGenerating && idx > lastUserIdx;
+            const steerPending = Boolean(msg.pendingSteer) && isGenerating;
             const isAiFragment = msg.role !== 'user' && prev && prev.role !== 'user' && !isNoticeRow(prev);
             const prevRealIdx = prevNonNoticeIdx[idx];
             const prevReal = prevRealIdx >= 0 ? messages[prevRealIdx] : null;
@@ -180,6 +183,7 @@ export const MessageList = memo(function MessageList({
                   msg={msg}
                   isStreaming={isLoading}
                   isLiveRun={isLiveRun}
+                  steerPending={steerPending}
                   onUndo={onUndo}
                   onNewChat={onNewChat}
                   onFork={onFork}

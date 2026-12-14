@@ -141,4 +141,28 @@ describe('an injected prompt renders as a card, not a bubble', () => {
     expect(text).toContain('just fix the test please');
     expect(root.querySelector('button[aria-label="Undo this message"]')).not.toBeNull();
   });
+
+  test('a pending steering row shows a spinner and hides turn actions', () => {
+    container = document.body.appendChild(document.createElement('div'));
+    const msg = { id: 'p1', role: 'user', content: 'steer me', pendingSteer: true } as ChatMessageData;
+    act(() =>
+      render(
+        h(UserTurn, {
+          msg,
+          content: 'steer me',
+          isMobile: false,
+          userActions: true,
+          canFork: false,
+          steerPending: true,
+          className: '',
+        }),
+        container as HTMLElement,
+      ),
+    );
+    const status = container.querySelector('[role="status"]');
+    expect(status?.textContent).toContain('Waiting for response');
+    expect(status?.querySelector('svg')?.getAttribute('class') ?? '').toContain('animate-spin');
+    expect(container.textContent).toContain('steer me');
+    expect(container.querySelector('button[aria-label="Undo this message"]')).toBeNull();
+  });
 });

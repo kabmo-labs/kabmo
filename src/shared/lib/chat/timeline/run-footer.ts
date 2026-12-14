@@ -17,6 +17,7 @@
 
 import { responseRunDurationMs } from '@/shared/lib/chat/duration';
 import { isNoticeRow, messageAnswerText } from '@kabmo-labs/kabmo-chat/notices/notice-row';
+import { isPendingSteerRow } from '@/shared/lib/chat/timeline/pending-steer';
 import type { ChatMessageData } from '@/shared/types';
 
 export interface RunFooterSlot {
@@ -92,7 +93,7 @@ function runSpeechText(messages: ChatMessageData[], startIndex: number, ownerInd
  */
 export function streamingRowIndex(messages: ChatMessageData[]): number {
   let index = messages.length - 1;
-  while (index >= 0 && isNoticeRow(messages[index])) index--;
+  while (index >= 0 && (isNoticeRow(messages[index]) || isPendingSteerRow(messages[index]))) index--;
   return index;
 }
 
@@ -133,6 +134,9 @@ export function resolveRunFooters(
 
   for (let i = 0; i < count; i++) {
     const msg = messages[i];
+    // A pending steering row is rendered below the live stream and is not a
+    // committed turn boundary until it settles.
+    if (isPendingSteerRow(msg)) continue;
     if (msg.role === 'user') {
       ownerIndex = -1;
       runStartIndex = i;
@@ -140,7 +144,9 @@ export function resolveRunFooters(
     }
     if (!isNoticeRow(msg)) ownerIndex = i;
 
-    const endsRun = i === count - 1 || messages[i + 1]?.role === 'user';
+    let next = i + 1;
+    while (next < count && isPendingSteerRow(messages[next])) next += 1;
+    const endsRun = next >= count || messages[next]?.role === 'user';
     if (!endsRun || ownerIndex < 0) continue;
 
     const owner = messages[ownerIndex];

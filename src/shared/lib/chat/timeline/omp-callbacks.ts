@@ -16,7 +16,8 @@ import type { Dispatch, SetStateAction } from 'preact/compat';
 import type { ChatMessageData, ExtensionUiDialogRequest, IncomingExtensionUiRequest, OmpAgentCallbacks } from '@/shared/types';
 import { triggerChatCompletionSound } from '@/client/hooks/ui/notification-sound';
 import { isNoticeRow } from '@kabmo-labs/kabmo-chat/notices/notice-row';
-import { parseOrchestrationBlock } from '@kabmo-labs/kabmo-app-contracts/notice';
+import { appendBeforePendingSteers, settlePendingSteers } from '@/shared/lib/chat/timeline/pending-steer';
+import { applyUserEcho } from '@/shared/lib/chat/timeline/user-echo';
 import {
   bindStreamingCoalescer,
   disposeStreamingCoalescer,
@@ -133,50 +134,13 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
             const pIdx = prev.findIndex(m => m.id === placeholderId);
             return [...prev.slice(0, pIdx), msg, ...prev.slice(pIdx)];
           }
-          return [...prev, msg];
+          return appendBeforePendingSteers(prev, msg);
         }
-        // User turns from the stream (steering abort_and_prompt, queue
-        // follow-up deliveries) carry no optimistic bubble — append them
-        // wholesale. Never merge into the AI placeholder slot: that would
-        // overwrite the streaming AI segment (the omp user id also differs).
+        // User turns from the stream (steering, queue follow-up deliveries):
+        // user-echo.ts reconciles the optimistic bubble or pending steer row
+        // instead of appending a duplicate.
         if (msg.role === 'user') {
-          if (prev.some(m => m.id === msg.id)) return prev;
-          // omp echoes the prompt with a different id than the optimistic
-          // bubble (`msg-…-user` vs omp's timestamp id), so reconcile in place
-          // instead of appending a duplicate when the echo arrives.
-          const pendingId = optimisticUserIdRef.current;
-          if (pendingId) {
-            const pIdx = prev.findIndex(m => m.id === pendingId);
-            if (pIdx !== -1) {
-              // Consumed: this echo is the turn the mark stood for, so a later
-              // user frame (a genuine steering delivery) appends normally
-              // instead of reconciling into a row that is already final.
-              optimisticUserIdRef.current = null;
-              // A delegating turn echoes the CONTRACT (the card), not the
-              // operator's sentence: keeping the optimistic text hid the card
-              // until a reload. See `orchestration/notice.ts`.
-              const echoed = typeof msg.content === 'string' ? msg.content : '';
-              const reconciled: ChatMessageData = {
-                ...msg,
-                id: msg.id,
-                content: parseOrchestrationBlock(echoed) ? msg.content : prev[pIdx].content,
-                date: prev[pIdx].date,
-                attachments: msg.attachments?.length ? msg.attachments : prev[pIdx].attachments,
-              };
-              return [...prev.slice(0, pIdx), reconciled, ...prev.slice(pIdx + 1)];
-            }
-          }
-          // Steering/follow-up user turns have no optimistic bubble → append
-          // the raw composer text recorded at send time, not omp's echo.
-          const override = pendingUserDisplaysRef.current.find(
-            (e) => msg.content === e.sent || msg.content.startsWith(e.sent) || e.sent.startsWith(msg.content),
-          );
-          const userMsg = override ? { ...msg, content: override.display } : msg;
-          if (placeholderId && prev.some(m => m.id === placeholderId)) {
-            const pIdx = prev.findIndex(m => m.id === placeholderId);
-            return [...prev.slice(0, pIdx), userMsg, ...prev.slice(pIdx)];
-          }
-          return [...prev, userMsg];
+          return applyUserEcho(prev, msg, { optimisticUserIdRef, pendingUserDisplaysRef, aiPlaceholderIdRef }, false);
         }
         if (placeholderId && prev.some(m => m.id === placeholderId)) {
           return prev.map(m => (m.id === placeholderId ? msg : m));
@@ -189,7 +153,7 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
         if (existingIdx !== -1) {
           return [...prev.slice(0, existingIdx), msg, ...prev.slice(existingIdx + 1)];
         }
-        return [...prev, msg];
+        return appendBeforePendingSteers(prev, msg);
       }, msg.id);
     },
     onMessageEnd: (msg) => {
@@ -202,23 +166,9 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
       setLocalMessages(prev => {
         const placeholderId = aiPlaceholderIdRef.current;
         // User turn finalization (steering/follow-up): same contract as the
-        // update path — append-only, deduped by omp id, placeholder untouched.
+        // update path — deduped by omp id, pending steer reconciled in place.
         if (msg.role === 'user') {
-          const pendingId = optimisticUserIdRef.current;
-          let next: ChatMessageData[];
-          if (prev.some(m => m.id === msg.id)) {
-            next = prev.map(m => (m.id === msg.id ? msg : m));
-          } else if (pendingId && prev.some(m => m.id === pendingId)) {
-            optimisticUserIdRef.current = null;
-            next = prev.map(m => (m.id === pendingId
-              ? { ...msg, id: msg.id, content: m.content, date: m.date, attachments: msg.attachments?.length ? msg.attachments : m.attachments }
-              : m));
-          } else if (placeholderId && prev.some(m => m.id === placeholderId)) {
-            const pIdx = prev.findIndex(m => m.id === placeholderId);
-            next = [...prev.slice(0, pIdx), msg, ...prev.slice(pIdx)];
-          } else {
-            next = [...prev, msg];
-          }
+          const next = applyUserEcho(prev, msg, { optimisticUserIdRef, pendingUserDisplaysRef, aiPlaceholderIdRef }, true);
           persistMessages(next);
           return next;
         }
@@ -234,7 +184,7 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
           if (existingIdx !== -1) {
             updated = [...prev.slice(0, existingIdx), msg, ...prev.slice(existingIdx + 1)];
           } else {
-            updated = [...prev, msg];
+            updated = appendBeforePendingSteers(prev, msg);
           }
         }
         aiPlaceholderIdRef.current = null;
@@ -245,6 +195,7 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
     onAgentEnd: () => {
       disposeStreamingCoalescer();
       setGenerating(false);
+      setLocalMessages(prev => settlePendingSteers(prev));
       abortControllerRef.current = null;
       optimisticUserIdRef.current = null;
       pendingUserDisplaysRef.current = [];
@@ -283,6 +234,7 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
       // this error is about to mark.
       disposeStreamingCoalescer();
       setGenerating(false);
+      setLocalMessages(prev => settlePendingSteers(prev));
       abortControllerRef.current = null;
       reportPromptError(errorMessage, deps);
       console.error('OMP prompt error:', errorMessage);
@@ -297,12 +249,9 @@ export function createOmpAgentCallbacks(deps: OmpAgentCallbacksDeps): OmpAgentCa
       optimisticUserIdRef.current = null;
       const placeholderId = aiPlaceholderIdRef.current;
       aiPlaceholderIdRef.current = null;
-      if (placeholderId) {
-        setLocalMessages(prev => {
-          if (!prev.some(m => m.id === placeholderId)) return prev;
-          return prev.filter(m => m.id !== placeholderId);
-        });
-      }
+      setLocalMessages(prev => settlePendingSteers(
+        placeholderId ? prev.filter(m => m.id !== placeholderId) : prev,
+      ));
     },
     // Built-in slash command output: a notice row, persisted — see the module
     // doc for why Kabmo's own copy is the only place it can survive.

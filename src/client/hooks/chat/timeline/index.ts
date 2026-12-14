@@ -14,6 +14,7 @@ import { useSessionLoad } from '@/client/hooks/chat/timeline/session-load';
 import { useTimelineJumpRail } from '@/client/hooks/chat/timeline/jump-rail';
 import { createOmpAgentCallbacks } from '@/shared/lib/chat/timeline/omp-callbacks';
 import { cancelStreamingCoalescer } from '@/shared/lib/chat/timeline/stream-coalescer';
+import { stripPendingSteerForPersist } from '@/shared/lib/chat/timeline/pending-steer';
 import { useChatTimelineAccessMode } from '@/client/hooks/chat/timeline/access-mode';
 import { useComposerModes } from '@/client/hooks/chat/timeline/composer-modes';
 import { useComposerDraft } from '@/client/hooks/chat/composer/use-draft';
@@ -21,7 +22,6 @@ import { useTimelineRunning } from '@/client/hooks/chat/timeline/timeline-runnin
 import { resolveSessionHarness, useHarnessPick } from '@/client/hooks/chat/timeline/session-harness';
 import { useWaitingDependencyChoice } from '@/client/hooks/chat/waiting/choice';
 import { useComposerRefs } from '@/client/hooks/chat/timeline/composer-refs';
-
 interface UseChatTimelineOptions {
   folders?: any[];
   /** The authoritative `sessionId → streamStatus` map from the sidebar's
@@ -147,7 +147,7 @@ export function useChatTimeline({
     fetch(`/api/chat/${sessionId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: messagesToSave }),
+      body: JSON.stringify({ messages: stripPendingSteerForPersist(messagesToSave) }),
     }).catch(err => console.error('Error persisting messages via API:', err));
   }, [sessionId]);
 

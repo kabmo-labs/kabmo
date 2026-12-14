@@ -172,6 +172,12 @@ export interface ChatMessageData {
   date?: string;
   timestamp?: string;
   content: string;
+  /**
+   * UI-only marker on an optimistic steering row: the prompt was sent into
+   * the running turn and is waiting for the stream to consume it. Cleared on
+   * omp's echo or when the run settles; never persisted.
+   */
+  pendingSteer?: boolean;
   attachments?: { id?: string; name: string; sourceName?: string; preview?: string; type?: string; size?: number }[];
   thinking?: ThinkingData | string;
   /** Short human intent for tool calls (omp arguments.i) shown before the tools. */
