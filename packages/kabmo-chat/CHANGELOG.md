@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.4...kabmo-chat/v1.4.0) — 2026-12-14
+
+### Added
+
+* **chat:** render pending steering rows below the live assistant stream ([2188e56](https://github.com/kabmo-labs/kabmo/commit/2188e566009a19bf695ed206d0faab4820df5c44)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.3.4](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.3.3...kabmo-chat/v1.3.4) — 2026-12-08
 
 ### Fixed
