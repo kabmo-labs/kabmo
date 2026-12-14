@@ -10,9 +10,8 @@ export interface StopButtonProps {
 
 /**
  * The square that ends a run. It has two hosts, one per layout: the desktop
- * action cluster, and the phone's draft row — right of the textarea, above
- * Send, the slot the mic left so Stop is reachable with the same thumb that
- * stops the recording.
+ * action cluster, and the phone toolbar's bottom-right corner (while Send
+ * moves to the draft row's right slot).
  *
  * ICON-ONLY: no plate, no fill, no shadow. The colour lives on the glyph and
  * must sit ON THE SVG — the icon mode's paint rule is stated on `svg.lucide`

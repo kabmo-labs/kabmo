@@ -27,7 +27,7 @@ import { AttachmentToolbar } from '@/client/components/workspace/chat-timeline/c
 import { ComposerNotice } from '@/client/components/workspace/chat-timeline/chat-input/ComposerNotice';
 import { ComposerTextarea } from '@/client/components/common/ComposerTextarea';
 import { ComposerToolbar } from '@/client/components/workspace/chat-timeline/chat-input/Toolbar';
-import { StopButton } from '@/client/components/workspace/chat-timeline/chat-input/StopButton';
+import { SendButton } from '@/client/components/workspace/chat-timeline/chat-input/SendButton';
 import { VoiceNotice } from '@/client/components/workspace/chat-timeline/chat-input/VoiceNotice';
 
 export interface ComposerRowsInput {
@@ -131,10 +131,12 @@ export function composerRows({
     />
   );
 
-  // The phone's Stop sits beside the draft and, like the toolbar's, follows
-  // the chat-level "a run is in flight" flag; a composer with no handler of its
-  // own (the New Chat modal) draws nothing.
-  const phoneStop = input.isMobile && Boolean(input.onStop) && (input.chatRunning ?? input.isGenerating);
+  // While a run is in flight the phone swaps the action pair: Stop takes the
+  // toolbar's bottom-right corner and Send moves to the draft row's right slot.
+  // Like the toolbar, this follows the chat-level "a run is in flight" flag; a
+  // composer with no Stop handler of its own (the New Chat modal) draws neither
+  // here and keeps Send in the toolbar.
+  const phoneQueueSend = input.isMobile && !input.compact && Boolean(input.onStop) && (input.chatRunning ?? input.isGenerating);
 
   return {
     attachments: (
@@ -175,26 +177,28 @@ export function composerRows({
     // row then carries the "Type here" target that brings it back. A `h-0` box
     // would keep a focusable element with no pixels.
     //
-    // The phone's STOP lives HERE, at the right of the textarea and above Send
-    // — the slot the mic vacated, so ending a run is reachable with the same
-    // thumb. The mic itself now sits in the toolbar beside Send.
+    // While a run is in flight the phone's SEND lives HERE, in the slot Stop
+    // used to occupy — right of the textarea, above the toolbar where Stop now
+    // sits in the bottom-right corner. The mic sits in the toolbar.
     draft: input.compact ? null : input.isMobile ? (
       // `items-stretch` (the flex default) is load-bearing: the draft's wrapper
       // is the flex member that owns the leftover height of a STRETCHED card,
       // and `items-end` sized it to its content instead — so the textarea's
       // `h-full` resolved against an auto-height parent and the full-screen
-      // phone composer kept its docked 68px box at the top. The stop button
-      // opts out with its own `self-end`, which keeps it on Send's column at
+      // phone composer kept its docked 68px box at the top. The Send button
+      // opts out with its own `self-end`, which keeps it on Stop's column at
       // the bottom without stretching its 32px touch target to the row's
       // height.
       <div className="flex flex-1 min-h-0">
         {draft}
-        {phoneStop ? (
-          <StopButton
-            onStop={input.onStop}
+        {phoneQueueSend ? (
+          <SendButton
+            onSend={() => input.submit()}
+            sendDisabled={input.sendDisabled}
+            inFlight
             isMobile
-            // `mr-3` is the toolbar's own `px-3`: the stop button's right edge
-            // then sits on Send's, one column down, instead of 4px past it.
+            // `mr-3` is the toolbar's own `px-3`: the button's right edge then
+            // sits on Stop's, one column down, instead of 4px past it.
             className="mb-2 mr-3 self-end"
           />
         ) : null}
@@ -215,6 +219,7 @@ export function composerRows({
         onThinkingLevelChange={input.onThinkingLevelChange}
         isGenerating={input.isGenerating}
         chatRunning={input.chatRunning}
+        phoneSendInDraft={phoneQueueSend}
         onStop={input.onStop}
         onSend={() => input.submit()}
         sendDisabled={input.sendDisabled}

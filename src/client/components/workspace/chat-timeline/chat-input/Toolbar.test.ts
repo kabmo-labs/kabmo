@@ -130,9 +130,12 @@ describe('composer toolbar Stop', () => {
     expect(el.querySelectorAll(stops).length).toBe(1);
   });
 
-  test('keeps Stop out of a phone toolbar — the draft row owns it', async () => {
+  test('puts Stop in the phone toolbar corner while running and leaves Send to the draft row', async () => {
     const el = await mount({ isGenerating: true, chatRunning: true, isMobile: true, onStop: () => {} });
-    expect(el.querySelectorAll(stops).length).toBe(0);
+    const stop = el.querySelector(stops) as HTMLButtonElement;
+    expect(el.querySelectorAll(stops).length).toBe(1);
+    expect(el.querySelectorAll('[aria-label="Send message"], [aria-label="Queue follow-up message"]').length).toBe(0);
+    for (const box of ['w-8', 'h-8', 'rounded-lg']) expect(stop.className.split(/\s+/)).toContain(box);
   });
 });
 
@@ -163,7 +166,7 @@ describe('composer toolbar action pair', () => {
   });
 
   test('gives the phone pair the same box', async () => {
-    const el = await mount({ isGenerating: true, isMobile: true, onStop: () => {}, voiceSupported: true });
+    const el = await mount({ isGenerating: false, isMobile: true, onStop: () => {}, voiceSupported: true });
     const voice = el.querySelector('[title^="Voice input"]') as HTMLButtonElement;
     const submit = el.querySelector(send) as HTMLButtonElement;
     for (const box of ['w-8', 'h-8', 'rounded-lg']) {

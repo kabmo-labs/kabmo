@@ -132,7 +132,7 @@ async function mount(): Promise<HTMLElement> {
 const toolbar = (el: HTMLElement) => el.querySelector('.composer-toolbar-row') as HTMLElement;
 const attachRow = (el: HTMLElement) => el.querySelector('.composer-attach-row') as HTMLElement;
 
-async function mountPhone(options: { isGenerating?: boolean; onStop?: () => void } = {}): Promise<HTMLElement> {
+async function mountPhone(options: { isGenerating?: boolean; onStop?: () => void; shrinkWhileReading?: boolean } = {}): Promise<HTMLElement> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -143,6 +143,7 @@ async function mountPhone(options: { isGenerating?: boolean; onStop?: () => void
         onSend: () => {},
         isGenerating: options.isGenerating ?? false,
         ...(options.onStop ? { onStop: options.onStop } : {}),
+        shrinkWhileReading: options.shrinkWhileReading ?? false,
         composerModelRef: { current: null },
         variant: 'mobile',
         sessionId: 'composer-narrow-test',
@@ -214,22 +215,37 @@ describe('composer narrow mode', () => {
     }
   });
 
-  test('puts Stop at the right of the draft while a run is in flight', async () => {
+  test('swaps Stop into the toolbar corner and Send beside the draft while a run is in flight', async () => {
     const host = await mountPhone({ isGenerating: true, onStop: () => {} });
     const stop = host.querySelector('button[title="Stop generation"]') as HTMLButtonElement;
     const draft = host.querySelector('[data-testid="composer-input"]') as HTMLTextAreaElement;
     const send = host.querySelector('[aria-label="Queue follow-up message"]') as HTMLButtonElement;
 
     expect(stop).not.toBeNull();
-    expect(toolbar(host).contains(stop)).toBe(false);
-    // Same row as the textarea, after it — the right of the draft.
-    expect(stop.parentElement?.contains(draft)).toBe(true);
-    expect(draft.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Send stays in the toolbar below.
-    expect(toolbar(host).contains(send)).toBe(true);
+    expect(toolbar(host).contains(stop)).toBe(true);
+    // Stop takes the toolbar's last control slot: the bottom-right corner.
+    expect(stop.parentElement?.lastElementChild).toBe(stop);
+    // Send no longer sits in the toolbar while Stop owns that corner.
+    expect(toolbar(host).contains(send)).toBe(false);
+    // Send takes the draft row's right slot, after the textarea.
+    expect(send.parentElement?.contains(draft)).toBe(true);
+    expect(draft.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('the stretched draft fills the card and Stop keeps its own bottom edge', async () => {
+  test('keeps queue Send in the toolbar when the compact card has no draft row', async () => {
+    const host = await mountPhone({ isGenerating: true, onStop: () => {}, shrinkWhileReading: true });
+    const stop = host.querySelector('button[title="Stop generation"]') as HTMLButtonElement;
+    const send = host.querySelector('[aria-label="Queue follow-up message"]') as HTMLButtonElement;
+    expect(host.querySelector('[data-testid="composer-input"]')).toBeNull();
+    expect(send).not.toBeNull();
+    expect(toolbar(host).contains(send)).toBe(true);
+    // Stop still owns the bottom-right corner, after Send.
+    expect(send.parentElement).toBe(stop.parentElement);
+    expect(send.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stop.parentElement?.lastElementChild).toBe(stop);
+  });
+
+  test('the stretched draft fills the card and the draft-row Send keeps its own bottom edge', async () => {
     const host = await mountPhone({ isGenerating: true, onStop: () => {} });
     await act(async () => {
       (host.querySelector('button[aria-label="Maximize composer"]') as HTMLButtonElement).click();
@@ -247,10 +263,10 @@ describe('composer narrow mode', () => {
     expect(wrapper.classList.contains('flex-1')).toBe(true);
     expect(wrapper.classList.contains('min-h-0')).toBe(true);
     expect(draft.classList.contains('h-full')).toBe(true);
-    // What keeps Stop at the bottom now that the row stretches: its own
-    // alignment, not the row's.
-    const stop = host.querySelector('button[title="Stop generation"]') as HTMLElement;
-    expect(stop.classList.contains('self-end')).toBe(true);
+    // What keeps the draft-row Send at the bottom now that the row stretches:
+    // its own alignment, not the row's.
+    const send = host.querySelector('[aria-label="Queue follow-up message"]') as HTMLElement;
+    expect(send.classList.contains('self-end')).toBe(true);
   });
 
   test('the stretch, send and mic controls share one box', async () => {

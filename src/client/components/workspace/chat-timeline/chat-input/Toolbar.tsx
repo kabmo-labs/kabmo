@@ -1,4 +1,3 @@
-import { Send } from 'lucide-preact';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdown } from '@/client/components/workspace/model-dropdown/index';
 import { AccessDropdown } from '@/client/components/workspace/chat-timeline/chat-input/AccessDropdown';
@@ -6,7 +5,7 @@ import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-in
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
 import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
 import { StopButton } from '@/client/components/workspace/chat-timeline/chat-input/StopButton';
-import { ACTION_BASE, actionBox } from '@/client/components/workspace/chat-timeline/chat-input/action-base';
+import { SendButton } from '@/client/components/workspace/chat-timeline/chat-input/SendButton';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import { harnessRaisesApprovals } from '@kabmo-labs/kabmo-harness/catalog';
@@ -35,6 +34,8 @@ export interface ComposerToolbarProps {
    */
   chatRunning?: boolean;
   onStop?: () => void;
+  /** True when ComposerRows rendered the phone's queue Send in the draft row. */
+  phoneSendInDraft?: boolean;
   onSend: () => void;
   /** Send is blocked while no workspace context is selected or nothing is typed. */
   sendDisabled: boolean;
@@ -77,9 +78,10 @@ export interface ComposerToolbarProps {
  * card: the model chip squeezed to 41px and painted `kenari` over the thinking
  * chip beside it.
  *
- * Stop never displaces Send on mobile: a touch keyboard has no Enter-to-send
- * (see ComposerTextarea `variant`), so hiding Send mid-run would leave no way to
- * submit a follow-up — queued or steering.
+ * Mobile swaps the pair while a run is in flight: Stop takes the toolbar's
+ * bottom-right corner and Send moves to the draft row's right slot, so a touch
+ * keyboard with no Enter-to-send still has a way to submit a follow-up —
+ * queued or steering.
  */
 export function ComposerToolbar({
   isMobile,
@@ -92,6 +94,7 @@ export function ComposerToolbar({
   isGenerating,
   chatRunning,
   onStop,
+  phoneSendInDraft = true,
   onSend,
   sendDisabled,
   accessMode = DEFAULT_APPROVAL_MODE,
@@ -112,48 +115,26 @@ export function ComposerToolbar({
   onSelectHarness,
 }: ComposerToolbarProps) {
   const chatInFlight = chatRunning ?? isGenerating;
-  // On a phone Stop is drawn BESIDE THE DRAFT — right of the textarea, above
-  // Send, the slot the mic used — so the same thumb that toggles dictation ends
-  // the run without reaching into the toolbar. This cluster keeps it on a
-  // desktop, where there is room. `actionBox` keeps both hosts' boxes equal.
-  const showStop = !isMobile && chatInFlight;
-  const actionSize = actionBox(isMobile);
-  const iconSize = isMobile ? 14 : 12;
+  // Mobile swaps the action pair while a run is in flight: Stop takes the
+  // bottom-right corner of the toolbar and Send moves to the draft row's right
+  // slot (ComposerRows). A composer with no Stop handler (the New Chat modal)
+  // keeps Send in the toolbar. `actionBox` keeps both hosts' boxes equal.
+  const showStop = chatInFlight && (!isMobile || Boolean(onStop));
+  // A compact phone card removes the draft row (and with it the draft-row
+  // Send), so Send falls back to the toolbar, still left of the corner Stop.
+  const showSend = !isMobile || !showStop || !phoneSendInDraft;
   // An agent that never sends `session/request_permission` (measured: jcode,
   // pi-acp behind `pi`/`omo`) has nothing for the three tiers to answer, so the
   // chip is not drawn at all — see `harnessRaisesApprovals`.
   const accessAvailable = showAccess && harnessRaisesApprovals(harness);
 
-  const stopButton = showStop ? <StopButton onStop={onStop} isMobile={false} /> : null;
-
-  /* Send is ICON-ONLY: no plate, no fill, no shadow. The colour moved onto the
-     glyph, and it has to sit ON THE SVG: the icon mode's paint rule is stated
-     on `svg.lucide` at (0,2,1) and beats a single utility, so
-     `authorColourRules` keys on `svg[class~="text-info-text"]` to keep the
-     token. On the button the glyph would take the mode's hashed hue.
-
-     `-text` is the palette's signal solved to 4.5:1 against paper and canvas;
-     the raw `text-info-text` measures 1.94:1 on the worst palettes, under the
-     3:1 graphic floor for a 12px glyph. Monochrome still paints the glyph ink —
-     its pass is (0,5,1) and outranks the utility — so the hue survives only in
-     the colour mode, which is the mode that asks for chroma.
-
-     Hover is opacity, never a background. `disabled:hover` re-states the
-     resting opacity because `:hover` matches a disabled button too — without
-     it, pointing at a barred Send would brighten it. */
-
-  const sendButton = (
-    <button
-      type="button"
-      onClick={onSend}
-      disabled={sendDisabled}
-      className={`${ACTION_BASE} ${actionSize} hover:opacity-70 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:opacity-40`}
-      title={chatInFlight ? 'Queue follow-up message' : 'Send message'}
-      aria-label={chatInFlight ? 'Queue follow-up message' : 'Send message'}
-    >
-      <Send size={iconSize} className="ml-px text-info-text" />
-    </button>
-  );
+  const stopButton = showStop ? <StopButton onStop={onStop} isMobile={isMobile} /> : null;
+  const sendButton = showSend ? (
+    <SendButton onSend={onSend} sendDisabled={sendDisabled} inFlight={chatInFlight} isMobile={isMobile} />
+  ) : null;
+  // Desktop keeps Stop left of Send; on a phone Stop always owns the last
+  // slot (the bottom-right corner), so a compact card puts Send before it.
+  const actionPair = isMobile && showStop ? [sendButton, stopButton] : [stopButton, sendButton];
 
   return (
     <div
@@ -220,8 +201,7 @@ export function ComposerToolbar({
         {/* Plugin contributions sit before the built-in controls, in store
             order. An empty slot renders nothing, so this row is unchanged. */}
         <PluginComposerActions text={text} isSubmitting={chatInFlight} />
-        {/* The mic lives here on BOTH layouts; a phone has no room for it
-            beside Stop, and Stop took its old draft-row slot. */}
+        {/* The mic lives here on BOTH layouts. */}
         <VoiceButton
           supported={voiceSupported}
           listening={voiceListening}
@@ -230,8 +210,7 @@ export function ComposerToolbar({
           onToggle={onVoiceToggle}
           isMobile={isMobile}
         />
-        {stopButton}
-        {sendButton}
+        {actionPair}
       </div>
     </div>
   );

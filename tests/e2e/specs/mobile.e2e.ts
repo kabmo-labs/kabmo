@@ -295,6 +295,51 @@ test.describe('mobile layout', () => {
   });
 
   /**
+   * While a run is in flight the phone swaps Send and Stop: Stop takes the
+   * bottom-right corner of the toolbar and Send moves to the draft row's right
+   * slot. Only a browser resolving flex layout can prove the corner, so this
+   * measures both controls against the composer card.
+   */
+  test('swaps Stop into the bottom-right corner and Send beside the draft while a run is in flight', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-mobile-swap');
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await expect(page.getByText('e2e-mobile-swap').first()).toBeVisible();
+
+    const input = page.locator(`[data-testid="${TESTID.composerInput}"]`);
+    await expect(input).toBeVisible();
+    await input.fill('delay:2000 swap check');
+    await page.getByRole('button', { name: /send message/i }).first().click();
+
+    const stop = page.getByRole('button', { name: /stop generation/i });
+    const queue = page.getByRole('button', { name: /queue follow-up message/i });
+    await expect(stop).toBeVisible();
+    await expect(queue).toBeVisible();
+
+    const card = page.locator('[data-composer-variant="mobile"]');
+    const [cardBox, stopBox, queueBox] = await Promise.all([
+      card.boundingBox(),
+      stop.boundingBox(),
+      queue.boundingBox(),
+    ]);
+    expect(cardBox && stopBox && queueBox).toBeTruthy();
+    // Stop owns the card's bottom-right corner.
+    expect(stopBox!.x + stopBox!.width).toBeGreaterThan(cardBox!.x + cardBox!.width - 24);
+    expect(stopBox!.y + stopBox!.height).toBeGreaterThan(cardBox!.y + cardBox!.height - 56);
+    // Send moved up to the draft row, right-aligned above Stop.
+    expect(queueBox!.y + queueBox!.height).toBeLessThanOrEqual(stopBox!.y);
+    expect(Math.abs(queueBox!.x - stopBox!.x)).toBeLessThan(2);
+
+    // Once the turn settles, Send returns to the corner and Stop disappears.
+    await expect(page.getByText('Response to: delay:2000 swap check').first()).toBeVisible({ timeout: 30_000 });
+    await expect(stop).toHaveCount(0);
+    const idleSend = await page.getByRole('button', { name: /send message/i }).first().boundingBox();
+    expect(idleSend!.x + idleSend!.width).toBeGreaterThan(cardBox!.x + cardBox!.width - 24);
+    workspace.dispose();
+  });
+
+  /**
    * The phone is where the reported break was worst: a 412px viewport leaves
    * the docked indicator a little over 380px, so a real `bash` command is many
    * times the row. The verb must give up its width — ending in an ellipsis —
