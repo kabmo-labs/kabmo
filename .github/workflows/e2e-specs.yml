@@ -98,6 +98,24 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
+      # `--with-deps` runs `apt-get update` as root, and that call is fatal when
+      # ANY enabled source errors. The ubuntu-26.04 image enables
+      # `packages.microsoft.com/ubuntu/26.04/prod`, which answered 403 for the
+      # whole 2026-12-12 nightly (E2E run 48921495010: `E: The repository
+      # 'https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease' is
+      # no longer signed`), so the browser install failed before one spec ran.
+      # Playwright's Chromium dependencies all come from the Ubuntu archive: the
+      # Microsoft source is pure downside here. Removed by content rather than by
+      # filename because the image has used both the `.list` and the deb822
+      # `.sources` shape.
+      - name: Drop the Microsoft apt source
+        run: |
+          files="$(grep -rl packages.microsoft.com /etc/apt/sources.list.d || true)"
+          if [ -n "$files" ]; then
+            echo "dropping: $files"
+            echo "$files" | xargs sudo rm -f
+          fi
+
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
 

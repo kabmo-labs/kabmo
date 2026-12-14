@@ -133,6 +133,18 @@ jobs:
         with:
           ref: ${{ inputs.ref || inputs.tag || github.sha }}
 
+      # The same 403 the E2E leg hit (see `e2e-specs.yml`): the ubuntu-26.04
+      # image enables a Microsoft source under `packages.microsoft.com` that can
+      # answer 403 for `resolute`, and `apt-get update` fails the whole step when
+      # one enabled source errors. Nothing in this build comes from it.
+      - name: Drop the Microsoft apt source
+        run: |
+          files="$(grep -rl packages.microsoft.com /etc/apt/sources.list.d || true)"
+          if [ -n "$files" ]; then
+            echo "dropping: $files"
+            echo "$files" | xargs sudo rm -f
+          fi
+
       # The two native libraries the shell links against, plus everything the three
       # PACKAGE FORMATS need. `pkg-config` is what the `gtk` and `webkit2gtk` crates
       # use to find the libraries, and its ABSENCE is the failure that looks like a
