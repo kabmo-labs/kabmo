@@ -9,9 +9,9 @@
  * every database open, and the feature that reads it owns the DDL.
  *
  * The preset's whole `modelRoles` map is ONE JSON column rather than a row per
- * role. A preset is a SNAPSHOT applied as a unit — the same semantics as omp's
- * own `/modelpreset switch`, which re-applies the saved roles "as a whole" — so
- * a per-role table would have to express an operation that does not exist.
+ * role. A preset is a SNAPSHOT applied as a unit — applying one writes the whole
+ * map in a single write — so a per-role table would have to express an
+ * operation that does not exist.
  *
  * `name` is UNIQUE with `COLLATE NOCASE`: a user who saves "Fast" twice means
  * the same preset, and two rows differing only in case would be two entries the

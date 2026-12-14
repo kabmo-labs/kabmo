@@ -7918,16 +7918,6 @@
         "description": "Enable the ask tool for interactive user questions"
       }
     },
-    "out.enabled": {
-      "type": "boolean",
-      "default": true,
-      "ui": {
-        "tab": "tools",
-        "group": "Available Tools",
-        "label": "Out",
-        "description": "Let the agent reply mid-task by writing to out://, shown like a response without ending its turn. Unset: on in the interactive TUI, off in print, RPC, and ACP"
-      }
-    },
     "tools.intentTracing": {
       "type": "boolean",
       "default": true,

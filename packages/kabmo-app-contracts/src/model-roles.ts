@@ -8,10 +8,11 @@
  *
  * A preset is a NAMED snapshot of omp's `modelRoles` map (`role → selector`),
  * stored in Kabmo's own SQLite table. omp has the same idea upstream
- * (`modelPresets.<name>` in config.yml, driven by `/modelpreset`), but that
- * surface is TUI-only — there is no RPC verb for it and Kabmo does not own the
- * file's `modelPresets` key, so re-implementing it there would mean a second
- * writer on a file omp rewrites. The preset is Kabmo's record; APPLYING one
+ * (`modelPresets.<name>` in config.yml, driven by `/modelpreset`), but it is
+ * omp's own state: since 19.6.1 `switch` records the preset a session is on in
+ * its session file and lets the preset override `modelRoles` for the roles it
+ * names, while `modelPreset` in config names the preset NEW sessions start on.
+ * Kabmo never writes either key. The preset here is Kabmo's record; APPLYING one
  * writes `modelRoles` through the same writer the role rows already use.
  */
 

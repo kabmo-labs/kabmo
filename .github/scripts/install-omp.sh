@@ -1654,7 +1654,54 @@ fi
 # would otherwise see), audio attachment playback, `/precise` as a Kabmo mode
 # toggle, and the remaining host-side, omp-TUI or model-facing repairs.
 
-OMP_VERSION="${OMP_VERSION:-19.6.0}"
+# 19.6.1 (2026-12-14): the schema's `source` line stays at 698 settings and the
+# panel moves 526 -> 525 entries. `out.enabled` is GONE with the `out://`
+# mid-turn reply channel (the internal URL, its prompt and its write policy are
+# removed upstream, and `replies` leaves the bash/eval details); Kabmo read
+# neither the row nor the field. `wait.watchdog` is mentioned by the release
+# notes but is not a registered setting, so it has no panel row.
+#
+# `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.6.0: 78 commands and 316
+# definitions, every frame unchanged, so no RPC surface moved.
+#
+# One session-file addition: `model_preset`, the preset a session is on with
+# its unsaved role/thinking edits. The transcript loader ignores non-message
+# entries, and the tree's unknown-type arm already draws `[type]` as a meta row,
+# so neither surface drops a turn.
+#
+# `/modelpreset switch` now sets `modelPreset` for NEW sessions instead of
+# rewriting `modelRoles`; a session remembers its preset by name, and the
+# preset's roles override config for the roles it names, with `null` unsetting
+# one. Kabmo's presets are its own table writing `modelRoles`, and it does not
+# own `modelPreset`, so the native key stays untouched; the Settings panel is a
+# config editor either way and the chat footer keeps reading the session's own
+# `model_change`. A `cfg://` write diverted into a preset marks the card with
+# `details.presetEdit`; Kabmo's Write card draws no detail badge.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `/clear` no longer lets earlier history resurface during exit recovery,
+#     retries or checkpoint restoration; the loader already slices at the last
+#     `reset_boundary`.
+#   - A wait interrupted by news keeps its card open upstream; Kabmo's Wait
+#     panel already renders `details.interrupted` and the job list.
+#   - Bash/eval file moves arrive as one `edit` card with `sourcePath`/`move`;
+#     Kabmo never renders a call's `details.changes`, only its own card.
+#   - Binary bash output no longer becomes spurious image attachments; Kabmo
+#     had no binary-output path to lose.
+#   - Extensions gain `ctx.ui.searchSelect`, which falls back to `select`/
+#     `input` on RPC and ACP; Kabmo speaks those `extension_ui_request`
+#     methods, never a live-search host call.
+#   - Transient errors marked `x-should-retry: false` skip retries and go to
+#     the fallback chain; the retry/fallback frames Kabmo folds are unchanged.
+#   - Shared-subagent worktrees, prompt preludes, side-request cache markers,
+#     and the TUI's callouts/details/tabs markdown are host or TUI plumbing.
+#
+# Not adopted, deliberately: the native `modelPreset` surface (Kabmo's presets
+# are its own table, see `packages/kabmo-app-contracts/src/model-roles.ts`),
+# shared-working-tree orchestration, extension live-search UI, and the TUI
+# markdown renderer.
+
+OMP_VERSION="${OMP_VERSION:-19.6.1}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
