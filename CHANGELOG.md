@@ -4,6 +4,18 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.71.0](https://github.com/kabmo-labs/kabmo/compare/v0.70.1...v0.71.0) — 2026-12-14
+
+### Added
+
+* **markdown:** add GFM footnotes, blockquotes and settled mermaid rendering ([81f21f5](https://github.com/kabmo-labs/kabmo/commit/81f21f5df36712213d610f89907e699eba13f6a3)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** lead the tui outcome with a dot and show the facts dot only on a cut subject ([89fbe35](https://github.com/kabmo-labs/kabmo/commit/89fbe35c9c6fb58e4ead22ac639a8d85e5144d7d)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **harness:** drain the login PTY before freezing its output ([307a89c](https://github.com/kabmo-labs/kabmo/commit/307a89c5eac1d73d19a5743ea630054dd84fbad2)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **tool-render:** start every tool card header title with a capital ([3fab50c](https://github.com/kabmo-labs/kabmo/commit/3fab50c5f01c5d1ee5854fbd53e2b2a38a863fb3)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.70.1](https://github.com/kabmo-labs/kabmo/compare/v0.70.0...v0.70.1) — 2026-12-14
 
 ### Fixed
