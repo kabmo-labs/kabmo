@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.70.1](https://github.com/kabmo-labs/kabmo/compare/v0.70.0...v0.70.1) — 2026-12-14
+
+### Fixed
+
+* **ci:** wait for npm's review instead of reporting a release that is not on the registry ([052e37c](https://github.com/kabmo-labs/kabmo/commit/052e37c011eca2c0d907c8226c38645556b807eb)) (thanks [@rajebdev](https://github.com/rajebdev)), closes [npm/cli#9889](https://github.com/npm/cli/issues/9889)
+
 ## [0.70.0](https://github.com/kabmo-labs/kabmo/compare/v0.69.0...v0.70.0) — 2026-12-14
 
 ### Added
