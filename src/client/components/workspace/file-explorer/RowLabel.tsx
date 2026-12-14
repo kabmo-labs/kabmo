@@ -13,8 +13,10 @@
  * repository's line ceiling.
  */
 
+import { useRef } from 'preact/hooks';
 import { ChevronDown, ChevronRight } from 'lucide-preact';
 import { FileIcon } from '@/client/components/common/file-icon';
+import { useMiddleEllipsis } from '@/client/hooks/ui/middle-ellipsis';
 import type { FolderGitStatusInfo } from '@/shared/lib/fs/git-status';
 
 interface TreeRowLabelProps {
@@ -33,9 +35,12 @@ interface TreeRowLabelProps {
 }
 
 export function TreeRowLabel({ name, path, isFolder, isOpen, ignored, selected, gitStatus, folderStatus }: TreeRowLabelProps) {
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const fitted = useMiddleEllipsis(nameRef, name, selected);
   const tone = selected
     ? 'text-ink font-semibold'
     : gitStatus ? gitStatus.colorClass : folderStatus ? folderStatus.colorClass : ignored ? 'text-ink/40' : '';
+  const title = ignored ? `${path} — git-ignored` : fitted.truncated ? name : undefined;
   return (
     <>
       {isFolder ? (
@@ -45,8 +50,8 @@ export function TreeRowLabel({ name, path, isFolder, isOpen, ignored, selected, 
       )}
 
       <FileIcon name={name} isFolder={isFolder} isOpen={isOpen} size={12} className={`flex-shrink-0${ignored ? ' opacity-40' : ''}`} />
-      <span className={`truncate min-w-0 flex-1 ${tone}`} title={ignored ? `${path} — git-ignored` : undefined}>
-        {name}
+      <span ref={nameRef} className={`truncate min-w-0 flex-1 ${tone}`} title={title}>
+        {fitted.text}
       </span>
 
       {gitStatus && (

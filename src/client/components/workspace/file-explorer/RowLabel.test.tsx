@@ -24,18 +24,55 @@ import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-gl
 import type { GitChange } from '@kabmo-labs/kabmo-app-contracts/git';
 
 let container: HTMLElement;
+let originalGetContext: PropertyDescriptor | undefined;
+let originalResizeObserver: PropertyDescriptor | undefined;
+
+class StubResizeObserver {
+  static latest: StubResizeObserver | null = null;
+  private readonly callback: () => void;
+
+  constructor(callback: () => void) {
+    this.callback = callback;
+    StubResizeObserver.latest = this;
+  }
+
+  observe(_target: Element) {}
+  unobserve() {}
+  disconnect() {}
+  fire() { this.callback(); }
+}
 
 beforeAll(() => {
   installDomGlobals(new Window({ url: 'http://localhost' }));
+  originalGetContext = Object.getOwnPropertyDescriptor(window.HTMLCanvasElement.prototype, 'getContext');
+  Object.defineProperty(window.HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value() {
+      return {
+        font: '',
+        measureText: (value: string) => ({ width: Array.from(value).length * 10 }),
+      };
+    },
+  });
+  originalResizeObserver = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver');
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: StubResizeObserver,
+  });
 });
 
 afterAll(() => {
+  if (originalGetContext) Object.defineProperty(window.HTMLCanvasElement.prototype, 'getContext', originalGetContext);
+  if (originalResizeObserver) Object.defineProperty(globalThis, 'ResizeObserver', originalResizeObserver);
+  else Reflect.deleteProperty(globalThis, 'ResizeObserver');
   restoreDomGlobals();
 });
 
 afterEach(() => {
   if (container) render(null, container);
   container?.remove();
+  StubResizeObserver.latest = null;
 });
 
 function change(file: string, status: string, staged = false): GitChange {
@@ -69,6 +106,58 @@ function mountFolderRow(changes: GitChange[]): { name: Element; dot: Element } {
   if (!name || !dot) throw new Error('row drew no name or no dot');
   return { name, dot };
 }
+
+/** Render one file row and hand back its name span. */
+function mountFileRow(name: string): HTMLSpanElement {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  act(() => {
+    render(
+      h(TreeRowLabel, {
+        name,
+        path: name,
+        isFolder: false,
+        isOpen: false,
+        ignored: false,
+        gitStatus: null,
+        folderStatus: null,
+      }),
+      container,
+    );
+  });
+  const span = container.querySelector<HTMLSpanElement>('span.truncate');
+  if (!span) throw new Error('row drew no name');
+  return span;
+}
+
+async function setRowWidth(span: HTMLElement, width: number): Promise<void> {
+  Object.defineProperty(span, 'clientWidth', { configurable: true, get: () => width });
+  await act(async () => { StubResizeObserver.latest?.fire(); });
+}
+
+describe('TreeRowLabel long filenames', () => {
+  test('keeps both ends with the ellipsis in the middle', async () => {
+    const span = mountFileRow('long-prefix-file-name.ts');
+    await setRowWidth(span, 150);
+    expect(span.textContent).toBe('long-pr…name.ts');
+    expect(span.getAttribute('title')).toBe('long-prefix-file-name.ts');
+  });
+
+  test('refits when the panel widens and drops the title once whole', async () => {
+    const span = mountFileRow('long-prefix-file-name.ts');
+    await setRowWidth(span, 150);
+    expect(span.textContent).toBe('long-pr…name.ts');
+
+    await setRowWidth(span, 240);
+    expect(span.textContent).toBe('long-prefix-file-name.ts');
+    expect(span.getAttribute('title') || '').toBe('');
+  });
+
+  test('leaves an unmeasured row whole', () => {
+    const span = mountFileRow('long-prefix-file-name.ts');
+    expect(span.textContent).toBe('long-prefix-file-name.ts');
+  });
+});
 
 describe('TreeRowLabel folder marks', () => {
   test('add + modified + delete paints the dot blue like the name', () => {
