@@ -8,16 +8,24 @@
  *
  * A preset is data (tones with absolute schedule points), so the catalogue owns
  * the sound and this module owns the scheduling. Each playback owns one
- * AudioContext and closes it when the envelope has finished.
+ * AudioContext and closes it when the envelope has finished; a master gain
+ * carries the user's console volume.
  */
 
 import type { NotificationSoundPreset } from '@/shared/lib/notifications/sound-catalog';
+import {
+  DEFAULT_NOTIFICATION_SOUND_VOLUME,
+  notificationSoundGain,
+} from '@/shared/lib/notifications/sound-volume';
 
 interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
 }
 
-export function playSynthPreset(preset: NotificationSoundPreset): boolean {
+export function playSynthPreset(
+  preset: NotificationSoundPreset,
+  volume = DEFAULT_NOTIFICATION_SOUND_VOLUME,
+): boolean {
   if (typeof window === 'undefined') return false;
 
   try {
@@ -30,6 +38,10 @@ export function playSynthPreset(preset: NotificationSoundPreset): boolean {
     }
 
     const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(notificationSoundGain(volume), now);
+    master.connect(ctx.destination);
+
     for (const tone of preset.tones) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -45,7 +57,7 @@ export function playSynthPreset(preset: NotificationSoundPreset): boolean {
       gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.silenceEnd);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(master);
 
       osc.start(now + tone.start);
       osc.stop(now + tone.stop);

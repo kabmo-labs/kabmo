@@ -221,6 +221,22 @@ describe('NotificationSettings', () => {
     expect(calls).toContain('notification_settings_open');
   });
 
+  test('the sound volume slider defaults to 100% and writes only its key', () => {
+    const updates: Updater[] = [];
+    const host = mount((update) => updates.push(update));
+    const slider = host.querySelector('input[type="range"]') as HTMLInputElement | null;
+    expect(slider).not.toBeNull();
+    expect(slider?.min).toBe('0');
+    expect(slider?.max).toBe('100');
+    expect(slider?.value).toBe('100');
+
+    if (slider) slider.value = '35';
+    act(() => {
+      slider?.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    expect(updates).toEqual([{ notificationSoundVolume: 35 }]);
+  });
+
   test('the two cues default differently and choosing one writes only its key', () => {
     const updates: Updater[] = [];
     mount((update) => updates.push(update));

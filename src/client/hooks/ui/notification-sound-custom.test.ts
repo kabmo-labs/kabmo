@@ -34,13 +34,28 @@ class FakeBufferSource {
   }
 }
 
+class FakeGain {
+  readonly events: Array<[string, number, number]> = [];
+  readonly connections: unknown[] = [];
+  readonly gain = {
+    setValueAtTime: (value: number, time: number) => {
+      this.events.push(['set', value, time]);
+    },
+    linearRampToValueAtTime: () => {},
+    exponentialRampToValueAtTime: () => {},
+  };
+  connect(node: unknown) {
+    this.connections.push(node);
+  }
+}
+
 class FakeAudioContext {
   static readonly instances: FakeAudioContext[] = [];
   state: 'suspended' | 'running' = 'suspended';
   readonly currentTime = 0;
   readonly destination = { name: 'destination' };
   readonly oscillators: Array<{ type: string; frequency: unknown; started: number[] }> = [];
-  readonly gains: unknown[] = [];
+  readonly gains: FakeGain[] = [];
   readonly sources: FakeBufferSource[] = [];
   readonly decoded: number[] = [];
   resumes = 0;
@@ -72,7 +87,7 @@ class FakeAudioContext {
     return osc;
   }
   createGain() {
-    const gain = { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+    const gain = new FakeGain();
     this.gains.push(gain);
     return gain;
   }
@@ -146,6 +161,13 @@ describe('preset playback', () => {
     expect(ctx?.oscillators).toHaveLength(3);
     expect(ctx?.oscillators.every((osc) => osc.type === 'sine')).toBe(true);
   });
+
+  test('plays the selected preset at the requested volume', async () => {
+    installAudio();
+    expect(await playNotificationSoundChoice('bright-arpeggio', 'done', 50)).toBe(true);
+    const ctx = FakeAudioContext.instances.at(-1);
+    expect(ctx?.gains[0]?.events).toEqual([['set', 0.5, 0]]);
+  });
 });
 
 describe('uploaded sound playback', () => {
@@ -170,6 +192,20 @@ describe('uploaded sound playback', () => {
 
     jest.advanceTimersByTime(750);
     expect(ctx?.closes).toBe(1);
+  });
+
+  test('plays an upload through a master gain at the stored volume', async () => {
+    installAudio();
+    jest.useFakeTimers();
+    const calls = stubFetch(() => audioResponse());
+    primeKabmoSettings({ notificationSoundDone: 'custom:snd-1', notificationSoundVolume: 40 });
+
+    expect(await playSoundForSlot('done')).toBe(true);
+    const ctx = FakeAudioContext.instances.at(-1);
+    expect(calls).toHaveLength(1);
+    expect(ctx?.gains[0]?.events).toEqual([['set', 0.4, 0]]);
+    expect(ctx?.gains[0]?.connections).toEqual([ctx?.destination]);
+    expect(ctx?.sources[0]?.connections).toEqual([ctx?.gains[0]]);
   });
 
   test('a 404 is reported as false and does not poison the retry', async () => {

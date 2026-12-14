@@ -12,17 +12,22 @@ import {
 import { nativeBannerPlaysSound } from '@/client/lib/notifications/native-banner-sound';
 import { playSynthPreset } from '@/client/lib/notifications/sound-synth';
 import { playCustomSound } from '@/client/lib/notifications/custom-sound';
+import {
+  DEFAULT_NOTIFICATION_SOUND_VOLUME,
+  NOTIFICATION_SOUND_VOLUME_SETTING_KEY,
+  clampNotificationSoundVolume,
+} from '@/shared/lib/notifications/sound-volume';
 
 /** The shipped done cue, played by the menu's own test button and old callers. */
 export function playNotificationSound() {
   const preset = notificationSoundPreset(DEFAULT_DONE_SOUND_ID);
-  if (preset) playSynthPreset(preset);
+  if (preset) playSynthPreset(preset, soundVolumeForSettings());
 }
 
 /** The shipped wait-answer cue, kept as a public surface for existing callers. */
 export function playInputRequiredSound() {
   const preset = notificationSoundPreset(DEFAULT_WAIT_SOUND_ID);
-  if (preset) playSynthPreset(preset);
+  if (preset) playSynthPreset(preset, soundVolumeForSettings());
 }
 
 /** The stored choice for a slot, resolved to a valid preset or uploaded id. */
@@ -34,6 +39,12 @@ export function soundChoiceForSlot(
   return resolveNotificationSoundChoice(raw, slot);
 }
 
+/** The stored console-sound volume as a clamped 0–100 percent. */
+export function soundVolumeForSettings(appSettings?: Record<string, any>): number {
+  const raw = readKabmoSetting<unknown>(NOTIFICATION_SOUND_VOLUME_SETTING_KEY, appSettings);
+  return clampNotificationSoundVolume(raw);
+}
+
 /**
  * Play one choice: a synth preset starts synchronously, an upload resolves
  * after its cached bytes and decoding are ready. Returns false when playback
@@ -42,12 +53,13 @@ export function soundChoiceForSlot(
 export function playNotificationSoundChoice(
   choice: string,
   slot: NotificationSoundSlot,
+  volume = DEFAULT_NOTIFICATION_SOUND_VOLUME,
 ): Promise<boolean> {
   const resolved = resolveNotificationSoundChoice(choice, slot);
   const preset = notificationSoundPreset(resolved);
-  if (preset) return Promise.resolve(playSynthPreset(preset));
+  if (preset) return Promise.resolve(playSynthPreset(preset, volume));
   const id = customSoundIdFromChoice(resolved);
-  if (id) return playCustomSound(id);
+  if (id) return playCustomSound(id, volume);
   return Promise.resolve(false);
 }
 
@@ -55,7 +67,8 @@ export function playSoundForSlot(
   slot: NotificationSoundSlot,
   appSettings?: Record<string, any>,
 ): Promise<boolean> {
-  return playNotificationSoundChoice(soundChoiceForSlot(slot, appSettings), slot);
+  const choice = soundChoiceForSlot(slot, appSettings);
+  return playNotificationSoundChoice(choice, slot, soundVolumeForSettings(appSettings));
 }
 
 /**

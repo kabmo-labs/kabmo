@@ -13,6 +13,10 @@
  */
 
 import { notificationSoundFileUrl } from '@/shared/lib/notifications/sound-catalog';
+import {
+  DEFAULT_NOTIFICATION_SOUND_VOLUME,
+  notificationSoundGain,
+} from '@/shared/lib/notifications/sound-volume';
 
 interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
@@ -40,7 +44,10 @@ export function clearCustomSoundCache(): void {
   bytesCache.clear();
 }
 
-export async function playCustomSound(id: string): Promise<boolean> {
+export async function playCustomSound(
+  id: string,
+  volume = DEFAULT_NOTIFICATION_SOUND_VOLUME,
+): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   const AudioCtx = window.AudioContext || (window as WebkitWindow).webkitAudioContext;
@@ -61,7 +68,10 @@ export async function playCustomSound(id: string): Promise<boolean> {
     const buffer = await ctx.decodeAudioData(bytes.slice(0));
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(ctx.destination);
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(notificationSoundGain(volume), ctx.currentTime);
+    master.connect(ctx.destination);
+    source.connect(master);
     source.start(ctx.currentTime);
     setTimeout(close, Math.max(500, Math.ceil(buffer.duration * 1000) + 250));
     return true;

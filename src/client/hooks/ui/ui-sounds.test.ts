@@ -43,6 +43,7 @@ afterEach(() => {
   // The shell/chime decision reads the cached grant synchronously; a denial
   // measured by an earlier suite must not silence this one.
   resetNotificationPermission();
+  primeKabmoSettings({});
 });
 /** The alert mounts the real hook, so every constructed context is a cue. */
 
@@ -151,10 +152,24 @@ describe('playNotificationSound', () => {
     expect(high.started).toEqual([0.06]);
     expect(high.stopped).toEqual([0.42]);
 
-    // Each tone runs through its own gain into the destination.
-    expect(low.connections).toEqual([ctx.gains[0]]);
+    // Each tone runs through its own gain into the volume-carrying master.
+    expect(low.connections).toEqual([ctx.gains[1]]);
+    expect(high.connections).toEqual([ctx.gains[2]]);
+    expect(ctx.gains[1].connections).toEqual([ctx.gains[0]]);
+    expect(ctx.gains[2].connections).toEqual([ctx.gains[0]]);
     expect(ctx.gains[0].connections).toEqual([ctx.destination]);
-    expect(ctx.gains[1].connections).toEqual([ctx.destination]);
+    expect(ctx.gains[0].gain.events).toEqual([['set', 1, 0]]);
+  });
+
+  test('the stored volume scales the master gain, and zero silences it', () => {
+    (win as unknown as Record<string, unknown>).AudioContext = FakeAudioContext;
+    primeKabmoSettings({ notificationSoundVolume: 25 });
+    playNotificationSound();
+    expect(lastContext().gains[0].gain.events).toEqual([['set', 0.25, 0]]);
+
+    primeKabmoSettings({ notificationSoundVolume: 0 });
+    playNotificationSound();
+    expect(lastContext().gains[0].gain.events).toEqual([['set', 0, 0]]);
   });
 
   test('closes the context after the tones have finished, not before', () => {
@@ -193,7 +208,9 @@ describe('playInputRequiredSound', () => {
     ]);
     expect(ctx.oscillators[1].started).toEqual([0.16]);
     expect(ctx.oscillators[1].stopped).toEqual([0.62]);
-    expect(ctx.gains[0].gain.events).toEqual([
+    expect(ctx.gains[0].connections).toEqual([ctx.destination]);
+    expect(ctx.gains[0].gain.events).toEqual([['set', 1, 0]]);
+    expect(ctx.gains[1].gain.events).toEqual([
       ['set', 0, 0],
       ['linear', 0.11, 0.015],
       ['exp', 0.0001, 0.18],

@@ -26,6 +26,11 @@ import {
   type NotificationSoundRecord,
   type NotificationSoundSlot,
 } from '@/shared/lib/notifications/sound-catalog';
+import {
+  MAX_NOTIFICATION_SOUND_VOLUME,
+  MIN_NOTIFICATION_SOUND_VOLUME,
+  clampNotificationSoundVolume,
+} from '@/shared/lib/notifications/sound-volume';
 import { playNotificationSoundChoice } from '@/client/hooks/ui/notification-sound';
 import { useNotificationSoundLibrary } from '@/client/hooks/settings/notification-sounds';
 import { Switch } from '@/client/components/settings/categories/notification-settings/Switch';
@@ -68,6 +73,7 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
   const [playError, setPlayError] = useState<string | null>(null);
 
   const isSoundEnabled = settings.chatCompletionSound ?? settings.soundAlerts ?? true;
+  const volume = clampNotificationSoundVolume(settings.notificationSoundVolume);
   const doneChoice = resolveNotificationSoundChoice(settings.notificationSoundDone, 'done');
   const waitChoice = resolveNotificationSoundChoice(settings.notificationSoundWait, 'wait');
   const options = buildSoundOptions(library.sounds);
@@ -76,7 +82,7 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
     setTesting(key);
     setPlayError(null);
     setNotice(null);
-    const ok = await playNotificationSoundChoice(choice, slot);
+    const ok = await playNotificationSoundChoice(choice, slot, volume);
     setTesting(null);
     if (!ok) setPlayError('That sound could not be played. Test it again or choose another sound.');
   };
@@ -126,7 +132,7 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
             <div className="text-sm font-semibold text-ink">Notification Sounds</div>
             <p className="text-ink/65 text-[11px] mt-1 leading-relaxed">
               A chime when a run finishes, and a distinct cue when an agent is blocked on your answer.
-              Pick a built-in sound or upload your own.
+              Pick a built-in sound or upload your own; volume applies to both cues in the console.
             </p>
           </div>
         </div>
@@ -143,6 +149,30 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
             if (next) void runTest('done-toggle', doneChoice, 'done');
           }}
         />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-ink/10 bg-canvas/40 px-3 py-2.5">
+        <label htmlFor="notification-sound-volume" className="text-sm font-semibold text-ink">
+          Volume
+        </label>
+        <input
+          id="notification-sound-volume"
+          type="range"
+          min={MIN_NOTIFICATION_SOUND_VOLUME}
+          max={MAX_NOTIFICATION_SOUND_VOLUME}
+          step={1}
+          value={volume}
+          aria-label="Notification sound volume"
+          onChange={(event) =>
+            onUpdate({
+              notificationSoundVolume: clampNotificationSoundVolume(Number(event.currentTarget.value)),
+            })
+          }
+          className="min-w-[8rem] flex-1 accent-ink cursor-pointer"
+        />
+        <span className="w-9 text-right text-[11px] tabular-nums text-ink/70" aria-hidden="true">
+          {volume}%
+        </span>
       </div>
 
       <div className="grid gap-3">
@@ -267,8 +297,8 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
       </div>
 
       <p className="text-[10px] leading-relaxed text-ink/50">
-        Built-in and uploaded sounds play in the console. Native shell notification banners use the
-        shell's own built-in chime.
+        Built-in and uploaded sounds play in the console at the volume above. Native shell
+        notification banners use the shell's own built-in chime.
       </p>
     </div>
   );
