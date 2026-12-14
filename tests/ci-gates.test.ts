@@ -840,6 +840,33 @@ describe('the gate contract', () => {
     expect(appPublish.with?.tag).toBe('${{ needs.app.outputs.tag }}');
   });
 
+  test('the app publish proves the version reached npm before it succeeds', async () => {
+    // npm accepts a publish asynchronously and now holds every new public
+    // version for an automated review (npm/cli#9889), so the upload's exit code
+    // is not proof that the release exists: measured on v0.70.0, the run
+    // reported `+ @kabmo-labs/kabmo@0.70.0` while the registry answered 404 for
+    // the version 40 minutes later. The job must (a) skip the upload when npm
+    // already holds the version — the 409 a re-run would otherwise hit — and
+    // (b) not succeed until the version is installable.
+    const doc = await load('publish-app.yml');
+    const steps = doc.jobs.publish.steps as Array<{ name?: string; run?: string; if?: string }>;
+    const runs = steps.map((step) => String(step.run ?? ''));
+
+    const publish = steps.findIndex((step) => step.name === 'Publish to npm');
+    expect(publish, 'publish-app.yml has no "Publish to npm" step').toBeGreaterThan(-1);
+    expect(runs[publish], 'the upload must go through the 409-tolerant wrapper').toContain('publish-npm.sh');
+
+    const check = runs.findIndex((run) => run.includes('verify-npm-publish.sh --check'));
+    expect(check, 'no pre-publish registry check').toBeGreaterThanOrEqual(0);
+    expect(check, 'the registry check must run before the upload').toBeLessThan(publish);
+    expect(steps[publish].if, 'the upload must be skipped when npm already has the version').toBe(
+      "steps.registry.outputs.present != 'true'",
+    );
+
+    const verify = runs.findIndex((run) => run.includes('verify-npm-publish.sh "'));
+    expect(verify, 'no post-publish verification step').toBeGreaterThan(publish);
+  });
+
   test('the APK is BUILT before the app tags, and only attached after', async () => {
     // The shell is a private application: there is no registry for it, and the
     // only artifact is the `.apk` on the GitHub release. The failure this test
