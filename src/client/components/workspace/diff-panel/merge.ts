@@ -13,10 +13,10 @@
  * real editor range: the gutter markers, the deleted-chunk widgets and the
  * collapsed stretches are the extension's, not ours.
  *
- * Two neighbours own what used to live here, both split out at the per-file
- * ceiling and both with a boundary of their own: `chunks.ts` (stepping through
- * the changes) and `changes.ts` (what the toolbar's badge counts, and the
- * whitespace fold).
+ * Three neighbours own what used to live here, split out at the per-file
+ * ceiling and each with a boundary of its own: `chunks.ts` (stepping through
+ * the changes), `changes.ts` (what the toolbar's badge counts, and the
+ * whitespace fold) and `diff-config.ts` (the config both shapes are built with).
  *
  * Two facts about this API are load-bearing and none is guessable:
  *
@@ -41,12 +41,11 @@ import {
   stepChunkIn,
   type ChunkPosition,
 } from '@/client/components/workspace/diff-panel/chunks';
-
-/** What the toolbar shows; `diff` collapses the unchanged stretches. */
-export type CollapseMode = 'diff' | 'full';
-
-/** The collapsed-stretch settings: git's own `-U3` shape, plus a minimum. */
-const COLLAPSE = { margin: 3, minSize: 4 } as const;
+import {
+  collapseConfig,
+  PANEL_DIFF_CONFIG,
+  type CollapseMode,
+} from '@/client/components/workspace/diff-panel/diff-config';
 
 /** Both sides of a diff are a READER here: the toolbar writes, not the editor. */
 const READ_ONLY = [EditorState.readOnly.of(true), EditorView.editable.of(false)];
@@ -171,11 +170,6 @@ export interface DiffViewHandle {
   destroy(): void;
 }
 
-/** What `collapseUnchanged` is given, or `undefined` for the full file. */
-function collapseConfig(collapse: CollapseMode): { margin: number; minSize: number } | undefined {
-  return collapse === 'diff' ? COLLAPSE : undefined;
-}
-
 /** The extension stack both shapes share. */
 function baseExtensions(options: DiffViewOptions, wrap: Compartment): Extension[] {
   return [
@@ -210,6 +204,7 @@ export function mountUnifiedDiff(parent: HTMLElement, options: DiffViewOptions):
   const unified = (source: string): Extension =>
     unifiedMergeView({
       original: source,
+      diffConfig: PANEL_DIFF_CONFIG,
       collapseUnchanged: collapseConfig(options.collapse),
       // The panel's toolbar owns stage/unstage/discard; per-chunk accept/reject
       // would be a second, weaker write path into the working tree.
@@ -304,6 +299,7 @@ export function mountSplitDiff(parent: HTMLElement, options: DiffViewOptions): D
         options.onChunkPosition ? chunkReporter(options.onChunkPosition) : [],
       ],
     },
+    diffConfig: PANEL_DIFF_CONFIG,
     collapseUnchanged: collapseConfig(options.collapse),
     highlightChanges: true,
     gutter: true,

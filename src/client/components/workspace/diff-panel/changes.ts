@@ -28,9 +28,12 @@ import type { Text } from '@codemirror/state';
  *
  * - the badge's own diff took **4.0 s** of main thread and reported **540**
  *   additions/deletions;
- * - the rows on screen reported **26 951** — the view's coarse fallback — so the
- *   badge described a diff the reader was not looking at, which is the one thing
- *   this module must never do.
+ * - the rows on screen reported **26 951** — the default `scanLimit: 500`
+ *   fallback that the view was built with at the time — so the badge described
+ *   a diff the reader was not looking at, which is the one thing this module
+ *   must never do. (The view now builds with `PANEL_DIFF_CONFIG`; see
+ *   `diff-config.ts`. What stays true is that this must read its chunks, never
+ *   re-diff the pair.)
  *
  * On a fully rewritten file the unconfigured scan is far worse: 3.4 s at 500
  * lines, 14.5 s at 1 000, 55 s at 2 000, all still one chunk. `diff()` would be
