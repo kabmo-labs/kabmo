@@ -4,6 +4,26 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.72.0](https://github.com/kabmo-labs/kabmo/compare/v0.71.0...v0.72.0) — 2026-12-14
+
+### Added
+
+* **chat:** render pending steering rows below the live assistant stream ([2188e56](https://github.com/kabmo-labs/kabmo/commit/2188e566009a19bf695ed206d0faab4820df5c44)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **files:** middle-ellipsis long filenames to show both ends ([5520178](https://github.com/kabmo-labs/kabmo/commit/55201780620b453ac2d6a63db757ec30aced61e3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** add tabs to the full-screen editor and diff ([567f346](https://github.com/kabmo-labs/kabmo/commit/567f346dcd400881d8b3acb76d5ad7143980e331)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** stack folder name above session title in header ([ec65d5b](https://github.com/kabmo-labs/kabmo/commit/ec65d5bb11fec45d83e49ad92ed4c87729d09add)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **notifications:** add console notification sound volume control ([76542a5](https://github.com/kabmo-labs/kabmo/commit/76542a5cafec5519909dc91a02aae783566a4150)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **notifications:** add done and wait-answer sound pickers with 10 presets and saved uploads ([81fdc57](https://github.com/kabmo-labs/kabmo/commit/81fdc5739c0efa22ba9cfa3e72f5e6fd234df28e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* swap mobile Send and Stop while a run is in flight ([1685834](https://github.com/kabmo-labs/kabmo/commit/168583443fac0bb3497927f27acf865c1ceb123a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **download:** serve every native shell download as an HTTP attachment ([bfb2481](https://github.com/kabmo-labs/kabmo/commit/bfb2481b58aeff99c65842acbacdf0198599aa1f)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **git:** keep filename full and middle-ellipsis the path in flat list ([14dd5b4](https://github.com/kabmo-labs/kabmo/commit/14dd5b4b7a5a276fc748d3f60c5f09398d0bd091)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** match editor and diff tabs to the desktop pane ([d1d9f5a](https://github.com/kabmo-labs/kabmo/commit/d1d9f5a945c01712e9882bf152a7ab1701adedc5)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mobile:** show active server label on the drawer server button ([21b1ad6](https://github.com/kabmo-labs/kabmo/commit/21b1ad6af6ecff12d51c5ebc2fa8197546bc89ed)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **settings:** keep provider model names and prices visible ([1697106](https://github.com/kabmo-labs/kabmo/commit/1697106575429692d5e51f98f3f59caee89da8d1)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.71.0](https://github.com/kabmo-labs/kabmo/compare/v0.70.1...v0.71.0) — 2026-12-14
 
 ### Added
