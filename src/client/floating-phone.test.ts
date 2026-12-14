@@ -276,6 +276,13 @@ describe('the phone floating chrome', () => {
     expect(surface).toContain('--mobile-editor-header-height: 2.5rem');
     expect(surface).toContain('border: 1px solid var(--float-hairline)');
 
+    expect(
+      ruleBody(
+        css,
+        "html[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-header],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-diff-header],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-surface-tabs],\nhtml[data-mobile-chrome='floating'] .app-window[data-mobile] [data-mobile-editor-status]",
+      ),
+    ).toContain('background-color: transparent');
+
     const [modal, band, editor, diff] = await Promise.all([
       Bun.file(new URL('./components/settings/Modal.tsx', import.meta.url)).text(),
       Bun.file(new URL('./components/settings/Band.tsx', import.meta.url)).text(),
@@ -288,7 +295,9 @@ describe('the phone floating chrome', () => {
     expect(modal).toContain('data-mobile-settings-band=""');
     expect(band).toContain('var(--settings-band-height');
     expect(editor).toContain('data-mobile-editor=""');
+    expect(editor).toContain('MobileSurfaceTabs');
     expect(diff).toContain('data-mobile-diff=""');
+    expect(diff).toContain('MobileSurfaceTabs');
   });
 
   test('the About dialog takes the phone card frame, like the settings sheet', async () => {

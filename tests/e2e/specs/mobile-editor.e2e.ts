@@ -29,6 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, openApp } from '../fixtures/app';
 import { seedWorkspace } from '../fixtures/seed';
+import { seedWorkingRepoIn } from '../fixtures/git-repo';
 
 /** Long enough to scroll; short enough to render fast. */
 const LINES = 200;
@@ -201,6 +202,102 @@ test.describe('mobile editor', () => {
     // The page scrolled and the reader is STILL in the preview.
     await expect.poll(async () => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
     await expect(page.locator('.prose-content').first()).toBeVisible();
+
+    workspace.dispose();
+  });
+
+  test('keeps open files as tabs and switches between them', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-mobile-editor-tabs');
+    writeFileSync(join(workspace.path, 'first.txt'), 'alpha file\n');
+    writeFileSync(join(workspace.path, 'second.txt'), 'beta file\n');
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await page.getByRole('button', { name: 'Open Right Panel' }).click();
+    await page.getByRole('button', { name: 'Files', exact: true }).click();
+
+    const first = page.getByText('first.txt', { exact: true }).first();
+    await expect(first).toBeVisible({ timeout: 15_000 });
+    await first.click();
+    await expect(page.locator('.cm-content').first()).toContainText('alpha file', { timeout: 15_000 });
+
+    await page.getByRole('button', { name: 'Close editor', exact: true }).click();
+    const second = page.getByText('second.txt', { exact: true }).first();
+    await expect(second).toBeVisible({ timeout: 15_000 });
+    await second.click();
+    await expect(page.locator('.cm-content').first()).toContainText('beta file', { timeout: 15_000 });
+
+    const tablist = page.getByRole('tablist', { name: 'Open tabs' });
+    const firstTab = tablist.getByRole('tab', { name: 'first.txt', exact: true });
+    const secondTab = tablist.getByRole('tab', { name: 'second.txt', exact: true });
+    await expect(firstTab).toBeVisible();
+    await expect(secondTab).toHaveAttribute('aria-selected', 'true');
+
+    await firstTab.click();
+    await expect(firstTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.cm-content').first()).toContainText('alpha file', { timeout: 15_000 });
+
+    await page.getByRole('button', { name: 'Close second.txt', exact: true }).click();
+    await expect(secondTab).toHaveCount(0);
+    await expect(firstTab).toBeVisible();
+    await expect(page.locator('.cm-content').first()).toContainText('alpha file');
+
+    await page.getByRole('button', { name: 'Close first.txt', exact: true }).click();
+    await expect(page.locator('[data-mobile-editor]')).toHaveCount(0);
+
+    workspace.dispose();
+  });
+
+  test('shares one tab strip between the editor and diffs', async ({ harness, page }) => {
+    const server = await harness('real');
+    const workspace = await seedWorkspace(server, 'e2e-mobile-editor-diff-tabs');
+    const repo = seedWorkingRepoIn(workspace.path, 'e2e-mobile-editor-diff-tabs');
+    writeFileSync(join(repo.path, 'g.txt'), 'g base\n');
+    repo.git('add', 'g.txt');
+    repo.git('commit', '-qm', 'add g');
+    writeFileSync(join(repo.path, 'f.txt'), 'f changed\n');
+    writeFileSync(join(repo.path, 'g.txt'), 'g changed\n');
+
+    await openApp(page, `${server.baseURL}/?folderId=${workspace.id}`);
+    await page.getByRole('button', { name: 'Open Right Panel' }).click();
+    await page.getByRole('button', { name: 'Files', exact: true }).click();
+    const fileRow = page.getByText('f.txt', { exact: true }).first();
+    await expect(fileRow).toBeVisible({ timeout: 15_000 });
+    await fileRow.click();
+    await expect(page.locator('.cm-content').first()).toContainText('f changed', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Close editor', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Source Control', exact: true }).click();
+    const diffRow = page.getByText('f.txt', { exact: true }).first();
+    await expect(diffRow).toBeVisible({ timeout: 15_000 });
+    await diffRow.click();
+    await expect(page.locator('[data-mobile-diff] .cm-editor, [data-mobile-diff] .cm-mergeView').first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.getByRole('button', { name: 'Close diff', exact: true }).click();
+
+    const otherDiffRow = page.getByText('g.txt', { exact: true }).first();
+    await expect(otherDiffRow).toBeVisible({ timeout: 15_000 });
+    await otherDiffRow.click();
+    await expect(page.locator('[data-mobile-diff] .cm-editor, [data-mobile-diff] .cm-mergeView').first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const tablist = page.getByRole('tablist', { name: 'Open tabs' });
+    const fileTab = tablist.getByRole('tab', { name: 'f.txt', exact: true });
+    const fDiffTab = tablist.getByRole('tab', { name: 'f.txt (Diff)', exact: true });
+    const gDiffTab = tablist.getByRole('tab', { name: 'g.txt (Diff)', exact: true });
+    await expect(fileTab).toBeVisible();
+    await expect(fDiffTab).toBeVisible();
+    await expect(gDiffTab).toHaveAttribute('aria-selected', 'true');
+
+    await fileTab.click();
+    await expect(page.locator('[data-mobile-editor]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.cm-content').first()).toContainText('f changed', { timeout: 15_000 });
+
+    await fDiffTab.click();
+    await expect(page.locator('[data-mobile-diff]')).toBeVisible({ timeout: 15_000 });
+    await expect(fDiffTab).toHaveAttribute('aria-selected', 'true');
 
     workspace.dispose();
   });

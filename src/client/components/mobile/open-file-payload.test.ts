@@ -16,7 +16,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mobileEditorFileFrom, mobileProbeTabs } from '@/client/components/mobile/open-file-payload';
+import { mobileEditorFileFrom } from '@/client/components/mobile/open-file-payload';
 
 describe('mobileEditorFileFrom', () => {
   test('carries repo and handleId through', () => {
@@ -76,24 +76,3 @@ describe('mobileEditorFileFrom', () => {
   });
 });
 
-describe('mobileProbeTabs', () => {
-  test('carries the tree the file was opened from — repo included', () => {
-    // The regression: the phone's probe sent `root` + `path` and dropped `repo`,
-    // so the server resolved a nested-repo file against the workspace root and
-    // answered "gone" for a file the editor had just read.
-    const file = mobileEditorFileFrom({ path: 'src/inner.ts', root: '/ws', repo: 'pkg/nested' });
-    expect(mobileProbeTabs(file)).toEqual([{
-      id: 'mobile-editor',
-      path: 'src/inner.ts',
-      root: '/ws',
-      repo: 'pkg/nested',
-      content: undefined,
-      handleId: undefined,
-      deviceFile: undefined,
-    }]);
-  });
-
-  test('nothing open means nothing to probe', () => {
-    expect(mobileProbeTabs(null)).toEqual([]);
-  });
-});

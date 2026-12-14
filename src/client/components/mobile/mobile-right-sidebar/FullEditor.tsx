@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'preact/hooks';
 import type { CodeSurfaceHandle } from '@/client/components/common/code-surface';
 import { countConflicts } from '@/client/components/common/code-surface/conflict-markers';
 import { EditorHeader } from '@/client/components/mobile/mobile-right-sidebar/Header';
+import { MobileSurfaceTabs } from '@/client/components/mobile/mobile-right-sidebar/Tabs';
 import { SaveDeletedFileModal } from '@/client/components/workspace/editor/SaveDeletedFileModal';
 import { ExternalChangeStrip } from '@/client/components/workspace/editor/ExternalChangeStrip';
 import { MobileEditorSurface } from '@/client/components/mobile/mobile-right-sidebar/EditorSurface';
@@ -38,14 +39,12 @@ import {
 } from '@/shared/lib/fs/document-kind';
 import type { MobileFullEditorProps } from '@/client/components/mobile/mobile-right-sidebar/editor-props';
 
-export function MobileFullEditor({ file, missing = false, onClose, onFileSaved, onDropResult }: MobileFullEditorProps) {
+export function MobileFullEditor({ file, tabs, missing = false, onClose, onFileSaved, onDropResult }: MobileFullEditorProps) {
   const viewerKind = viewerKindFor(file.path ?? file.name);
   // The default preview is DERIVED, never a `useState` initializer: this editor
-  // stays mounted while the file it names changes, so an initializer computed
-  // once left the toggle stuck on the first file's kind — opening a CSV after a
-  // PDF kept `false` and drew the raw text where the grid belongs. The override
-  // map is per file (the phone shows one file at a time), which is the same
-  // per-tab memory the desktop pane keeps.
+  // stays mounted while the active tab changes, so an initializer computed once
+  // left the toggle stuck on the first tab's kind. The override map is per file,
+  // which is the same per-tab memory the desktop pane keeps.
   const [previewOverrides, setPreviewOverrides] = useState<Record<string, boolean>>({});
   const [fontSize, setFontSize] = useState(EDITOR_DEFAULT_FONT_SIZE);
 
@@ -94,10 +93,10 @@ export function MobileFullEditor({ file, missing = false, onClose, onFileSaved, 
    */
   const [codeScroller, setCodeScroller] = useState<HTMLElement | null>(null);
 
-  // Closing and reopening the same file is a remount, so the offset is restored
-  // from the session's own state — the phone shows one file at a time, and its
-  // key is that file's path (a rendered view keeps its own offset, as on the
-  // desktop, because the prose and the source are different documents).
+  // Closing and reopening the same tab is a remount, so the offset is restored
+  // from the session's own state. Its key is that file's path (a rendered view
+  // keeps its own offset, as on the desktop, because the prose and the source
+  // are different documents).
   const scroll = useScrollRestore({
     tabKey: fileKey,
     surface: isMd && isPreview ? 'rendered' : 'code',
@@ -214,6 +213,14 @@ export function MobileFullEditor({ file, missing = false, onClose, onFileSaved, 
         onZoomIn={() => setFontSize(prev => Math.min(EDITOR_MAX_FONT_SIZE, prev + 1))}
         onCopy={editor.copy}
         onDownload={editor.download}
+      />
+
+      <MobileSurfaceTabs
+        files={tabs.files}
+        activeId={file.id}
+        missingIds={tabs.missingIds}
+        onSelect={tabs.onSelect}
+        onClose={tabs.onClose}
       />
 
 {missing && <MissingFileBanner />}

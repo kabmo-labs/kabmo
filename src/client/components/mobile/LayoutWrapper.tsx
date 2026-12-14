@@ -1,11 +1,12 @@
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { clearBranchParams, newSessionParams } from '@/client/lib/router/branch-params';
 import { useMobileWorkspacePanels } from '@/client/hooks/workspace/mobile-workspace-panels';
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { useMobileBackStack } from '@/client/hooks/workspace/mobile-back';
+import { useFileTabs } from '@/client/hooks/workspace/file-tabs';
 import { useMobileDrawerReveals, type MobileScreen } from '@/client/components/mobile/mobile-drawer-reveals';
-import type { JournalDiffRef, SettingsCategoryId } from '@/shared/types';
+import type { SettingsCategoryId } from '@/shared/types';
 import { MobileMainView } from '@/client/components/mobile/MainView';
 import { WindowAura } from '@/client/components/layout/WindowAura';
 import { ShellNotice } from '@/client/components/layout/ShellNotice';
@@ -23,7 +24,8 @@ import { useToasts } from '@/client/hooks/ui/toasts';
 import { useEditorDrop, type EditorDropResult } from '@/client/hooks/editor/use-editor-drop';
 import { EditorDropOverlay } from '@/client/components/workspace/editor/EditorDropOverlay';
 import { PluginBootstrap } from '@/client/lib/plugins/bootstrap';
-import { mobileEditorFileFrom, mobileProbeTabs, type MobileEditorFile } from '@/client/components/mobile/open-file-payload';
+import { mobileEditorFileFrom } from '@/client/components/mobile/open-file-payload';
+import type { MobileSurfaceTabsData } from '@/client/components/mobile/mobile-right-sidebar/Tabs';
 import { useLeftDock } from '@/client/hooks/workspace/left-dock';
 import { useSessionStateContext } from '@/client/hooks/workspace/session-state/context';
 import { startWorktreeSession } from '@/client/components/mobile/worktree-session';
@@ -47,14 +49,51 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   const folderId = folderParam ? (Number.isNaN(Number(folderParam)) ? folderParam : Number(folderParam)) : null;
 
   const [currentScreen, setCurrentScreen] = useState<MobileScreen>('main');
-  const [mobileEditorFile, setMobileEditorFile] = useState<MobileEditorFile | null>(null);
-  const [mobileDiff, setMobileDiff] = useState<{ path: string; status?: string; staged?: boolean; repo?: string; root?: string; journal?: JournalDiffRef } | null>(null);
+  const [surfaceOpen, setSurfaceOpen] = useState(false);
   // Bumped whenever a write lands so the workspace panels (explorer, git,
   // context) re-read from disk — the same signal the desktop layout passes down.
   const [refreshKey, setRefreshKey] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsCategory, setSettingsCategory] = useState<SettingsCategoryId>('appearance');
   const [autoOpenAddProvider, setAutoOpenAddProvider] = useState(false);
+
+  const { folder: sessionFolder } = activeProjectForSession(folders, sessionId);
+  const contextFolder = sessionFolder ?? (folderId ? folders.find(f => String(f.id) === String(folderId)) ?? null : null);
+  // A worktree session runs outside its folder's project path: the phone draws
+  // the same panels as the desktop, so it resolves the same root.
+  const activeProjectPath = effectiveRootFor(folders, sessionId) ?? contextFolder?.project_path ?? null;
+  const hasContext = !!contextFolder;
+
+  const handleWorkspaceChanged = useCallback(() => setRefreshKey(k => k + 1), []);
+  const handleOpenTab = useCallback(() => setSurfaceOpen(true), []);
+
+  // One tab list for files and diffs, shared with the desktop editor through
+  // the session blob. Selecting a tab of the other kind swaps the overlay.
+  const {
+    openedFiles,
+    activeFileId,
+    setActiveFileId,
+    handleOpenFile: openFileTab,
+    handleCloseFile,
+  } = useFileTabs(activeProjectPath, stateSessionId, handleOpenTab);
+  const activeFile = openedFiles.find((file) => file.id === activeFileId);
+  const surfaceVisible = surfaceOpen && activeFile !== undefined;
+  // `refreshKey` is what carries a deletion here: the Files panel's delete, an
+  // agent `rm` that triggers a workspace refresh, and the editor's own save all
+  // bump it.
+  const mobileMissingIds = useMissingFiles(openedFiles, refreshKey);
+  const surfaceTabs: MobileSurfaceTabsData = {
+    files: openedFiles,
+    missingIds: mobileMissingIds,
+    onSelect: setActiveFileId,
+    onClose: handleCloseFile,
+  };
+
+  // A session switch restores that session's tabs; the previous session's open
+  // full-screen surface must not appear over the new one.
+  useEffect(() => {
+    setSurfaceOpen(false);
+  }, [stateSessionId]);
 
   // The two drawers as SCREENS: which one a request opens, whether that request
   // was a header REVEAL, and how a finger drag previews it. Swiping is disabled
@@ -64,38 +103,27 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
     sessionId: stateSessionId,
     currentScreen,
     setCurrentScreen,
-    swipeEnabled: currentScreen === 'main' && !mobileEditorFile && !mobileDiff && !settingsOpen,
+    swipeEnabled: currentScreen === 'main' && !surfaceVisible && !settingsOpen,
   });
 
-  const handleWorkspaceChanged = useCallback(() => setRefreshKey(k => k + 1), []);
-
-  // The phone's full-screen editor shows ONE file at a time, so the probe has a
-  // single subject and a constant id. `refreshKey` is what carries a deletion
-  // here: the Files panel's delete, an agent `rm` that triggers a workspace
-  // refresh, and the editor's own save all bump it. The scope comes from
-  // `mobileProbeTabs` so `repo` travels with it — without it the server resolved
-  // a nested-repo file against the workspace root and answered "gone" for a file
-  // that had just been read.
-  const mobileEditorMissingIds = useMissingFiles(mobileProbeTabs(mobileEditorFile), refreshKey);
   const { pushToast } = useToasts();
   const handleDropResult = useCallback(
     (result: EditorDropResult) => pushToast(result.message, result.ok ? 'success' : 'error'),
     [pushToast],
   );
-  const mobileEditorMissing = mobileEditorMissingIds.size > 0;
 
   // The Android shell's back button asks this layout first.
   //
   // The back gesture walks the screens innermost first. The hook owns the
   // subscription; the order is the layout's, because the layout owns the state.
   useMobileBackStack({
-    editorOpen: mobileEditorFile !== null,
-    diffOpen: mobileDiff !== null,
+    editorOpen: surfaceVisible && !activeFile?.isDiff,
+    diffOpen: surfaceVisible && Boolean(activeFile?.isDiff),
     settingsOpen,
     offMainScreen: currentScreen !== 'main',
     consumeEdgeBack: drawers.consumeEdgeBack,
-    onCloseEditor: () => setMobileEditorFile(null),
-    onCloseDiff: () => setMobileDiff(null),
+    onCloseEditor: () => setSurfaceOpen(false),
+    onCloseDiff: () => setSurfaceOpen(false),
     onCloseSettings: () => {
       setSettingsOpen(false);
       setAutoOpenAddProvider(false);
@@ -103,53 +131,11 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
     onReturnToMain: () => setCurrentScreen('main'),
   });
 
-  const { folder: sessionFolder } = activeProjectForSession(folders, sessionId);
-  const contextFolder = sessionFolder ?? (folderId ? folders.find(f => String(f.id) === String(folderId)) ?? null : null);
-  // A worktree session runs outside its folder's project path: the phone draws
-  // the same panels as the desktop, so it resolves the same root.
-  const activeProjectPath = effectiveRootFor(folders, sessionId) ?? contextFolder?.project_path ?? null;
-  const hasContext = !!contextFolder;
-
   // A phone drop is rare but real (an iPad with a trackpad). The target is the
   // whole layout, for the same reason the desktop one is: the full-screen
   // editor is mounted only once a file is open, so a target scoped to it could
   // never receive the first drop.
   const editorDrop = useEditorDrop({ enabled: hasContext, onResult: handleDropResult });
-
-  // Listen to open-file event on mobile. The active project is the fallback
-  // root, exactly as the desktop tab opener applies it: a payload with no root
-  // of its own (a chat link, a plugin readout) then reads AND probes against the
-  // workspace it belongs to instead of the server's default root.
-  useKabmoEvent('omp:open-file', (e) => {
-    const customEvent = e as CustomEvent<unknown>;
-    const next = mobileEditorFileFrom(customEvent.detail, activeProjectPath);
-    if (next) setMobileEditorFile(next);
-  });
-
-  // The git panel and the file explorer announce a diff through
-  // `omp:open-diff`, which the desktop layout turns into an editor tab. On the
-  // phone the same event opens the full-screen diff; without a listener here
-  // the tap was silently dropped.
-  useKabmoEvent('omp:open-diff', (e) => {
-    const detail = (e as CustomEvent<{
-      file?: string;
-      status?: string;
-      staged?: boolean;
-      repo?: string;
-      root?: string;
-      source?: 'journal';
-      journal?: JournalDiffRef;
-    }>).detail;
-    if (!detail?.file) return;
-    setMobileDiff({
-      path: detail.file.replace(/^\/+/, ''),
-      status: detail.status,
-      staged: detail.staged,
-      repo: detail.repo,
-      root: detail.root ?? activeProjectPath ?? undefined,
-      ...(detail.source === 'journal' && detail.journal ? { journal: detail.journal } : {}),
-    });
-  });
 
   // A roster row opens a subagent transcript in the chat timeline (the
   // `omp:view-subagent` listener there owns the URL). On the phone the chat is
@@ -221,8 +207,8 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
 
   const handleOpenFile = useCallback((file: unknown) => {
     const next = mobileEditorFileFrom(file, activeProjectPath);
-    if (next) setMobileEditorFile(next);
-  }, [activeProjectPath]);
+    if (next?.path) openFileTab({ ...next, path: next.path });
+  }, [activeProjectPath, openFileTab]);
 
   return (
     <div
@@ -307,19 +293,21 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
         </div>
       )}
 
-      {mobileEditorFile && (
+      {surfaceOpen && activeFile && !activeFile.isDiff && (
         <MobileFullEditor
-          file={mobileEditorFile}
-          missing={mobileEditorMissing}
-          onClose={() => setMobileEditorFile(null)}
+          file={activeFile}
+          tabs={surfaceTabs}
+          missing={mobileMissingIds.has(activeFile.id)}
+          onClose={() => setSurfaceOpen(false)}
           onFileSaved={handleWorkspaceChanged}
         />
       )}
 
-      {mobileDiff && (
+      {surfaceOpen && activeFile?.isDiff && (
         <MobileFullDiff
-          diff={mobileDiff}
-          onClose={() => setMobileDiff(null)}
+          file={activeFile}
+          tabs={surfaceTabs}
+          onClose={() => setSurfaceOpen(false)}
           onFileSaved={handleWorkspaceChanged}
         />
       )}

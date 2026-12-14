@@ -11,10 +11,12 @@
  * and a prop type imported from the component module couples them to the mount.
  */
 
-import type { MobileEditorFile } from '@/client/components/mobile/open-file-payload';
+import type { MobileSurfaceTabsData } from '@/client/components/mobile/mobile-right-sidebar/Tabs';
+import type { OpenedFile } from '@kabmo-labs/kabmo-app-contracts/fs';
 
 export interface MobileFullEditorProps {
-  file: MobileEditorFile;
+  file: OpenedFile;
+  tabs: MobileSurfaceTabsData;
   onClose: () => void;
   /** The file this editor names is gone from disk. */
   missing?: boolean;
