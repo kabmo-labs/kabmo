@@ -71,6 +71,20 @@ const MAX_OUTPUT = 64_000;
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const FORGET_AFTER_MS = 10 * 60 * 1000;
 
+/**
+ * How long the finished view keeps reading the PTY after the process exits.
+ *
+ * `child.exited` is the PROCESS event, not the PTY one, and the reader can
+ * deliver its last chunk after it: measured on the Linux gate, the closing
+ * `done <code>` line arrived after the exit promise had resolved in 4 of 400
+ * runs (every late chunk within 7 ms of it), and closing the terminal in that
+ * window discarded the line — Gates / Checks on run 49345314717 failed on
+ * exactly that assertion. 100 ms is ~14x the measured worst case and invisible
+ * in a sign-in; the alternative is a finished view that lost the command's
+ * last line.
+ */
+const PTY_DRAIN_MS = 100;
+
 /** Strip the terminal control bytes a PTY emits before a line reaches the UI. */
 export function cleanLoginText(text: string): string {
   return text
@@ -189,7 +203,9 @@ export async function startAccountLogin(
       killProcessTree(child.pid, true, 'SIGTERM');
     }, LOGIN_TIMEOUT_MS);
     job.timeout.unref?.();
-    void child.exited.then((code) => finish(job, code));
+    void child.exited.then((code) => {
+      setTimeout(() => finish(job, code), PTY_DRAIN_MS);
+    });
     installExitCleanup();
   } catch (error) {
     job.phase = 'error';
