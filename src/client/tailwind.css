@@ -1285,6 +1285,26 @@ html[data-theme-variant="dark"] .shiki span { color: var(--shiki-dark); }
   will-change: transform;
 }
 
+/* Drawio preview (`editor/viewers/DrawioView`): the library paints a cell's
+ * DEFAULT colours through `--drawio-*` custom properties, emitted in the SVG as
+ * `stroke="var(--drawio-stroke, #000000)"` and friends. Inheriting those
+ * properties from the preview box is the retheme hook: without this block a
+ * diagram whose file sets no colours keeps the light defaults — black
+ * connectors and labels on a dark page, i.e. a diagram that is not there.
+ *
+ * Only the fallbacks move. A file that names a colour explicitly is the
+ * author's decision and stays exactly as written; `--drawio-placeholder`
+ * (`#9ca3af`) already clears the dark surface and is left alone.
+ *
+ * The selector is the VARIANT, not a list of theme ids: a new dark palette
+ * inherits the fix, and every custom palette is covered too. */
+[data-theme-variant='dark'] .drawio-preview {
+  --drawio-fill: var(--theme-canvas);
+  --drawio-stroke: var(--theme-ink);
+  --drawio-text: var(--theme-ink);
+  --drawio-label-background: var(--theme-paper);
+}
+
 /* The header wordmark's halo (`common/brand-wordmark`, `glow`).
  *
  * Why it exists: the lockup ends in `text-ink` and starts in a warm gradient,

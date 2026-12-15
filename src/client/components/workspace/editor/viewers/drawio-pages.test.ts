@@ -48,6 +48,20 @@ describe('renderDrawioPages', () => {
     expect(second.pages[0].svg).toContain('id="y-0-');
   });
 
+  // Dark mode is a STYLESHEET retheme, not a second render: the library must
+  // keep emitting the default paint as a `--drawio-*` variable, or the rule in
+  // `tailwind.css` has nothing to reach. `drawio-theme.test.ts` asserts the
+  // mapping; this asserts the contract it depends on.
+  test('keeps default paint on the theme variables', () => {
+    const result = renderDrawioPages(`<mxfile>${page('One', 'A')}</mxfile>`, 'p-');
+    expect(result.status).toBe('ready');
+    if (result.status !== 'ready') return;
+    const svg = result.pages[0].svg;
+    expect(svg).toContain('var(--drawio-fill, #ffffff)');
+    expect(svg).toContain('var(--drawio-stroke, #000000)');
+    expect(svg).toContain('var(--drawio-text, #000000)');
+  });
+
   // The refusal is REPORTED with the parser's own sentence, never drawn as an
   // empty page.
   test('reports a file that is not drawio', () => {

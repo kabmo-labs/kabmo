@@ -26,6 +26,11 @@
  * drawn as a labelled placeholder, and saying so is what keeps the picture from
  * being read as the file's own content.
  *
+ * The default colours are NOT the file's: the library emits them as
+ * `var(--drawio-*)` fallbacks, so dark mode rethemes a diagram that chose no
+ * colours from the stylesheet (`.drawio-preview` in `tailwind.css`) rather than
+ * from a second palette table here.
+ *
  * Zoom, pan, fit and the footer controls are `ZoomPanStage`, the same surface an
  * image gets: a diagram and a picture are the same interaction, and a second
  * copy of the fit arithmetic is how the two drift apart.
