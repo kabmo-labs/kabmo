@@ -17,6 +17,8 @@ import {
   DEFAULT_NOTIFICATION_SOUND_VOLUME,
   notificationSoundGain,
 } from '@/shared/lib/notifications/sound-volume';
+import { normalizationGainForChannels } from '@/shared/lib/notifications/sound-loudness';
+import { normalizePcm16Wav } from '@/shared/lib/notifications/wav-normalize';
 import { createNotificationAudioContext } from '@/client/lib/notifications/audio-context';
 import {
   bytesToBase64,
@@ -51,15 +53,16 @@ function loadSoundBytes(id: string): Promise<ArrayBuffer> {
 /**
  * Base64 WAV bytes for a native shell banner.
  *
- * New uploads are already WAV. Legacy uploads in another format are decoded and
- * re-encoded once here, so Android, Apple, Windows and Linux all receive a file
- * they can play. A fetch or decode failure returns null and the shell falls back
- * to the slot's default chime.
+ * New uploads are already loudness-normalized WAV. Cached/legacy WAVs are
+ * normalized here too, and legacy uploads in another format are decoded and
+ * re-encoded once, so Android, Apple, Windows and Linux all receive a file at
+ * the shared source level before their own system volume. A fetch or decode
+ * failure returns null and the shell falls back to the slot's default chime.
  */
 async function buildNativeSoundData(id: string): Promise<string | null> {
   try {
     const bytes = new Uint8Array(await loadSoundBytes(id));
-    if (isWavBytes(bytes)) return bytesToBase64(bytes);
+    if (isWavBytes(bytes)) return bytesToBase64(normalizePcm16Wav(bytes) ?? bytes);
     const converted = await decodeToWavBytes(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     return converted ? bytesToBase64(converted) : null;
   } catch {
@@ -76,6 +79,13 @@ export function customSoundNativeData(id: string): Promise<string | null> {
     if (value === null && nativeCache.get(id) === request) nativeCache.delete(id);
   });
   return request;
+}
+
+function normalizationGainForBuffer(buffer: AudioBuffer): number {
+  if (typeof buffer.getChannelData !== 'function' || !(buffer.length > 0)) return 1;
+  const channelCount = Math.max(1, buffer.numberOfChannels);
+  const channels = Array.from({ length: channelCount }, (_, channel) => buffer.getChannelData(channel));
+  return normalizationGainForChannels(channels, buffer.length);
 }
 
 export async function playCustomSound(
@@ -103,7 +113,13 @@ export async function playCustomSound(
     const master = ctx.createGain();
     master.gain.setValueAtTime(notificationSoundGain(volume), ctx.currentTime);
     master.connect(ctx.destination);
-    source.connect(master);
+    // Normalize the decoded source before the user's volume control. An upload
+    // normalized at intake measures gain ~1; a legacy upload from before this
+    // normalization still lands on the same loudness.
+    const normalizer = ctx.createGain();
+    normalizer.gain.setValueAtTime(normalizationGainForBuffer(buffer), ctx.currentTime);
+    normalizer.connect(master);
+    source.connect(normalizer);
     source.start(ctx.currentTime);
     setTimeout(close, Math.max(500, Math.ceil(buffer.duration * 1000) + 250));
     return true;

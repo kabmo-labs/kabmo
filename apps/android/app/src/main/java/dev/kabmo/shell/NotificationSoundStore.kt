@@ -19,12 +19,31 @@ import java.net.URLEncoder
  */
 object NotificationSoundStore {
     private const val DIR = "notification_sounds"
+    private const val PREFS = "kabmo_notification_sound_cache"
+    private const val KEY_REVISION = "revision"
+    private const val REVISION = "loudness-v1"
     private const val MAX_BYTES = 2 * 1024 * 1024
+
+    /**
+     * Drop cached WAVs once when the normalization policy changes. An older
+     * install cached an unnormalized upload; the background watcher skips
+     * downloading when a file exists, so the revision is what makes it fetch
+     * the normalized bytes instead of replaying the old loud/quiet file.
+     */
+    private fun ensureRevision(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_REVISION, null) == REVISION) return
+        File(context.filesDir, DIR).listFiles()?.forEach { it.delete() }
+        prefs.edit().putString(KEY_REVISION, REVISION).apply()
+    }
 
     fun file(context: Context, id: String): File =
         File(File(context.filesDir, DIR).apply { mkdirs() }, "${NotificationSound.key(id)}.wav")
 
-    fun exists(context: Context, id: String): Boolean = file(context, id).isFile
+    fun exists(context: Context, id: String): Boolean {
+        ensureRevision(context)
+        return file(context, id).isFile
+    }
 
     fun uri(id: String): Uri =
         Uri.parse("content://${NotificationSoundProvider.AUTHORITY}/${NotificationSound.key(id)}.wav")
@@ -38,6 +57,7 @@ object NotificationSoundStore {
 
     fun install(context: Context, id: String, bytes: ByteArray): Boolean {
         if (!isWav(bytes) || bytes.size > MAX_BYTES) return false
+        ensureRevision(context)
         val target = file(context, id)
         if (target.isFile && target.length() == bytes.size.toLong() && target.readBytes().contentEquals(bytes)) {
             return true

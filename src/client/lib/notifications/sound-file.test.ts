@@ -77,12 +77,32 @@ describe('WAV normalization', () => {
     expect(view.getUint16(22, true)).toBe(1);
     expect(view.getUint32(24, true)).toBe(8000);
     expect(view.getInt16(44, true)).toBe(0);
-    expect(view.getInt16(46, true)).toBeGreaterThan(16000);
+    // Active RMS 0.5 normalizes to the shared 0.18 target before encoding.
+    expect(view.getInt16(46, true)).toBe(5898);
     expect(bytesToBase64(wav.subarray(0, 4))).toBe('UklGRg==');
   });
 
   test('a non-WAV header is not accepted', () => {
     expect(isWavBytes(new Uint8Array([0x49, 0x44, 0x33]))).toBe(false);
+  });
+
+  test('loudness-normalizes quiet and loud uploads to the same level', async () => {
+    const quiet = encodeMonoWav({
+      numberOfChannels: 1,
+      length: 4,
+      sampleRate: 8000,
+      getChannelData: () => new Float32Array([0, 0.05, -0.05, 0]),
+    });
+    const loud = encodeMonoWav({
+      numberOfChannels: 1,
+      length: 4,
+      sampleRate: 8000,
+      getChannelData: () => new Float32Array([0, 0.8, -0.8, 0]),
+    });
+    const quietView = new DataView(quiet.buffer);
+    const loudView = new DataView(loud.buffer);
+    expect(quietView.getInt16(46, true)).toBe(5898);
+    expect(loudView.getInt16(46, true)).toBe(5898);
   });
 
   test('normalizes an uploaded audio file to WAV and keeps its stem', async () => {

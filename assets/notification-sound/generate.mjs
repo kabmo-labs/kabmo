@@ -13,10 +13,10 @@
  * `UNNotificationSound`, Linux a `sound-file` and Windows `PlaySound`. Those
  * need files, so every preset is rendered once and committed here.
  *
- * Importing the catalogue (rather than copying its numbers) keeps the console
- * and every native shell on the same ten sounds. Output: 44.1 kHz, 16-bit mono
- * PCM. WAV because every consumer reads it with no transcoder, and Android's
- * resource names only allow `[a-z0-9_]`.
+ * Both sides share `sound-preset-render.ts` and `sound-loudness.ts`, so every
+ * file is loudness-normalized to the same active RMS before the user's volume
+ * control. Output: 44.1 kHz, 16-bit mono PCM. WAV because every consumer reads
+ * it with no transcoder, and Android's resource names only allow `[a-z0-9_]`.
  */
 
 import { writeFileSync } from 'node:fs';
@@ -26,84 +26,25 @@ import {
   NOTIFICATION_SOUND_PRESETS,
   notificationSoundAssetFile,
 } from '../../src/shared/lib/notifications/sound-catalog.ts';
+import { renderPresetSamples } from '../../src/shared/lib/notifications/sound-preset-render.ts';
+import { normalizationGainForSamples } from '../../src/shared/lib/notifications/sound-loudness.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SAMPLE_RATE = 44_100;
 
-/** The oscillator frequency at `t` seconds, or 0 outside the tone's window. */
-function frequencyAt(t, tone) {
-  if (t < tone.start || t > tone.stop) return 0;
-  if (tone.frequencyTo === undefined || tone.frequencyRampEnd === undefined) {
-    return tone.frequency;
-  }
-  const local = t - tone.start;
-  const rampEnd = Math.max(tone.frequencyRampEnd - tone.start, 1e-9);
-  const ramp = Math.min(local / rampEnd, 1);
-  return tone.frequency * Math.pow(tone.frequencyTo / tone.frequency, ramp);
-}
-
-/** The gain at `t`, reproducing `linearRamp` then `exponentialRamp`. */
-function gainAt(t, tone) {
-  if (t < tone.start || t > tone.silenceEnd) return 0;
-  const local = t - tone.start;
-  const attackEnd = Math.max(tone.attackEnd - tone.start, 1e-9);
-  if (local <= attackEnd) return (tone.peak * local) / attackEnd;
-  const decay = (local - attackEnd) / (tone.silenceEnd - tone.start - attackEnd);
-  return tone.peak * Math.pow(0.0001 / tone.peak, decay);
-}
-
-/** Web Audio's four oscillators, all normalised to [-1, 1]. */
-function waveValue(wave, phase) {
-  const wrapped = phase / (2 * Math.PI);
-  const fraction = wrapped - Math.floor(wrapped);
-  switch (wave) {
-    case 'square':
-      return fraction < 0.5 ? 1 : -1;
-    case 'sawtooth':
-      return 2 * fraction - 1;
-    case 'triangle':
-      return 4 * Math.abs(fraction - 0.5) - 1;
-    default:
-      return Math.sin(phase);
-  }
-}
-
-function render(preset) {
-  const lastStop = Math.max(...preset.tones.map((tone) => tone.stop));
-  const duration = lastStop + 0.08;
-  const frames = Math.ceil(duration * SAMPLE_RATE);
-  const samples = new Float64Array(frames);
-  const phases = preset.tones.map(() => 0);
-
-  for (let index = 0; index < frames; index += 1) {
-    const t = index / SAMPLE_RATE;
-    let mixed = 0;
-    preset.tones.forEach((tone, at) => {
-      const frequency = frequencyAt(t, tone);
-      if (frequency === 0) return;
-      phases[at] += (2 * Math.PI * frequency) / SAMPLE_RATE;
-      mixed += waveValue(tone.wave, phases[at]) * gainAt(t, tone);
-    });
-    samples[index] = mixed;
-  }
-  return samples;
-}
-
 /**
- * Scaling.
+ * Encode the rendered samples after applying the shared loudness gain.
  *
- * The raw envelopes peak between -17 and -14 dBFS — right for a Web Audio cue
- * mixed against nothing, inaudible as a system banner sitting under the OS's own
- * notification volume. Each file is scaled once to a peak of 0.75 (-2.5 dBFS).
- * One linear factor per file: the balance between the tones, and therefore the
- * sound's identity, is untouched.
+ * One linear factor per file: the balance between tones, and therefore the
+ * sound's identity, is untouched. The gain itself comes from
+ * `sound-loudness.ts`, the same module the browser uses, so generated WAVs and
+ * console playback land on the same active RMS.
  */
 function encode(samples) {
-  const peak = samples.reduce((highest, value) => Math.max(highest, Math.abs(value)), 0);
-  const scale = peak > 0 ? 0.75 / peak : 1;
+  const gain = normalizationGainForSamples(samples);
   const data = Buffer.alloc(samples.length * 2);
   samples.forEach((value, index) => {
-    const clamped = Math.max(-1, Math.min(1, value * scale));
+    const clamped = Math.max(-1, Math.min(1, value * gain));
     data.writeInt16LE(Math.round(clamped * 32767), index * 2);
   });
 
@@ -127,7 +68,10 @@ function encode(samples) {
 for (const preset of NOTIFICATION_SOUND_PRESETS) {
   const file = notificationSoundAssetFile(preset.id);
   if (!file) throw new Error(`No native asset name for preset ${preset.id}`);
-  const samples = render(preset);
+  const samples = renderPresetSamples(preset, SAMPLE_RATE);
+  const gain = normalizationGainForSamples(samples);
   writeFileSync(join(HERE, file), encode(samples));
-  console.log(`wrote ${file} (${(samples.length / SAMPLE_RATE * 1000).toFixed(0)} ms, ${SAMPLE_RATE} Hz mono)`);
+  console.log(
+    `wrote ${file} (${((samples.length / SAMPLE_RATE) * 1000).toFixed(0)} ms, gain ${gain.toFixed(2)}, ${SAMPLE_RATE} Hz mono)`,
+  );
 }

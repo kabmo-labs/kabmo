@@ -8,7 +8,8 @@
  *
  * A preset is data (tones with absolute schedule points), so the catalogue owns
  * the sound and this module owns the scheduling. Each playback owns one
- * AudioContext and closes it when the envelope has finished; a master gain
+ * AudioContext and closes it when the envelope has finished. A fixed normalizer
+ * places every preset on the shared loudness target before a master gain
  * carries the user's console volume.
  */
 
@@ -17,6 +18,8 @@ import {
   DEFAULT_NOTIFICATION_SOUND_VOLUME,
   notificationSoundGain,
 } from '@/shared/lib/notifications/sound-volume';
+import { presetNormalizationGain } from '@/shared/lib/notifications/sound-loudness';
+import { NOTIFICATION_SOUND_SILENCE_FLOOR } from '@/shared/lib/notifications/sound-preset-render';
 import { createNotificationAudioContext } from '@/client/lib/notifications/audio-context';
 
 export function playSynthPreset(
@@ -37,6 +40,12 @@ export function playSynthPreset(
     master.gain.setValueAtTime(notificationSoundGain(volume), now);
     master.connect(ctx.destination);
 
+    // Normalize the preset's loudness before the user's volume control; the
+    // same gain is baked into the generated native WAV assets.
+    const normalizer = ctx.createGain();
+    normalizer.gain.setValueAtTime(presetNormalizationGain(preset), now);
+    normalizer.connect(master);
+
     for (const tone of preset.tones) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -49,10 +58,10 @@ export function playSynthPreset(
 
       gain.gain.setValueAtTime(0, now + tone.start);
       gain.gain.linearRampToValueAtTime(tone.peak, now + tone.attackEnd);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.silenceEnd);
+      gain.gain.exponentialRampToValueAtTime(NOTIFICATION_SOUND_SILENCE_FLOOR, now + tone.silenceEnd);
 
       osc.connect(gain);
-      gain.connect(master);
+      gain.connect(normalizer);
 
       osc.start(now + tone.start);
       osc.stop(now + tone.stop);

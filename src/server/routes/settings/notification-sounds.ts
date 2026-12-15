@@ -10,7 +10,9 @@
  *
  * Bytes are validated by MAGIC BYTES, never the filename or the browser's MIME:
  * the uploaded file is untrusted, and the served response derives its own
- * content type. The stored name is display text only and is capped.
+ * content type. PCM16 WAVs are loudness-normalized before storing and when
+ * serving a legacy row, so every shell plays the same source level before the
+ * user's volume control. The stored name is display text only and is capped.
  */
 
 import { json } from '@kabmo-labs/kabmo-http';
@@ -36,6 +38,7 @@ import {
   customSoundChoice,
   notificationSoundFileUrl,
 } from '@/shared/lib/notifications/sound-catalog';
+import { normalizePcm16Wav } from '@/shared/lib/notifications/wav-normalize';
 
 const SOUND_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -88,10 +91,14 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<Response>
       if (id.length > 100) return new Response('Sound not found', { status: 404 });
       const sound = await readNotificationSound(db, id);
       if (!sound) return new Response('Sound not found', { status: 404 });
-      return new Response(bodyBytes(sound.bytes), {
+      // Existing saved WAV uploads predate loudness normalization; normalize
+      // them at the boundary so console and native shells hear one level.
+      const bytes =
+        sound.mime === 'audio/wav' ? (normalizePcm16Wav(sound.bytes) ?? sound.bytes) : sound.bytes;
+      return new Response(bodyBytes(bytes), {
         headers: {
           'content-type': sound.mime,
-          'content-length': String(sound.bytes.byteLength),
+          'content-length': String(bytes.byteLength),
           'cache-control': 'private, max-age=31536000, immutable',
           ...SOUND_HEADERS,
         },
@@ -131,14 +138,17 @@ async function uploadSound(request: Request): Promise<Response> {
     return json({ error: `Each sound must be ${MAX_CUSTOM_SOUND_BYTES / (1024 * 1024)} MB or smaller.` }, { status: 413 });
   }
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = sniffAudio(bytes);
+  const uploaded = new Uint8Array(await file.arrayBuffer());
+  const mime = sniffAudio(uploaded);
   if (!mime) {
     return json(
       { error: 'Upload a WAV, MP3, OGG, M4A, WebM or FLAC audio file.' },
       { status: 400 },
     );
   }
+  // The browser normalizes before upload, but a direct API upload is the same
+  // boundary: store a normalized WAV when the bytes are PCM16.
+  const bytes = mime === 'audio/wav' ? (normalizePcm16Wav(uploaded) ?? uploaded) : uploaded;
 
   const db = await getDb();
   const existing = await listNotificationSounds(db);

@@ -37,12 +37,14 @@ to a cached lookup.
 |Windows|`Shell_NotifyIcon` with `NIIF_NOSOUND`, then `PlaySound`|an embedded preset or an upload written to `%TEMP%`|
 
 `generate.mjs` imports `NOTIFICATION_SOUND_PRESETS` from
-`src/shared/lib/notifications/sound-catalog.ts` and renders every preset
-(`bun assets/notification-sound/generate.mjs`). Each render is normalized once
-to -2.5 dBFS: the raw Web Audio envelopes peak between -17 and -14 dBFS, which
-is right for a cue mixed against nothing and inaudible as a system banner.
-Native shells also accept saved uploads from the console (normalized to WAV and
-delivered through the shell bridge or downloaded by the Android watcher).
+`src/shared/lib/notifications/sound-catalog.ts`, renders every preset through
+the shared envelope renderer (`src/shared/lib/notifications/sound-preset-render.ts`),
+and applies `normalizationGainForSamples(...)` from
+`src/shared/lib/notifications/sound-loudness.ts` (`bun assets/notification-sound/generate.mjs`).
+Every file lands on the same active RMS (0.18) with a 0.9 peak ceiling before
+the user's volume control. Browser Web Audio playback applies the same
+normalization gain to the same envelope; uploaded WAVs are normalized at intake
+and existing saved WAVs are normalized by the sound route when served.
 
 Nothing copies these files into a source tree — the Android Gradle build, the
 iOS/macOS bundle scripts, the Linux binary (`include_bytes!`) and the Windows

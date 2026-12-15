@@ -19,6 +19,8 @@ import {
 } from '@/client/hooks/ui/notification-sound';
 import { resetNotificationPermission } from '@/client/lib/notifications/os';
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
+import { presetNormalizationGain } from '@/shared/lib/notifications/sound-loudness';
+import { notificationSoundPreset } from '@/shared/lib/notifications/sound-catalog';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator'] as const;
 /** The runner's own globals, restored on teardown (see the matching afterAll at the end of this file) so later files still see native Event/CustomEvent/window. */
@@ -152,13 +154,18 @@ describe('playNotificationSound', () => {
     expect(high.started).toEqual([0.06]);
     expect(high.stopped).toEqual([0.42]);
 
-    // Each tone runs through its own gain into the volume-carrying master.
-    expect(low.connections).toEqual([ctx.gains[1]]);
-    expect(high.connections).toEqual([ctx.gains[2]]);
+    // Each tone runs through its own gain into the normalizer, then the
+    // volume-carrying master.
+    expect(low.connections).toEqual([ctx.gains[2]]);
+    expect(high.connections).toEqual([ctx.gains[3]]);
+    expect(ctx.gains[2].connections).toEqual([ctx.gains[1]]);
+    expect(ctx.gains[3].connections).toEqual([ctx.gains[1]]);
     expect(ctx.gains[1].connections).toEqual([ctx.gains[0]]);
-    expect(ctx.gains[2].connections).toEqual([ctx.gains[0]]);
     expect(ctx.gains[0].connections).toEqual([ctx.destination]);
     expect(ctx.gains[0].gain.events).toEqual([['set', 1, 0]]);
+    expect(ctx.gains[1].gain.events).toEqual([
+      ['set', presetNormalizationGain(notificationSoundPreset('classic')!), 0],
+    ]);
   });
 
   test('the stored volume scales the master gain, and zero silences it', () => {
@@ -210,7 +217,8 @@ describe('playInputRequiredSound', () => {
     expect(ctx.oscillators[1].stopped).toEqual([0.62]);
     expect(ctx.gains[0].connections).toEqual([ctx.destination]);
     expect(ctx.gains[0].gain.events).toEqual([['set', 1, 0]]);
-    expect(ctx.gains[1].gain.events).toEqual([
+    expect(ctx.gains[1].connections).toEqual([ctx.gains[0]]);
+    expect(ctx.gains[2].gain.events).toEqual([
       ['set', 0, 0],
       ['linear', 0.11, 0.015],
       ['exp', 0.0001, 0.18],

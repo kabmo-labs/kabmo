@@ -205,7 +205,10 @@ describe('uploaded sound playback', () => {
     expect(calls).toHaveLength(1);
     expect(ctx?.gains[0]?.events).toEqual([['set', 0.4, 0]]);
     expect(ctx?.gains[0]?.connections).toEqual([ctx?.destination]);
-    expect(ctx?.sources[0]?.connections).toEqual([ctx?.gains[0]]);
+    // Normalization sits between the source and the user's volume gain.
+    expect(ctx?.gains[1]?.connections).toEqual([ctx?.gains[0]]);
+    expect(ctx?.gains[1]?.events).toEqual([['set', 1, 0]]);
+    expect(ctx?.sources[0]?.connections).toEqual([ctx?.gains[1]]);
   });
 
   test('a 404 is reported as false and does not poison the retry', async () => {

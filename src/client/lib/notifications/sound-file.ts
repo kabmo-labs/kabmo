@@ -4,16 +4,19 @@
  */
 
 /**
- * Uploaded notification sounds become mono 16-bit PCM WAV before they reach the
- * server.
+ * Uploaded notification sounds become normalized mono 16-bit PCM WAV before
+ * they reach the server.
  *
  * The console already decodes whatever the browser can play with Web Audio; the
  * native shells cannot all decode MP3/OGG/WebM/FLAC, and Windows `PlaySound`
  * only reads WAV. Normalizing once at upload keeps the stored library playable
- * everywhere. The server still sniffs magic bytes and accepts legacy formats.
+ * everywhere, and loudness normalization gives every upload the same source
+ * level before the user's volume control. The server still sniffs magic bytes
+ * and accepts legacy formats.
  */
 
 import { MAX_CUSTOM_SOUND_BYTES } from '@/shared/lib/notifications/sound-catalog';
+import { normalizationGainForChannels } from '@/shared/lib/notifications/sound-loudness';
 import { createNotificationAudioContext } from '@/client/lib/notifications/audio-context';
 
 const TOO_LONG = `That sound is too long to fit in ${MAX_CUSTOM_SOUND_BYTES / (1024 * 1024)} MB. Use a shorter clip.`;
@@ -29,7 +32,10 @@ export function isWavBytes(bytes: Uint8Array): boolean {
 
 type DecodedAudio = Pick<AudioBuffer, 'numberOfChannels' | 'length' | 'sampleRate' | 'getChannelData'>;
 
-export function encodeMonoWav(buffer: DecodedAudio): Uint8Array {
+export function encodeMonoWav(
+  buffer: DecodedAudio,
+  normalize = true,
+): Uint8Array {
   const frames = buffer.length;
   const sampleRate = buffer.sampleRate;
   const bytes = new Uint8Array(44 + frames * 2);
@@ -56,11 +62,12 @@ export function encodeMonoWav(buffer: DecodedAudio): Uint8Array {
 
   const channelCount = Math.max(1, buffer.numberOfChannels);
   const channels = Array.from({ length: channelCount }, (_, channel) => buffer.getChannelData(channel));
+  const gain = normalize ? normalizationGainForChannels(channels, frames) : 1;
   for (let frame = 0; frame < frames; frame += 1) {
     let mixed = 0;
     for (const channel of channels) mixed += channel[frame] ?? 0;
-    const sample = Math.max(-1, Math.min(1, mixed / channelCount));
-    view.setInt16(44 + frame * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    const sample = Math.max(-1, Math.min(1, (mixed / channelCount) * gain));
+    view.setInt16(44 + frame * 2, Math.round(sample < 0 ? sample * 0x8000 : sample * 0x7fff), true);
   }
   return bytes;
 }
