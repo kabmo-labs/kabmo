@@ -1701,7 +1701,63 @@ fi
 # shared-working-tree orchestration, extension live-search UI, and the TUI
 # markdown renderer.
 
-OMP_VERSION="${OMP_VERSION:-19.6.1}"
+# 19.7.0 (2026-12-15): the schema's `source` line moves 698 -> 707 settings and
+# the panel 525 -> 534 entries. `provider.appendOnlyContext` is GONE (stable
+# prompt and tool definitions are the default, and obsolete values are dropped
+# on load); Kabmo never writes or reads the key. Ten panel rows arrive:
+# `composer.bar` (ordered array, 21 options), `images.evictionStep` (number,
+# options 0/10/25/50), `context.applyToolChangesImmediately`,
+# `computer.agentCursor`, `providers.geminiStreamToolArguments`, and the five
+# live voice rows `live.inputDevice`/`outputDevice` (runtime options) and
+# `live.echoCancellation`/`noiseSuppression`/`autoGain` (default ON). `live.voice`
+# changes default `sol` -> `""` (the ChatGPT account's voice) and its option
+# list is the new 26-voice catalog. No new `ui.condition` arrives; the ten tabs
+# are unchanged.
+#
+# `rpc-wire.schema.json` keeps 78 commands and 316 definitions; the only wire
+# change makes `voice` optional on `LiveStartResult` and `LiveConnectResult`
+# and updates the `live_start` doc. Kabmo does not issue `live_*` commands, so
+# no contract moves.
+#
+# The slash registry gains ONE entry, `refresh`, with a text-mode `handle`
+# (RPC executes it through `executeAcpBuiltinSlashCommand`), so `tui-only.ts`
+# needs no row; `/live` stays TUI-only and guard-present. Session files gain
+# three `custom` entry types — `committed-head` (replay state), `live-transcript`
+# and `live-call` — none with `content`, so the JSONL loader ignores them and the
+# tree's unknown-custom arm already draws `[custom]` as a meta row.
+#
+# ACP tool approvals change shape: ordinary approvals now arrive as
+# `session/request_permission` PATCHES linked to the already-published call
+# (toolCallId + rawInput + locations, no title or kind), and an unpublished
+# approval uses an `omp-side:<uuid>` id followed by a status-only
+# `tool_call_update` when it settles. Kabmo now fills the missing kind/title
+# from the open card its toolCallId names (so the composer's access tier still
+# auto-approves read/write tiers and the dialog stays titled), keys a standing
+# "always allow" grant by the ACP `locations` path when rawInput carries only a
+# sloppy patch (`{input}`), and drops a status-only `tool_call_update` for a
+# call it never drew instead of minting a phantom `tool` card.
+#
+# Checked and needing no code: `edit` rejects unknown `@@:` headers (including
+# the retired `@@:begin`/`@@:end`) and accepts `*** End Patch` after `@@:open` —
+# Kabmo's sloppy parser already reads old `@@:begin`/`@@:end` payloads for
+# existing transcripts and handles `*** End Patch`; `details.rejected` on a
+# partially applied edit still arrives with the diff and error output Kabmo's
+# Edit card draws. `ask` OptionNote gains `unchosen` (Kabmo draws answers, not
+# option notes). `wait` details gain `expired` (Kabmo derives the idle badge
+# from the output sentence and keeps rendering `interrupted`). `find` coverage
+# gains an `expired` counter and narrows `unavailable` (Kabmo draws no coverage
+# badge). Large bash/eval file batches are a TUI `changes` card only;
+# `details.changes` is unchanged, so `session-changes` is unaffected.
+# Background-job `deadlineAt` is ignored by Kabmo's proc rows. Model presets'
+# runtime isolation, `cfg://` preset-save notices, provider display names,
+# Bedrock discovery, friendly usage names and `/live` audio/transcript changes
+# are host/TUI plumbing.
+#
+# Not adopted, deliberately: `/live` pickup mid-session and device pickers, the
+# Tern composer bar, ask-form note editing, consecutive-wait card folding, the
+# computer-use TUI cursor/annotations, and `/refresh` as a Kabmo control.
+
+OMP_VERSION="${OMP_VERSION:-19.7.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
