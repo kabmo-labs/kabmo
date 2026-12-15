@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.73.0](https://github.com/kabmo-labs/kabmo/compare/v0.72.1...v0.73.0) — 2026-12-15
+
+### Added
+
+* **notifications:** loudness-normalize sounds before volume control ([26932d5](https://github.com/kabmo-labs/kabmo/commit/26932d56bdab6a78035684bdb271f655f9de9233)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **android:** keep native notification sounds in sync with selection ([d72771e](https://github.com/kabmo-labs/kabmo/commit/d72771e23fb8d880e799410961fb318c3e97860c)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.72.1](https://github.com/kabmo-labs/kabmo/compare/v0.72.0...v0.72.1) — 2026-12-15
 
 ### Changed
