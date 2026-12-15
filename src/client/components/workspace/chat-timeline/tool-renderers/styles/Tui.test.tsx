@@ -22,8 +22,10 @@
  * - The connector before the facts exists only while the subject is clipped
  *   (the browser's `…`): it continues a cut, and on a subject that fits the
  *   facts are flush right so the dot floated in front of them.
- * - The outcome is ALWAYS led by its own dot — `11 lines · [done]` — because
- *   the facts and the outcome are two claims, not one run of text.
+ * - The outcome is led by its own dot — `11 lines · [done]` — because the
+ *   facts and the outcome are two claims, not one run of text. The dot is
+ *   dropped when nothing sits to its left, so a bare row never shows an orphan
+ *   `· [done]`.
  * - The trailing group (facts, `[done]`, toggle) is FLUSH RIGHT: the subject
  *   fills the gap and the browser ellipsizes it there. The subject is never
  *   pre-clipped — a literal `…` mid-row left the group short of the edge.
@@ -57,6 +59,7 @@ import {
   RUNNING_TOOL,
   unmountTui,
 } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/tui-test-util';
+import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 
 /**
  * happy-dom lays nothing out, so the subject's clipping is stubbed at the
@@ -155,6 +158,44 @@ describe('the tui style', () => {
     expect(dot?.className).toContain('text-ink/25');
   });
 
+  test('a trailing group with nothing in it drops the outcome connector', async () => {
+    // An `edit` with no diff and no details states no facts (the output
+    // fallback skips a file body), and the row has no artifact or reminder for
+    // its action slot.
+    const bare = {
+      id: 'tui-bare',
+      type: 'edit_file',
+      name: 'edit',
+      title: 'Edit',
+      status: 'success',
+      target: 'src/app.ts',
+      detail: 'src/app.ts',
+      output: '',
+    } as ToolCallData;
+    const el = await mount([bare]);
+    expect(outcomeSpan(el).previousElementSibling).toBe(head(el));
+    // No dot anywhere: `Edit : src/app.ts [done]` with no orphan `·`.
+    expect(row(el).textContent).not.toContain('·');
+  });
+
+  test('a row-actions chip is a left neighbour and keeps the connector', async () => {
+    // A reminder envelope draws the action slot's badge even though the edit
+    // states no facts, so the dot has something to attach to.
+    const reminded = {
+      id: 'tui-reminded',
+      type: 'edit_file',
+      name: 'edit',
+      title: 'Edit',
+      status: 'success',
+      target: 'src/app.ts',
+      detail: 'src/app.ts',
+      output: '<system-reminder>Every turn MUST end with a tool call.</system-reminder>',
+    } as ToolCallData;
+    const el = await mount([reminded]);
+    expect(row(el).textContent).toContain('Reminder');
+    expect(outcomeSpan(el).previousElementSibling?.textContent).toBe('·');
+  });
+
   test('the subject fills up to the facts, which own the auto margin', async () => {
     const el = await mount([LONG_COMMAND_TOOL]);
     const children = Array.from(head(el).children) as HTMLElement[];
@@ -179,7 +220,8 @@ describe('the tui style', () => {
     // toggle follow it at the row's right edge.
     expect(head(el).className).toContain('flex-1');
     const outcome = outcomeSpan(el);
-    expect(head(el).nextElementSibling?.textContent).toBe('·');
+    // No facts and no actions, so no connector precedes the outcome either.
+    expect(head(el).nextElementSibling).toBe(outcome);
     expect(outcome.nextElementSibling?.textContent).toContain('▸');
   });
 

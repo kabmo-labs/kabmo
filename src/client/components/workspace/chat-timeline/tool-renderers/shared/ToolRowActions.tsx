@@ -25,6 +25,19 @@ import { ArtifactChip } from '@/client/components/workspace/chat-timeline/tool-r
 import { useTimelineScope } from '@/client/hooks/chat/timeline/scope';
 import { artifactRefOf } from '@/shared/lib/chat/tool/artifact';
 
+/**
+ * Whether the row's action slot draws anything. Exported because a caller that
+ * puts a separator beside the slot (`tui`'s outcome connector) must know if it
+ * has a left neighbour — an empty slot is not a neighbour.
+ */
+export function hasToolRowActions(
+  tool: ToolCallData,
+  isReminder: boolean,
+  sessionId: string | null,
+): boolean {
+  return isReminder || Boolean(sessionId && artifactRefOf(tool));
+}
+
 export function ToolRowActions({
   tool,
   isReminder,
@@ -38,7 +51,7 @@ export function ToolRowActions({
   // Nothing to say: render NOTHING, not an empty flex child. The card's action
   // slot and the line styles' row both space their children with a gap, so an
   // empty wrapper would shift the status badge and the chevron by that gap.
-  if (!isReminder && !(sessionId && artifactRefOf(tool))) return null;
+  if (!hasToolRowActions(tool, isReminder, sessionId)) return null;
 
   return (
     <span className="flex shrink-0 items-center gap-1.5">

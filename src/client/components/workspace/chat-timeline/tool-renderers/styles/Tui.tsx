@@ -32,8 +32,9 @@
  *    the cut reads as continuing into the facts; with the whole subject on the
  *    line the facts are flush right and the gap already separates them, and the
  *    dot then floated in front of the right-aligned group;
- *  - the outcome is always led by its own dot, so `11 lines` and `[done]` are
- *    two claims and never one run of text.
+ *  - the outcome is led by its own dot when the trailing group has a left
+ *    neighbour (facts, or the row-actions chip), so `11 lines · [done]` reads as
+ *    two claims; a bare line gets no orphan dot in front of the label.
  *
  * Nothing here derives text: `useToolView` owns what a call SAYS
  * (`shared/tool-view.ts`), `ToolBody` owns what it SHOWS when opened, so this
@@ -44,7 +45,10 @@ import { useCallback, useRef, useState } from 'preact/hooks';
 import { memo } from 'preact/compat';
 import type { ToolCallData } from '@/shared/types';
 import { ToolBody } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ToolBody';
-import { ToolRowActions } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ToolRowActions';
+import {
+  ToolRowActions,
+  hasToolRowActions,
+} from '@/client/components/workspace/chat-timeline/tool-renderers/shared/ToolRowActions';
 import {
   toolStatusGlyph,
   type ToolStatusTone,
@@ -52,6 +56,7 @@ import {
 import { useToolView } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/tool-view';
 import { toolToggleLabel } from '@/client/components/workspace/chat-timeline/tool-renderers/shared/toggle-label';
 import { useIsTruncated } from '@/client/hooks/ui/text-overflow';
+import { useTimelineScope } from '@/client/hooks/chat/timeline/scope';
 import type { ToolRowProps } from '@/client/components/workspace/chat-timeline/tool-renderers/styles/props';
 import type { ToolFact } from '@/shared/lib/chat/tool/summary';
 
@@ -139,6 +144,12 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
   // browser itself ellipsizes, so the dot cannot disagree with the `…` on screen.
   const subjectRef = useRef<HTMLSpanElement | null>(null);
   const subjectClipped = useIsTruncated(subjectRef, view.subtitle);
+  // The outcome's connector needs a left neighbour: a fact group, or the
+  // actions slot when it actually draws a chip. On an otherwise empty trailing
+  // group `Bash · [done]` was an orphan dot.
+  const { sessionId } = useTimelineScope();
+  const leadsOutcome =
+    facts.length > 0 || hasToolRowActions(tool, view.isReminder, sessionId);
 
   const handleToggle = useCallback(() => {
     if (onToggle) onToggle(tool.id);
@@ -215,8 +226,9 @@ export const TuiRow = memo(function TuiRow({ tool, isOpen, onToggle, defaultExpa
             `aria-expanded`, and `[done]` sits beside the toggle where the eye
             lands — it was a dead zone between the head and `▸`. The terminal's
             connector leads it (`11 lines · [done]`, never `11 lines [done]`),
-            because the outcome is its own claim. */}
-        <span className="shrink-0 text-ink/25" aria-hidden="true">·</span>
+            because the outcome is its own claim — but only when something sits
+            to its left, never as an orphan dot. */}
+        {leadsOutcome && <span className="shrink-0 text-ink/25" aria-hidden="true">·</span>}
         <span
           onClick={canToggle ? handleToggle : undefined}
           aria-hidden="true"
