@@ -17,10 +17,10 @@ import org.junit.Test
 class NotificationSoundTest {
 
     @Test
-    fun theUriNamesThePackageAndTheResource() {
+    fun theUriNamesThePackageAndTheResourceByName() {
         assertEquals(
-            "android.resource://dev.kabmo.shell/2131623936",
-            NotificationSound.resourceUri("dev.kabmo.shell", 2131623936),
+            "android.resource://dev.kabmo.shell/raw/kabmo_soft_bell",
+            NotificationSound.resourceUri("dev.kabmo.shell", "raw", "kabmo_soft_bell"),
         )
     }
 
@@ -53,7 +53,7 @@ class NotificationSoundTest {
         assertEquals("glass-tap", NotificationSound.choiceFor("ask", "glass-tap"))
         assertEquals("attention", NotificationSound.choiceFor("ask", "bogus"))
         assertEquals("custom:abc", NotificationSound.choiceFor("finish", "custom:abc"))
-        assertEquals("kabmo-done-custom_abc-v1", NotificationSound.channelFor("finish", "custom:abc"))
+        assertEquals("kabmo-done-custom_abc-v2", NotificationSound.channelFor("finish", "custom:abc"))
         assertNotEquals(
             NotificationSound.channelFor("finish", "soft-bell"),
             NotificationSound.channelFor("ask", "soft-bell"),
@@ -65,13 +65,25 @@ class NotificationSoundTest {
     }
 
     @Test
-    fun theSchemeIsTheOneTheFrameworkAccepts() {
-        // Three slashes: `android.resource://<authority>/<id>` — the id is a PATH
-        // segment, not an opaque string, which is the shape `Uri.parse` and
-        // `NotificationChannel.setSound` accept.
+    fun oldChannelsAreDeletedOnUpgrade() {
+        assertTrue(NotificationSound.isLegacyChannel("kabmo-agent"))
+        assertTrue(NotificationSound.isLegacyChannel("kabmo-agent-v2"))
+        assertTrue(NotificationSound.isLegacyChannel("kabmo-attention-v2"))
+        assertTrue(NotificationSound.isLegacyChannel("kabmo-done-soft_bell-v1"))
+        assertTrue(NotificationSound.isLegacyChannel("kabmo-done-custom_abc-v1"))
+        assertFalse(NotificationSound.isLegacyChannel(AndroidNotifier.CHANNEL_ID))
+        assertFalse(NotificationSound.isLegacyChannel(AndroidNotifier.ATTENTION_CHANNEL_ID))
+        assertFalse(NotificationSound.isLegacyChannel("kabmo-done-soft_bell-v2"))
+        assertFalse(NotificationSound.isLegacyChannel("kabmo-watch"))
+    }
+
+    @Test
+    fun theSchemeTheFrameworkAcceptsUsesResourceTypeAndName() {
+        // `android.resource://<authority>/<type>/<name>` keeps pointing at the
+        // same raw file when AAPT shifts numeric ids after adding a resource.
         assertEquals(
-            "android.resource://dev.kabmo.shell/1",
-            NotificationSound.resourceUri("dev.kabmo.shell", 1),
+            "android.resource://dev.kabmo.shell/raw/kabmo_notification",
+            NotificationSound.resourceUri("dev.kabmo.shell", "raw", "kabmo_notification"),
         )
     }
 }

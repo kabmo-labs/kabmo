@@ -16,6 +16,7 @@ package dev.kabmo.shell
 object NotificationSound {
 
     const val CUSTOM_PREFIX = "custom:"
+    private const val CHANNEL_REVISION = "v2"
 
     private val PRESET_IDS = setOf(
         "classic",
@@ -30,9 +31,16 @@ object NotificationSound {
         "closing-chord",
     )
 
-    /** `android.resource://<package>/<id>` — what `NotificationChannel.setSound` takes. */
-    fun resourceUri(packageName: String, resourceId: Int): String =
-        "android.resource://$packageName/$resourceId"
+    /**
+     * `android.resource://<package>/<type>/<name>` — what `NotificationChannel.setSound` takes.
+     *
+     * Look the resource up by TYPE and NAME, never by the numeric R id: AAPT
+     * assigns ids alphabetically, so adding one raw file shifts every later id.
+     * A channel created before the shift keeps the old numeric URI and plays a
+     * different sound after an upgrade. The name survives resource-table changes.
+     */
+    fun resourceUri(packageName: String, type: String, name: String): String =
+        "android.resource://$packageName/$type/$name"
 
     /** True for the event that means "the agent cannot continue without you". */
     fun isAttention(kind: String): Boolean = kind == "ask"
@@ -67,13 +75,27 @@ object NotificationSound {
         return defaultChoice(kind)
     }
 
-    /** The channel carrying this sound; preserves the original IDs for the default pair. */
+    /** The channel carrying this sound; the default pair keeps its versioned IDs. */
     fun channelFor(kind: String, sound: String): String {
         val choice = choiceFor(kind, sound)
         if (!isAttention(kind) && choice == "classic") return AndroidNotifier.CHANNEL_ID
         if (isAttention(kind) && choice == "attention") return AndroidNotifier.ATTENTION_CHANNEL_ID
         val id = customId(choice)?.let { "custom_${key(it)}" } ?: choice.replace('-', '_')
-        return "kabmo-${slot(kind)}-$id-v1"
+        return "kabmo-${slot(kind)}-$id-$CHANNEL_REVISION"
+    }
+
+    /**
+     * Channels created by older builds, which cannot be updated in place: a
+     * channel's sound is frozen at creation. They must be deleted so an upgrade
+     * replaces the old URI with the stable-name URI below.
+     */
+    fun isLegacyChannel(id: String): Boolean {
+        if (id == AndroidNotifier.CHANNEL_ID || id == AndroidNotifier.ATTENTION_CHANNEL_ID) return false
+        if (id.startsWith("kabmo-agent") || id.startsWith("kabmo-attention")) return true
+        if (id.startsWith("kabmo-done-") || id.startsWith("kabmo-wait-")) {
+            return !id.endsWith("-$CHANNEL_REVISION")
+        }
+        return false
     }
 
     /** The res/raw resource for a built-in choice; an upload falls back to the kind default. */

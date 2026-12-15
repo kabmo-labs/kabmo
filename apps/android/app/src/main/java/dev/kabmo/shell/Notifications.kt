@@ -189,7 +189,8 @@ object NotificationPoster {
             }
         }
         val channelId = NotificationSound.channelFor(kind, choice)
-        ensureChannel(context, manager, kind, choice, channelId, customUri)
+        val soundUri = customUri ?: presetSoundUri(context, kind, choice)
+        ensureChannel(context, manager, kind, channelId, soundUri)
         // A tag lets a second notification for the same session REPLACE the first
         // (`finish` and `error` cannot both fire for one run, but a refreshed
         // reason should not stack). An empty tag falls back to one stable tag.
@@ -201,6 +202,7 @@ object NotificationPoster {
                 title = title,
                 body = body,
                 channelId = channelId,
+                soundUri = soundUri,
                 sessionId = sessionId,
                 whenMs = whenMs,
                 durationMs = durationMs,
@@ -220,13 +222,24 @@ object NotificationPoster {
         }
     }
 
+    private fun presetSoundUri(context: Context, kind: String, choice: String): Uri {
+        val resourceId = NotificationSound.soundResource(kind, choice)
+        val resources = context.resources
+        return Uri.parse(
+            NotificationSound.resourceUri(
+                resources.getResourcePackageName(resourceId),
+                resources.getResourceTypeName(resourceId),
+                resources.getResourceEntryName(resourceId),
+            ),
+        )
+    }
+
     private fun ensureChannel(
         context: Context,
         manager: NotificationManager,
         kind: String,
-        choice: String,
         channelId: String,
-        customUri: Uri?,
+        soundUri: Uri,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
@@ -238,19 +251,12 @@ object NotificationPoster {
             // The console's selected sound, not the platform default. The page
             // stops playing its Web Audio cue inside a shell precisely because
             // the banner plays this one.
-            setSound(
-                customUri ?: Uri.parse(
-                    NotificationSound.resourceUri(
-                        context.packageName,
-                        NotificationSound.soundResource(kind, choice),
-                    ),
-                ),
-                NOTIFICATION_AUDIO,
-            )
+            setSound(soundUri, NOTIFICATION_AUDIO)
         }
         manager.createNotificationChannel(channel)
         // A channel's sound is fixed when it is created, so a changed selection
-        // gets a new channel id. Keep only the current channel for this slot.
+        // gets a new channel id. Keep only the current channel for this slot and
+        // drop every channel built before the stable-name URI / revision.
         val prefs = context.getSharedPreferences("kabmo_notification_channels", Context.MODE_PRIVATE)
         val slot = NotificationSound.slot(kind)
         val otherSlot = if (slot == "wait") "done" else "wait"
@@ -258,6 +264,11 @@ object NotificationPoster {
         val other = prefs.getString(otherSlot, null)
         if (previous != null && previous != channelId && previous != other) {
             manager.deleteNotificationChannel(previous)
+        }
+        for (existing in manager.notificationChannels) {
+            if (existing.id != channelId && NotificationSound.isLegacyChannel(existing.id)) {
+                manager.deleteNotificationChannel(existing.id)
+            }
         }
         prefs.edit().putString(slot, channelId).apply()
         manager.deleteNotificationChannel(AndroidNotifier.LEGACY_CHANNEL_ID)
@@ -268,6 +279,7 @@ object NotificationPoster {
         title: String,
         body: String,
         channelId: String,
+        soundUri: Uri,
         sessionId: String,
         whenMs: Long,
         durationMs: Long,
@@ -294,7 +306,9 @@ object NotificationPoster {
             Notification.Builder(context, channelId)
         } else {
             @Suppress("DEPRECATION")
-            Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
+            Notification.Builder(context)
+                .setPriority(Notification.PRIORITY_DEFAULT)
+                .setSound(soundUri, NOTIFICATION_AUDIO)
         }
         return builder
             // A system glyph, not the launcher icon: a small icon is drawn as a
@@ -376,14 +390,14 @@ class AndroidNotifier(private val activity: Activity) : ShellNotifier {
         /**
          * The channel carrying the Kabmo chime.
          *
-         * `-v2` and not the bare id: Android freezes a channel's sound at
-         * creation, so an install that already had `kabmo-agent` would keep the
-         * platform's default tone for its whole lifetime. The old id is deleted
-         * when this one is created.
+         * `-v3` and not the bare id: Android freezes a channel's sound at
+         * creation, so an install that already had `kabmo-agent` or the numeric
+         * `-v2` channel would keep the old tone for its whole lifetime. Older
+         * channels are deleted when this one is created.
          */
-        const val CHANNEL_ID = "kabmo-agent-v2"
+        const val CHANNEL_ID = "kabmo-agent-v3"
         /** The ask channel: its own sound, so "waiting for you" is unmistakable. */
-        const val ATTENTION_CHANNEL_ID = "kabmo-attention-v2"
+        const val ATTENTION_CHANNEL_ID = "kabmo-attention-v3"
         /** The pre-chime channels, removed on first post after an upgrade. */
         const val LEGACY_CHANNEL_ID = "kabmo-agent"
         /** The session a notification tap opens, read by `MainActivity`. */
