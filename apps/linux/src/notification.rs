@@ -234,10 +234,10 @@ fn sound_file(kind: &str, sound: &str, sound_data: &str) -> Option<PathBuf> {
                 return write_sound(&directory, &name, &bytes);
             }
         }
-        let (name, bytes) = preset_asset("", kind);
+        let (bytes, name) = preset_asset("", kind);
         return write_sound(&directory, name, bytes);
     }
-    let (name, bytes) = preset_asset(sound, kind);
+    let (bytes, name) = preset_asset(sound, kind);
     write_sound(&directory, name, bytes)
 }
 
