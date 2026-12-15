@@ -33,9 +33,22 @@ export interface BrowseResponse {
   code?: string;
 }
 
-/** Read one directory's subfolders. Omitting `path` starts at the OS home. */
-export async function fetchDirectories(path?: string): Promise<BrowseResponse> {
-  const query = path ? `?path=${encodeURIComponent(path)}` : '';
+/**
+ * Read one directory's subfolders. Omitting `path` starts at the OS home.
+ *
+ * `includeHidden` opts out of the browse filter for dot-entries and the noisy
+ * `node_modules`/`Library` folders. It is for a picker that must reach a folder
+ * the reader already knows is there (a `.wiki` checkout), not for the workspace
+ * chooser where those entries are noise.
+ */
+export async function fetchDirectories(
+  path?: string,
+  options?: { includeHidden?: boolean },
+): Promise<BrowseResponse> {
+  const params = new URLSearchParams();
+  if (path) params.set('path', path);
+  if (options?.includeHidden) params.set('includeHidden', '1');
+  const query = params.size > 0 ? `?${params.toString()}` : '';
   const res = await fetch(`/api/fs/browse${query}`);
   const data = (await res.json()) as BrowseResponse;
   if (!res.ok || data.error) {

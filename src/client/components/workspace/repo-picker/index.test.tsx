@@ -35,6 +35,8 @@ let container: HTMLElement;
 let selections: string[];
 /** Every directory the folder dialog asked the server to list. */
 let browsePaths: string[];
+/** The query each browse request carried, so the hidden-folder opt-in is visible. */
+let browseQueries: string[];
 
 beforeAll(() => {
   installDomGlobals(new Window({ url: 'http://localhost' }));
@@ -47,6 +49,7 @@ afterEach(() => {
   }
   selections = [];
   browsePaths = [];
+  browseQueries = [];
   (globalThis as unknown as Record<string, unknown>).fetch = nativeFetch;
 });
 
@@ -60,6 +63,7 @@ async function mount(
   listings: Record<string, string[]> = {},
 ): Promise<void> {
   browsePaths = [];
+  browseQueries = [];
   (globalThis as unknown as Record<string, unknown>).fetch = async (input: unknown) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
     if (!url.includes('/api/fs/browse')) {
@@ -68,8 +72,10 @@ async function mount(
         headers: { 'content-type': 'application/json' },
       });
     }
-    const target = new URL(url, 'http://localhost').searchParams.get('path') ?? '';
+    const parsed = new URL(url, 'http://localhost');
+    const target = parsed.searchParams.get('path') ?? '';
     browsePaths.push(target);
+    browseQueries.push(parsed.search);
     return new Response(
       JSON.stringify({
         path: target,
@@ -239,6 +245,9 @@ describe('GitRepoPicker', () => {
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.textContent).toContain('Select folder');
     expect(dialog.textContent).toContain('projects');
+    // Dot folders are reachable here (a `.wiki` checkout), unlike the workspace
+    // chooser's listing.
+    expect(browseQueries[0]).toContain('includeHidden=1');
 
     const pick = [...dialog.querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === 'Select',

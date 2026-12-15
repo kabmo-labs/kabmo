@@ -45,6 +45,11 @@ async function classifyForEditor(fullPath: string, displayPath: string, size: nu
  * confined to real absolute paths; entries that cannot be read are skipped so
  * one permission-denied folder does not break the whole listing.
  *
+ * `includeHidden=1` turns OFF the prefix filter below. The repo scope picker
+ * needs it to reach a folder the reader already knows exists (a `.wiki`
+ * checkout beside the source tree); the workspace chooser keeps the filter,
+ * where those entries are noise.
+ *
  * Response: { path, parentPath, directories: [{ name, path }] }
  */
 const HIDDEN_ENTRY_PREFIXES = ['.', 'node_modules', 'Library'];
@@ -52,6 +57,7 @@ const HIDDEN_ENTRY_PREFIXES = ['.', 'node_modules', 'Library'];
 export async function browseDirectories({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const rawPath = url.searchParams.get('path');
+  const includeHidden = url.searchParams.get('includeHidden') === '1';
   const home = homedir();
 
   let current: string;
@@ -77,7 +83,11 @@ export async function browseDirectories({ request }: LoaderFunctionArgs) {
     // survivor through `Bun.file().stat()` answered the same question a second
     // time for 34 µs per listing (measured 0.067 ms → 0.033 ms per 200 calls).
     names = (await fs.promises.readdir(current, { withFileTypes: true }))
-      .filter((d) => d.isDirectory() && !HIDDEN_ENTRY_PREFIXES.some((p) => d.name.startsWith(p)))
+      .filter(
+        (d) =>
+          d.isDirectory() &&
+          (includeHidden || !HIDDEN_ENTRY_PREFIXES.some((prefix) => d.name.startsWith(prefix))),
+      )
       .map((d) => d.name);
   } catch {
     return json({ error: `Cannot read directory: ${current}`, code: 'unreadable' }, { status: 400 });

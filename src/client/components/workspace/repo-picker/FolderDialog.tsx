@@ -88,7 +88,9 @@ function FolderWalk({ rootPath, activeRepo, onSelect, onClose }: FolderWalkProps
     requestRef.current = request;
     setLoading(true);
     setError(null);
-    void fetchDirectories(rel ? toAbsolutePath(rootPath, rel) : rootPath)
+    // `includeHidden`: the scope picker must reach a `.wiki`/`.omp` folder that
+    // the caller already knows is here. The workspace chooser keeps the filter.
+    void fetchDirectories(rel ? toAbsolutePath(rootPath, rel) : rootPath, { includeHidden: true })
       .then((data) => {
         if (requestRef.current !== request) return;
         setEntries(data.directories ?? []);
