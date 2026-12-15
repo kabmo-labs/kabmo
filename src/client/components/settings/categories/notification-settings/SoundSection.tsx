@@ -297,8 +297,8 @@ export function SoundSection({ settings, onUpdate }: SoundSectionProps) {
       </div>
 
       <p className="text-[10px] leading-relaxed text-ink/50">
-        Built-in and uploaded sounds play in the console at the volume above. Native shell
-        notification banners use the shell's own built-in chime.
+        Console cues play at the volume above. Native shell notification banners play the
+        selected sound through the system notification channel at your device volume.
       </p>
     </div>
   );

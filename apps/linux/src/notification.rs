@@ -37,11 +37,66 @@ use crate::system::which;
 /// deliberately draws.
 const SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_notification.wav");
 const ATTENTION_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_attention.wav");
+const SOFT_BELL_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_soft_bell.wav");
+const BRIGHT_ARPEGGIO_SOUND: &[u8] =
+    include_bytes!("../../../assets/notification-sound/kabmo_bright_arpeggio.wav");
+const DEEP_SETTLE_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_deep_settle.wav");
+const DOUBLE_PULSE_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_double_pulse.wav");
+const GLASS_TAP_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_glass_tap.wav");
+const WARM_CALL_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_warm_call.wav");
+const ECHO_PING_SOUND: &[u8] = include_bytes!("../../../assets/notification-sound/kabmo_echo_ping.wav");
+const CLOSING_CHORD_SOUND: &[u8] =
+    include_bytes!("../../../assets/notification-sound/kabmo_closing_chord.wav");
 
 /// The file names the daemon is pointed at. Shared with the other shells so the
 /// sounds are recognisable in a system's sound settings.
 const SOUND_NAME: &str = "kabmo_notification.wav";
 const ATTENTION_SOUND_NAME: &str = "kabmo_attention.wav";
+const CUSTOM_PREFIX: &str = "custom:";
+
+fn preset_asset(sound: &str, kind: &str) -> (&'static [u8], &'static str) {
+    match sound.trim() {
+        "classic" => (SOUND, SOUND_NAME),
+        "attention" => (ATTENTION_SOUND, ATTENTION_SOUND_NAME),
+        "soft-bell" => (SOFT_BELL_SOUND, "kabmo_soft_bell.wav"),
+        "bright-arpeggio" => (BRIGHT_ARPEGGIO_SOUND, "kabmo_bright_arpeggio.wav"),
+        "deep-settle" => (DEEP_SETTLE_SOUND, "kabmo_deep_settle.wav"),
+        "double-pulse" => (DOUBLE_PULSE_SOUND, "kabmo_double_pulse.wav"),
+        "glass-tap" => (GLASS_TAP_SOUND, "kabmo_glass_tap.wav"),
+        "warm-call" => (WARM_CALL_SOUND, "kabmo_warm_call.wav"),
+        "echo-ping" => (ECHO_PING_SOUND, "kabmo_echo_ping.wav"),
+        "closing-chord" => (CLOSING_CHORD_SOUND, "kabmo_closing_chord.wav"),
+        _ if kind == "ask" => (ATTENTION_SOUND, ATTENTION_SOUND_NAME),
+        _ => (SOUND, SOUND_NAME),
+    }
+}
+
+/// The shared WAV filename for a preset choice; `custom:` choices fall back to
+/// the kind's default, as does an unknown id.
+pub fn preset_file_name(sound: &str, kind: &str) -> &'static str {
+    preset_asset(sound, kind).1
+}
+
+fn custom_id(sound: &str) -> Option<&str> {
+    sound
+        .trim()
+        .strip_prefix(CUSTOM_PREFIX)
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+}
+
+fn safe_id(id: &str) -> String {
+    let cleaned: String = id
+        .chars()
+        .map(|ch| if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' { ch } else { '_' })
+        .take(80)
+        .collect();
+    if cleaned.is_empty() { "sound".into() } else { cleaned }
+}
+
+fn is_wav(bytes: &[u8]) -> bool {
+    bytes.len() >= 12 && bytes.starts_with(b"RIFF") && bytes[8..].starts_with(b"WAVE")
+}
 
 /// `notify-send`'s argument vector for one notification.
 ///
@@ -162,21 +217,31 @@ fn play_chime(path: &Path) {
     }
 }
 
-/// Where the embedded chime for `kind` is written for the daemon to read, or None.
+/// Where the selected chime or uploaded WAV is written for the daemon to read.
 ///
 /// Rewritten only when its bytes differ, so a daemon started before an upgrade
 /// cannot keep playing the previous version of the file. `XDG_RUNTIME_DIR` is
 /// the user's own runtime directory; the temp dir is the fallback for a session
-/// that has none.
-fn sound_file(kind: &str) -> Option<PathBuf> {
-    let (name, bytes) = if kind == "ask" {
-        (ATTENTION_SOUND_NAME, ATTENTION_SOUND)
-    } else {
-        (SOUND_NAME, SOUND)
-    };
+/// that has none. An invalid or missing upload falls back to the kind's default.
+fn sound_file(kind: &str, sound: &str, sound_data: &str) -> Option<PathBuf> {
     let directory = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
+    if let Some(id) = custom_id(sound) {
+        if let Some(bytes) = crate::base64::decode(sound_data) {
+            if is_wav(&bytes) {
+                let name = format!("kabmo_custom_{}.wav", safe_id(id));
+                return write_sound(&directory, &name, &bytes);
+            }
+        }
+        let (name, bytes) = preset_asset("", kind);
+        return write_sound(&directory, name, bytes);
+    }
+    let (name, bytes) = preset_asset(sound, kind);
+    write_sound(&directory, name, bytes)
+}
+
+fn write_sound(directory: &Path, name: &str, bytes: &[u8]) -> Option<PathBuf> {
     let path = directory.join(name);
     if std::fs::read(&path).ok().as_deref() == Some(bytes) {
         return Some(path);
@@ -217,6 +282,8 @@ pub fn start(
     body: &str,
     session_id: &str,
     kind: &str,
+    sound: &str,
+    sound_data: &str,
 ) -> Result<Receiver<String>, ShellError> {
     if which("notify-send").is_none() {
         return Err(ShellError::new(
@@ -227,11 +294,13 @@ pub fn start(
     let title = title.to_string();
     let body = body.to_string();
     let session = session_id.to_string();
-    // Resolved here, not inside the worker: the file has to exist before
-    // `notify-send` is handed the hint, and the write is small enough that
-    // deferring it buys nothing.
-    let sound = sound_file(kind);
+    let sound = sound.to_string();
+    let sound_data = sound_data.to_string();
+    let kind_owned = kind.to_string();
     std::thread::spawn(move || {
+        // Written before `notify-send` receives the hint, and inside the worker
+        // so a large custom upload never blocks the GTK main loop.
+        let sound = sound_file(&kind_owned, &sound, &sound_data);
         // A daemon that advertises no `sound` capability ignores the
         // `sound-file` hint, so the shell plays the chime and asks the daemon not
         // to add its own. `None` (no `gdbus`/`dbus-send`, or a failed call) keeps

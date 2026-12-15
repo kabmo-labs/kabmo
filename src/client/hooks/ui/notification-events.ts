@@ -52,6 +52,7 @@ export function useNotificationEvents(): void {
           title: event.title,
           body: event.body,
           kind: event.kind,
+          sound: event.sound,
           tag: notificationTag(event),
           sessionId: event.sessionId,
           at: event.at,

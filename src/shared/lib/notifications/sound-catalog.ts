@@ -7,9 +7,9 @@
  * Built-in notification sounds, the two event slots that pick one, and the
  * choice prefix for uploaded sounds.
  *
- * The browser synthesizes these envelopes with Web Audio, so a preset is data
- * rather than an asset. Native shells still play their bundled chimes; these
- * presets are the console's own choices.
+ * The browser synthesizes these envelopes with Web Audio, while native shells
+ * play the same envelopes from generated WAV assets. A preset is data so both
+ * sides describe the same sound.
  *
  * Uploaded sounds are referenced as `custom:<id>`: the bytes live in
  * `notification_sounds` (SQLite) and are served by one route, so switching
@@ -316,6 +316,14 @@ export function customSoundIdFromChoice(choice: string): string | null {
 
 export function notificationSoundFileUrl(id: string): string {
   return `${NOTIFICATION_SOUNDS_ROUTE}?id=${encodeURIComponent(id)}`;
+}
+
+/** The generated WAV asset for a built-in preset, or null for an uploaded sound. */
+export function notificationSoundAssetFile(choice: string): string | null {
+  if (!notificationSoundPreset(choice)) return null;
+  if (choice === DEFAULT_DONE_SOUND_ID) return 'kabmo_notification.wav';
+  if (choice === DEFAULT_WAIT_SOUND_ID) return 'kabmo_attention.wav';
+  return `kabmo_${choice.replace(/-/g, '_')}.wav`;
 }
 
 /** Unknown or malformed choices fall back to the slot's default preset. */

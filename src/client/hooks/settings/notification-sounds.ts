@@ -17,6 +17,7 @@ import {
   NOTIFICATION_SOUNDS_ROUTE,
   type NotificationSoundRecord,
 } from '@/shared/lib/notifications/sound-catalog';
+import { normalizeUploadedSound } from '@/client/lib/notifications/sound-file';
 
 export interface NotificationSoundLibrary {
   sounds: NotificationSoundRecord[];
@@ -80,8 +81,15 @@ export function useNotificationSoundLibrary(): NotificationSoundLibrary {
     }
     setBusy(true);
     try {
+      let prepared: File;
+      try {
+        prepared = await normalizeUploadedSound(file);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'That audio file could not be prepared.');
+        return null;
+      }
       const form = new FormData();
-      form.set('file', file, file.name);
+      form.set('file', prepared, prepared.name);
       form.set('name', file.name);
       const response = await fetch(NOTIFICATION_SOUNDS_ROUTE, { method: 'POST', body: form });
       const record = await responseRecord(response);

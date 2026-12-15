@@ -62,7 +62,7 @@ afterEach(async () => {
 });
 
 /** The settings blob the console writes; the feed reads it per event. */
-async function setSwitches(switches: Record<string, boolean>): Promise<void> {
+async function setSwitches(switches: Record<string, unknown>): Promise<void> {
   const db = await getDb();
   await db.run(
     'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)',
@@ -89,6 +89,7 @@ describe('the notification feed', () => {
       sessionId: 's-1',
       title: 'Kabmo',
       body: 'The run finished.',
+      sound: 'classic',
     });
     // The same event the outbox holds is what the socket and the SSE route see.
     expect(seen.map((entry) => entry.id)).toEqual([event.id]);
@@ -122,6 +123,22 @@ describe('the notification feed', () => {
     await noteAwaitingInput('s-4');
 
     const [event] = await listNotificationEventsAfter(0);
-    expect(event).toMatchObject({ kind: 'ask', sessionId: 's-4', body: 'Waiting for your answer.' });
+    expect(event).toMatchObject({ kind: 'ask', sessionId: 's-4', body: 'Waiting for your answer.', sound: 'attention' });
+  });
+
+  test('events carry the selected sound for their slot at record time', async () => {
+    await setSwitches({
+      notifyOnFinish: true,
+      notifyOnError: true,
+      notifyOnAsk: true,
+      notificationSoundDone: 'soft-bell',
+      notificationSoundWait: 'custom:snd-7',
+    });
+    await noteRunSettled('s-5', null);
+    await noteRunSettled('s-6', 'Provider failed');
+    await noteAwaitingInput('s-7');
+
+    const events = await listNotificationEventsAfter(0);
+    expect(events.map((event) => event.sound)).toEqual(['soft-bell', 'soft-bell', 'custom:snd-7']);
   });
 });

@@ -83,6 +83,34 @@ describe('the notification outbox', () => {
     expect(await listNotificationEventsAfter(0)).toEqual([]);
   });
 
+  test('a sound choice rides the row and an old row falls back to the kind default', async () => {
+    await appendNotificationEvent({
+      kind: 'finish',
+      sessionId: 's-1',
+      title: 'One',
+      body: 'Done.',
+      sound: 'soft-bell',
+    });
+    await appendNotificationEvent({
+      kind: 'ask',
+      sessionId: 's-2',
+      title: 'Two',
+      body: 'Waiting.',
+      sound: 'custom:snd-1',
+    });
+    const [first, second] = await listNotificationEventsAfter(0);
+    expect(first.sound).toBe('soft-bell');
+    expect(second.sound).toBe('custom:snd-1');
+
+    const db = await getDb();
+    await db.run(
+      'INSERT INTO notification_events (kind, session_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)',
+      ['ask', 's-3', 'Old', 'Row', Date.now()],
+    );
+    const old = (await listNotificationEventsAfter(second.id))[0];
+    expect(old.sound).toBe('attention');
+  });
+
   test('a row written with an unknown kind is still delivered', async () => {
     // A downgrade (or a hand-edited row) must not make an event disappear: the
     // kind only decides the banner's wording.
@@ -94,6 +122,7 @@ describe('the notification outbox', () => {
     const [event] = await listNotificationEventsAfter(0);
     expect(event.kind).toBe('finish');
     expect(event.sessionId).toBe('s-3');
+    expect(event.sound).toBe('classic');
   });
 
   test('retention keeps the newest rows and drops the rest', async () => {

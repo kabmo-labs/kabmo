@@ -15,6 +15,10 @@
 
 import { getDb } from '@/server/db.server';
 import type { NotificationEvent } from '@/shared/lib/notifications/events';
+import {
+  defaultSoundForSlot,
+  resolveNotificationSoundChoice,
+} from '@/shared/lib/notifications/sound-catalog';
 
 /** How many rows the outbox keeps; older ones are pruned on every write. */
 const KEEP_ROWS = 200;
@@ -28,19 +32,23 @@ interface NotificationRow {
   session_id: string;
   title: string;
   body: string;
+  sound: string | null;
   created_at: number;
   duration_ms: number | null;
 }
 
 function toEvent(row: NotificationRow): NotificationEvent {
+  const kind = row.kind === 'error' || row.kind === 'ask' ? row.kind : 'finish';
+  const slot = kind === 'ask' ? 'wait' : 'done';
   return {
     id: row.id,
     // An unknown kind is read as `finish`: the row is still a real event, and
     // dropping it would be the one outcome the outbox must not produce.
-    kind: row.kind === 'error' || row.kind === 'ask' ? row.kind : 'finish',
+    kind,
     sessionId: row.session_id,
     title: row.title,
     body: row.body,
+    sound: resolveNotificationSoundChoice(row.sound ?? defaultSoundForSlot(slot), slot),
     at: row.created_at,
     ...(typeof row.duration_ms === 'number' && row.duration_ms > 0
       ? { durationMs: row.duration_ms }
@@ -50,25 +58,27 @@ function toEvent(row: NotificationRow): NotificationEvent {
 
 /** Record one event and return the row, with the id the cursor advances to. */
 export async function appendNotificationEvent(
-  input: Omit<NotificationEvent, 'id' | 'at'>,
+  input: Omit<NotificationEvent, 'id' | 'at' | 'sound'> & { sound?: string },
 ): Promise<NotificationEvent> {
   const db = await getDb();
   const at = Date.now();
   const durationMs = input.durationMs ?? null;
+  const slot = input.kind === 'ask' ? 'wait' : 'done';
+  const sound = resolveNotificationSoundChoice(input.sound ?? defaultSoundForSlot(slot), slot);
   const result = await db.run(
-    `INSERT INTO notification_events (kind, session_id, title, body, duration_ms, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [input.kind, input.sessionId, input.title, input.body, durationMs, at],
+    `INSERT INTO notification_events (kind, session_id, title, body, sound, duration_ms, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [input.kind, input.sessionId, input.title, input.body, sound, durationMs, at],
   );
   await pruneNotificationEvents();
-  return { id: result.lastID, ...input, at };
+  return { id: result.lastID, ...input, sound, at };
 }
 
 /** Every event after `id`, oldest first. */
 export async function listNotificationEventsAfter(id: number): Promise<NotificationEvent[]> {
   const db = await getDb();
   const rows = (await db.all(
-    `SELECT id, kind, session_id, title, body, created_at, duration_ms
+    `SELECT id, kind, session_id, title, body, sound, created_at, duration_ms
        FROM notification_events WHERE id > ? ORDER BY id ASC`,
     [id],
   )) as NotificationRow[];

@@ -34,6 +34,8 @@ data class WatchEvent(
     val sessionId: String,
     val title: String,
     val body: String,
+    /** Built-in preset id or `custom:<id>` chosen for the event's slot. */
+    val sound: String,
     /** When the event happened, epoch ms — the shade's own timestamp. */
     val at: Long,
     /** How long the run took, when the server knew its start. */
@@ -63,6 +65,7 @@ object NotificationWatch {
             sessionId = sessionId,
             title = fields["title"].orEmpty(),
             body = fields["body"].orEmpty(),
+            sound = fields["sound"].orEmpty(),
             // A payload without `at` is still postable: the shade then names the
             // moment it was shown, which is the platform default.
             at = fields["at"]?.toLongOrNull() ?: 0L,

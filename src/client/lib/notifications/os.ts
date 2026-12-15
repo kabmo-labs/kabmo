@@ -24,6 +24,8 @@
 import { callShell, hasShellBridge } from '@/client/lib/shell/transport';
 import { openSessionInUrl } from '@/client/lib/router/open-session';
 import type { NotificationKind } from '@/shared/lib/notifications/events';
+import { customSoundIdFromChoice } from '@/shared/lib/notifications/sound-catalog';
+import { customSoundNativeData } from '@/client/lib/notifications/custom-sound';
 
 export interface OsNotification {
   title: string;
@@ -34,6 +36,8 @@ export interface OsNotification {
    * browser's own notification has no sound slot, so it is ignored there.
    */
   kind: NotificationKind;
+  /** Selected built-in preset id or `custom:<id>` from the server event. */
+  sound?: string;
   /** Replaces an earlier notification for the same thing (a session, a run). */
   tag?: string;
   /** The session a click opens, when the event is about one. */
@@ -218,10 +222,14 @@ export async function showOsNotification(notification: OsNotification): Promise<
 
   if (hasShellBridge()) {
     try {
+      const customId = notification.sound ? customSoundIdFromChoice(notification.sound) : null;
+      const soundData = customId ? await customSoundNativeData(customId) : null;
       await callShell('notification_show', {
         title: notification.title,
         body: notification.body,
         kind: notification.kind,
+        ...(notification.sound ? { sound: notification.sound } : {}),
+        ...(soundData ? { soundData } : {}),
         ...(notification.tag ? { tag: notification.tag } : {}),
         ...(notification.sessionId ? { sessionId: notification.sessionId } : {}),
         // The shells render what they can: Android puts `when` on the shade's

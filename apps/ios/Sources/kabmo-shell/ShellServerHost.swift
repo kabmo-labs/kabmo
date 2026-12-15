@@ -155,7 +155,9 @@ final class ShellServerHost: NSObject, WKScriptMessageHandler {
       body: params["body"] ?? "",
       kind: params["kind"] ?? "",
       tag: params["tag"] ?? "",
-      sessionId: params["sessionId"] ?? ""
+      sessionId: params["sessionId"] ?? "",
+      sound: params["sound"] ?? "",
+      soundData: params["soundData"] ?? ""
     ) { [weak self] result in
       switch result {
       case .success:

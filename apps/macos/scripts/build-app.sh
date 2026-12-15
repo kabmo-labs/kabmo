@@ -41,8 +41,10 @@ cp "$REPO/LICENSE" "$APP/Contents/Resources/LICENSE"
 # by name: a name that was ever missing stays missing even after the file is
 # added. A versioned name makes every release a fresh lookup, and the runtime
 # builds the same string from `CFBundleShortVersionString`.
-cp "$REPO/assets/notification-sound/kabmo_notification.wav" "$APP/Contents/Resources/kabmo_notification-$VERSION.wav"
-cp "$REPO/assets/notification-sound/kabmo_attention.wav" "$APP/Contents/Resources/kabmo_attention-$VERSION.wav"
+for sound in "$REPO"/assets/notification-sound/kabmo_*.wav; do
+  base="$(basename "$sound" .wav)"
+  cp "$sound" "$APP/Contents/Resources/$base-$VERSION.wav"
+done
 # Belt and braces: the copy is named `Kabmo` and the plist says so, so a launch
 # from Finder, from `open`, and from the binary directly all report one name.
 

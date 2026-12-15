@@ -53,6 +53,8 @@ interface ShellNotifier {
         sessionId: String,
         whenMs: Long,
         durationMs: Long,
+        sound: String,
+        soundData: String,
     ): Boolean
 }
 
@@ -77,6 +79,8 @@ object NotificationCommands {
                     sessionId = fields["sessionId"].orEmpty(),
                     whenMs = fields["when"]?.toLongOrNull() ?: 0L,
                     durationMs = fields["durationMs"]?.toLongOrNull() ?: 0L,
+                    sound = fields["sound"].orEmpty(),
+                    soundData = fields["soundData"].orEmpty(),
                 )
                 if (shown) "{\"shown\":true}" else "{\"shown\":false}"
             }
@@ -164,13 +168,28 @@ object NotificationPoster {
         sessionId: String,
         whenMs: Long = 0L,
         durationMs: Long = 0L,
+        sound: String = "",
+        soundData: String = "",
     ): Boolean {
         // Nothing to say, or nothing the user allowed: no notification either way.
         if (title.isBlank() && body.isBlank()) return false
         if (!isGranted(context)) return false
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
-        ensureChannel(context, manager, kind)
+        var choice = NotificationSound.choiceFor(kind, sound)
+        var customUri: Uri? = null
+        val customId = NotificationSound.customId(choice)
+        if (customId != null) {
+            if (soundData.isNotBlank()) NotificationSoundStore.installBase64(context, customId, soundData)
+            if (NotificationSoundStore.exists(context, customId)) {
+                customUri = NotificationSoundStore.uri(customId)
+                grantSoundRead(context, customUri)
+            } else {
+                choice = NotificationSound.defaultChoice(kind)
+            }
+        }
+        val channelId = NotificationSound.channelFor(kind, choice)
+        ensureChannel(context, manager, kind, choice, channelId, customUri)
         // A tag lets a second notification for the same session REPLACE the first
         // (`finish` and `error` cannot both fire for one run, but a refreshed
         // reason should not stack). An empty tag falls back to one stable tag.
@@ -181,7 +200,7 @@ object NotificationPoster {
                 context = context,
                 title = title,
                 body = body,
-                kind = kind,
+                channelId = channelId,
                 sessionId = sessionId,
                 whenMs = whenMs,
                 durationMs = durationMs,
@@ -191,32 +210,56 @@ object NotificationPoster {
         return true
     }
 
-    private fun ensureChannel(context: Context, manager: NotificationManager, kind: String) {
+    private fun grantSoundRead(context: Context, uri: Uri) {
+        for (target in listOf("android", "com.android.systemui")) {
+            try {
+                context.grantUriPermission(target, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+                // A missing package on a vendor ROM must not stop the notification.
+            }
+        }
+    }
+
+    private fun ensureChannel(
+        context: Context,
+        manager: NotificationManager,
+        kind: String,
+        choice: String,
+        channelId: String,
+        customUri: Uri?,
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
-            NotificationSound.channelFor(kind),
+            channelId,
             context.getString(NotificationSound.channelLabel(kind)),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
             description = context.getString(NotificationSound.channelDescription(kind))
-            // The console's chime, not the platform default. The page stops
-            // playing its Web Audio cue inside a shell precisely because the
-            // banner plays this one; using the default tone here would mean the
-            // shell had no Kabmo sound at all.
+            // The console's selected sound, not the platform default. The page
+            // stops playing its Web Audio cue inside a shell precisely because
+            // the banner plays this one.
             setSound(
-                Uri.parse(
+                customUri ?: Uri.parse(
                     NotificationSound.resourceUri(
                         context.packageName,
-                        NotificationSound.soundResource(kind),
+                        NotificationSound.soundResource(kind, choice),
                     ),
                 ),
                 NOTIFICATION_AUDIO,
             )
         }
         manager.createNotificationChannel(channel)
-        // A channel's sound is fixed when it is created, so the ids above are
-        // NEW ones. Without this, an upgraded install keeps the old channel and
-        // its default tone, and the notification settings show both.
+        // A channel's sound is fixed when it is created, so a changed selection
+        // gets a new channel id. Keep only the current channel for this slot.
+        val prefs = context.getSharedPreferences("kabmo_notification_channels", Context.MODE_PRIVATE)
+        val slot = NotificationSound.slot(kind)
+        val otherSlot = if (slot == "wait") "done" else "wait"
+        val previous = prefs.getString(slot, null)
+        val other = prefs.getString(otherSlot, null)
+        if (previous != null && previous != channelId && previous != other) {
+            manager.deleteNotificationChannel(previous)
+        }
+        prefs.edit().putString(slot, channelId).apply()
         manager.deleteNotificationChannel(AndroidNotifier.LEGACY_CHANNEL_ID)
     }
 
@@ -224,7 +267,7 @@ object NotificationPoster {
         context: Context,
         title: String,
         body: String,
-        kind: String,
+        channelId: String,
         sessionId: String,
         whenMs: Long,
         durationMs: Long,
@@ -248,7 +291,7 @@ object NotificationPoster {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, NotificationSound.channelFor(kind))
+            Notification.Builder(context, channelId)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
@@ -314,7 +357,20 @@ class AndroidNotifier(private val activity: Activity) : ShellNotifier {
         sessionId: String,
         whenMs: Long,
         durationMs: Long,
-    ): Boolean = NotificationPoster.show(activity, title, body, kind, tag, sessionId, whenMs, durationMs)
+        sound: String,
+        soundData: String,
+    ): Boolean = NotificationPoster.show(
+        activity,
+        title,
+        body,
+        kind,
+        tag,
+        sessionId,
+        whenMs,
+        durationMs,
+        sound,
+        soundData,
+    )
 
     companion object {
         /**

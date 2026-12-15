@@ -19,11 +19,12 @@ class NotificationWatchTest {
     @Test
     fun readsOneEvent() {
         val event = NotificationWatch.parse(
-            """{"id":42,"kind":"error","sessionId":"s-1","title":"Fix the build","body":"The run ended with error","at":1763000000000}""",
+            """{"id":42,"kind":"error","sessionId":"s-1","title":"Fix the build","body":"The run ended with error","sound":"soft-bell","at":1763000000000}""",
         )
         assertEquals(1_763_000_000_000L, event?.at)
+        assertEquals("soft-bell", event?.sound)
         assertEquals(
-            WatchEvent(42, "error", "s-1", "Fix the build", "The run ended with error", 1_763_000_000_000L, null),
+            WatchEvent(42, "error", "s-1", "Fix the build", "The run ended with error", "soft-bell", 1_763_000_000_000L, null),
             event,
         )
     }
@@ -55,9 +56,18 @@ class NotificationWatchTest {
     @Test
     fun readsTheRunDurationWhenTheServerKnewItsStart() {
         val event = NotificationWatch.parse(
-            """{"id":8,"kind":"finish","sessionId":"s-3","title":"T","body":"B","at":1763000000000,"durationMs":192000}""",
+            """{"id":8,"kind":"finish","sessionId":"s-3","title":"T","body":"B","sound":"classic","at":1763000000000,"durationMs":192000}""",
         )
         assertEquals(192_000L, event?.durationMs)
+        assertEquals("classic", event?.sound)
+    }
+
+    @Test
+    fun anOlderServerWithoutSoundStillParses() {
+        val event = NotificationWatch.parse(
+            """{"id":9,"kind":"ask","sessionId":"s-4","title":"T","body":"B","at":1}""",
+        )
+        assertEquals("", event?.sound)
     }
 
     @Test

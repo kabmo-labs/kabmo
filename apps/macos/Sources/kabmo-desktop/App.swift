@@ -1013,7 +1013,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
         body: params["body"] as? String ?? "",
         kind: params["kind"] as? String ?? "",
         tag: params["tag"] as? String ?? "",
-        sessionId: params["sessionId"] as? String ?? ""
+        sessionId: params["sessionId"] as? String ?? "",
+        sound: params["sound"] as? String ?? "",
+        soundData: params["soundData"] as? String ?? ""
       )
       return nil
 

@@ -25,6 +25,8 @@ class NotificationCommandsTest {
         var lastSession: String? = null
         var lastWhen: Long = 0
         var lastDuration: Long = 0
+        var lastSound: String? = null
+        var lastSoundData: String? = null
 
         override fun isGranted(): Boolean = granted
 
@@ -44,12 +46,16 @@ class NotificationCommandsTest {
             sessionId: String,
             whenMs: Long,
             durationMs: Long,
+            sound: String,
+            soundData: String,
         ): Boolean {
             last = Triple(title, body, tag)
             lastKind = kind
             lastSession = sessionId
             lastWhen = whenMs
             lastDuration = durationMs
+            lastSound = sound
+            lastSoundData = soundData
             return shown
         }
     }
@@ -116,6 +122,24 @@ class NotificationCommandsTest {
         // Missing fields decode as empty strings, never as a crash.
         assertEquals(Triple("Build", "Waiting for you.", ""), notifier.last)
         assertEquals("ask", notifier.lastKind)
+    }
+
+    @Test
+    fun theSelectedSoundAndUploadBytesCrossTheBridge() {
+        val notifier = FakeNotifier()
+        NotificationCommands.answer(
+            "notification_show",
+            mapOf(
+                "title" to "Build",
+                "body" to "The run finished.",
+                "kind" to "finish",
+                "sound" to "custom:snd-1",
+                "soundData" to "UklGRg==",
+            ),
+            notifier,
+        )
+        assertEquals("custom:snd-1", notifier.lastSound)
+        assertEquals("UklGRg==", notifier.lastSoundData)
     }
 
     @Test

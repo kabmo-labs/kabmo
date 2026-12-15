@@ -766,7 +766,9 @@ public sealed class ShellHost
                             Text(parameters, "title"),
                             Text(parameters, "body"),
                             Text(parameters, "kind"),
-                            Text(parameters, "sessionId")));
+                            Text(parameters, "sessionId"),
+                            Text(parameters, "sound"),
+                            Text(parameters, "soundData")));
                     return new { shown = true };
 
                 default:

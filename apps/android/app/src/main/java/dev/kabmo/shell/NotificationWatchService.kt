@@ -237,6 +237,16 @@ class NotificationWatchService : Service() {
                 // not by this half, and advancing it is what stops a replay when
                 // the console goes away.
                 if (!ShellVisibility.isVisible) {
+                    var sound = event.sound.ifBlank { NotificationSound.defaultChoice(event.kind) }
+                    val choice = NotificationSound.choiceFor(event.kind, sound)
+                    val customId = NotificationSound.customId(choice)
+                    if (customId != null && !NotificationSoundStore.exists(this, customId)) {
+                        // A selected upload is fetched with the WebView's cookie;
+                        // if it cannot be fetched, the slot's default still rings.
+                        if (!NotificationSoundStore.download(this, baseUrl, customId, cookieFor(baseUrl))) {
+                            sound = NotificationSound.defaultChoice(event.kind)
+                        }
+                    }
                     NotificationPoster.show(
                         this,
                         title = event.title,
@@ -246,6 +256,7 @@ class NotificationWatchService : Service() {
                         sessionId = event.sessionId,
                         whenMs = event.at,
                         durationMs = event.durationMs ?: 0L,
+                        sound = sound,
                     )
                 }
                 writeCursor(baseUrl, event.id)

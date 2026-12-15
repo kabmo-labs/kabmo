@@ -52,6 +52,30 @@ func notificationWireCases() {
     "a process with no bundle asks for the unversioned name",
     NotificationWire.soundName(forKind: "finish", version: "") == "kabmo_notification.wav"
   )
+  check(
+    "a selected preset uses its shared WAV asset",
+    NotificationWire.soundName(forSound: "soft-bell", kind: "finish", version: "0.12.4")
+      == "kabmo_soft_bell-0.12.4.wav"
+      && NotificationWire.soundName(forSound: "glass-tap", kind: "ask", version: "0.12.4")
+      == "kabmo_glass_tap-0.12.4.wav"
+  )
+  check(
+    "an unknown sound falls back to the event kind's default",
+    NotificationWire.soundName(forSound: "bogus", kind: "ask", version: "0.12.4")
+      == "kabmo_attention-0.12.4.wav"
+  )
+  check(
+    "an uploaded sound keeps its id and WAV extension",
+    NotificationWire.customSoundId("custom:snd-1") == "snd-1"
+      && NotificationWire.customSoundName("snd/1") == "kabmo_custom_snd_1.wav"
+      && NotificationWire.soundName(forSound: "custom:snd/1", kind: "finish", version: "0.12.4")
+      == "kabmo_custom_snd_1.wav"
+  )
+  check(
+    "only a RIFF/WAVE payload is accepted as an installed upload",
+    NotificationWire.isWav(Data([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]))
+      && !NotificationWire.isWav(Data([0x49, 0x44, 0x33, 0, 0, 0]))
+  )
   check("a tag is the identifier", NotificationWire.identifier(tag: "finish:s1") == "finish:s1")
   // The grant names travel verbatim: the page acts only on `denied`, and a
   // renamed string would make a blocked app look like a working one.

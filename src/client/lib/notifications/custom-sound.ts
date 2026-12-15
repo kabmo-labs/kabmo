@@ -17,12 +17,15 @@ import {
   DEFAULT_NOTIFICATION_SOUND_VOLUME,
   notificationSoundGain,
 } from '@/shared/lib/notifications/sound-volume';
-
-interface WebkitWindow extends Window {
-  webkitAudioContext?: typeof AudioContext;
-}
+import { createNotificationAudioContext } from '@/client/lib/notifications/audio-context';
+import {
+  bytesToBase64,
+  decodeToWavBytes,
+  isWavBytes,
+} from '@/client/lib/notifications/sound-file';
 
 const bytesCache = new Map<string, Promise<ArrayBuffer>>();
+const nativeCache = new Map<string, Promise<string | null>>();
 
 function loadSoundBytes(id: string): Promise<ArrayBuffer> {
   const cached = bytesCache.get(id);
@@ -39,9 +42,40 @@ function loadSoundBytes(id: string): Promise<ArrayBuffer> {
   return request;
 }
 
-/** Test seam: drop every cached upload so a case can serve different bytes. */
-export function clearCustomSoundCache(): void {
-  bytesCache.clear();
+ /** Test seam: drop every cached upload so a case can serve different bytes. */
+ export function clearCustomSoundCache(): void {
+   bytesCache.clear();
+   nativeCache.clear();
+ }
+
+/**
+ * Base64 WAV bytes for a native shell banner.
+ *
+ * New uploads are already WAV. Legacy uploads in another format are decoded and
+ * re-encoded once here, so Android, Apple, Windows and Linux all receive a file
+ * they can play. A fetch or decode failure returns null and the shell falls back
+ * to the slot's default chime.
+ */
+async function buildNativeSoundData(id: string): Promise<string | null> {
+  try {
+    const bytes = new Uint8Array(await loadSoundBytes(id));
+    if (isWavBytes(bytes)) return bytesToBase64(bytes);
+    const converted = await decodeToWavBytes(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    return converted ? bytesToBase64(converted) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function customSoundNativeData(id: string): Promise<string | null> {
+  const cached = nativeCache.get(id);
+  if (cached) return cached;
+  const request = buildNativeSoundData(id);
+  nativeCache.set(id, request);
+  void request.then((value) => {
+    if (value === null && nativeCache.get(id) === request) nativeCache.delete(id);
+  });
+  return request;
 }
 
 export async function playCustomSound(
@@ -50,10 +84,8 @@ export async function playCustomSound(
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
-  const AudioCtx = window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-  if (!AudioCtx) return false;
-
-  const ctx = new AudioCtx();
+  const ctx = createNotificationAudioContext();
+  if (!ctx) return false;
   const close = () => {
     try {
       ctx.close();

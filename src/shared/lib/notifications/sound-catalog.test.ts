@@ -8,6 +8,7 @@ import {
   DEFAULT_DONE_SOUND_ID,
   DEFAULT_WAIT_SOUND_ID,
   NOTIFICATION_SOUND_PRESETS,
+  notificationSoundAssetFile,
   notificationSoundPreset,
 } from '@/shared/lib/notifications/sound-catalog';
 
@@ -17,6 +18,23 @@ describe('notification sound catalog', () => {
     expect(new Set(NOTIFICATION_SOUND_PRESETS.map((preset) => preset.id)).size).toBe(10);
     expect(notificationSoundPreset(DEFAULT_DONE_SOUND_ID)?.label).toBe('Classic chime');
     expect(notificationSoundPreset(DEFAULT_WAIT_SOUND_ID)?.label).toBe('Waiting cue');
+  });
+
+  test('every preset maps to its generated native WAV asset', () => {
+    const assets = NOTIFICATION_SOUND_PRESETS.map((preset) => notificationSoundAssetFile(preset.id));
+    expect(assets).toEqual([
+      'kabmo_notification.wav',
+      'kabmo_attention.wav',
+      'kabmo_soft_bell.wav',
+      'kabmo_bright_arpeggio.wav',
+      'kabmo_deep_settle.wav',
+      'kabmo_double_pulse.wav',
+      'kabmo_glass_tap.wav',
+      'kabmo_warm_call.wav',
+      'kabmo_echo_ping.wav',
+      'kabmo_closing_chord.wav',
+    ]);
+    expect(notificationSoundAssetFile('custom:abc')).toBeNull();
   });
 
   test('every preset schedules valid tones before its cleanup deadline', () => {

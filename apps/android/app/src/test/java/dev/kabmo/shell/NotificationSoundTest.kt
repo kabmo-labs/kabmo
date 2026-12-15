@@ -28,23 +28,40 @@ class NotificationSoundTest {
     fun anAskGetsItsOwnChannelAndChime() {
         // Two cues, two channels: Android takes a notification's sound from the
         // channel, so "waiting for you" cannot share one with "finished".
-        assertEquals(AndroidNotifier.ATTENTION_CHANNEL_ID, NotificationSound.channelFor("ask"))
-        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor("finish"))
-        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor("error"))
-        // An older console may send no kind at all; the completion chime is the
-        // sane default, never the attention cue.
-        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor(""))
+        assertEquals(AndroidNotifier.ATTENTION_CHANNEL_ID, NotificationSound.channelFor("ask", "attention"))
+        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor("finish", "classic"))
+        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor("error", "classic"))
+        // An older console may send no kind/sound at all; the completion chime is
+        // the sane default, never the attention cue.
+        assertEquals(AndroidNotifier.CHANNEL_ID, NotificationSound.channelFor("", ""))
     }
 
     @Test
     fun theTwoChannelsAreDistinct() {
         assertNotEquals(
             "the ask channel is not the agent channel",
-            NotificationSound.channelFor("ask"),
-            NotificationSound.channelFor("finish"),
+            NotificationSound.channelFor("ask", "attention"),
+            NotificationSound.channelFor("finish", "classic"),
         )
         assertTrue(NotificationSound.isAttention("ask"))
         assertFalse(NotificationSound.isAttention("error"))
+    }
+
+    @Test
+    fun selectedPresetsAndUploadsGetTheirOwnChannel() {
+        assertEquals("soft-bell", NotificationSound.choiceFor("finish", "soft-bell"))
+        assertEquals("glass-tap", NotificationSound.choiceFor("ask", "glass-tap"))
+        assertEquals("attention", NotificationSound.choiceFor("ask", "bogus"))
+        assertEquals("custom:abc", NotificationSound.choiceFor("finish", "custom:abc"))
+        assertEquals("kabmo-done-custom_abc-v1", NotificationSound.channelFor("finish", "custom:abc"))
+        assertNotEquals(
+            NotificationSound.channelFor("finish", "soft-bell"),
+            NotificationSound.channelFor("ask", "soft-bell"),
+        )
+        assertNotEquals(
+            NotificationSound.channelFor("finish", "soft-bell"),
+            NotificationSound.channelFor("finish", "deep-settle"),
+        )
     }
 
     @Test

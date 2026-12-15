@@ -60,8 +60,16 @@ describe('the event guard', () => {
       sessionId: 's-1',
       title: '',
       body: '',
+      sound: 'classic',
       at: 0,
     });
+  });
+
+  test('carries the selected sound and defaults per event kind when absent or malformed', () => {
+    expect(asNotificationEvent({ id: 4, kind: 'finish', sessionId: 's-1', sound: 'soft-bell' })?.sound).toBe('soft-bell');
+    expect(asNotificationEvent({ id: 4, kind: 'ask', sessionId: 's-1', sound: 'custom:snd-1' })?.sound).toBe('custom:snd-1');
+    expect(asNotificationEvent({ id: 4, kind: 'ask', sessionId: 's-1' })?.sound).toBe('attention');
+    expect(asNotificationEvent({ id: 4, kind: 'finish', sessionId: 's-1', sound: 'bogus' })?.sound).toBe('classic');
   });
 
   test('refuses a payload that cannot advance a cursor or open a session', () => {

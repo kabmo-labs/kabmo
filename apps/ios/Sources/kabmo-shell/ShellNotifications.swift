@@ -51,13 +51,17 @@ enum ShellNotifications {
     kind: String,
     tag: String,
     sessionId: String,
+    sound: String,
+    soundData: String,
     _ completion: @escaping (Result<Void, Error>) -> Void
   ) {
     let content = UNMutableNotificationContent()
     content.title = title.isEmpty ? "Kabmo" : title
     content.body = body
     content.sound = UNNotificationSound(
-      named: UNNotificationSoundName(NotificationWire.soundName(forKind: kind))
+      named: UNNotificationSoundName(
+        soundName(sound: sound, kind: kind, soundData: soundData)
+      )
     )
     // A tap has to know WHICH session the banner was about. `userInfo` survives
     // the request and is what `AppDelegate` reads in `didReceive`.
@@ -77,6 +81,39 @@ enum ShellNotifications {
           completion(.success(()))
         }
       }
+    }
+  }
+
+  /// Resolve the selected sound, installing a custom WAV for the system to find.
+  private static func soundName(sound: String, kind: String, soundData: String) -> String {
+    guard let customId = NotificationWire.customSoundId(sound) else {
+      return NotificationWire.soundName(forSound: sound, kind: kind)
+    }
+    let name = NotificationWire.customSoundName(customId)
+    guard let data = Data(base64Encoded: soundData), NotificationWire.isWav(data) else {
+      return NotificationWire.soundName(forKind: kind)
+    }
+    guard installCustomSound(data, name: name) else {
+      return NotificationWire.soundName(forKind: kind)
+    }
+    return name
+  }
+
+  /// `UNNotificationSound` looks custom files up in the app's `Library/Sounds`.
+  private static func installCustomSound(_ data: Data, name: String) -> Bool {
+    let manager = FileManager.default
+    guard let library = manager.urls(for: .libraryDirectory, in: .userDomainMask).first else {
+      return false
+    }
+    let directory = library.appendingPathComponent("Sounds", isDirectory: true)
+    do {
+      try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+      let target = directory.appendingPathComponent(name)
+      if (try? Data(contentsOf: target)) == data { return true }
+      try data.write(to: target, options: .atomic)
+      return true
+    } catch {
+      return false
     }
   }
 }

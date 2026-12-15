@@ -1,30 +1,34 @@
 package dev.kabmo.shell
 
 /**
- * The notification channels' sounds, as PURE strings.
+ * The notification sounds, as PURE choices and resource/channel names.
  *
- * The channels play the chimes the console synthesizes, shipped as
- * `res/raw/kabmo_notification.wav` and `res/raw/kabmo_attention.wav` (copied from
- * `assets/notification-sound/` by the Gradle build).
+ * The console picks a built-in preset id or `custom:<id>` per event and sends
+ * it with the notification. Android takes a notification's sound from its
+ * channel, and a channel's sound is fixed at creation, so each selected sound
+ * gets its own channel id and the previous channel for that slot is removed
+ * when the choice changes.
  *
- * ## Why an ask gets its own channel
- *
- * On API 26+ a notification's sound comes from its CHANNEL, and
- * `Notification.Builder.setSound` is ignored. The console has two cues — a
- * climbing chime for "finished" and a falling one for "the agent is blocked on
- * you" — and the second is the one that must not be mistaken for the first. One
- * channel could only carry one of them, so each sound has its own, named for
- * what it means. The user can mute "Waiting for you" without silencing finishes,
- * which is the behaviour the two cues imply.
- *
- * A channel's sound is fixed at creation; that is why these ids carry `-v2` and
- * the pre-chime channel is deleted rather than reused.
- *
- * A malformed resource URI is not a crash either: Android accepts the channel
- * and plays **nothing**, which looks exactly like a muted phone. So the shape is
- * pinned in a JVM test, the one place it can be.
+ * Built-in presets are `res/raw/kabmo_*.wav` copied from
+ * `assets/notification-sound/`; an uploaded sound is a WAV cached in app files
+ * and served to the system through `NotificationSoundProvider`.
  */
 object NotificationSound {
+
+    const val CUSTOM_PREFIX = "custom:"
+
+    private val PRESET_IDS = setOf(
+        "classic",
+        "attention",
+        "soft-bell",
+        "bright-arpeggio",
+        "deep-settle",
+        "double-pulse",
+        "glass-tap",
+        "warm-call",
+        "echo-ping",
+        "closing-chord",
+    )
 
     /** `android.resource://<package>/<id>` — what `NotificationChannel.setSound` takes. */
     fun resourceUri(packageName: String, resourceId: Int): String =
@@ -33,9 +37,59 @@ object NotificationSound {
     /** True for the event that means "the agent cannot continue without you". */
     fun isAttention(kind: String): Boolean = kind == "ask"
 
-    /** The channel a kind posts to — and therefore the sound it plays. */
-    fun channelFor(kind: String): String =
-        if (isAttention(kind)) AndroidNotifier.ATTENTION_CHANNEL_ID else AndroidNotifier.CHANNEL_ID
+    /** The settings slot whose sound choice an event uses. */
+    fun slot(kind: String): String = if (isAttention(kind)) "wait" else "done"
+
+    /** The built-in default for an event kind. */
+    fun defaultChoice(kind: String): String = if (isAttention(kind)) "attention" else "classic"
+
+    /** The id inside `custom:<id>`, or null for a built-in/unknown choice. */
+    fun customId(choice: String): String? {
+        if (!choice.startsWith(CUSTOM_PREFIX)) return null
+        return choice.substring(CUSTOM_PREFIX.length).trim().takeIf { it.isNotEmpty() }
+    }
+
+    fun isCustom(choice: String): Boolean = customId(choice) != null
+
+    /** A safe file and channel segment; upload ids are UUIDs in practice. */
+    fun key(raw: String): String {
+        val cleaned = raw.map { ch ->
+            if (ch.isLetterOrDigit() || ch == '_' || ch == '-') ch else '_'
+        }.joinToString("").take(80)
+        return cleaned.ifEmpty { "sound" }
+    }
+
+    /** Resolve a wire choice to a known preset, an upload, or the kind's default. */
+    fun choiceFor(kind: String, sound: String): String {
+        val candidate = sound.trim()
+        if (candidate in PRESET_IDS) return candidate
+        if (isCustom(candidate)) return candidate
+        return defaultChoice(kind)
+    }
+
+    /** The channel carrying this sound; preserves the original IDs for the default pair. */
+    fun channelFor(kind: String, sound: String): String {
+        val choice = choiceFor(kind, sound)
+        if (!isAttention(kind) && choice == "classic") return AndroidNotifier.CHANNEL_ID
+        if (isAttention(kind) && choice == "attention") return AndroidNotifier.ATTENTION_CHANNEL_ID
+        val id = customId(choice)?.let { "custom_${key(it)}" } ?: choice.replace('-', '_')
+        return "kabmo-${slot(kind)}-$id-v1"
+    }
+
+    /** The res/raw resource for a built-in choice; an upload falls back to the kind default. */
+    fun soundResource(kind: String, sound: String): Int = when (choiceFor(kind, sound)) {
+        "attention" -> R.raw.kabmo_attention
+        "soft-bell" -> R.raw.kabmo_soft_bell
+        "bright-arpeggio" -> R.raw.kabmo_bright_arpeggio
+        "deep-settle" -> R.raw.kabmo_deep_settle
+        "double-pulse" -> R.raw.kabmo_double_pulse
+        "glass-tap" -> R.raw.kabmo_glass_tap
+        "warm-call" -> R.raw.kabmo_warm_call
+        "echo-ping" -> R.raw.kabmo_echo_ping
+        "closing-chord" -> R.raw.kabmo_closing_chord
+        "classic" -> R.raw.kabmo_notification
+        else -> if (isAttention(kind)) R.raw.kabmo_attention else R.raw.kabmo_notification
+    }
 
     /** The channel's label, so the two sounds are distinguishable in Settings. */
     fun channelLabel(kind: String): Int =
@@ -44,8 +98,4 @@ object NotificationSound {
     /** The channel's description: what will arrive on it. */
     fun channelDescription(kind: String): Int =
         if (isAttention(kind)) R.string.attention_channel_description else R.string.notification_channel_description
-
-    /** The chime resource the channel is created with. */
-    fun soundResource(kind: String): Int =
-        if (isAttention(kind)) R.raw.kabmo_attention else R.raw.kabmo_notification
 }

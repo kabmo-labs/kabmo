@@ -17,10 +17,7 @@ import {
   DEFAULT_NOTIFICATION_SOUND_VOLUME,
   notificationSoundGain,
 } from '@/shared/lib/notifications/sound-volume';
-
-interface WebkitWindow extends Window {
-  webkitAudioContext?: typeof AudioContext;
-}
+import { createNotificationAudioContext } from '@/client/lib/notifications/audio-context';
 
 export function playSynthPreset(
   preset: NotificationSoundPreset,
@@ -29,10 +26,8 @@ export function playSynthPreset(
   if (typeof window === 'undefined') return false;
 
   try {
-    const AudioCtx = window.AudioContext || (window as WebkitWindow).webkitAudioContext;
-    if (!AudioCtx) return false;
-
-    const ctx = new AudioCtx();
+    const ctx = createNotificationAudioContext();
+    if (!ctx) return false;
     if (ctx.state === 'suspended') {
       void ctx.resume();
     }

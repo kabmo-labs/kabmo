@@ -637,6 +637,15 @@ Check("a finish plays the completion chime", NotificationChime.FileNameFor("fini
 Check("an error plays the completion chime", NotificationChime.FileNameFor("error") == NotificationChime.Completion);
 Check("an ask sounds like waiting for you, not a finished run", NotificationChime.FileNameFor("ask") == NotificationChime.Attention);
 Check("a console too old to send a kind still gets a chime", NotificationChime.FileNameFor(null) == NotificationChime.Completion);
+Check("a selected preset maps to its shared asset", NotificationChime.FileNameFor("finish", "soft-bell") == "kabmo_soft_bell.wav");
+Check("a selected wait preset maps too", NotificationChime.FileNameFor("ask", "glass-tap") == "kabmo_glass_tap.wav");
+Check("an unknown sound falls back to the kind default", NotificationChime.FileNameFor("ask", "bogus") == NotificationChime.Attention);
+Check("a custom id is parsed from the prefix", NotificationChime.CustomSoundId("custom:snd-1") == "snd-1");
+Check("a custom upload has a stable filename", NotificationChime.CustomFileName("snd/1") == "kabmo_custom_snd_1.wav");
+Check(
+    "only a RIFF/WAVE payload is accepted as an installed upload",
+    NotificationChime.IsWav(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 })
+        && !NotificationChime.IsWav(new byte[] { 0x49, 0x44, 0x33, 0, 0, 0 }));
 
 Group("OpenSessionScript");
 Check(

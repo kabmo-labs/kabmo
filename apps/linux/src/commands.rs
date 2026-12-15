@@ -168,8 +168,8 @@ pub fn handle_command(
 
         // Notifications are STARTED by `main.rs`: the banner has to wait for a
         // click, and the click needs the webview, which this pure dispatcher
-        // does not own. The marker carries the four fields across, `kind`
-        // included — it picks which chime the daemon plays.
+        // does not own. The marker carries the selected sound across too:
+        // `sound` picks the preset, `soundData` carries an uploaded WAV.
         "notification_show" => Ok(serde_json::json!({
             "shown": true,
             "__notify": {
@@ -177,6 +177,8 @@ pub fn handle_command(
                 "body": text_param(params, "body"),
                 "kind": text_param(params, "kind"),
                 "sessionId": text_param(params, "sessionId"),
+                "sound": text_param(params, "sound"),
+                "soundData": text_param(params, "soundData"),
             },
         })),
 

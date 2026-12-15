@@ -107,6 +107,7 @@ describe('useNotificationEvents', () => {
       sessionId: 's-1',
       title: 'Fix the build',
       body: 'The run ended with error',
+      sound: 'soft-bell',
       at: 1_763_000_000_000,
     });
 
@@ -118,6 +119,7 @@ describe('useNotificationEvents', () => {
         // The shell picks its chime from this: `ask` is the attention cue, the
         // others the completion chime.
         kind: 'error',
+        sound: 'soft-bell',
         tag: 'error:s-1',
         sessionId: 's-1',
         // The event's own moment travels with it: a banner delivered later must

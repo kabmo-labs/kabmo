@@ -11,7 +11,7 @@
 // can click the action. Every one of those is silent in the app — the banner
 // simply never appears, or the click does nothing — so the shapes are pinned.
 
-use kabmo_desktop::notification::{args, open_session_script};
+use kabmo_desktop::notification::{args, open_session_script, preset_file_name};
 use std::path::Path;
 
 use crate::support::Runner;
@@ -99,5 +99,15 @@ pub fn cases(r: &mut Runner) {
     r.check(
         "a quote in the session id is escaped, not interpolated",
         open_session_script("a\"b\nc").contains("a\\\"b\\nc"),
+    );
+    r.check(
+        "a selected preset maps to its shared WAV file",
+        preset_file_name("soft-bell", "finish") == "kabmo_soft_bell.wav"
+            && preset_file_name("glass-tap", "ask") == "kabmo_glass_tap.wav",
+    );
+    r.check(
+        "an unknown choice falls back to the event kind's default",
+        preset_file_name("custom:abc", "finish") == "kabmo_notification.wav"
+            && preset_file_name("", "ask") == "kabmo_attention.wav",
     );
 }

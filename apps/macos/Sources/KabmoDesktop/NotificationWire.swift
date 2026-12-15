@@ -53,16 +53,64 @@ public enum NotificationWire {
    */
   public static let notificationSound = "kabmo_notification"
   public static let attentionSound = "kabmo_attention"
+  public static let customPrefix = "custom:"
 
-  /// Which chime an event carries, at the version this bundle declares.
-  ///
-  /// `ask` is the agent blocked on you, and must not sound like a finished run.
-  /// The version comes from `CFBundleShortVersionString` — the same number
-  /// `scripts/build-app.sh` puts in the file name — so the two cannot drift.
-  public static func soundName(forKind kind: String, version: String = ShellVersion.current()) -> String {
-    let base = kind == "ask" ? attentionSound : notificationSound
+  /// The shared `assets/notification-sound/` base name for a preset choice.
+  public static func soundBaseName(forSound sound: String, kind: String) -> String {
+    switch sound.trimmingCharacters(in: .whitespacesAndNewlines) {
+    case "classic": return notificationSound
+    case "attention": return attentionSound
+    case "soft-bell": return "kabmo_soft_bell"
+    case "bright-arpeggio": return "kabmo_bright_arpeggio"
+    case "deep-settle": return "kabmo_deep_settle"
+    case "double-pulse": return "kabmo_double_pulse"
+    case "glass-tap": return "kabmo_glass_tap"
+    case "warm-call": return "kabmo_warm_call"
+    case "echo-ping": return "kabmo_echo_ping"
+    case "closing-chord": return "kabmo_closing_chord"
+    default: return kind == "ask" ? attentionSound : notificationSound
+    }
+  }
+
+  /// The id in `custom:<id>`, or nil for a preset/unknown choice.
+  public static func customSoundId(_ sound: String) -> String? {
+    guard sound.hasPrefix(customPrefix) else { return nil }
+    let id = String(sound.dropFirst(customPrefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+    return id.isEmpty ? nil : id
+  }
+
+  /// A stable filename for an uploaded WAV; unsafe characters become `_`.
+  public static func customSoundName(_ id: String) -> String {
+    let safe = String(id.map { character in
+      character.isASCII && (character.isLetter || character.isNumber || character == "-" || character == "_")
+        ? character
+        : "_"
+    }.prefix(80))
+    return "kabmo_custom_\(safe.isEmpty ? "sound" : safe).wav"
+  }
+
+  /// True for a WAV file the platform can play.
+  public static func isWav(_ data: Data) -> Bool {
+    data.count >= 12
+      && data.prefix(4) == Data("RIFF".utf8)
+      && data.dropFirst(8).prefix(4) == Data("WAVE".utf8)
+  }
+
+  /// Which file a banner asks `UNNotificationSound` for.
+  public static func soundName(
+    forSound sound: String,
+    kind: String,
+    version: String = ShellVersion.current()
+  ) -> String {
+    if let id = customSoundId(sound) { return customSoundName(id) }
+    let base = soundBaseName(forSound: sound, kind: kind)
     let suffix = sanitizedVersion(version)
     return suffix.isEmpty ? "\(base).wav" : "\(base)-\(suffix).wav"
+  }
+
+  /// The default preset for an event kind, at this bundle's version.
+  public static func soundName(forKind kind: String, version: String = ShellVersion.current()) -> String {
+    soundName(forSound: "", kind: kind, version: version)
   }
 
   /// A version safe to put in a file name: letters, digits, `.`, `-` and `_`

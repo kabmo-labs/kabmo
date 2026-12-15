@@ -40,6 +40,11 @@ import { loadOmpSidebarData } from '@kabmo-labs/kabmo-omp/session-reader';
 import { loadHarnessSessionTitle } from '@kabmo-labs/kabmo-harness/session/session-store.server';
 import { appendNotificationEvent } from '@/server/lib/notifications/store.server';
 import { notificationText, type NotificationEvent, type NotificationKind } from '@/shared/lib/notifications/events';
+import {
+  NOTIFICATION_SOUND_SETTING_KEYS,
+  resolveNotificationSoundChoice,
+  type NotificationSoundSlot,
+} from '@/shared/lib/notifications/sound-catalog';
 
 /** Bounds on the stored text: a failure reason can be a whole provider body. */
 const TITLE_LIMIT = 120;
@@ -103,8 +108,17 @@ async function resolveTitle(sessionId: string): Promise<string> {
  * the server has no page to have primed one, and this read must always reflect
  * the row as stored — the same reason a stream cannot cache it.
  */
-async function enabledEvents(): Promise<Set<NotificationEventKey>> {
+interface FeedSettings {
+  enabled: Set<NotificationEventKey>;
+  sounds: Record<NotificationSoundSlot, string>;
+}
+
+async function feedSettings(): Promise<FeedSettings> {
   const enabled = new Set<NotificationEventKey>();
+  const sounds: Record<NotificationSoundSlot, string> = {
+    done: resolveNotificationSoundChoice(undefined, 'done'),
+    wait: resolveNotificationSoundChoice(undefined, 'wait'),
+  };
   try {
     const db = await getDb();
     const rows = await readAllSettingsJson(db);
@@ -113,10 +127,18 @@ async function enabledEvents(): Promise<Set<NotificationEventKey>> {
       // Only the literal `true` opts in, exactly as the client's reader insists.
       if (settings[NOTIFICATION_SETTING_KEYS[event]] === true) enabled.add(event);
     }
+    sounds.done = resolveNotificationSoundChoice(
+      settings[NOTIFICATION_SOUND_SETTING_KEYS.done],
+      'done',
+    );
+    sounds.wait = resolveNotificationSoundChoice(
+      settings[NOTIFICATION_SOUND_SETTING_KEYS.wait],
+      'wait',
+    );
   } catch {
     // An unreadable settings row means no event was opted into.
   }
-  return enabled;
+  return { enabled, sounds };
 }
 
 /**
@@ -132,9 +154,10 @@ async function record(
     kind: NotificationKind;
     durationMs?: number;
   },
-): Promise<NotificationEvent | null> {
-  const enabled = await enabledEvents();
-  if (!enabled.has(event)) return null;
+ ): Promise<NotificationEvent | null> {
+  const settings = await feedSettings();
+  if (!settings.enabled.has(event)) return null;
+  const slot: NotificationSoundSlot = input.kind === 'ask' ? 'wait' : 'done';
   // Sanitised BEFORE clipping, so the limit counts characters a banner can
   // actually draw — a title made of Nerd Font icons would otherwise spend its
   // whole budget on glyphs the shade renders as tofu.
@@ -143,6 +166,7 @@ async function record(
     sessionId: input.sessionId,
     title: clip(notificationText(input.title), TITLE_LIMIT) || 'Kabmo',
     body: clip(notificationText(input.body), BODY_LIMIT),
+    sound: settings.sounds[slot],
     ...(input.durationMs && input.durationMs > 0 ? { durationMs: input.durationMs } : {}),
   });
   getRealtimeHub().publish(TOPIC_NOTIFICATIONS, stored);

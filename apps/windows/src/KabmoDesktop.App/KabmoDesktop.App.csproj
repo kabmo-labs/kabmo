@@ -132,6 +132,14 @@
          them to `%TEMP%` at first play. -->
     <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_notification.wav" LogicalName="kabmo_notification.wav" />
     <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_attention.wav" LogicalName="kabmo_attention.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_soft_bell.wav" LogicalName="kabmo_soft_bell.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_bright_arpeggio.wav" LogicalName="kabmo_bright_arpeggio.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_deep_settle.wav" LogicalName="kabmo_deep_settle.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_double_pulse.wav" LogicalName="kabmo_double_pulse.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_glass_tap.wav" LogicalName="kabmo_glass_tap.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_warm_call.wav" LogicalName="kabmo_warm_call.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_echo_ping.wav" LogicalName="kabmo_echo_ping.wav" />
+    <EmbeddedResource Include="..\..\..\..\assets\notification-sound\kabmo_closing_chord.wav" LogicalName="kabmo_closing_chord.wav" />
   </ItemGroup>
 
 </Project>

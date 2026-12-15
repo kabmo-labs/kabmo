@@ -46,7 +46,7 @@ async function firstFrame(res: Response): Promise<string> {
 }
 
 async function seedEvents(): Promise<void> {
-  await appendNotificationEvent({ kind: 'finish', sessionId: 's-1', title: 'One', body: 'Done.' });
+  await appendNotificationEvent({ kind: 'finish', sessionId: 's-1', title: 'One', body: 'Done.', sound: 'soft-bell' });
   await appendNotificationEvent({ kind: 'error', sessionId: 's-2', title: 'Two', body: 'Failed.' });
 }
 
@@ -82,6 +82,7 @@ describe('the notification stream', () => {
     const frame = await firstFrame(res);
     expect(frame).toStartWith('event: notification\n');
     expect(frame).toContain('"sessionId":"s-2"');
+    expect(frame).toContain('"sound":"classic"');
     expect(frame).not.toContain('s-1');
   });
 
@@ -94,7 +95,7 @@ describe('the notification stream', () => {
   test('an event recorded while the stream is open is delivered live', async () => {
     // The whole point of the stream: nothing polls, and the banner must arrive
     // when the run settles — while no page exists to ask.
-    await setSettings({ notifyOnAsk: true });
+    await setSettings({ notifyOnAsk: true, notificationSoundWait: 'glass-tap' });
     const res = (await loader({ request: requestFor('?platform=mobile') } as never)) as Response;
     const reader = res.body!.getReader();
     const prime = new TextDecoder().decode((await reader.read()).value);
@@ -105,6 +106,7 @@ describe('the notification stream', () => {
     const live = new TextDecoder().decode((await reader.read()).value);
     expect(live).toStartWith('event: notification\n');
     expect(live).toContain('"sessionId":"s-live"');
+    expect(live).toContain('"sound":"glass-tap"');
     await reader.cancel();
   });
 

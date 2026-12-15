@@ -121,6 +121,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Kabmo">
 
+        <provider
+            android:name=".NotificationSoundProvider"
+            android:authorities="dev.kabmo.shell.notification-sounds"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"

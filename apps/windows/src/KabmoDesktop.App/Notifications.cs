@@ -103,7 +103,13 @@ public sealed class NotificationHost : IDisposable
     }
 
     /// <summary>Post one notification, replacing the earlier balloon.</summary>
-    public void Show(string? title, string? body, string? kind, string? sessionId)
+    public void Show(
+        string? title,
+        string? body,
+        string? kind,
+        string? sessionId,
+        string? sound = null,
+        string? soundData = null)
     {
         // One balloon is on screen at a time, so the click target is the last
         // notification posted.
@@ -116,7 +122,7 @@ public sealed class NotificationHost : IDisposable
         _data.dwInfoFlags = NIIF_NOSOUND;
         _data.uTimeoutOrVersion = 6000;
         Shell_NotifyIcon(NIM_MODIFY, ref _data);
-        PlayChime(kind);
+        PlayChime(kind, sound, soundData);
     }
 
     public void Dispose()
@@ -171,16 +177,37 @@ public sealed class NotificationHost : IDisposable
     }
 
     /// <summary>
-    /// Play the chime for `kind`, suppressing the system's own notification tone.
+    /// Play the selected sound, suppressing the system's own notification tone.
     ///
-    /// The WAVs are embedded resources, written to `%TEMP%` once and rewritten
-    /// when the bytes differ — an updated exe must not keep playing the previous
-    /// cue from the old file. `SND_NODEFAULT` keeps a missing file silent rather
-    /// than turning it into the system beep.
+    /// An uploaded WAV arrives as base64 from the page and is written to `%TEMP%`
+    /// unchanged when its bytes already match. Presets are embedded resources,
+    /// written out the same way. `SND_NODEFAULT` keeps a missing file silent
+    /// rather than turning it into the system beep; an invalid upload falls back
+    /// to the kind's default preset.
     /// </summary>
-    private static void PlayChime(string? kind)
+    private static void PlayChime(string? kind, string? sound, string? soundData)
     {
-        var path = ChimePath(NotificationChime.FileNameFor(kind));
+        if (NotificationChime.CustomSoundId(sound) is { } id && !string.IsNullOrWhiteSpace(soundData))
+        {
+            try
+            {
+                var bytes = Convert.FromBase64String(soundData);
+                if (NotificationChime.IsWav(bytes))
+                {
+                    var custom = WriteTempSound(NotificationChime.CustomFileName(id), bytes);
+                    if (custom is not null)
+                    {
+                        PlaySound(custom, IntPtr.Zero, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+                        return;
+                    }
+                }
+            }
+            catch (FormatException)
+            {
+                // A malformed payload falls back to the preset below.
+            }
+        }
+        var path = ChimePath(NotificationChime.FileNameFor(kind, sound));
         if (path is null) return;
         PlaySound(path, IntPtr.Zero, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
     }
@@ -193,8 +220,19 @@ public sealed class NotificationHost : IDisposable
             if (source is null) return null;
             using var buffer = new MemoryStream();
             source.CopyTo(buffer);
-            var bytes = buffer.ToArray();
+            return WriteTempSound(name, buffer.ToArray());
+        }
+        catch
+        {
+            // A read-only temp dir must not cost the banner itself.
+            return null;
+        }
+    }
 
+    private static string? WriteTempSound(string name, byte[] bytes)
+    {
+        try
+        {
             var directory = Path.Combine(Path.GetTempPath(), "Kabmo");
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, name);
@@ -206,7 +244,6 @@ public sealed class NotificationHost : IDisposable
         }
         catch
         {
-            // A read-only temp dir must not cost the banner itself.
             return null;
         }
     }

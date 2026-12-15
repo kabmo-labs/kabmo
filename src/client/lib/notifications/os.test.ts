@@ -16,9 +16,11 @@ import {
   resetNotificationPermission,
   showOsNotification,
 } from '@/client/lib/notifications/os';
+import { clearCustomSoundCache } from '@/client/lib/notifications/custom-sound';
 
 const DOM_GLOBALS = ['window', 'document', 'navigator'] as const;
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
+const originalFetch = globalThis.fetch;
 let win: Window;
 
 beforeEach(() => {
@@ -36,6 +38,8 @@ afterEach(() => {
   // The grant is module state: a denial measured here must not silence the
   // next suite's chime.
   resetNotificationPermission();
+  globalThis.fetch = originalFetch;
+  clearCustomSoundCache();
 });
 
 describe('a browser without the Notification API', () => {
@@ -98,6 +102,37 @@ describe('inside a Kabmo shell', () => {
         },
       },
     ]);
+  });
+
+  test('the selected preset and uploaded WAV cross the bridge', async () => {
+    const calls = installShell(() => ({ shown: true }));
+    const wav = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45,
+    ]);
+    globalThis.fetch = (async () => new Response(wav, { status: 200 })) as unknown as typeof fetch;
+
+    await showOsNotification({
+      title: 'Kabmo',
+      body: 'Done.',
+      kind: 'finish',
+      sound: 'soft-bell',
+    });
+    await showOsNotification({
+      title: 'Kabmo',
+      body: 'Done.',
+      kind: 'finish',
+      sound: 'custom:snd-1',
+    });
+
+    expect(calls[0]?.params).toEqual({
+      title: 'Kabmo',
+      body: 'Done.',
+      kind: 'finish',
+      sound: 'soft-bell',
+    });
+    expect(calls[1]?.params?.sound).toBe('custom:snd-1');
+    const encoded = String(calls[1]?.params?.soundData ?? '');
+    expect([...Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0))]).toEqual([...wav]);
   });
 
   test('the event moment and its duration travel as strings', async () => {

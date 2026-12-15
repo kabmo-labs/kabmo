@@ -12,10 +12,20 @@
  * watcher parses the same shape out of its SSE stream. Three readers, one
  * definition — a field renamed on one side is otherwise a silently empty banner.
  *
+ * `sound` is the resolved choice for this event's slot (`done` for finish/error,
+ * `wait` for ask): a built-in preset id or `custom:<id>`. The server resolves it
+ * when the event is recorded so the page, the Android watcher and every shell
+ * play the same sound the user had selected at that moment.
+ *
  * `id` is a monotonic cursor: a consumer resumes from the last id it saw, which
  * is what makes "never announce a backlog twice" a property of the transport
  * rather than a rule every consumer has to remember.
  */
+
+import {
+  defaultSoundForSlot,
+  resolveNotificationSoundChoice,
+} from '@/shared/lib/notifications/sound-catalog';
 
 export type NotificationKind = 'finish' | 'error' | 'ask';
 
@@ -27,6 +37,8 @@ export interface NotificationEvent {
   title: string;
   /** The body: the failure reason, or the event's own sentence. */
   body: string;
+  /** Built-in preset id or `custom:<id>` chosen for the event's slot. */
+  sound: string;
   /** Epoch milliseconds of the event itself — the banner's own timestamp. */
   at: number;
   /**
@@ -57,12 +69,16 @@ export function asNotificationEvent(payload: unknown): NotificationEvent | null 
   const candidate = payload as Partial<NotificationEvent>;
   if (typeof candidate.id !== 'number' || typeof candidate.sessionId !== 'string') return null;
   if (candidate.kind !== 'finish' && candidate.kind !== 'error' && candidate.kind !== 'ask') return null;
+  const slot = candidate.kind === 'ask' ? 'wait' : 'done';
   return {
     id: candidate.id,
     kind: candidate.kind,
     sessionId: candidate.sessionId,
     title: typeof candidate.title === 'string' ? candidate.title : '',
     body: typeof candidate.body === 'string' ? candidate.body : '',
+    sound: candidate.sound === undefined
+      ? defaultSoundForSlot(slot)
+      : resolveNotificationSoundChoice(candidate.sound, slot),
     at: typeof candidate.at === 'number' ? candidate.at : 0,
     ...(typeof candidate.durationMs === 'number' && candidate.durationMs > 0
       ? { durationMs: candidate.durationMs }

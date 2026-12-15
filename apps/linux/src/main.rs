@@ -352,6 +352,8 @@ impl Shell {
                             notify.get("body").and_then(Value::as_str).unwrap_or_default(),
                             notify.get("sessionId").and_then(Value::as_str).unwrap_or_default(),
                             notify.get("kind").and_then(Value::as_str).unwrap_or_default(),
+                            notify.get("sound").and_then(Value::as_str).unwrap_or_default(),
+                            notify.get("soundData").and_then(Value::as_str).unwrap_or_default(),
                             &view,
                             &page_ready,
                         );
@@ -832,10 +834,12 @@ fn start_notification(
     body: &str,
     session_id: &str,
     kind: &str,
+    sound: &str,
+    sound_data: &str,
     view: &WebView,
     page_ready: &Rc<Cell<bool>>,
 ) {
-    let clicks = match notification::start(title, body, session_id, kind) {
+    let clicks = match notification::start(title, body, session_id, kind, sound, sound_data) {
         Ok(clicks) => clicks,
         Err(error) => {
             eprintln!("[kabmo] notification: {error}");

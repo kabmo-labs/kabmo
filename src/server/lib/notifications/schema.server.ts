@@ -30,6 +30,7 @@ export async function ensureNotificationSchema(db: DbClient): Promise<void> {
       session_id TEXT NOT NULL,
       title TEXT NOT NULL,
       body TEXT NOT NULL,
+      sound TEXT,
       duration_ms INTEGER,
       created_at INTEGER NOT NULL
     );
@@ -41,6 +42,11 @@ export async function ensureNotificationSchema(db: DbClient): Promise<void> {
   // on it. Additive, and a fresh install already has it from the DDL above.
   try {
     await db.exec('ALTER TABLE notification_events ADD COLUMN duration_ms INTEGER;');
+  } catch {
+    // Already present.
+  }
+  try {
+    await db.exec('ALTER TABLE notification_events ADD COLUMN sound TEXT;');
   } catch {
     // Already present.
   }

@@ -94,8 +94,10 @@ chmod +x "$APP/Kabmo"
 # lookup by name: a name that was ever missing stays missing even after the file
 # is added. A versioned name makes every release a fresh lookup, and the runtime
 # builds the same string from `CFBundleShortVersionString`.
-cp "$REPO/assets/notification-sound/kabmo_notification.wav" "$APP/kabmo_notification-$VERSION.wav"
-cp "$REPO/assets/notification-sound/kabmo_attention.wav" "$APP/kabmo_attention-$VERSION.wav"
+for sound in "$REPO"/assets/notification-sound/kabmo_*.wav; do
+  base="$(basename "$sound" .wav)"
+  cp "$sound" "$APP/$base-$VERSION.wav"
+done
 
 # The Info.plist, with the version filled from version.properties. `plutil` is the
 # platform's own editor, so the result is a valid plist by construction — a `sed`
