@@ -19,7 +19,7 @@
 
 import type { AcpId } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
-import { PermissionGrants } from './grants';
+import { PermissionGrants, permissionSubject } from './grants';
 
 export interface PermissionOption {
   optionId: string;
@@ -137,8 +137,14 @@ export function describePermission(toolCall: Record<string, unknown> | undefined
   if (rawInput && typeof rawInput === 'object' && 'command' in rawInput && typeof rawInput.command === 'string') {
     return `$ ${rawInput.command}`;
   }
-  const title = toolCall?.title;
-  return typeof title === 'string' ? title : 'This action needs your approval';
+  const title = typeof toolCall?.title === 'string' && toolCall.title.trim() ? toolCall.title.trim() : undefined;
+  const target = permissionSubject(toolCall);
+  if (target) {
+    if (!title) return target;
+    const leaf = target.split(/[\\/]/).pop() ?? target;
+    return title.includes(target) || title.includes(leaf) ? title : `${title} — ${target}`;
+  }
+  return title ?? 'This action needs your approval';
 }
 
 /** ACP tool kinds that cannot change the workspace. */

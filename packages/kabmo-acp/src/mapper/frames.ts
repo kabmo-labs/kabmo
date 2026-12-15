@@ -39,6 +39,7 @@
  */
 
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/contracts/events';
+import type { AcpToolKind } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import { acpContentText } from './mapper';
 import { AcpMessageRows } from './message-rows';
 import { planEntries } from '@kabmo-labs/kabmo-acp/protocol/v2';
@@ -80,6 +81,11 @@ export class AcpFrameMapper {
    *  mid-turn, so no card is left spinning forever. */
   openCalls(): string[] {
     return this.tools.openCalls();
+  }
+
+  /** The published card's kind and title, for a permission patch that names only its toolCallId. */
+  toolCallIdentity(toolCallId: string): { kind?: AcpToolKind; title?: string } | undefined {
+    return this.tools.identityOf(toolCallId);
   }
 
   /**

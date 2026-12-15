@@ -35,23 +35,39 @@ export interface PermissionGrant {
   kind: 'allow_always';
 }
 
-/** The identity a dialog showed: stable across invocations of the same call. */
-export function permissionGrantKey(toolCall: Record<string, unknown> | undefined): string | null {
-  if (!toolCall) return null;
-  const kind = typeof toolCall.kind === 'string' ? toolCall.kind : 'other';
+/** The file or command a permission request names: rawInput's subject field, else its first ACP location. */
+export function permissionSubject(toolCall: Record<string, unknown> | undefined): string | undefined {
+  if (!toolCall) return undefined;
   const rawInput = toolCall.rawInput && typeof toolCall.rawInput === 'object'
     ? toolCall.rawInput as Record<string, unknown>
     : {};
-  // The field the dialog renders for a write/edit, plus the fields an exec
-  // carries. A title is a last resort: some agents send a constant title, and a
-  // grant keyed on nothing must not exist.
-  const subject = [
+  const direct = [
     rawInput.command,
     rawInput.path,
     rawInput.filePath,
     rawInput.file,
     rawInput.target,
   ].find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  if (direct) return direct;
+  // omp 19.7.0 sends sloppy-edit approvals as `{input: patch}` with the target
+  // only in `locations`; without this the grant had no identity to key on.
+  const locations = Array.isArray(toolCall.locations) ? toolCall.locations : [];
+  for (const location of locations) {
+    if (!location || typeof location !== 'object') continue;
+    const path = (location as Record<string, unknown>).path;
+    if (typeof path === 'string' && path.trim().length > 0) return path;
+  }
+  return undefined;
+}
+
+/** The identity a dialog showed: stable across invocations of the same call. */
+export function permissionGrantKey(toolCall: Record<string, unknown> | undefined): string | null {
+  if (!toolCall) return null;
+  const kind = typeof toolCall.kind === 'string' ? toolCall.kind : 'other';
+  // The field the dialog renders for a write/edit, plus the fields an exec
+  // carries. A title is a last resort: some agents send a constant title, and a
+  // grant keyed on nothing must not exist.
+  const subject = permissionSubject(toolCall);
   const title = typeof toolCall.title === 'string' ? toolCall.title.trim() : '';
   if (subject) return `${kind}\u0000${subject}`;
   if (!title) return null;

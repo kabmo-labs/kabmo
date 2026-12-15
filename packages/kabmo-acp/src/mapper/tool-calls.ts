@@ -37,7 +37,7 @@ toolArgs,
 toolContentArgs,
 type ToolCallBlock, } from './tool-shape';
 import type { AcpToolStatus } from '@kabmo-labs/kabmo-acp/protocol/protocol';
-import { endFrame, isFinal, type OpenTool } from './tool-model';
+import { endFrame, isFinal, opensCall, type OpenTool } from './tool-model';
 
 export interface ToolCallHost {
   pushBlock(block: ToolCallBlock): void;
@@ -71,6 +71,16 @@ export class AcpToolCalls {
     return [...this.calls.values()]
       .filter((call) => call.status === 'pending' || call.status === 'in_progress' || call.status === 'paused')
       .map((call) => call.id);
+  }
+
+  /** The published card's kind and title, for a permission patch that names only its id. */
+  identityOf(toolCallId: string): { kind?: OpenTool['kind']; title?: string } | undefined {
+    const call = this.calls.get(toolCallId);
+    if (!call || (call.kind === undefined && call.title === undefined)) return undefined;
+    return {
+      ...(call.kind ? { kind: call.kind } : {}),
+      ...(call.title ? { title: call.title } : {}),
+    };
   }
 
   /** First sight of an id: draw the card and register it while it runs. */
@@ -185,7 +195,13 @@ export class AcpToolCalls {
     const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : '';
     if (!toolCallId) return [];
     const existing = this.calls.get(toolCallId);
-    if (!existing) return this.open(update);
+    if (!existing) {
+      // A bare FINAL patch for an id this client never saw closes a card it
+      // never drew (omp 19.7.0's `omp-side:` approvals), not a new call; a
+      // non-final status still opens, which is v2's create shape.
+      if (!opensCall(update) && typeof update.status === 'string' && isFinal(update.status as AcpToolStatus)) return [];
+      return this.open(update);
+    }
 
     // ACP's patch rule applies to `rawInput` too, and opencode RELIES on it:
     // `session.tool.input.started` opens the call with `{}` and the real

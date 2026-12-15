@@ -255,9 +255,7 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   dropLostSession(): void { dropAcpSession(this); }
 
   /** Dispatcher seam: stop the turn and settle what it parked. */
-  cancelTurn(): void {
-    cancelAcpTurn(this);
-  }
+  cancelTurn(): void { cancelAcpTurn(this); }
 
   /** Adopt the composer's access pick. ACP answers approvals in-process, so no
    *  respawn is needed — unlike omp's spawn-time flag. */
@@ -309,6 +307,8 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   resetUsageTokens(): void { this.usage.reset(); }
   acceptingFrames(): boolean { return this.replay.isActive || this.turns.acceptingFrames(); }
   mapUpdate(update: Record<string, unknown>): AgentEvent[] { return this.mapper.mapUpdate(update); }
+  /** Published card kind/title for a permission patch naming only its toolCallId. */
+  toolCallIdentity(toolCallId: string) { return this.mapper.toolCallIdentity(toolCallId); }
   onStateUpdate(update: Record<string, unknown>): void { this.turns.onStateUpdate(update); this.replay.markIdle(update.state); }
   respond(id: AcpId, result: unknown): void { this.proc.respond(id, result); }
   /** Emit the card frames for one child record. */

@@ -15,6 +15,7 @@
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/contracts/events';
 import type { AcpToolKind, AcpToolStatus } from '@kabmo-labs/kabmo-acp/protocol/protocol';
 import { acpContentDetails, acpContentText, acpToolDetails, acpToolOutput } from './mapper';
+import { resolveToolIdentity } from './tool-identity';
 
 /** One tool call as the adapter has described it so far. `tool_call_update`
  *  patches every field but the id: omitted = unchanged, a value = replaced. */
@@ -38,6 +39,22 @@ export interface OpenTool {
   content?: unknown;
   locations?: unknown;
   startedAt: number;
+}
+
+/**
+ * Whether an update for an id this client never drew carries anything to open
+ * a card with. omp 19.7.0 closes an unpublished approval as a permission
+ * request under an `omp-side:` id and then sends a status-only
+ * `tool_call_update` for it; the client drew a dialog, not a card, so that
+ * close must not mint an empty `tool` row in the transcript.
+ */
+export function opensCall(update: Record<string, unknown>): boolean {
+  if (typeof update.name === 'string' && update.name) return true;
+  if (typeof update.title === 'string' && update.title) return true;
+  if (typeof update.kind === 'string' && update.kind) return true;
+  if (update.rawInput !== undefined || update.content !== undefined || update.rawOutput !== undefined) return true;
+  const identity = resolveToolIdentity(update);
+  return identity.name !== undefined || identity.kind !== undefined;
 }
 
 export function isFinal(status: AcpToolStatus): boolean {

@@ -27,6 +27,14 @@ describe('permissionGrantKey', () => {
     expect(write).not.toBe(read);
   });
 
+  test('keys a sloppy-edit patch by its ACP location when rawInput has no path', () => {
+    expect(permissionGrantKey({
+      kind: 'edit',
+      rawInput: { input: '@@:open a.ts\n@@:find\nx\n@@:rep\ny' },
+      locations: [{ path: '/tmp/a.ts' }],
+    })).toBe('edit\u0000/tmp/a.ts');
+  });
+
   test('a call with nothing identifying earns no key', () => {
     expect(permissionGrantKey({ kind: 'execute', title: '   ' })).toBeNull();
     expect(permissionGrantKey(undefined)).toBeNull();

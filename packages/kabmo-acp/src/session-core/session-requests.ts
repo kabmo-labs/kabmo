@@ -11,6 +11,7 @@
  * auto-answer cannot disagree.
  */
 
+import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { answerPermissionRequest, cancelAcpPermission } from './session-permissions';
 import { answerElicitationRequest, cancelAcpElicitation } from './session-elicitations';
 import { handleAcpFsRequest, isAcpFsMethod } from '@kabmo-labs/kabmo-acp/client/client-fs';
@@ -38,7 +39,37 @@ export interface AcpClientRequestHost {
   readonly subagents?: AcpSubagents;
   /** Keyed plans; Cursor's todo request writes the main list. */
   readonly plans?: AcpPlanTracker;
+  /** The published card behind a permission patch that names only its toolCallId (omp 19.7.0). */
+  toolCallIdentity?: (toolCallId: string) => { kind?: string; title?: string } | undefined;
   emit: (event: AgentEvent) => void;
+}
+
+/**
+ * Fill the kind/title a permission patch omits from the card its toolCallId
+ * already names. omp 19.7.0 routes ordinary approvals through
+ * `session/request_permission` as a PATCH on the published call: the patch
+ * carries the id and rawInput but no kind or title, which left the access tier
+ * unanswerable (`other` asks in every mode) and the dialog untitled.
+ */
+function linkedPermissionParams(
+  host: AcpClientRequestHost,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const toolCall = isRecord(params.toolCall) ? params.toolCall : undefined;
+  const toolCallId = typeof toolCall?.toolCallId === 'string' && toolCall.toolCallId ? toolCall.toolCallId : undefined;
+  const linked = toolCallId ? host.toolCallIdentity?.(toolCallId) : undefined;
+  if (!toolCall || !linked) return params;
+  const kindMissing = toolCall.kind === undefined || toolCall.kind === 'other';
+  const titleMissing = toolCall.title === undefined;
+  if (!kindMissing && !titleMissing) return params;
+  return {
+    ...params,
+    toolCall: {
+      ...toolCall,
+      ...(kindMissing && linked.kind ? { kind: linked.kind } : {}),
+      ...(titleMissing && linked.title ? { title: linked.title } : {}),
+    },
+  };
 }
 
 export type AcpClientRequestAnswer =
@@ -62,7 +93,7 @@ export function handleAcpClientRequest(
       permissions: host.permissions,
       ...(host.subagents ? { subagents: host.subagents } : {}),
       emit: (event) => host.emit(event),
-    }, id, normalized);
+    }, id, linkedPermissionParams(host, normalized));
   }
   // ACP's form elicitation is the ONLY way an adapter can ask a question. It
   // parks the agent exactly like an approval, and the ask card draws it.

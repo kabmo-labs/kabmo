@@ -126,6 +126,41 @@ describe('handleAcpClientRequest', () => {
     expect(answer).toMatchObject({ answered: false, code: ACP_ERROR.invalidParams });
   });
 
+  test('a linked permission patch takes the published call kind (omp 19.7.0)', async () => {
+    const request: AcpClientRequestHost = {
+      ...host(),
+      toolCallIdentity: (toolCallId) => toolCallId === 'c1' ? { kind: 'read', title: 'read: a.txt' } : undefined,
+    };
+    const answer = await handleAcpClientRequest(request, 8, 'session/request_permission', {
+      sessionId: 's1',
+      toolCall: { toolCallId: 'c1', status: 'pending', rawInput: { path: 'a.txt' } },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    });
+    // `always-ask` auto-runs the read tier once the kind comes from the card.
+    expect(answer).toMatchObject({ answered: true, result: { outcome: { outcome: 'selected' } } });
+  });
+
+  test('a linked sloppy-edit patch parks with the card title and its location', async () => {
+    const request: AcpClientRequestHost = {
+      ...host(),
+      toolCallIdentity: () => ({ kind: 'edit', title: 'edit' }),
+    };
+    await handleAcpClientRequest(request, 9, 'session/request_permission', {
+      sessionId: 's1',
+      toolCall: {
+        toolCallId: 'c1',
+        status: 'pending',
+        rawInput: { input: '@@:open a.ts\n@@:find\nx\n@@:rep\ny' },
+        locations: [{ path: '/tmp/a.ts' }],
+      },
+      options: [{ optionId: 'allow', kind: 'allow_once' }, { optionId: 'deny', kind: 'reject_once' }],
+    });
+    expect(request.permissions.pendingDialogs()[0]).toMatchObject({
+      title: 'edit',
+      message: 'edit — /tmp/a.ts',
+    });
+  });
+
   test('a v2 command subject parks the dialog with the command visible', async () => {
     const request = host('/tmp', 2);
     const answer = await handleAcpClientRequest(request, 4, 'session/request_permission', {

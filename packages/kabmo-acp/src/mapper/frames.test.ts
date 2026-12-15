@@ -187,6 +187,17 @@ describe('acp frame mapper — tool calls', () => {
     expect(frames[0]).toMatchObject({ type: 'tool_execution_end', output: 'nested' });
   });
 
+  test('a status-only patch for a call this client never drew opens no card', () => {
+    // omp 19.7.0 closes an unpublished approval under an `omp-side:` id after
+    // the permission dialog; the client drew a dialog, not a tool card.
+    const mapper = new AcpFrameMapper();
+    expect(mapper.mapUpdate({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'omp-side:1',
+      status: 'completed',
+    })).toEqual([]);
+  });
+
   test('a call announced already-completed is closed once, not left spinning', () => {
     // Some agents send ONE `tool_call` with status completed and no update.
     // The old mapper kept it open, so the turn's cleanup closed it as an error.

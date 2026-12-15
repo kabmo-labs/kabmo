@@ -95,6 +95,32 @@ describe('ACP permission gating', () => {
     expect(dialogs(events)).toBe(1);
   });
 
+  test('a permission patch linking a published card uses that card kind', async () => {
+    const { session } = mountSession();
+    (session as unknown as PermissionHost).accessMode = 'write';
+    session.mapUpdate({
+      sessionUpdate: 'tool_call',
+      toolCallId: 'edit-1',
+      name: 'edit',
+      title: 'edit',
+      kind: 'edit',
+      status: 'pending',
+      rawInput: { input: '@@:open a.ts\n@@:find\nx\n@@:rep\ny' },
+      locations: [{ path: '/tmp/a.ts' }],
+    });
+    const answer = await (session as unknown as PermissionHost).onClientRequest(15, 'session/request_permission', {
+      sessionId: 'acp-1',
+      toolCall: {
+        toolCallId: 'edit-1',
+        status: 'pending',
+        rawInput: { input: '@@:open a.ts\n@@:find\nx\n@@:rep\ny' },
+        locations: [{ path: '/tmp/a.ts' }],
+      },
+      options: [{ optionId: 'allow', kind: 'allow_once' }],
+    });
+    expect(answer).toMatchObject({ answered: true, result: { outcome: { outcome: 'selected' } } });
+  });
+
   test('a prompt carrying the access pick adopts it before the turn', async () => {
     const { session, turn } = mountSession();
     await session.send({ type: 'prompt', message: 'hi', accessMode: 'yolo' });
