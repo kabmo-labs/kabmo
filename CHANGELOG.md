@@ -4,6 +4,20 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.72.1](https://github.com/kabmo-labs/kabmo/compare/v0.72.0...v0.72.1) — 2026-12-15
+
+### Changed
+
+* **fs:** move the capped file walk into its own route module ([955bc00](https://github.com/kabmo-labs/kabmo/commit/955bc00634ab168c428dfe71008cb56479b7f78c)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** drop the tui outcome connector when nothing precedes it ([cf90fa5](https://github.com/kabmo-labs/kabmo/commit/cf90fa5833f1118b49cb32837fc4e1c308ae4453)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **editor:** retheme default drawio paint in dark mode ([4362045](https://github.com/kabmo-labs/kabmo/commit/43620452c223dd6840e792e26ade7f909d859fd1)) (thanks [@rajebdev](https://github.com/rajebdev)), closes [#000000](https://github.com/kabmo-labs/kabmo/issues/000000)
+* **linux:** destructure the preset sound as bytes and name ([6a3c7bb](https://github.com/kabmo-labs/kabmo/commit/6a3c7bbcb2c2de2adee7e37412d75137440cefc8)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **notifications:** play selected sounds in native shell banners ([cac1a6c](https://github.com/kabmo-labs/kabmo/commit/cac1a6ce7e842d3e8d3d28562ab34153d1aa644c)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **workspace:** show dot folders in the repo folder picker ([4d231e4](https://github.com/kabmo-labs/kabmo/commit/4d231e41a44206eaba390fd2255016a8d4e7c88d)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.72.0](https://github.com/kabmo-labs/kabmo/compare/v0.71.0...v0.72.0) — 2026-12-14
 
 ### Added
