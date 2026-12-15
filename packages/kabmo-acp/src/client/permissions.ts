@@ -50,6 +50,8 @@ export interface PermissionDialog {
   message: string;
   options: string[];
   optionIds: string[];
+  /** The shared gate marker: this is a permission request, not a question. */
+  approval: true;
 }
 
 /** One dialog, from the request it parks. Shared by `add` and the replay so a
@@ -63,6 +65,7 @@ function dialogFor(entry: PendingPermission): PermissionDialog {
     message: describePermission(entry.toolCall),
     options: entry.options.map((option) => option.name ?? option.optionId),
     optionIds: entry.options.map((option) => option.optionId),
+    approval: true,
   };
 }
 
@@ -70,6 +73,8 @@ export class PendingPermissions {
   private readonly entries: PendingPermission[] = [];
   /** Standing "always allow" decisions, keyed by the call the dialog showed. */
   readonly grants = new PermissionGrants();
+  /** The operator's "approve all for this session" decision. */
+  approveAll = false;
 
   /** Register one agent request and describe the dialog the client must draw. */
   add(id: AcpId, sessionId: string, params: Record<string, unknown>): PermissionDialog {

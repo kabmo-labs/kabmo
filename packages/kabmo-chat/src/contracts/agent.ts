@@ -326,6 +326,8 @@ export type ExtensionDialogResponse =
   | { confirmed: boolean }
   | { optionId: string }
   | { cancelled: true }
+  /** Approve this gate AND every later permission request for the session. */
+  | { approveAll: true }
   /** One `ask` answer per question, in question order (grouped ask mode). */
   | { answers: { id: string; selectedOptions: string[]; customInput?: string }[] }
   /**

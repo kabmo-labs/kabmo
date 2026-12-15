@@ -22,6 +22,9 @@
 
 import { configOption, promptBlocks } from '@kabmo-labs/kabmo-acp/prompt/prompt';
 import { acpOptionValues } from '@kabmo-labs/kabmo-acp/protocol/protocol';
+import { approveAllAcpDialogs } from '@kabmo-labs/kabmo-acp/session-core/session-approvals';
+import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
+import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import { notePromptTitle } from '@kabmo-labs/kabmo-harness/session/session-title.server';
 import { isApprovalMode, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { AcpConfigOption, AcpSessionModeState } from '@kabmo-labs/kabmo-acp/protocol/protocol';
@@ -59,6 +62,10 @@ export interface AcpCommandHost {
   resolvePermission(dialogId: string, confirmed: boolean, optionId?: string): unknown;
   /** Answer a parked elicitation. False means the id named an approval. */
   resolveElicitation(dialogId: string, command: Record<string, unknown>): boolean;
+  /** The approval queue and its transports, for "approve all for this session". */
+  permissions?: PendingPermissions;
+  respond?(id: string | number, result: unknown): void;
+  emit?(event: AgentEvent): void;
   webState(): Record<string, unknown>;
   /** The agent's own slash-command list, when it published one. */
   agentCommands: { name: string; description?: string; inputHint?: string }[];
@@ -194,6 +201,18 @@ const defaultBlocks = async (message: string, images: unknown): Promise<unknown[
         // also the side that rendered the options. `optionId` is the option the
         // operator clicked; `confirmed` is the yes/no fallback.
         const id = typeof command.id === 'string' ? command.id : '';
+        if (command.approveAll === true) {
+          if (!host.permissions || !host.respond || !host.emit) {
+            throw new Error('This session cannot approve all requests');
+          }
+          await approveAllAcpDialogs({
+            sessionId: host.sessionId,
+            permissions: host.permissions,
+            respond: host.respond.bind(host),
+            emit: host.emit.bind(host),
+          });
+          return null;
+        }
         const optionId = typeof command.optionId === 'string' ? command.optionId : undefined;
         const confirmed = command.confirmed === true || command.value === 'allow';
         // Elicitation answers arrive on the same command channel; its id is a

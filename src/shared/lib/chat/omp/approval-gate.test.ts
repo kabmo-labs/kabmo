@@ -31,6 +31,10 @@ describe('isApprovalGateFrame', () => {
   test('an approval prompt is a gate', () => {
     expect(isApprovalGateFrame({ title: RESTRICTED_READ, options: ['Approve', 'Deny'] })).toBe(true);
     expect(isApprovalGateFrame({ title: BASH_GATE, options: ['Approve', 'Deny'] })).toBe(true);
+    // omp offers a scoped choice when the approval scope allows one.
+    expect(
+      isApprovalGateFrame({ title: BASH_GATE, options: ['Approve', 'Approve write for this session', 'Deny'] })
+    ).toBe(true);
   });
 
   test('an ask question is not a gate', () => {

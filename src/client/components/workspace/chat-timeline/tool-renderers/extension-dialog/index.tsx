@@ -110,6 +110,10 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
     [onRespond, request]
   );
 
+  const approveAll = useCallback(() => {
+    onRespond(request, { approveAll: true });
+  }, [onRespond, request]);
+
   const handleSelectOption = useCallback(
     (option: string) => {
       setSelectedOption(option);
@@ -266,6 +270,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
             optionsLength={options.length}
             selectedOption={selectedOption}
             hasCustomAnswer={customValue.trim().length > 0}
+            {...(isApprovalGate ? { onApproveAll: approveAll } : {})}
             onCancel={cancel}
             onSubmit={submitValue}
           />

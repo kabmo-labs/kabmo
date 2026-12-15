@@ -135,6 +135,51 @@ describe('omp\'s tool-approval gate', () => {
   });
 });
 
+describe('approve all for this session', () => {
+  test('a gate offers it and sends the session-wide decision', async () => {
+    const sent: unknown[] = [];
+    await act(async () => {
+      render(h(ExtensionDialog, { request: BASH_GATE, onRespond: (_request, response) => sent.push(response) }), container);
+    });
+    const button = [...container.querySelectorAll('button')]
+      .find((candidate) => candidate.textContent?.includes('Approve all for this session'));
+    expect(button).toBeDefined();
+    await act(async () => {
+      button!.click();
+    });
+    expect(sent).toEqual([{ approveAll: true }]);
+  });
+
+  test('an ask question does not offer it', () => {
+    draw(QUESTION);
+    expect(container.textContent).not.toContain('Approve all for this session');
+  });
+
+  test('an ACP permission confirm offers it beside the agent\'s own choices', async () => {
+    const sent: unknown[] = [];
+    const acp: ExtensionUiDialogRequest = {
+      type: 'extension_ui_request',
+      id: 'acp-1',
+      method: 'confirm',
+      title: 'Run build',
+      message: 'Run the build?',
+      options: ['Allow once', 'Always allow', 'Reject'],
+      optionIds: ['once', 'always', 'reject'],
+      approval: true,
+    };
+    await act(async () => {
+      render(h(ExtensionDialog, { request: acp, onRespond: (_request, response) => sent.push(response) }), container);
+    });
+    const button = [...container.querySelectorAll('button')]
+      .find((candidate) => candidate.textContent?.includes('Approve all for this session'));
+    expect(button).toBeDefined();
+    await act(async () => {
+      button!.click();
+    });
+    expect(sent).toEqual([{ approveAll: true }]);
+  });
+});
+
 describe('the gate\'s answer', () => {
   test('a typed answer cannot answer a gate — it is always a deny', async () => {
     const sent: unknown[] = [];

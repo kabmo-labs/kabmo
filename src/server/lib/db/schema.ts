@@ -32,6 +32,7 @@ import { ensureConnectSchema } from '@/server/lib/connect/devices.server';
 import { ensureAccountsSchema } from '@kabmo-labs/kabmo-auth/server/accounts';
 import { ensureWorkspaceTenancySchema } from '@/server/lib/workspace/tenancy-schema.server';
 import { ensureAcpGrantSchema } from '@kabmo-labs/kabmo-acp/session-core/grants.server';
+import { ensureSessionApprovalSchema } from '@kabmo-labs/kabmo-session/approval';
 import { migrateWorkspaceFolderColumns } from '@/shared/lib/workspace/schema-migrations';
 import { migrateSessionStreamStateColumns } from '@/shared/lib/omp/session/schema-migrations';
 
@@ -213,6 +214,8 @@ export async function initSchema(db: DbClient): Promise<void> {
   await ensureConnectSchema(db);
   // An ACP "always allow" decision survives the child it was made to.
   await ensureAcpGrantSchema(db);
+  // The chat-wide "approve all" decision survives every harness respawn.
+  await ensureSessionApprovalSchema(db);
   await db.exec(`
     CREATE TABLE IF NOT EXISTS files (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

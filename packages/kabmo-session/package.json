@@ -4,6 +4,8 @@
   "type": "module",
   "description": "The session family: 4 previously separate modules in one package.",
   "exports": {
+    "./approval": "./src/approval/session-approval.server.ts",
+    "./approval/session-approval.server": "./src/approval/session-approval.server.ts",
     "./deleted": "./src/deleted/deleted-sessions.server.ts",
     "./deleted/deleted-sessions.server": "./src/deleted/deleted-sessions.server.ts",
     "./lifecycle": "./src/lifecycle/lifecycle.server.ts",

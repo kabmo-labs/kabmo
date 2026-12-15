@@ -33,11 +33,10 @@ export function ExtensionDialogHeader({
   // one (19.5.1+), and otherwise by the title AND the choice labels (see
   // `isApprovalGateFrame`): a model-authored question can carry the same
   // title, and that one is still a question.
-  const approval = isApprovalGateFrame({ title, options, approval: approvalFlag })
-    ? parseApprovalPrompt(title)
-    : null;
+  const gate = isApprovalGateFrame({ title, options, approval: approvalFlag });
+  const approval = gate ? parseApprovalPrompt(title) : null;
   const heading = approval ? `Allow ${approval.tool}` : title || methodLabel;
-  const subtitle = approval
+  const subtitle = gate
     ? 'The agent wants to run this. Review it before you allow.'
     : 'Autonomous agent inquiry requiring user confirmation';
 

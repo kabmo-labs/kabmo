@@ -1,0 +1,98 @@
+/**
+ * @license
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * "Approve all for this session" on the omp RPC transport.
+ *
+ * omp parks the whole command loop on an approval `select`, so the flag alone
+ * would leave every dialog already on screen — and every tool call behind it —
+ * blocked. This module answers the parked approvals, tells other tabs to drop
+ * them, and then answers every later approval before it is forwarded to a
+ * client. The decision is persisted by the caller's spawn path; without that, an
+ * idle reclaim or a model recovery would ask the operator again.
+ */
+
+import { isApprovalGateFrame } from '@/shared/lib/chat/omp/approval-gate';
+import { saveSessionApproveAll } from '@kabmo-labs/kabmo-session/approval';
+import type { RpcProcess } from '@kabmo-labs/kabmo-omp/rpc-process/process';
+import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
+
+/** The fields this module reads from an `extension_ui_request`. */
+interface ApprovalFrame {
+  id?: unknown;
+  title?: unknown;
+  options?: unknown;
+  approval?: unknown;
+}
+
+/** The label omp's own answer parser accepts as "allow", or null. */
+function approvalLabel(frame: ApprovalFrame): string | null {
+  const options = Array.isArray(frame.options)
+    ? frame.options.filter((option): option is string => typeof option === 'string')
+    : [];
+  const title = typeof frame.title === 'string' ? frame.title : null;
+  if (!isApprovalGateFrame({ title, options, approval: frame.approval === true })) return null;
+  return options.find((option) => /^(approve|allow|yes)\b/i.test(option.trim())) ?? null;
+}
+
+/** The wrapper slice a frame-time auto-answer needs. */
+export interface RpcAutoApprovalHost {
+  autoApproveAll?: boolean;
+  proc: Pick<RpcProcess, 'sendFrame'>;
+}
+
+/** Answer an approval frame without forwarding it. True means "consumed". */
+export function autoApproveRpcFrame(host: RpcAutoApprovalHost, frame: AgentEvent): boolean {
+  if (host.autoApproveAll !== true) return false;
+  const approval = frame as ApprovalFrame;
+  const id = typeof approval.id === 'string' ? approval.id : '';
+  const value = approvalLabel(approval);
+  if (!id || !value) return false;
+  host.proc.sendFrame({ type: 'extension_ui_response', id, value });
+  return true;
+}
+
+/** The wrapper slice the click's own command needs. */
+export interface RpcApproveAllHost extends RpcAutoApprovalHost {
+  readonly sessionId: string;
+  emit(event: AgentEvent): void;
+  getPendingUiDialogs(): unknown[];
+  resolvePendingUiDialog(id: string): void;
+}
+
+/**
+ * Enable session-wide approval and release every approval already parked.
+ *
+ * A save failure is reported, not hidden: the live child keeps approving, but
+ * the next respawn would ask again, and the operator needs to know why.
+ */
+export async function approveAllRpcDialogs(host: RpcApproveAllHost): Promise<void> {
+  const parked = host.getPendingUiDialogs().flatMap((frame) => {
+    const approval = frame as ApprovalFrame;
+    const id = typeof approval.id === 'string' ? approval.id : '';
+    const value = approvalLabel(approval);
+    return id && value ? [{ id, value }] : [];
+  });
+  host.autoApproveAll = true;
+  for (const { id, value } of parked) {
+    host.proc.sendFrame({ type: 'extension_ui_response', id, value });
+    host.resolvePendingUiDialog(id);
+    host.emit({
+      type: 'extension_ui_request',
+      id: `approve-all-${id}`,
+      method: 'cancel',
+      targetId: id,
+    } as unknown as AgentEvent);
+  }
+  try {
+    await saveSessionApproveAll(host.sessionId);
+  } catch (cause) {
+    host.emit({
+      type: 'notice',
+      level: 'error',
+      message: `This session keeps approving tools, but the choice could not be saved: ${cause instanceof Error ? cause.message : String(cause)}`,
+    });
+  }
+}

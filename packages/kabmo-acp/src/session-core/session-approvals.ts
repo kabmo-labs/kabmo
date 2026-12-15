@@ -16,6 +16,9 @@
 import { settlePermissionDialog } from '@kabmo-labs/kabmo-acp/session-config/session-config';
 import type { PendingPermissions } from '@kabmo-labs/kabmo-acp/client/permissions';
 import type { PendingElicitations } from '@kabmo-labs/kabmo-acp/client/elicitations';
+import { saveSessionApproveAll } from '@kabmo-labs/kabmo-session/approval';
+import type { AcpId } from '@kabmo-labs/kabmo-acp/protocol/protocol';
+import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import { ACP_CONFIG_EFFECTS } from './config-effects';
 
 /** The process slice answering a dialog needs. */
@@ -54,4 +57,47 @@ export function answerAcpDialog(
     ...(optionId ? { optionId } : {}),
     ...(grantSessionId ? { grantSessionId } : {}),
   }, ACP_CONFIG_EFFECTS);
+}
+
+/** The session slice "approve all" drives. */
+export interface AcpApproveAllHost {
+  readonly sessionId: string;
+  readonly permissions: PendingPermissions;
+  respond(id: AcpId, result: unknown): void;
+  emit(event: AgentEvent): void;
+}
+
+/**
+ * Answer every parked approval with its allow option, then auto-answer the
+ * requests that follow for the rest of the session.
+ *
+ * The agent parks a turn on each request, so clearing the flag alone would
+ * leave the dialogs already on screen blocking their tool calls. Every entry is
+ * drained and answered here; a `cancel` frame tells the other tabs to drop the
+ * dialogs this click just resolved.
+ */
+export async function approveAllAcpDialogs(host: AcpApproveAllHost): Promise<void> {
+  const drained = host.permissions.drain();
+  host.permissions.approveAll = true;
+  for (const entry of drained) {
+    const picked = host.permissions.optionFor(entry, true);
+    host.respond(entry.id, picked
+      ? { outcome: { outcome: 'selected', optionId: picked.optionId } }
+      : { outcome: { outcome: 'cancelled' } });
+    host.emit({
+      type: 'extension_ui_request',
+      id: `approve-all-${entry.requestId}`,
+      method: 'cancel',
+      targetId: entry.requestId,
+    } as unknown as AgentEvent);
+  }
+  try {
+    await saveSessionApproveAll(host.sessionId);
+  } catch (cause) {
+    host.emit({
+      type: 'notice',
+      level: 'error',
+      message: `This session keeps approving tools, but the choice could not be saved: ${cause instanceof Error ? cause.message : String(cause)}`,
+    });
+  }
 }

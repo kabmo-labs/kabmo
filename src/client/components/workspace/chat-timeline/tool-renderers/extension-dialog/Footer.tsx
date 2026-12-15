@@ -1,10 +1,12 @@
-import { CornerDownLeft, X } from 'lucide-preact';
+import { CheckCheck, CornerDownLeft, X } from 'lucide-preact';
 
 interface ExtensionDialogFooterProps {
   method: string;
   optionsLength: number;
   selectedOption: string | null;
   hasCustomAnswer?: boolean;
+  /** Present only on an approval gate: approve every later request too. */
+  onApproveAll?: () => void;
   onCancel: () => void;
   onSubmit: () => void;
 }
@@ -14,6 +16,7 @@ export function ExtensionDialogFooter({
   optionsLength,
   selectedOption,
   hasCustomAnswer = false,
+  onApproveAll,
   onCancel,
   onSubmit,
 }: ExtensionDialogFooterProps) {
@@ -67,6 +70,17 @@ export function ExtensionDialogFooter({
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2.5 ml-auto">
+        {onApproveAll && (
+          <button
+            type="button"
+            onClick={onApproveAll}
+            title="Approve this request and stop asking for the rest of this session"
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-ink/15 bg-canvas/30 px-3 py-1.5 text-[12px] font-medium text-ink/75 transition-colors hover:border-ink/30 hover:bg-canvas/60 hover:text-ink"
+          >
+            <CheckCheck size={12} className="opacity-60" />
+            <span>Approve all for this session</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onCancel}

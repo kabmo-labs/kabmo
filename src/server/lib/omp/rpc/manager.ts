@@ -27,6 +27,7 @@ import { syncRunModel as syncRunModelFor } from '@/server/lib/omp/rpc/run-model'
 import { reloadChildPlugins } from '@kabmo-labs/kabmo-omp/rpc-process/reload-plugins';
 import { noteRefusedPrompt } from '@/server/lib/omp/rpc/terminal-settle';
 import { noteAwaitingInput } from '@/server/lib/notifications/feed.server';
+import { approveAllRpcDialogs, autoApproveRpcFrame } from '@/server/lib/omp/rpc/approval-all';
 import { clearStreamStatus, type SessionRunModel } from '@kabmo-labs/kabmo-session/stream-state';
 import { GET_STATE_TIMEOUT_MS, IDLE_REAP_MS, READY_TIMEOUT_MS, SUBAGENT_STALE_MS, type AgentEvent, type EventListener, type RpcSessionState } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 
@@ -78,6 +79,8 @@ export class AgentSessionWrapper {
   // `extension_ui_request`, so a client that reloads mid-dialog can only learn
   // the id it must answer from here.
   private readonly pendingUiDialogs = new PendingUiDialogs();
+  /** The operator's "approve all for this session", hydrated at spawn. */
+  autoApproveAll = false;
   // Live subagents, folded from the frames omp streams after the subscription
   // set in initialize(). No other flag on this wrapper can see them, and an
   // idle reclaim or a spawn-mode reconcile must never kill a running subagent.
@@ -240,19 +243,18 @@ export class AgentSessionWrapper {
   private handleFrame(frame: RpcFrame): void {
     this.idle.reset();
     const event = frame as AgentEvent;
-    // The fold owns the state machine; this method only bookkeeps around it.
+    // "Approve all" answers the gate inside the child, so no client sees it.
+    if (autoApproveRpcFrame(this, event)) {
+      this.runSettle.noteFrame(event);
+      this.agentStartWatchdog.settleIfDone();
+      return;
+    }
+    // Both clocks read every frame (see `run-settle.server.ts`).
+    this.runSettle.noteFrame(event);
+    this.agentStartWatchdog.settleIfDone();
     const { suppressForward } = foldSessionFrame(this, event);
     // A refused prompt opens no turn; no agent_end will settle it.
     void noteRefusedPrompt(event, this.sessionId);
-    // The run-settle clock reads every frame: it is what tells a quiet run from
-    // one whose event stream stopped, and it is fed the retry waits omp
-    // announces. See `run-settle.server.ts`.
-    this.runSettle.noteFrame(event);
-    // A frame settled the dispatch, so the watchdog has nothing left to do.
-    this.agentStartWatchdog.settleIfDone();
-    // `suppressForward` withholds only the FRAME — a failed prompt response
-    // already emitted its own `prompt_error`, and Kabmo's own background
-    // rename must not surface its diagnostics.
     if (!suppressForward) this.emit(event);
   }
 
@@ -294,6 +296,7 @@ export class AgentSessionWrapper {
   }
 
   async send(command: Record<string, unknown>): Promise<unknown> {
+    if (command.approveAll === true) { this.idle.reset(); return approveAllRpcDialogs(this); }
     return dispatchSessionCommand(this, command);
   }
 

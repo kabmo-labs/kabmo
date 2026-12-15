@@ -1342,6 +1342,12 @@
       "@kabmo-labs/kabmo-sdk/testing/app": [
         "./packages/kabmo-sdk/src/testing/app.tsx"
       ],
+      "@kabmo-labs/kabmo-session/approval": [
+        "./packages/kabmo-session/src/approval/session-approval.server.ts"
+      ],
+      "@kabmo-labs/kabmo-session/approval/session-approval.server": [
+        "./packages/kabmo-session/src/approval/session-approval.server.ts"
+      ],
       "@kabmo-labs/kabmo-session/deleted": [
         "./packages/kabmo-session/src/deleted/deleted-sessions.server.ts"
       ],

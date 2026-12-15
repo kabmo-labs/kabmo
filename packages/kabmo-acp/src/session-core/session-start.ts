@@ -23,6 +23,7 @@ import type {
 } from './session-handshake';
 import { handshakeAcpSession } from './session-handshake';
 import { loadAcpGrants } from './grants.server';
+import { loadSessionApproveAll } from '@kabmo-labs/kabmo-session/approval';
 import type { IdleReaper } from '@kabmo-labs/kabmo-idle-reaper';
 
 /** The session slice a start drives: the handshake target, its clock and id. */
@@ -31,7 +32,7 @@ export interface AcpStartTarget extends AcpHandshakeTarget {
   idle: IdleReaper;
   /** The approval queue, so the grants earned in an earlier process are
    *  hydrated before the first `session/request_permission` can arrive. */
-  permissions?: { grants: { hydrate(keys: readonly string[]): void } };
+  permissions?: { grants: { hydrate(keys: readonly string[]): void }; approveAll: boolean };
 }
 
 export async function startAcpSession(
@@ -63,6 +64,10 @@ export async function startAcpSession(
   // "Always allow" is the operator's standing decision for this chat; a new
   // child must not ask again. Read once, before the session can take a prompt.
   target.permissions?.grants.hydrate(await loadAcpGrants(target.sessionId));
+  // The chat-wide decision outlives the child for the same reason.
+  if (target.permissions) {
+    target.permissions.approveAll = await loadSessionApproveAll(target.sessionId);
+  }
   // A slow handshake is not idleness: the window starts once it is usable.
   target.idle.reset(true);
   return { sessionId: target.sessionId };

@@ -41,6 +41,9 @@ export function preApprovedOption(
     ? Object.fromEntries(Object.entries(params.toolCall))
     : undefined;
   const options = Array.isArray(params.options) ? (params.options as PermissionOption[]) : [];
+  // "Approve all for this session" is the operator's answer to this session's
+  // gate, so it wins over every per-call grant and the access tier.
+  if (permissions?.approveAll) return allowOption(options);
   // A standing "always allow" is the operator's own answer to this exact call;
   // it wins over the tier, including one that would otherwise ask.
   if (permissions?.grants.has(permissionGrantKey(toolCall))) return allowOption(options, 'always');

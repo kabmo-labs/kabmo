@@ -26,6 +26,7 @@ import { acquireSessionLease } from '@/server/lib/omp/session/ownership.server';
 import { syncDiscoveryRootsWatch } from '@/server/lib/omp/config/roots-watch.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { mintAgentEnvironment, rememberAgentToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
+import { loadSessionApproveAll } from '@kabmo-labs/kabmo-session/approval';
 
 /** Consume the prewarmed process for `cwd` when its approval mode matches, or
  *  spawn a fresh session. The returned wrapper is already registered under its
@@ -63,6 +64,9 @@ export async function startNewRpcSession(
 
   const registry = ompSessionRegistry();
   const realSessionId = wrapper.sessionId;
+  // A claimed prewarmed child was built before this chat had an id, so its
+  // session-wide approval decision is read here, before the first prompt.
+  wrapper.autoApproveAll = await loadSessionApproveAll(realSessionId);
   // The prewarm was spawned without a claim (it had no session file); it is a
   // resumable session now. Registration below releases it with the wrapper.
   acquireSessionLease(realSessionId);

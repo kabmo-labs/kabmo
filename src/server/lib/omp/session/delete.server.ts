@@ -97,6 +97,8 @@ const SESSION_ROW_DELETES: readonly (readonly [string, string])[] = [
   // An ACP chat's standing "always allow" decisions. A deleted chat that kept
   // them would re-approve the same commands if its id were ever reused.
   ['acp_permission_grants', 'session_id'],
+  // A chat-wide "approve all" is scoped to the chat it was granted in.
+  ['session_approval_state', 'session_id'],
 ];
 
 async function purgeKabmoRows(db: DbClient, sessionId: string): Promise<number> {

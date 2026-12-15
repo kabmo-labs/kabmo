@@ -43,6 +43,8 @@ export interface SessionCommandHost extends WebStateHost {
   idle: { reset(force?: boolean): void };
   /** Forget a pending ask/approval dialog once its response is sent. */
   resolvePendingUiDialog(id: string): void;
+  /** The session-wide "approve all" decision, once the operator asked for it. */
+  autoApproveAll?: boolean;
   /** Dialogs omp is still blocked on. A live one wedges the child's command
    *  loop, so a command that waits on its ack must refuse instead. */
   getPendingUiDialogs(): unknown[];

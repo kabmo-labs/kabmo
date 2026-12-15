@@ -51,6 +51,12 @@ const APPROVAL_TITLE_PREFIX = 'allow tool:';
  */
 const APPROVAL_CHOICES = ['approve', 'deny'];
 
+/** omp's scoped choices keep the leading verb ("Approve write for this session"). */
+function isApprovalChoice(option: string): boolean {
+  const label = option.trim().toLowerCase();
+  return APPROVAL_CHOICES.some((choice) => label === choice || label.startsWith(`${choice} `));
+}
+
 /**
  * True for a frame omp raised as a tool-approval gate.
  *
@@ -83,7 +89,7 @@ export function isApprovalGateFrame(frame: {
   // A frame with no option list cannot be an approval gate: omp's gate always
   // carries its choices.
   if (!options || options.length === 0) return false;
-  return options.every((option) => APPROVAL_CHOICES.includes(option.trim().toLowerCase()));
+  return options.every(isApprovalChoice);
 }
 
 /** The approval prompt, split into the parts a reader needs. */

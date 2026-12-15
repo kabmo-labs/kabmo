@@ -24,6 +24,7 @@ import { noteHarnessLease } from '@kabmo-labs/kabmo-harness/lease/session-lease.
 import { acquireSessionLease } from '@/server/lib/omp/session/ownership.server';
 import { claimHarness } from '@kabmo-labs/kabmo-harness/registry';
 import { saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
+import { loadSessionApproveAll } from '@kabmo-labs/kabmo-session/approval';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { SelectedModel } from '@kabmo-labs/kabmo-model-contracts/models';
 import type { LiveSession } from '@/server/lib/omp/rpc/session-registry';
@@ -65,6 +66,9 @@ export async function spawnOnce(
   }
 
   const realSessionId = created.sessionId;
+  // The operator's "approve all" belongs to this chat, and every respawn must
+  // resume it before the first tool call can ask again.
+  created.autoApproveAll = await loadSessionApproveAll(realSessionId);
   // The claim follows the id omp REPORTED, whatever file the caller resumed and
   // even for a brand-new session: another instance resolves the session by the
   // id in the file header, and the placeholder Kabmo asked with would never be
