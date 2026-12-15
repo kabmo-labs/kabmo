@@ -1,5 +1,6 @@
 import { bindingsFor, type HandlerBinding } from '@/server/lib/route-adapter';
-import { browseDirectories, listDirectory, listFiles, readFile, readReferencedFile } from '@/server/routes/fs/read';
+import { listFiles } from '@/server/routes/fs/list';
+import { browseDirectories, listDirectory, readFile, readReferencedFile } from '@/server/routes/fs/read';
 import { resolveFileScope } from '@/server/routes/fs/scope';
 import { fileExists } from '@/server/routes/fs/exists';
 import { fileDigest } from '@/server/routes/fs/digest';
