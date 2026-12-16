@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-session/v1.0.1...kabmo-session/v1.1.0) — 2026-12-16
+
+### Added
+
+* **approval:** approve all permission requests for a session ([81013f0](https://github.com/kabmo-labs/kabmo/commit/81013f04db31f7e8c988cdcfe8c5aa28c2b7de29)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.0.1](https://github.com/kabmo-labs/kabmo/compare/kabmo-session/v1.0.0...kabmo-session/v1.0.1) — 2026-12-10
 
 ### Changed

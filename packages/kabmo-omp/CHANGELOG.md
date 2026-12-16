@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.7.0...kabmo-omp/v1.8.0) — 2026-12-16
+
+### Added
+
+* **approval:** approve all permission requests for a session ([81013f0](https://github.com/kabmo-labs/kabmo/commit/81013f04db31f7e8c988cdcfe8c5aa28c2b7de29)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.7.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.6.0...kabmo-omp/v1.7.0) — 2026-12-13
 
 ### Added

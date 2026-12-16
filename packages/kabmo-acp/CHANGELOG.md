@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.3.0...kabmo-acp/v1.4.0) — 2026-12-16
+
+### Added
+
+* **approval:** approve all permission requests for a session ([81013f0](https://github.com/kabmo-labs/kabmo/commit/81013f04db31f7e8c988cdcfe8c5aa28c2b7de29)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **acp:** link omp 19.7 permission patches to their published call ([e9567da](https://github.com/kabmo-labs/kabmo/commit/e9567dac1a305255caf5443fc86690f255d8c153)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.3.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.2.2...kabmo-acp/v1.3.0) — 2026-12-06
 
 ### Added
