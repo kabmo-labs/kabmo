@@ -38,6 +38,12 @@ describe('inlineFileReference', () => {
     expect(inlineFileReference('photo.tif')).toEqual({ path: 'photo.tif' });
   });
 
+  test('every audio container the viewer plays is a file', () => {
+    for (const name of ['voice.mp3', 'clip.m4a', 'tone.aac', 'sound.wav', 'memo.ogg', 'memo.oga', 'line.opus', 'song.flac', 'rec.weba']) {
+      expect(inlineFileReference(name)).toEqual({ path: name });
+    }
+  });
+
   test('`./` is stripped, because the tab resolves from the workspace root', () => {
     expect(inlineFileReference('./src/a.ts')).toEqual({ path: 'src/a.ts' });
   });
@@ -64,7 +70,7 @@ describe('inlineFileReference', () => {
       'src/unknown.xyz',
       'slides.pptx',
       'archive.zip',
-      'audio.mp3',
+      'movie.webm',
       'src/foo',
       'App',
       '--config.ts',
