@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.74.1](https://github.com/kabmo-labs/kabmo/compare/v0.74.0...v0.74.1) — 2026-12-16
+
+### Fixed
+
+* **sidebar:** keep sessions whose first message sits past the scan prefix ([295ec12](https://github.com/kabmo-labs/kabmo/commit/295ec121ace7b45b4384ba865a4239a3272c15db)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.74.0](https://github.com/kabmo-labs/kabmo/compare/v0.73.0...v0.74.0) — 2026-12-16
 
 ### Added
