@@ -31,6 +31,7 @@ import path from 'path';
 import { getDb } from '@/server/db.server';
 import { action as projectsAction, loader as projectsLoader } from '@/server/routes/settings/projects';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
+import { canTestPermissions } from '@/test-support/platform';
 import { removeDir } from '@/test-support/remove-dir';
 
 const ROOT = path.join(os.tmpdir(), 'omc-settings-projects-routes-test');
@@ -125,6 +126,33 @@ describe('settings projects route', () => {
     expect(await res.json()).toMatchObject({ code: 'directory_not_found' });
     expect((await db.get<{ project_path: string }>('SELECT project_path FROM workspace_folders WHERE id = ?', [id]))?.project_path)
       .toBe(AGENT_DIR);
+  });
+
+  test.skipIf(!canTestPermissions)('an unreadable directory is refused as permission denied', async () => {
+    const db = await getDb();
+    await db.run('INSERT INTO workspace_folders (name, is_expanded, project_path) VALUES (?, 1, ?)', ['bound', AGENT_DIR]);
+    const id = await folderId('bound');
+    const locked = path.join(ROOT, 'locked');
+    fs.mkdirSync(locked, { recursive: true });
+    fs.chmodSync(locked, 0o000);
+    try {
+      const res = await call(
+        projectsAction,
+        send(API, 'POST', { project: { folderId: id, projectPath: locked } }),
+      );
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({
+        code: 'permission_denied',
+        error: `Permission denied: ${locked}`,
+      });
+      expect(
+        (await db.get<{ project_path: string }>('SELECT project_path FROM workspace_folders WHERE id = ?', [id]))
+          ?.project_path,
+      ).toBe(AGENT_DIR);
+    } finally {
+      fs.chmodSync(locked, 0o755);
+      fs.rmSync(locked, { recursive: true, force: true });
+    }
   });
 
   test('a directory another workspace already holds is a 409 naming the holder', async () => {

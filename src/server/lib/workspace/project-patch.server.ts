@@ -31,6 +31,7 @@ import { getDb } from '@/server/db.server';
 import type { DbClient } from '@kabmo-labs/kabmo-db/client';
 import { projectPathKey } from '@kabmo-labs/kabmo-omp/paths';
 import { expandHome } from '@/server/routes/folders/create';
+import { checkWorkspaceDirectory } from '@/server/lib/workspace/directory.server';
 import { normalizeHexAccent } from '@/shared/lib/workspace/project-accent';
 import { parseFolderSettingsPatch, type FolderSettingsPatch } from '@/shared/lib/workspace/project-settings';
 
@@ -53,15 +54,6 @@ function isIconUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' || url.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
-/** True when the path is an existing directory (symlinks followed). */
-async function isDirectory(target: string): Promise<boolean> {
-  try {
-    return (await Bun.file(target).stat()).isDirectory();
   } catch {
     return false;
   }
@@ -121,13 +113,9 @@ export async function prepareProjectPatch(
 
   if (patch.projectPath) {
     const resolved = expandHome(patch.projectPath);
-    if (!(await isDirectory(resolved))) {
-      return {
-        ok: false,
-        status: 400,
-        error: `Directory does not exist: ${patch.projectPath}`,
-        code: 'directory_not_found',
-      };
+    const check = await checkWorkspaceDirectory(resolved, patch.projectPath);
+    if (!check.ok) {
+      return { ok: false, status: check.status, error: check.error, code: check.code };
     }
     const target = projectPathKey(resolved);
     const bound = await db.all<{ id: number; project_path: string | null }>(

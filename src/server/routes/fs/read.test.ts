@@ -19,7 +19,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
-import { readFile } from '@/server/routes/fs/read';
+import { listDirectory, readFile } from '@/server/routes/fs/read';
+import { canTestPermissions } from '@/test-support/platform';
 import { EDITOR_MAX_FILE_BYTES, PDF_MAX_FILE_BYTES } from '@kabmo-labs/kabmo-fs/media/file-kind';
 import { formatBytes } from '@kabmo-labs/kabmo-format/number';
 
@@ -43,6 +44,31 @@ function write(relPath: string, bytes: Uint8Array | string) {
   fs.writeFileSync(target, bytes);
   return target;
 }
+
+async function list(relPath: string) {
+  const url = new URL('http://localhost/api/fs/dir');
+  url.searchParams.set('root', DIR);
+  url.searchParams.set('path', relPath);
+  const res = await listDirectory({ request: new Request(url) } as never);
+  return { status: res.status, body: (await res.json()) as { error?: string; code?: string } };
+}
+
+describe('fs directory listing', () => {
+  test.skipIf(!canTestPermissions)('reports an unreadable directory as permission denied', async () => {
+    const locked = path.join(DIR, 'locked');
+    fs.mkdirSync(locked, { recursive: true });
+    fs.chmodSync(locked, 0o000);
+    try {
+      const { status, body } = await list('locked');
+
+      expect(status).toBe(403);
+      expect(body.code).toBe('permission_denied');
+      expect(body.error).toBe(`Permission denied: ${locked}`);
+    } finally {
+      fs.chmodSync(locked, 0o755);
+    }
+  });
+});
 
 describe('fs read gate', () => {
   test('a text file is returned as its content', async () => {

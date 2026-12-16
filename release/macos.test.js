@@ -107,6 +107,23 @@ describe('the table matches the tree', () => {
     expect(script).toContain('Kabmo.app');
   });
 
+  /**
+   * macOS TCC protects Desktop, Documents and Downloads. A missing usage
+   * description makes the folder request a silent denial (`scandir` → EPERM)
+   * instead of a consent prompt, so the server's terminal and workspace read
+   * fail with no way for the user to say yes.
+   */
+  test('the bundle declares why it reads macOS protected folders', () => {
+    const script = readFileSync(join(repoRoot, 'apps/macos/scripts/build-app.sh'), 'utf8');
+    for (const key of [
+      'NSDesktopFolderUsageDescription',
+      'NSDocumentsFolderUsageDescription',
+      'NSDownloadsFolderUsageDescription',
+    ]) {
+      expect(script).toContain(`<key>${key}</key>`);
+    }
+  });
+
   /** The publish body builds from the bump and names the assets from the same file. */
   test('the publish workflow names the asset from this version', () => {
     const body = readFileSync(join(repoRoot, '.github/workflows/publish-macos.yml'), 'utf8');

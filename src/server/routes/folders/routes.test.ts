@@ -28,6 +28,7 @@ import { getDb } from '@/server/db.server';
 import { action as createAction } from '@/server/routes/folders/create';
 import { action as mkdirAction } from '@/server/routes/folders/mkdir';
 import { removeDir } from '@/test-support/remove-dir';
+import { canTestPermissions } from '@/test-support/platform';
 
 // `tmpdir()` rather than a literal `/tmp`: on Windows there is no `/tmp`, so a
 // POSIX-literal root makes every write land at a path the OS resolves against
@@ -181,5 +182,28 @@ describe('POST /api/folders', () => {
 
     expect(status).toBe(200);
     expect(folderName(body)).toBe('projects');
+  });
+
+  test.skipIf(!canTestPermissions)('refuses an unreadable directory instead of binding it', async () => {
+    const locked = path.join(ROOT, 'locked');
+    fs.mkdirSync(locked, { recursive: true });
+    fs.chmodSync(locked, 0o000);
+    try {
+      const { status, body } = await call(createAction, 'http://localhost/api/folders', { path: locked });
+      expect(status).toBe(403);
+      expect(body).toEqual({ error: `Permission denied: ${locked}`, code: 'permission_denied' });
+
+      const child = await call(createAction, 'http://localhost/api/folders', {
+        path: path.join(locked, 'child'),
+      });
+      expect(child.status).toBe(403);
+      expect(child.body.code).toBe('permission_denied');
+    } finally {
+      fs.chmodSync(locked, 0o755);
+      fs.rmSync(locked, { recursive: true, force: true });
+    }
+
+    const db = await getDb();
+    expect(await db.all('SELECT id FROM workspace_folders')).toEqual([]);
   });
 });

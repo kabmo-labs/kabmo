@@ -17,6 +17,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
 import { browseDirectories } from '@/server/routes/fs/read';
+import { canTestPermissions } from '@/test-support/platform';
 
 const DIR = path.join(process.cwd(), 'tmp-browse-route');
 
@@ -31,7 +32,10 @@ async function browse(params: Record<string, string>) {
   const url = new URL('http://localhost/api/fs/browse');
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const res = await browseDirectories({ request: new Request(url) } as never);
-  return { status: res.status, body: (await res.json()) as { directories?: { name: string }[] } };
+  return {
+    status: res.status,
+    body: (await res.json()) as { directories?: { name: string }[]; error?: string; code?: string },
+  };
 }
 
 afterEach(() => {
@@ -57,5 +61,20 @@ describe('fs browse filter', () => {
     expect(body.directories?.map((entry) => entry.name).sort()).toEqual(
       ['.hidden', 'Library', 'node_modules', 'visible'].sort(),
     );
+  });
+
+  test.skipIf(!canTestPermissions)('reports an unreadable directory as permission denied', async () => {
+    const locked = path.join(DIR, 'locked');
+    fs.mkdirSync(locked, { recursive: true });
+    fs.chmodSync(locked, 0o000);
+    try {
+      const { status, body } = await browse({ path: locked });
+
+      expect(status).toBe(403);
+      expect(body.code).toBe('permission_denied');
+      expect(body.error).toBe(`Permission denied: ${locked}`);
+    } finally {
+      fs.chmodSync(locked, 0o755);
+    }
   });
 });

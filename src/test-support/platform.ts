@@ -49,3 +49,7 @@ export const describePosix = isWindows ? describe.skip : describe;
 
 /** `test`, skipped on Windows. */
 export const testPosix = isWindows ? test.skip : test;
+
+/** True when POSIX mode bits are enforced: not Windows and not root. */
+export const canTestPermissions =
+  !isWindows && (typeof process.getuid !== 'function' || process.getuid() !== 0);

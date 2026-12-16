@@ -14,8 +14,8 @@
  * name defaults to the lowercase basename of the path. When only `name` is
  * given, an unbound folder is created (no auto sessions).
  *
- * The path must exist and be a directory; no project discovery is implied —
- * the user explicitly chooses what to add.
+ * The path must exist, be a directory and be readable; no project discovery is
+ * implied — the user explicitly chooses what to add.
  *
  * The insert lives in `lib/workspace/register-folder.server.ts`, shared with
  * `POST /api/folders/clone`: both paths owe the same tombstone cleanup, watcher
@@ -32,6 +32,7 @@ import { homedir } from 'os';
 import { getDb } from '@/server/db.server';
 import { authenticatedAccount } from '@/server/lib/auth/guard';
 import { defaultFolderName, registerWorkspaceFolder } from '@/server/lib/workspace/register-folder.server';
+import { checkWorkspaceDirectory } from '@/server/lib/workspace/directory.server';
 
 /** `~` and `~/x` expanded against the OS home, then made absolute. */
 export function expandHome(value: string): string {
@@ -60,12 +61,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
   if (rawPath) {
     const candidate = expandHome(rawPath);
-    try {
-      if (!(await Bun.file(candidate).stat()).isDirectory()) {
-        return json({ error: `Not a directory: ${rawPath}`, code: 'not_a_directory' }, { status: 400 });
-      }
-    } catch {
-      return json({ error: `Directory does not exist: ${rawPath}`, code: 'directory_not_found' }, { status: 400 });
+    const check = await checkWorkspaceDirectory(candidate, rawPath);
+    if (!check.ok) {
+      return json({ error: check.error, code: check.code }, { status: check.status });
     }
     projectPath = candidate;
     if (!name) name = defaultFolderName(candidate);

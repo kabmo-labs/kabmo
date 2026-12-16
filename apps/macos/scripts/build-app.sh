@@ -104,6 +104,16 @@ __DOCUMENT_TYPES__
        and the iOS shell ships the same pair for the same reason. -->
   <key>NSMicrophoneUsageDescription</key>
   <string>Kabmo uses the microphone for composer dictation. Audio is sent to the server you configured and nowhere else.</string>
+  <!-- Workspaces and terminals run inside the local server, and macOS guards
+       these three folders behind TCC. A missing usage description turns the
+       request into a denial with no prompt (`scandir ~/Documents` -> EPERM),
+       not a consent question. -->
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Kabmo reads and edits projects you keep in your Desktop folder.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Kabmo reads and edits projects you keep in your Documents folder.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Kabmo reads and edits projects and downloaded files in your Downloads folder.</string>
   <!-- A plain HTTP server on loopback is the normal case; without this the
        webview refuses it under App Transport Security. -->
   <key>NSAppTransportSecurity</key>

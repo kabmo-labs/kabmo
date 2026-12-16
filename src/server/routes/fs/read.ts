@@ -6,6 +6,7 @@
 import { json, type LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { listDirectoryEntries } from '@/server/lib/fs/listing';
 import { errorResponse } from '@/server/lib/route-adapter';
+import { isPermissionDenied, permissionDenied } from '@/server/lib/fs/permission';
 import { stableMtime } from '@/server/lib/fs/write-conflict';
 import { contentHash } from '@/shared/lib/fs/content-hash';
 import { homedir } from 'os';
@@ -89,7 +90,10 @@ export async function browseDirectories({ request }: LoaderFunctionArgs) {
           (includeHidden || !HIDDEN_ENTRY_PREFIXES.some((prefix) => d.name.startsWith(prefix))),
       )
       .map((d) => d.name);
-  } catch {
+  } catch (error) {
+    if (isPermissionDenied(error)) {
+      return json(permissionDenied(current), { status: 403 });
+    }
     return json({ error: `Cannot read directory: ${current}`, code: 'unreadable' }, { status: 400 });
   }
 
@@ -142,6 +146,9 @@ export async function listDirectory({ request }: LoaderFunctionArgs) {
     const files = await listDirectoryEntries(fullPath, baseDir);
     return json({ files, isMock: mock, root: baseDir, path: targetPath });
   } catch (error) {
+    if (isPermissionDenied(error)) {
+      return json({ ...permissionDenied(fullPath), isMock: mock }, { status: 403 });
+    }
     console.error(error);
     return json({ error: 'Failed to read directory', isMock: mock }, { status: 500 });
   }
