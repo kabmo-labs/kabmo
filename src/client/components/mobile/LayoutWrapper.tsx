@@ -96,14 +96,15 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
   }, [stateSessionId]);
 
   // The two drawers as SCREENS: which one a request opens, whether that request
-  // was a header REVEAL, and how a finger drag previews it. Swiping is disabled
-  // while a full-screen surface owns the screen.
+  // was a header REVEAL, and how a finger drag summons or dismisses it. Swiping
+  // is disabled while a full-screen surface owns the screen: the main screen
+  // opens a drawer, and the open drawer swipes back to close.
   const drawers = useMobileDrawerReveals({
     dock,
     sessionId: stateSessionId,
     currentScreen,
     setCurrentScreen,
-    swipeEnabled: currentScreen === 'main' && !surfaceVisible && !settingsOpen,
+    swipeEnabled: !surfaceVisible && !settingsOpen,
   });
 
   const { pushToast } = useToasts();
@@ -248,7 +249,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
         />
       </div>
 
-      <div data-mobile-screen="drawer" {...drawers.sessionScreen}>
+      <div data-mobile-screen="drawer" {...drawers.sessionScreen} {...drawers.swipeHandlers}>
         <MobileSessionSidebar
           activeSessionId={sessionId}
           onSelectSession={handleSelectSession}
@@ -276,6 +277,7 @@ export function MobileLayoutWrapper({ onDesktopToggle, appSettings = {} }: Mobil
       {drawers.rightScreen.mounted && (
         <div
           data-mobile-screen="drawer"
+          {...drawers.swipeHandlers}
           className={drawers.rightScreen.className}
           style={drawers.rightScreen.style}
           data-presence={drawers.rightScreen.leaving ? 'leaving' : 'open'}

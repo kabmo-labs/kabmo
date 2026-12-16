@@ -16,7 +16,8 @@ import { Window } from 'happy-dom';
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { useState } from 'preact/hooks';
-import { useMobileDrawerSwipe, type MobileDrawerSwipe } from '@/client/components/mobile/mobile-drawer-swipe';
+import { useMobileDrawerSwipe } from '@/client/components/mobile/mobile-drawer-swipe';
+import type { MobileDrawerSwipe } from '@/client/components/mobile/mobile-drawer-swipe-model';
 import { dispatchBackGesture, type BackGestureEdge, type BackGesturePhase } from '@/client/lib/native/back';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 
@@ -27,11 +28,12 @@ let swipe: MobileDrawerSwipe;
 function Probe({ enabled = true }: { enabled?: boolean }) {
   const [screen, setScreen] = useState<'main' | 'session' | 'right'>('main');
   swipe = useMobileDrawerSwipe({
-    enabled: enabled && screen === 'main',
+    enabled,
     sessionOpen: screen === 'session',
     rightOpen: screen === 'right',
     openLeft: () => setScreen('session'),
     openRight: () => setScreen('right'),
+    closeDrawer: () => setScreen('main'),
   });
   return h('p', null, screen);
 }

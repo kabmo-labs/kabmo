@@ -640,7 +640,7 @@ Every one of these is a Kabmo feature that dies silently without it:
 | `onReceivedSslError` | a named refusal instead of a blank page |
 | `shouldOverrideUrlLoading` | external links leave the shell instead of replacing Kabmo — and a SUBFRAME is answered first, so the user browser panel's `<iframe>` keeps its page (`request.isForMainFrame`) |
 | `window.__kabmoBack()` | the back button closes the drawer / editor / settings first |
-| `window.__kabmoBackGesture()` + predictive back | on Android 14+ an edge swipe streams its edge and progress to the page, which drives the matching drawer live and claims the completed gesture; Android 13 gets the callback without the live phases, so the touch-origin claim still turns the finished gesture into a drawer |
+| `window.__kabmoBackGesture()` + predictive back | on Android 14+ an edge swipe streams its edge and progress to the page, which drives the drawer live (opening it from the main screen, closing it when already open) and claims the completed gesture; Android 13 gets the callback without the live phases, so the touch-origin claim still turns the finished gesture into a drawer |
 | `onTrimMemory` | the shell survives a low-memory moment instead of being killed: the renderer releases what it can rebuild, and a critical level also drops the HTTP cache and pauses timers (`TrimPolicy`) |
 
 The back button is a **page-delegated** decision: Kabmo's phone layout keeps its

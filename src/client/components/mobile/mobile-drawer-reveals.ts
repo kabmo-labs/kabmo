@@ -31,11 +31,11 @@ import { getSessionValue, setSessionKey } from '@/shared/lib/workspace/session-s
 import { DEFAULT_RIGHT_PANEL_TYPE } from '@/shared/lib/workspace/right-panels';
 import { armTerminalSoftKeyboard } from '@/client/components/workspace/terminal-panel/soft-keyboard';
 import { OPEN_PANEL_EVENT, phoneDrawerForPanel, type OpenPanelDetail } from '@/shared/lib/workspace/panel-open';
-import {
-  useMobileDrawerSwipe,
-  type MobileRightScreen,
-  type MobileScreenChrome,
-} from '@/client/components/mobile/mobile-drawer-swipe';
+import { useMobileDrawerSwipe } from '@/client/components/mobile/mobile-drawer-swipe';
+import type {
+  MobileRightScreen,
+  MobileScreenChrome,
+} from '@/client/components/mobile/mobile-drawer-swipe-model';
 import type { SwipeGestureHandlers } from '@/client/hooks/ui/swipe-gesture';
 import type { LeftDockHandle } from '@/client/hooks/workspace/left-dock';
 
@@ -53,7 +53,7 @@ export interface MobileDrawerReveals {
   openRightDrawer: () => void;
   /** `omp:open-panel` from a plugin's navbar readout, resolved by placement. */
   openNamedPanel: (panelKey: string) => void;
-  /** Touch handlers for the main screen's container. */
+  /** Touch handlers for every screen that can drive a drawer. */
   swipeHandlers: SwipeGestureHandlers;
   /** Chrome for the session screen, which stays mounted on purpose. */
   sessionScreen: MobileScreenChrome;
@@ -71,7 +71,7 @@ export interface MobileDrawerRevealInput {
   sessionId: string;
   currentScreen: MobileScreen;
   setCurrentScreen: (screen: MobileScreen) => void;
-  /** Whether the main screen owns the swipe (no overlay on top of it). */
+  /** Whether the current screen allows a drawer drag (no surface above it). */
   swipeEnabled: boolean;
 }
 
@@ -112,6 +112,9 @@ export function useMobileDrawerReveals({
     setLeft((count) => count + 1);
     setCurrentScreen('session');
   }, [setCurrentScreen]);
+
+  /** The reverse drag's target: back to the chat screen. */
+  const closeDrawer = useCallback(() => setCurrentScreen('main'), [setCurrentScreen]);
 
   /**
    * A plugin's navbar readout asking for its own panel.
@@ -159,6 +162,7 @@ export function useMobileDrawerReveals({
     rightOpen: currentScreen === 'right',
     openLeft: openSessionDrawer,
     openRight: openRightDrawer,
+    closeDrawer,
   });
 
   return {
