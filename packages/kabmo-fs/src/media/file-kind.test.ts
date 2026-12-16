@@ -32,9 +32,11 @@ import {
   getImageMimeType,
   getPaintableImageMimeType,
   getRawContentType,
+  getVideoMimeType,
   IMAGE_MIME_BY_EXT,
   SVG_MIME,
 } from './mime';
+
 
 const bytes = (...values: number[]): Uint8Array => new Uint8Array(values);
 
@@ -162,9 +164,31 @@ describe('getDocumentMimeType', () => {
   });
 });
 
+describe('getVideoMimeType', () => {
+  test('mp4 is the supported video extension', () => {
+    expect(getVideoMimeType('clip.mp4')).toBe('video/mp4');
+    expect(getVideoMimeType('CLIP.MP4')).toBe('video/mp4');
+  });
+
+  // Only MP4 is claimed: a container the browser cannot decode must not be
+  // routed to a player that would show a black frame.
+  test('other video extensions are not claimed yet', () => {
+    expect(getVideoMimeType('clip.webm')).toBeNull();
+    expect(getVideoMimeType('clip.mov')).toBeNull();
+    expect(getVideoMimeType('clip.mkv')).toBeNull();
+    expect(getVideoMimeType('clip.avi')).toBeNull();
+    expect(getVideoMimeType('a.ts')).toBeNull();
+    expect(getVideoMimeType(undefined)).toBeNull();
+  });
+});
+
 describe('getRawContentType', () => {
   test('an image keeps its image type', () => {
     expect(getRawContentType('shot.png')).toBe('image/png');
+  });
+
+  test('an mp4 is named so the video element can play it', () => {
+    expect(getRawContentType('clip.mp4')).toBe('video/mp4');
   });
 
   test('a document gets its document type', () => {

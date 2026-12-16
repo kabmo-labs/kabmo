@@ -141,6 +141,18 @@ describe('fs read gate', () => {
     expect(body.error).toContain('/api/fs/raw');
   });
 
+  test('an mp4 is pointed at the raw route instead of refused as binary', async () => {
+    // An MP4 header carries NULs, so the binary sniff would refuse it before
+    // the video branch is reached — the same failure the image and document
+    // branches exist to prevent.
+    write('clip.mp4', new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]));
+    const { status, body } = await read('clip.mp4');
+
+    expect(status).toBe(400);
+    expect(body.error).toContain('/api/fs/raw');
+    expect(body.kind).toBeUndefined();
+  });
+
   test('a directory is not a file, and is reported as not found', async () => {
     fs.mkdirSync(path.join(DIR, 'folder'), { recursive: true });
     const { status } = await read('folder');

@@ -42,6 +42,10 @@ const SvgPreview = lazy(() =>
 const ImageView = lazy(() =>
   import('@/client/components/workspace/editor/viewers/ImageView').then((m) => ({ default: m.ImageView })),
 );
+const VideoView = lazy(() =>
+  import('@/client/components/workspace/editor/viewers/VideoView').then((m) => ({ default: m.VideoView })),
+);
+
 const DrawioView = lazy(() =>
   import('@/client/components/workspace/editor/viewers/DrawioView').then((m) => ({ default: m.DrawioView })),
 );
@@ -76,8 +80,10 @@ export interface ViewerProps {
 export function hasViewerSurface(kind: ViewerKind): boolean {
   return (
     kind === 'image' ||
+    kind === 'video' ||
     kind === 'pdf' ||
     kind === 'docx' ||
+
     kind === 'spreadsheet' ||
     kind === 'csv' ||
     kind === 'svg' ||
@@ -116,6 +122,13 @@ export function ViewerSurface({
     return (
       <Suspense fallback={<Loading />}>
         <ImageView source={source} name={name} revision={revision} />
+      </Suspense>
+    );
+  }
+  if (kind === 'video') {
+    return (
+      <Suspense fallback={<Loading />}>
+        <VideoView source={source} name={name} revision={revision} />
       </Suspense>
     );
   }

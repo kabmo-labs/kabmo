@@ -116,6 +116,16 @@ describe('fs raw route', () => {
   // `content-range` and `accept-ranges`), so what this test pins is the part the
   // handler owns — an allowed PDF is streamed whole with its length and type,
   // which is what the range layer then slices.
+  test('an mp4 is streamed with the video content type', async () => {
+    write('clip.mp4', new Uint8Array(4096).fill(0x00));
+    const res = await raw('clip.mp4');
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('video/mp4');
+    expect(res.headers.get('content-length')).toBe('4096');
+    expect(res.headers.get('content-disposition')).toContain('inline');
+  });
+
   test('an allowed PDF is streamed with its type and length', async () => {
     write('report.pdf', new Uint8Array(4096).fill(0x25));
     const res = await raw('report.pdf');

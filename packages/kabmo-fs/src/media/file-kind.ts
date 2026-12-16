@@ -4,7 +4,8 @@
  */
 
 import { formatBytes } from '@kabmo-labs/kabmo-format/number';
-import { getDocumentMimeType, getFileExtension, getImageMimeType, SVG_MIME } from './mime';
+import { getDocumentMimeType, getFileExtension, getImageMimeType, getVideoMimeType, SVG_MIME } from './mime';
+
 
 /**
  * What the editor can DO with a file, decided from the path, its size and its
@@ -182,11 +183,12 @@ export const BINARY_SNIFF_BYTES = 8192;
  * leading bytes — the ONE classification the read route, the editor surface and
  * the drop target all branch on.
  *
- * `text`, `image` and `document` are openable; `binary` and `too-large` are not,
- * and each says why so the refusal can name the actual reason instead of "could
- * not read".
+ * `text`, `image`, `video` and `document` are openable; `binary` and `too-large`
+ * are not, and each says why so the refusal can name the actual reason instead
+ * of "could not read".
  */
-export type EditorFileKind = 'image' | 'document' | 'text' | 'binary' | 'too-large';
+export type EditorFileKind = 'image' | 'video' | 'document' | 'text' | 'binary' | 'too-large';
+
 
 /**
  * Classify a file for the editor.
@@ -220,6 +222,11 @@ export function classifyEditorFile(options: {
   head?: Uint8Array;
 }): EditorFileKind {
   if (getImageMimeType(options.path)) return 'image';
+  // A video is streamed through `/api/fs/raw` like an image — the `<video>`
+  // element range-fetches it and the page holds no buffer — so it is exempt
+  // from the text ceiling and from the binary sniff (MP4 is a container full
+  // of NUL bytes). Checked before the size test for the image's reason.
+  if (getVideoMimeType(options.path)) return 'video';
   if (options.size > (EDITOR_MAX_BYTES_BY_EXT[getFileExtension(options.path)] ?? EDITOR_MAX_FILE_BYTES)) {
     return 'too-large';
   }

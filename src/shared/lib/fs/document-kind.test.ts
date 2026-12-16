@@ -34,7 +34,10 @@ describe('viewerKindFor', () => {
     expect(viewerKindFor('a.csv')).toBe('csv');
     expect(viewerKindFor('a.tsv')).toBe('csv');
     expect(viewerKindFor('a.png')).toBe('image');
+    expect(viewerKindFor('clip.mp4')).toBe('video');
+    expect(viewerKindFor('CLIP.MP4')).toBe('video');
     expect(viewerKindFor('a.pdf')).toBe('pdf');
+
     expect(viewerKindFor('a.docx')).toBe('docx');
     expect(viewerKindFor('a.xls')).toBe('spreadsheet');
     expect(viewerKindFor('a.xlsx')).toBe('spreadsheet');
@@ -70,7 +73,8 @@ describe('viewerKindFor', () => {
   });
 
   test('every kind has a row in both lookup tables', () => {
-    const kinds: ViewerKind[] = ['code', 'markdown', 'html', 'svg', 'csv', 'image', 'pdf', 'docx', 'spreadsheet', 'drawio'];
+    const kinds: ViewerKind[] = ['code', 'markdown', 'html', 'svg', 'csv', 'image', 'video', 'pdf', 'docx', 'spreadsheet', 'drawio'];
+
     for (const kind of kinds) {
       expect(kind in BINARY_VIEWERS).toBe(true);
       expect(kind in RENDERED_VIEWERS).toBe(true);
@@ -83,6 +87,12 @@ describe('viewerKindFor', () => {
     // cannot be added to one table and forgotten in the other.
     expect(BINARY_VIEWERS.pdf).toBe(true);
     expect(BINARY_VIEWERS.image).toBe(true);
+    // A video is streamed to a `<video>` element, so it is a byte viewer with
+    // no text source and no eye toggle.
+    expect(BINARY_VIEWERS.video).toBe(true);
+    expect(RENDERED_VIEWERS.video).toBeUndefined();
+    expect(opensInPreview('video')).toBe(false);
+    expect(VIEWER_LABELS.video).toBe('Video');
     expect(BINARY_VIEWERS.csv).toBeUndefined();
     expect(RENDERED_VIEWERS.csv).toBe(true);
     expect(RENDERED_VIEWERS.pdf).toBeUndefined();

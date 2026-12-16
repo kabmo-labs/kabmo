@@ -4,6 +4,7 @@ import {
   FileArchive,
   FileCog,
   FileImage,
+  FilePlay,
   FileSpreadsheet,
   FileText,
   FileType,
@@ -12,7 +13,8 @@ import {
 } from 'lucide-preact';
 import type { ReactNode } from 'preact/compat';
 import { BRAND_ICONS, BRAND_VIEWBOX, type BrandIconName } from '@/shared/lib/icons/file-brand-paths';
-import { getImageMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
+import { getImageMimeType, getVideoMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
+
 
 interface FileIconProps {
   name: string;
@@ -171,6 +173,9 @@ export function FileIcon({ name, isFolder, isOpen, size = 14, className = '' }: 
   // so the icon stays the image glyph for it.
   if (getImageMimeType(lowerName) || lowerName.endsWith('.svg')) {
     return <FileImage size={size} className={className} />;
+  }
+  if (getVideoMimeType(lowerName)) {
+    return <FilePlay size={size} className={className} />;
   }
   if (lowerName.endsWith('.sh') || lowerName.endsWith('.bash')) {
     return <BrandIconSvg name="Gnubash" size={size} className={className} />;

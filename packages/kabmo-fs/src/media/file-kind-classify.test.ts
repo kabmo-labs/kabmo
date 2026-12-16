@@ -39,6 +39,14 @@ describe('classifyEditorFile', () => {
     expect(classifyEditorFile({ path: 'shot.png', size: 40 * 1024 * 1024 })).toBe('image');
   });
 
+  // An MP4 is a container full of NUL bytes and can be gigabytes; it is
+  // streamed to the `<video>` element by `/api/fs/raw`, so neither the binary
+  // sniff nor the text ceiling applies.
+  test('a video is classified video, exempt from sniff and size', () => {
+    expect(classifyEditorFile({ path: 'clip.mp4', size: 4096, head: bytes(0x00, 0x00, 0x00, 0x18) })).toBe('video');
+    expect(classifyEditorFile({ path: 'CLIP.MP4', size: 400 * 1024 * 1024 })).toBe('video');
+  });
+
   test('size is refused before the bytes are looked at', () => {
     const oversize = EDITOR_MAX_FILE_BYTES + 1;
     // Binary-looking head AND oversize: the size answer wins, because a file

@@ -50,6 +50,19 @@ export function getFileExtension(filePath: string | undefined | null): string {
 }
 
 /**
+ * Video containers the editor plays through a native `<video>` element, which
+ * streams the file from `/api/fs/raw` with range requests — nothing is
+ * buffered in the page.
+ *
+ * Deliberately MP4 only for now: the table is the one place an extension is
+ * added, and a format the browser cannot decode (AVI, WMV, MKV's H.264, HEVC
+ * on Chromium) must not be claimed as playable just because it is video.
+ */
+export const VIDEO_MIME_BY_EXT: Record<string, string> = {
+  mp4: 'video/mp4',
+};
+
+/**
  * MIME types for the documents the editor renders rather than edits — the ones
  * `/api/fs/raw` must label correctly, because the browser decides whether to
  * paint or download from `content-type`.
@@ -115,6 +128,13 @@ export function getImageMimeType(filePath: string | undefined | null): string | 
 }
 
 /**
+ * MIME type for a video path the `<video>` viewer plays, or null.
+ */
+export function getVideoMimeType(filePath: string | undefined | null): string | null {
+  return VIDEO_MIME_BY_EXT[getFileExtension(filePath)] ?? null;
+}
+
+/**
  * MIME type for a document the viewer paints (PDF, DOCX, XLSX/XLSM), or null.
  * Null is the "not one of those" answer, the same shape `getImageMimeType` uses.
  */
@@ -152,6 +172,7 @@ export function getPaintableImageMimeType(filePath: string | undefined | null): 
 export function getRawContentType(filePath: string | undefined | null): string | null {
   return (
     getPaintableImageMimeType(filePath) ??
+    getVideoMimeType(filePath) ??
     getDocumentMimeType(filePath) ??
     WEB_ASSET_MIME_BY_EXT[getFileExtension(filePath)] ??
     null

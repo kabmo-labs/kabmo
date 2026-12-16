@@ -197,7 +197,7 @@ export async function readFile({ request }: LoaderFunctionArgs) {
     // read, and Save is only disabled by `loadError`. Answering with mojibake
     // left a buffer the next save wrote straight back over the real file.
     const kind = await classifyForEditor(fullPath, cleanPath, stat.size);
-    if (kind === 'image' || kind === 'document') {
+    if (kind === 'image' || kind === 'video' || kind === 'document') {
       return json({ error: 'This file is served by /api/fs/raw' }, { status: 400 });
     }
     if (kind !== 'text') {
@@ -264,7 +264,7 @@ export async function readReferencedFile({ request }: LoaderFunctionArgs) {
     // has no text form either — its viewer takes the bytes from the drop's own
     // `File`, not from this route.
     const kind = await classifyForEditor(filePath, filePath, stat.size);
-    if (kind === 'image' || kind === 'document') {
+    if (kind === 'image' || kind === 'video' || kind === 'document') {
       return json({ error: 'This file is served by /api/fs/raw' }, { status: 400 });
     }
     if (kind !== 'text') {

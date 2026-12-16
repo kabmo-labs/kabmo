@@ -136,6 +136,20 @@ describe('resolveViewer', () => {
     expect(resolved.byteSource.url).toBeNull();
   });
 
+  test('a video is a streamed byte viewer with no cache-bust on its raw URL', () => {
+    const resolved = resolveViewer({ path: 'clip.mp4', root: '/ws' }, 3, 1);
+    expect(resolved.viewerKind).toBe('video');
+    expect(resolved.isBinaryViewer).toBe(true);
+    expect(resolved.isImage).toBe(false);
+    expect(resolved.imageUrl).toBeNull();
+    expect(resolved.byteSource.url).toContain('/api/fs/raw');
+    expect(resolved.byteSource.url).toContain('path=clip.mp4');
+    expect(resolved.byteSource.url).not.toContain('&v=');
+    // The byte source is the generic one; the video viewer prefers `url` and
+    // only falls back to `loadBytes` for a handle-backed tab.
+    expect(resolved.byteSource.loadBytes).not.toBeNull();
+  });
+
   test('a document viewer takes the source object, not an imageUrl', () => {
     const resolved = resolveViewer({ path: 'report.pdf', root: '/ws' }, 3, 1);
     expect(resolved.isImage).toBe(false);

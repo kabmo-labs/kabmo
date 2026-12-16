@@ -20,7 +20,8 @@
  * file has a rendered form.
  */
 
-import { getFileExtension, getImageMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
+import { getFileExtension, getImageMimeType, getVideoMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
+
 
 /**
  * The surface that draws a file.
@@ -35,6 +36,7 @@ export type ViewerKind =
   | 'svg'
   | 'csv'
   | 'image'
+  | 'video'
   | 'pdf'
   | 'docx'
   | 'spreadsheet'
@@ -77,6 +79,7 @@ const DRAWIO_EXTENSIONS: Record<string, true> = { drawio: true, dio: true };
  */
 export const BINARY_VIEWERS: Record<ViewerKind, true | undefined> = {
   image: true,
+  video: true,
   pdf: true,
   docx: true,
   spreadsheet: true,
@@ -107,6 +110,7 @@ export const RENDERED_VIEWERS: Record<ViewerKind, true | undefined> = {
   drawio: true,
   code: undefined,
   image: undefined,
+  video: undefined,
   pdf: undefined,
   docx: undefined,
   spreadsheet: undefined,
@@ -132,6 +136,7 @@ export const DEFAULT_PREVIEW: Record<ViewerKind, true | undefined> = {
   html: undefined,
   code: undefined,
   image: undefined,
+  video: undefined,
   pdf: undefined,
   docx: undefined,
   spreadsheet: undefined,
@@ -165,6 +170,7 @@ export const VIEWER_LABELS: Record<ViewerKind, string> = {
   svg: 'SVG',
   csv: 'CSV',
   image: 'Image',
+  video: 'Video',
   pdf: 'PDF',
   docx: 'Document',
   spreadsheet: 'Spreadsheet',
@@ -188,6 +194,7 @@ export function viewerKindFor(filePath: string | undefined | null): ViewerKind {
   if (MARKDOWN_EXTENSIONS[ext]) return 'markdown';
   if (HTML_EXTENSIONS[ext]) return 'html';
   if (getImageMimeType(filePath)) return 'image';
+  if (getVideoMimeType(filePath)) return 'video';
   if (ext === 'pdf') return 'pdf';
   if (DOCX_EXTENSIONS[ext]) return 'docx';
   if (SHEET_EXTENSIONS[ext]) return 'spreadsheet';
