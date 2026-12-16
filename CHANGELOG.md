@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.74.0](https://github.com/kabmo-labs/kabmo/compare/v0.73.0...v0.74.0) — 2026-12-16
+
+### Added
+
+* **approval:** approve all permission requests for a session ([81013f0](https://github.com/kabmo-labs/kabmo/commit/81013f04db31f7e8c988cdcfe8c5aa28c2b7de29)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **acp:** link omp 19.7 permission patches to their published call ([e9567da](https://github.com/kabmo-labs/kabmo/commit/e9567dac1a305255caf5443fc86690f255d8c153)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.73.0](https://github.com/kabmo-labs/kabmo/compare/v0.72.1...v0.73.0) — 2026-12-15
 
 ### Added
