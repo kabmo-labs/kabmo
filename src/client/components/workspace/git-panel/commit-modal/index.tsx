@@ -8,23 +8,30 @@ import { computeCommitLanes } from '@/shared/lib/fs/git-graph';
 import { useCommitPagination } from '@/client/hooks/workspace/commit-pagination';
 import { useCommitInteractions } from '@/client/hooks/workspace/commit-interactions';
 import { useCommitExpansion } from '@/client/hooks/workspace/commit-expansion';
+import { useCommitView } from '@/client/hooks/workspace/commit-view';
 
 interface GitCommitModalProps {
   output: CommitHistoryPage | null;
   onClose: () => void;
-  onRefresh?: () => void;
   onExecuteAction?: (actionType: string, file?: string, extra?: Record<string, string>) => void;
   rootPath?: string;
   activeRepo?: string;
+  branches?: string[];
+  remoteBranches?: string[];
+  workspaceBranch?: string;
+  detached?: boolean;
 }
 
 export function GitCommitModal({
   output,
   onClose,
-  onRefresh,
   onExecuteAction,
   rootPath,
   activeRepo,
+  branches = [],
+  remoteBranches = [],
+  workspaceBranch = 'main',
+  detached = false,
 }: GitCommitModalProps) {
   // Escape closes the dialog, as every other dialog in the app does. The
   // listener lives on `document` because the card itself is not focusable and
@@ -38,36 +45,22 @@ export function GitCommitModal({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [output, onClose]);
 
-  if (!output) return null;
+  const {
+    isGraphMode,
+    isRefreshing,
+    selectedRef,
+    toggleMode,
+    selectRef,
+    refresh,
+  } = useCommitView({ output, workspaceBranch, detached, onExecuteAction });
 
-  /**
-   * The mode belongs to the PAGE, not to the component's lifetime.
-   *
-   * The modal stays mounted across opens (`GitPanel` renders it always and this
-   * returns null while `output` is null), so a `useState` seeded from the first
-   * title survived into every later page: History once, then Graph, and the
-   * second request rendered History — wrong heading, no graph columns
-   * (verified: `HEADINGS: ["(null)","History",…,"History"]` for a
-   * `Commit History` → `Git Graph` sequence). Deriving it during render rather
-   * than in an effect is what keeps the first paint of the new page correct
-   * instead of showing the previous page's mode for a frame.
-   */
-  const [page, setPage] = useState(() => ({
-    title: output.title,
-    graph: output.title.toLowerCase().includes('graph'),
-  }));
-  if (page.title !== output.title) {
-    setPage({ title: output.title, graph: output.title.toLowerCase().includes('graph') });
-  }
-  const isGraphMode = page.graph;
-  const setIsGraphMode = (graph: boolean) => setPage((current) => ({ ...current, graph }));
+  if (!output) return null;
 
   const [searchQuery, setSearchQuery] = useState('');
   // Which row is open — see `useCommitExpansion` for why nothing is expanded
   // until a row is clicked, why clicking the open row closes it, and why a new
   // page starts collapsed.
   const { expandedHash, toggleExpanded } = useCommitExpansion(output);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const {
     commits,
@@ -78,6 +71,7 @@ export function GitCommitModal({
   } = useCommitPagination({
     output,
     isGraphMode,
+    ref: output.ref,
     rootPath,
     activeRepo,
   });
@@ -225,12 +219,6 @@ export function GitCommitModal({
   const paddingLeft = 16;
   const graphWidth = isGraphMode ? (maxLane + 1) * laneWidth + paddingLeft * 2 : 36;
 
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    onRefresh?.();
-    setTimeout(() => setIsRefreshing(false), 600);
-  };
-
   return (
     <div
       data-mobile-history=""
@@ -251,16 +239,22 @@ export function GitCommitModal({
         {/* Header */}
         <Header
           isGraphMode={isGraphMode}
-          onToggleMode={setIsGraphMode}
+          onToggleMode={toggleMode}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onRefresh={handleRefresh}
+          onRefresh={refresh}
           onClose={onClose}
           isRefreshing={isRefreshing}
           totalCommits={filteredCommits.length}
           loadedCount={commits.length}
           totalCount={totalCount}
           hasMore={hasMore}
+          branchValue={selectedRef}
+          branches={branches}
+          remoteBranches={remoteBranches}
+          workspaceBranch={workspaceBranch}
+          detached={detached}
+          onSelectBranch={selectRef}
         />
 
         {/* Commits Container with Unified Continuous SVG Canvas.

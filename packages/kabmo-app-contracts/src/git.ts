@@ -133,6 +133,8 @@ export interface CommitHistoryPage {
   data: unknown[];
   hasMore?: boolean;
   total?: number;
+  /** Full ref the page was read from; absent means the mode's default scope. */
+  ref?: string;
 }
 
 export type GitViewMode = 'flat' | 'tree';

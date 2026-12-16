@@ -1,5 +1,6 @@
 import { GitMerge, History, RotateCw, Search, X } from 'lucide-preact';
 import { formatCommitCount } from '@/shared/lib/fs/commit-count';
+import { BranchPicker } from '@/client/components/workspace/git-panel/commit-modal/BranchPicker';
 
 interface HeaderProps {
   isGraphMode: boolean;
@@ -16,6 +17,12 @@ interface HeaderProps {
   /** The branch's real commit count, when the response carried it. */
   totalCount?: number;
   hasMore?: boolean;
+  branchValue?: string;
+  branches?: string[];
+  remoteBranches?: string[];
+  workspaceBranch?: string;
+  detached?: boolean;
+  onSelectBranch?: (ref: string) => void;
 }
 
 export function Header({
@@ -30,6 +37,12 @@ export function Header({
   loadedCount,
   totalCount,
   hasMore,
+  branchValue = '',
+  branches,
+  remoteBranches,
+  workspaceBranch,
+  detached,
+  onSelectBranch,
 }: HeaderProps) {
   // What the badge reports, in order of what is actually known:
   //   searching    → "12 of 50 loaded"  (matches, against the loaded page)
@@ -149,27 +162,38 @@ export function Header({
         </div>
       </div>
 
-      {/* Search Input Filter */}
-      <div className="relative mt-1">
-        <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink/55" aria-hidden="true" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.currentTarget.value)}
-          placeholder="Filter commits by message, author, or hash..."
-          aria-label="Filter commits"
-          className="w-full bg-ink/[0.03] border border-ink/15 rounded-md pl-8 pr-3 py-1.5 text-xs text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40 transition-colors font-mono"
+      {/* Branch Filter and Search Input */}
+      <div className="mt-1 flex flex-col gap-2 lg:flex-row lg:items-center">
+        <BranchPicker
+          isGraphMode={isGraphMode}
+          value={branchValue}
+          branches={branches}
+          remoteBranches={remoteBranches}
+          workspaceBranch={workspaceBranch}
+          detached={detached}
+          onChange={onSelectBranch ?? (() => {})}
         />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => onSearchChange('')}
-            aria-label="Clear filter"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/55 hover:text-ink cursor-pointer"
-          >
-            <X size={12} aria-hidden="true" />
-          </button>
-        )}
+        <div className="relative flex-1 min-w-0">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink/55" aria-hidden="true" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.currentTarget.value)}
+            placeholder="Filter commits by message, author, or hash..."
+            aria-label="Filter commits"
+            className="w-full bg-ink/[0.03] border border-ink/15 rounded-md pl-8 pr-3 py-1.5 text-xs text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40 transition-colors font-mono"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear filter"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/55 hover:text-ink cursor-pointer"
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

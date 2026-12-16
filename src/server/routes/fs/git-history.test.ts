@@ -49,23 +49,26 @@ function makeRepo(): string {
 interface CommitPage {
   data?: Array<{ message: string }>;
   total?: number;
+  ref?: string;
 }
 
-async function getPage(root: string, param: 'history' | 'graph'): Promise<CommitPage> {
+async function getPage(root: string, param: 'history' | 'graph', ref?: string): Promise<CommitPage> {
   const url = new URL('http://localhost/api/fs/git');
   url.searchParams.set('root', root);
   url.searchParams.set(param, '1');
   url.searchParams.set('limit', '20');
+  if (ref) url.searchParams.set('ref', ref);
   const res = await loader({ request: new Request(url) } as never);
   return (await res.json()) as CommitPage;
 }
 
-async function postPage(root: string, actionType: 'history' | 'graph'): Promise<CommitPage> {
+async function postPage(root: string, actionType: 'history' | 'graph', ref?: string): Promise<CommitPage> {
   const form = new FormData();
   form.set('root', root);
   form.set('repo', '.');
   form.set('actionType', actionType);
   form.set('limit', '20');
+  if (ref) form.set('ref', ref);
   const res = await action({ request: new Request('http://localhost/api/fs/git', { method: 'POST', body: form }) } as never);
   return (await res.json()) as CommitPage;
 }
@@ -94,5 +97,27 @@ describe('commit modal scope over the git routes', () => {
     expect(history.total).toBe(2);
     expect(graph.data?.map((c) => c.message).sort()).toEqual(['base', 'main work', 'side work']);
     expect(graph.total).toBe(3);
+  });
+
+  test('GET ref reads the selected branch without changing the workspace branch', async () => {
+    const repo = makeRepo();
+    const history = await getPage(repo, 'history', 'refs/heads/side');
+    const graph = await getPage(repo, 'graph', 'refs/heads/side');
+    expect(history.data?.map((c) => c.message)).toEqual(['side work', 'base']);
+    expect(history.total).toBe(2);
+    expect(history.ref).toBe('refs/heads/side');
+    expect(graph.data?.map((c) => c.message)).toEqual(['side work', 'base']);
+    expect(git(repo, 'symbolic-ref', '--short', 'HEAD')).toBe('main');
+  });
+
+  test('POST ref reads the selected branch without changing the workspace branch', async () => {
+    const repo = makeRepo();
+    const history = await postPage(repo, 'history', 'refs/heads/side');
+    const graph = await postPage(repo, 'graph', 'refs/heads/side');
+    expect(history.data?.map((c) => c.message)).toEqual(['side work', 'base']);
+    expect(history.total).toBe(2);
+    expect(history.ref).toBe('refs/heads/side');
+    expect(graph.data?.map((c) => c.message)).toEqual(['side work', 'base']);
+    expect(git(repo, 'symbolic-ref', '--short', 'HEAD')).toBe('main');
   });
 });

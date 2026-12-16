@@ -24,6 +24,7 @@ export interface GitReadResult {
   total?: number;
   limit?: number;
   skip?: number;
+  ref?: string;
   diff?: string;
 }
 
@@ -35,7 +36,9 @@ export async function fetchCommitsPage(
 ): Promise<GitReadResult> {
   const limit = parseInt((formData.get('limit') as string) || String(COMMIT_PAGE_SIZE), 10);
   const skip = parseInt((formData.get('skip') as string) || '0', 10);
-  const result = await fetchGitCommits(targetDir, limit, skip, type === 'graph' ? 'all' : 'head');
+  const ref = ((formData.get('ref') as string) || '').trim() || undefined;
+  const scope = ref ? 'ref' : type === 'graph' ? 'all' : 'head';
+  const result = await fetchGitCommits(targetDir, limit, skip, scope, ref);
   return {
     success: true,
     type,
@@ -44,6 +47,7 @@ export async function fetchCommitsPage(
     total: result.total,
     limit,
     skip,
+    ref,
   };
 }
 

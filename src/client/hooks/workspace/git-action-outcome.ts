@@ -68,6 +68,7 @@ export function useGitActionOutcome(options: GitActionOutcomeOptions): void {
         data: payload.data || [],
         hasMore: payload.hasMore,
         total: payload.total,
+        ref: payload.ref,
       });
       return;
     }

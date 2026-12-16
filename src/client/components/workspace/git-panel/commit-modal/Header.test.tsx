@@ -51,6 +51,10 @@ async function mount(isGraphMode: boolean): Promise<HTMLElement> {
         loadedCount: 50,
         totalCount: 1815,
         hasMore: true,
+        branchValue: isGraphMode ? '' : 'refs/heads/main',
+        branches: ['main'],
+        workspaceBranch: 'main',
+        onSelectBranch: () => {},
       }),
       container
     );
@@ -113,6 +117,11 @@ describe('commit modal header', () => {
     expect(el.querySelector('input[aria-label="Filter commits"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="Close commit history"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="Refresh commit history"]')).toBeTruthy();
+  });
+
+  test('each mode exposes its own branch picker', async () => {
+    expect((await mount(false)).querySelector('button[aria-label="History branch"]')).toBeTruthy();
+    expect((await mount(true)).querySelector('button[aria-label="Graph branch"]')).toBeTruthy();
   });
 
   test('the close glyph is the phone header control box', async () => {

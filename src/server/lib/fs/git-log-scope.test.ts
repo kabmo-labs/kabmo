@@ -76,6 +76,9 @@ describe('fetchGitCommits scope', () => {
     git(repo, 'checkout', '-q', 'main');
     write(repo, 'main.txt', 'main\n');
     commitAll(repo, 'main work');
+    const side = git(repo, 'rev-parse', 'side').trim();
+    git(repo, 'update-ref', 'refs/remotes/origin/side', side);
+    git(repo, 'tag', 'v-side', side);
     write(repo, 'base.txt', 'dirty\n');
     git(repo, 'stash', 'push', '-q', '-m', 'stash only');
   }, SEED_TIMEOUT_MS);
@@ -104,5 +107,33 @@ describe('fetchGitCommits scope', () => {
     expect(second.total).toBe(3);
     const seen = new Set([...first.commits, ...second.commits].map((c) => c.hash));
     expect(seen.size).toBe(3);
+  });
+
+  test('ref reads one branch, remote branch or tag only', async () => {
+    for (const ref of ['refs/heads/side', 'refs/remotes/origin/side', 'refs/tags/v-side']) {
+      const page = await fetchGitCommits(repo, 20, 0, 'ref', ref);
+      expect(page.commits.map((c) => c.message)).toEqual(['side work', 'base']);
+      expect(page.total).toBe(2);
+      expect(page.hasMore).toBe(false);
+    }
+  });
+
+  test('ref pagination counts the selected ref, not HEAD', async () => {
+    const first = await fetchGitCommits(repo, 1, 0, 'ref', 'refs/heads/side');
+    const second = await fetchGitCommits(repo, 1, 1, 'ref', 'refs/heads/side');
+    expect(first.commits.map((c) => c.message)).toEqual(['side work']);
+    expect(first.hasMore).toBe(true);
+    expect(first.total).toBe(2);
+    expect(second.commits.map((c) => c.message)).toEqual(['base']);
+    expect(second.hasMore).toBe(false);
+  });
+
+  test('ref rejects option-shaped, unknown, and shell-looking refs', async () => {
+    const empty = { commits: [], hasMore: false, total: 0 };
+    expect(await fetchGitCommits(repo, 20, 0, 'ref', '--all')).toEqual(empty);
+    expect(await fetchGitCommits(repo, 20, 0, 'ref', 'refs/heads/missing')).toEqual(empty);
+    const marker = path.join(repo, 'pwned');
+    expect(await fetchGitCommits(repo, 20, 0, 'ref', `refs/heads/x$(touch ${marker})`)).toEqual(empty);
+    expect(fs.existsSync(marker)).toBe(false);
   });
 });

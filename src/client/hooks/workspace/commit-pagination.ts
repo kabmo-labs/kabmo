@@ -6,6 +6,7 @@ import { normalizeCommits } from '@/shared/lib/fs/commit-row';
 interface UseCommitPaginationOptions {
   output: CommitHistoryPage | null;
   isGraphMode: boolean;
+  ref?: string;
   rootPath?: string;
   activeRepo?: string;
 }
@@ -21,6 +22,7 @@ interface UseCommitPaginationOptions {
 export function useCommitPagination({
   output,
   isGraphMode,
+  ref,
   rootPath,
   activeRepo,
 }: UseCommitPaginationOptions) {
@@ -59,6 +61,7 @@ export function useCommitPagination({
       formData.set('actionType', isGraphMode ? 'graph' : 'history');
       formData.set('limit', String(COMMIT_PAGE_SIZE));
       formData.set('skip', String(fetchedCount));
+      if (ref) formData.set('ref', ref);
       if (rootPath) formData.set('root', rootPath);
       if (activeRepo) formData.set('repo', activeRepo);
 
@@ -89,7 +92,7 @@ export function useCommitPagination({
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, hasMore, isGraphMode, fetchedCount, rootPath, activeRepo]);
+  }, [isLoadingMore, hasMore, isGraphMode, ref, fetchedCount, rootPath, activeRepo]);
 
   return {
     commits,

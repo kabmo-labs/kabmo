@@ -5,6 +5,7 @@ import { SAMPLE_GIT_COMMITS } from '@/client/data/mock/git-commits';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { runShell, shellOk } from '@/server/lib/fs/shell';
 import { GIT_ENV, runGit } from '@kabmo-labs/kabmo-git/runner/git-run';
+import { commitRefExists, commitRevisions, type CommitLogScope } from '@/server/lib/fs/git-commit-ref';
 
 /**
  * Header/body and record separators in the `git log` format below.
@@ -183,38 +184,40 @@ export interface FetchCommitsResult {
   total?: number;
 }
 
-export type CommitLogScope = 'head' | 'all';
-
-function commitRevisions(scope: CommitLogScope): string {
-  // Graph walks every branch/remote/tag; `--all` would also include refs/stash.
-  return scope === 'all' ? '--branches --remotes --tags HEAD' : 'HEAD';
-}
-
 export async function fetchGitCommits(
   targetDir: string,
   limit: number = COMMIT_PAGE_SIZE,
   skip: number = 0,
-  scope: CommitLogScope = 'head'
+  scope: CommitLogScope = 'head',
+  ref?: string
 ): Promise<FetchCommitsResult> {
+  if (scope === 'ref' && (!ref || !(await commitRefExists(targetDir, ref)))) {
+    return { commits: [], hasMore: false, total: 0 };
+  }
   try {
-    const revisions = commitRevisions(scope);
+    const revisions = commitRevisions(scope, ref);
     let total = 0;
     try {
-      const countOut = await runShell(`git rev-list --count ${revisions}`, { cwd: targetDir, timeout: 5000, env: GIT_ENV });
-      if (shellOk(countOut)) total = parseInt(countOut.stdout.trim(), 10) || 0;
+      const countOut = await runGit(['rev-list', '--count', ...revisions], { cwd: targetDir, timeout: 5000 });
+      if (countOut.exitCode === 0 && !countOut.error) total = parseInt(countOut.stdout.trim(), 10) || 0;
     } catch {
       total = 0;
     }
 
-    const result = await runShell(
-      `git log -n ${limit} --skip=${skip} --raw --numstat --date-order --pretty=format:"COMMIT_SPLIT|~|%H|~|%h|~|%an|~|%ad|~|%s|~|%D|~|%p%x1f%b%x1e" --date=format:"%b %d, %Y, %I:%M %p" ${revisions}`,
-      { cwd: targetDir, timeout: 15000 }
+    const result = await runGit(
+      [
+        'log', '-n', String(limit), `--skip=${skip}`, '--raw', '--numstat', '--date-order',
+        '--pretty=format:COMMIT_SPLIT|~|%H|~|%h|~|%an|~|%ad|~|%s|~|%D|~|%p%x1f%b%x1e',
+        '--date=format:%b %d, %Y, %I:%M %p',
+        ...revisions,
+      ],
+      { cwd: targetDir, timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
     );
 
     // A branch with no commits makes `git log` exit non-zero with "does not
     // have any commits yet" — an empty history, not a failure. Reading it as a
     // failure is what let the mock fallback below answer for a real repository.
-    if (!shellOk(result)) {
+    if (result.error || result.exitCode !== 0) {
       if (total === 0 && (await hasNoCommits(targetDir))) return { commits: [], hasMore: false, total: 0 };
       throw new Error(result.stderr || 'git log failed');
     }

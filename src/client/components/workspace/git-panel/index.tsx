@@ -207,12 +207,9 @@ export function GitPanel({ className = '', enabled = true, rootPath, refreshKey 
         }}
         viewingOutput={viewingOutput}
         onCloseOutput={() => setViewingOutput(null)}
-        onRefreshOutput={() => {
-          if (viewingOutput) {
-            executeAction(viewingOutput.title.toLowerCase().includes('graph') ? 'graph' : 'history');
-          }
-        }}
         onExecuteAction={(actionType, file, extra) => executeAction(actionType, file, extra)}
+        branches={branches}
+        remoteBranches={remoteBranches}
         branchModalOpen={branchModalOpen}
         onCloseBranchModal={() => setBranchModalOpen(false)}
         rootPath={rootPath}

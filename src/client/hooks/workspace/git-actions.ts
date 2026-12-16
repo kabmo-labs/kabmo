@@ -7,6 +7,7 @@ interface ActionPayload {
   data?: unknown[];
   hasMore?: boolean;
   total?: number;
+  ref?: string;
   error?: string;
   /**
    * The operation the action left stopped on a conflict (`merge`, `rebase`,

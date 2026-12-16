@@ -20,7 +20,6 @@ interface GitPanelModalsProps {
 
   viewingOutput: CommitHistoryPage | null;
   onCloseOutput: () => void;
-  onRefreshOutput: () => void;
   onExecuteAction: (actionType: string, file?: string, extra?: Record<string, string>) => void;
 
   branchModalOpen: boolean;
@@ -28,6 +27,8 @@ interface GitPanelModalsProps {
   rootPath?: string;
   activeRepo: string;
   currentBranch: string;
+  branches: string[];
+  remoteBranches: string[];
   detached: boolean;
   /** A panel action is in flight; the branch list re-reads when it settles. */
   isBusy: boolean;
@@ -58,13 +59,14 @@ export function GitPanelModals({
   onCreateBranch,
   viewingOutput,
   onCloseOutput,
-  onRefreshOutput,
   onExecuteAction,
   branchModalOpen,
   onCloseBranchModal,
   rootPath,
   activeRepo,
   currentBranch,
+  branches,
+  remoteBranches,
   detached,
   isBusy,
   onBranchAction,
@@ -88,10 +90,13 @@ export function GitPanelModals({
       <GitOutputModal
         output={viewingOutput}
         onClose={onCloseOutput}
-        onRefresh={onRefreshOutput}
         onExecuteAction={onExecuteAction}
         rootPath={rootPath}
         activeRepo={activeRepo}
+        branches={branches}
+        remoteBranches={remoteBranches}
+        workspaceBranch={currentBranch}
+        detached={detached}
       />
 
       <GitBranchModal
