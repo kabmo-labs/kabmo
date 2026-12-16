@@ -45,7 +45,9 @@ const ImageView = lazy(() =>
 const VideoView = lazy(() =>
   import('@/client/components/workspace/editor/viewers/VideoView').then((m) => ({ default: m.VideoView })),
 );
-
+const AudioView = lazy(() =>
+  import('@/client/components/workspace/editor/viewers/AudioView').then((m) => ({ default: m.AudioView })),
+);
 const DrawioView = lazy(() =>
   import('@/client/components/workspace/editor/viewers/DrawioView').then((m) => ({ default: m.DrawioView })),
 );
@@ -81,9 +83,9 @@ export function hasViewerSurface(kind: ViewerKind): boolean {
   return (
     kind === 'image' ||
     kind === 'video' ||
+    kind === 'audio' ||
     kind === 'pdf' ||
     kind === 'docx' ||
-
     kind === 'spreadsheet' ||
     kind === 'csv' ||
     kind === 'svg' ||
@@ -129,6 +131,13 @@ export function ViewerSurface({
     return (
       <Suspense fallback={<Loading />}>
         <VideoView source={source} name={name} revision={revision} />
+      </Suspense>
+    );
+  }
+  if (kind === 'audio') {
+    return (
+      <Suspense fallback={<Loading />}>
+        <AudioView source={source} name={name} revision={revision} />
       </Suspense>
     );
   }

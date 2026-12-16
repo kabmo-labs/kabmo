@@ -63,6 +63,26 @@ export const VIDEO_MIME_BY_EXT: Record<string, string> = {
 };
 
 /**
+ * Audio containers the editor plays through a native `<audio>` element, which
+ * streams the file from `/api/fs/raw` with range requests.
+ *
+ * Same rule as `VIDEO_MIME_BY_EXT`: the table names only formats the browsers
+ * can decode natively (MP3, AAC/MP4, WAV, FLAC, Ogg Vorbis/Opus, WebM audio).
+ * An engine missing a codec reports it on the element and the viewer says so.
+ */
+export const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  flac: 'audio/flac',
+  weba: 'audio/webm',
+};
+
+/**
  * MIME types for the documents the editor renders rather than edits — the ones
  * `/api/fs/raw` must label correctly, because the browser decides whether to
  * paint or download from `content-type`.
@@ -135,6 +155,13 @@ export function getVideoMimeType(filePath: string | undefined | null): string | 
 }
 
 /**
+ * MIME type for an audio path the `<audio>` viewer plays, or null.
+ */
+export function getAudioMimeType(filePath: string | undefined | null): string | null {
+  return AUDIO_MIME_BY_EXT[getFileExtension(filePath)] ?? null;
+}
+
+/**
  * MIME type for a document the viewer paints (PDF, DOCX, XLSX/XLSM), or null.
  * Null is the "not one of those" answer, the same shape `getImageMimeType` uses.
  */
@@ -173,6 +200,7 @@ export function getRawContentType(filePath: string | undefined | null): string |
   return (
     getPaintableImageMimeType(filePath) ??
     getVideoMimeType(filePath) ??
+    getAudioMimeType(filePath) ??
     getDocumentMimeType(filePath) ??
     WEB_ASSET_MIME_BY_EXT[getFileExtension(filePath)] ??
     null

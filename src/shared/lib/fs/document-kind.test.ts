@@ -36,8 +36,9 @@ describe('viewerKindFor', () => {
     expect(viewerKindFor('a.png')).toBe('image');
     expect(viewerKindFor('clip.mp4')).toBe('video');
     expect(viewerKindFor('CLIP.MP4')).toBe('video');
+    expect(viewerKindFor('track.mp3')).toBe('audio');
+    expect(viewerKindFor('TRACK.FLAC')).toBe('audio');
     expect(viewerKindFor('a.pdf')).toBe('pdf');
-
     expect(viewerKindFor('a.docx')).toBe('docx');
     expect(viewerKindFor('a.xls')).toBe('spreadsheet');
     expect(viewerKindFor('a.xlsx')).toBe('spreadsheet');
@@ -73,8 +74,7 @@ describe('viewerKindFor', () => {
   });
 
   test('every kind has a row in both lookup tables', () => {
-    const kinds: ViewerKind[] = ['code', 'markdown', 'html', 'svg', 'csv', 'image', 'video', 'pdf', 'docx', 'spreadsheet', 'drawio'];
-
+    const kinds: ViewerKind[] = ['code', 'markdown', 'html', 'svg', 'csv', 'image', 'video', 'audio', 'pdf', 'docx', 'spreadsheet', 'drawio'];
     for (const kind of kinds) {
       expect(kind in BINARY_VIEWERS).toBe(true);
       expect(kind in RENDERED_VIEWERS).toBe(true);
@@ -93,6 +93,11 @@ describe('viewerKindFor', () => {
     expect(RENDERED_VIEWERS.video).toBeUndefined();
     expect(opensInPreview('video')).toBe(false);
     expect(VIEWER_LABELS.video).toBe('Video');
+    // Audio is the same streamed byte-viewer shape as video.
+    expect(BINARY_VIEWERS.audio).toBe(true);
+    expect(RENDERED_VIEWERS.audio).toBeUndefined();
+    expect(opensInPreview('audio')).toBe(false);
+    expect(VIEWER_LABELS.audio).toBe('Audio');
     expect(BINARY_VIEWERS.csv).toBeUndefined();
     expect(RENDERED_VIEWERS.csv).toBe(true);
     expect(RENDERED_VIEWERS.pdf).toBeUndefined();

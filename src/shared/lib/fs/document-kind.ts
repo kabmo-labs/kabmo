@@ -20,8 +20,7 @@
  * file has a rendered form.
  */
 
-import { getFileExtension, getImageMimeType, getVideoMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
-
+import { getAudioMimeType, getFileExtension, getImageMimeType, getVideoMimeType } from '@kabmo-labs/kabmo-fs/media/mime';
 
 /**
  * The surface that draws a file.
@@ -37,6 +36,7 @@ export type ViewerKind =
   | 'csv'
   | 'image'
   | 'video'
+  | 'audio'
   | 'pdf'
   | 'docx'
   | 'spreadsheet'
@@ -80,6 +80,7 @@ const DRAWIO_EXTENSIONS: Record<string, true> = { drawio: true, dio: true };
 export const BINARY_VIEWERS: Record<ViewerKind, true | undefined> = {
   image: true,
   video: true,
+  audio: true,
   pdf: true,
   docx: true,
   spreadsheet: true,
@@ -111,6 +112,7 @@ export const RENDERED_VIEWERS: Record<ViewerKind, true | undefined> = {
   code: undefined,
   image: undefined,
   video: undefined,
+  audio: undefined,
   pdf: undefined,
   docx: undefined,
   spreadsheet: undefined,
@@ -137,6 +139,7 @@ export const DEFAULT_PREVIEW: Record<ViewerKind, true | undefined> = {
   code: undefined,
   image: undefined,
   video: undefined,
+  audio: undefined,
   pdf: undefined,
   docx: undefined,
   spreadsheet: undefined,
@@ -171,6 +174,7 @@ export const VIEWER_LABELS: Record<ViewerKind, string> = {
   csv: 'CSV',
   image: 'Image',
   video: 'Video',
+  audio: 'Audio',
   pdf: 'PDF',
   docx: 'Document',
   spreadsheet: 'Spreadsheet',
@@ -195,6 +199,7 @@ export function viewerKindFor(filePath: string | undefined | null): ViewerKind {
   if (HTML_EXTENSIONS[ext]) return 'html';
   if (getImageMimeType(filePath)) return 'image';
   if (getVideoMimeType(filePath)) return 'video';
+  if (getAudioMimeType(filePath)) return 'audio';
   if (ext === 'pdf') return 'pdf';
   if (DOCX_EXTENSIONS[ext]) return 'docx';
   if (SHEET_EXTENSIONS[ext]) return 'spreadsheet';

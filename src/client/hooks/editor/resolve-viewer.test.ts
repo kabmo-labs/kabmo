@@ -150,6 +150,17 @@ describe('resolveViewer', () => {
     expect(resolved.byteSource.loadBytes).not.toBeNull();
   });
 
+  test('an audio viewer streams the raw URL with no image cache-bust', () => {
+    const resolved = resolveViewer({ path: 'track.mp3', root: '/ws' }, 3, 1);
+    expect(resolved.viewerKind).toBe('audio');
+    expect(resolved.isBinaryViewer).toBe(true);
+    expect(resolved.isImage).toBe(false);
+    expect(resolved.imageUrl).toBeNull();
+    expect(resolved.byteSource.url).toContain('/api/fs/raw');
+    expect(resolved.byteSource.url).toContain('path=track.mp3');
+    expect(resolved.byteSource.url).not.toContain('&v=');
+  });
+
   test('a document viewer takes the source object, not an imageUrl', () => {
     const resolved = resolveViewer({ path: 'report.pdf', root: '/ws' }, 3, 1);
     expect(resolved.isImage).toBe(false);

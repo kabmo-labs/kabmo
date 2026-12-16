@@ -126,6 +126,15 @@ describe('fs raw route', () => {
     expect(res.headers.get('content-disposition')).toContain('inline');
   });
 
+  test('an audio file is streamed with the audio content type', async () => {
+    write('track.mp3', new Uint8Array(4096).fill(0x00));
+    const res = await raw('track.mp3');
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('audio/mpeg');
+    expect(res.headers.get('content-length')).toBe('4096');
+  });
+
   test('an allowed PDF is streamed with its type and length', async () => {
     write('report.pdf', new Uint8Array(4096).fill(0x25));
     const res = await raw('report.pdf');

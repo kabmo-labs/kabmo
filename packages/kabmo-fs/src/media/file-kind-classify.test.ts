@@ -47,6 +47,13 @@ describe('classifyEditorFile', () => {
     expect(classifyEditorFile({ path: 'CLIP.MP4', size: 400 * 1024 * 1024 })).toBe('video');
   });
 
+  // Audio is streamed to the `<audio>` element like video, and its containers
+  // carry NUL bytes, so neither the binary sniff nor the text ceiling applies.
+  test('an audio file is classified audio, exempt from sniff and size', () => {
+    expect(classifyEditorFile({ path: 'track.mp3', size: 4096, head: bytes(0x49, 0x44, 0x33, 0x00) })).toBe('audio');
+    expect(classifyEditorFile({ path: 'TRACK.WAV', size: 200 * 1024 * 1024 })).toBe('audio');
+  });
+
   test('size is refused before the bytes are looked at', () => {
     const oversize = EDITOR_MAX_FILE_BYTES + 1;
     // Binary-looking head AND oversize: the size answer wins, because a file

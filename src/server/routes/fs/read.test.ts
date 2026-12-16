@@ -153,6 +153,15 @@ describe('fs read gate', () => {
     expect(body.kind).toBeUndefined();
   });
 
+  test('an audio file is pointed at the raw route instead of refused as binary', async () => {
+    write('track.mp3', new Uint8Array([0x49, 0x44, 0x33, 0x00]));
+    const { status, body } = await read('track.mp3');
+
+    expect(status).toBe(400);
+    expect(body.error).toContain('/api/fs/raw');
+    expect(body.kind).toBeUndefined();
+  });
+
   test('a directory is not a file, and is reported as not found', async () => {
     fs.mkdirSync(path.join(DIR, 'folder'), { recursive: true });
     const { status } = await read('folder');
