@@ -30,6 +30,14 @@ describe('inlineFileReference', () => {
     expect(inlineFileReference('bun.lock')).toEqual({ path: 'bun.lock' });
   });
 
+  test('every file the editor has a viewer for is a file', () => {
+    expect(inlineFileReference('docs/demo.mp4')).toEqual({ path: 'docs/demo.mp4' });
+    expect(inlineFileReference('report.docx')).toEqual({ path: 'report.docx' });
+    expect(inlineFileReference('data.xlsx')).toEqual({ path: 'data.xlsx' });
+    expect(inlineFileReference('diagram.drawio')).toEqual({ path: 'diagram.drawio' });
+    expect(inlineFileReference('photo.tif')).toEqual({ path: 'photo.tif' });
+  });
+
   test('`./` is stripped, because the tab resolves from the workspace root', () => {
     expect(inlineFileReference('./src/a.ts')).toEqual({ path: 'src/a.ts' });
   });
@@ -54,6 +62,9 @@ describe('inlineFileReference', () => {
       'src/a.ts,',
       '../a.ts',
       'src/unknown.xyz',
+      'slides.pptx',
+      'archive.zip',
+      'audio.mp3',
       'src/foo',
       'App',
       '--config.ts',

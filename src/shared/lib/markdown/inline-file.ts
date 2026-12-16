@@ -18,8 +18,9 @@
  * that fails to read. It accepts only what a workspace file plausibly is:
  *
  *  - a path segment list that ends in a name the editor can show — a text
- *    extension (`TEXT_FILE_EXTENSIONS`), a viewer extension (raster image,
- *    SVG, PDF), or an extensionless project file (`Makefile`, `LICENSE`);
+ *    extension (`TEXT_FILE_EXTENSIONS`), any file with a viewer
+ *    (`viewerKindFor` — image, video, PDF, DOCX, spreadsheet, drawio, SVG),
+ *    or an extensionless project file (`Makefile`, `LICENSE`);
  *  - optionally suffixed by a line (`:42`, `:42-50`, `:42:7`) or GitHub's
  *    `#L42`, which become the editor's line reveal.
  *
@@ -30,6 +31,7 @@
  */
 
 import { TEXT_FILE_EXTENSIONS } from '@/shared/lib/chat/text-file';
+import { viewerKindFor } from '@/shared/lib/fs/document-kind';
 
 /** One file reference written inside inline code. */
 export interface InlineFileReference {
@@ -43,20 +45,6 @@ export interface InlineFileReference {
 export const INLINE_FILE_ATTRIBUTE = 'data-file-path';
 /** The 1-based line, when the span named one. */
 export const INLINE_FILE_LINE_ATTRIBUTE = 'data-file-line';
-
-/** Raster images, SVG and PDF: the editor has a viewer for each. */
-const VIEWER_EXTENSIONS: Record<string, true> = {
-  png: true,
-  jpg: true,
-  jpeg: true,
-  gif: true,
-  webp: true,
-  avif: true,
-  bmp: true,
-  ico: true,
-  svg: true,
-  pdf: true,
-};
 
 /**
  * Project files the editor opens that carry no extension.
@@ -122,7 +110,10 @@ function isOpenableName(name: string): boolean {
   // A dot-file's "extension" is everything after the leading dot.
   const ext = dot === 0 ? lower.slice(1) : lower.slice(dot + 1);
   return TEXT_FILE_EXTENSIONS[ext] === true
-    || VIEWER_EXTENSIONS[ext] === true
+    // Every viewer the editor has — image, video, PDF, DOCX, spreadsheet,
+    // drawio, SVG, markdown, HTML, CSV — reads the same table the editor
+    // dispatches on, so a file the editor can draw is a file a chip can open.
+    || viewerKindFor(name) !== 'code'
     || EXTRA_EXTENSIONS[ext] === true;
 }
 
