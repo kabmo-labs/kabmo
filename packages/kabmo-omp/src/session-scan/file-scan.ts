@@ -32,6 +32,14 @@ const SESSION_TAIL_BYTES = 16 * 1024;
  */
 const SESSION_TAIL_MAX_BYTES = 1024 * 1024;
 
+/**
+ * Chunk size for the forward scan that answers "does this file have a message
+ * yet?". The 4 KiB prefix window is usually enough; a chat whose first entries
+ * are large preamble records (`committed-head` in omp 19.7 is ~62 KiB each)
+ * pushes its first message past it.
+ */
+const MESSAGE_SCAN_CHUNK_BYTES = 64 * 1024;
+
 /** Head window of a session file plus the stat it was read with. */
 export interface SessionFilePrefix {
   text: string;
@@ -110,6 +118,52 @@ function entryStampOfLine(line: string): EntryStamp | undefined {
     && typeof customType === 'string'
     && LIFECYCLE_CUSTOM_TYPES[customType] === true;
   return { at, lifecycle };
+}
+
+/**
+ * Yield the complete lines that follow the prefix window.
+ *
+ * The prefix can end in the middle of a line, so that trailing fragment is
+ * carried into the first chunk — an entry cut by the window boundary is still
+ * seen whole. Memory is one chunk plus the line being assembled, and the
+ * caller's `break` stops the read: a scan that finds its answer near the top
+ * reads no further than the first chunk.
+ */
+export async function* readLinesAfterPrefix(
+  filePath: string,
+  prefix: string,
+  size: number,
+  chunkBytes: number = MESSAGE_SCAN_CHUNK_BYTES,
+): AsyncGenerator<string> {
+  // The prefix was read as `SESSION_LIST_PREFIX_BYTES` BYTES; `prefix.length`
+  // is UTF-16 code units and would drift on any non-ASCII title or message.
+  const start = Math.min(SESSION_LIST_PREFIX_BYTES, size);
+  if (start >= size) return;
+  const file = Bun.file(filePath);
+  let offset = start;
+  let buffer = '';
+  if (prefix && !prefix.endsWith('\n')) {
+    buffer = prefix.slice(prefix.lastIndexOf('\n') + 1);
+  }
+  while (offset < size) {
+    const end = Math.min(offset + chunkBytes, size);
+    let chunk: string;
+    try {
+      chunk = await file.slice(offset, end).text();
+    } catch {
+      return;
+    }
+    offset = end;
+    buffer += chunk;
+    for (;;) {
+      const newline = buffer.indexOf('\n');
+      if (newline === -1) break;
+      const line = buffer.slice(0, newline);
+      buffer = buffer.slice(newline + 1);
+      if (line.trim()) yield line;
+    }
+  }
+  if (buffer.trim()) yield buffer;
 }
 
 /**

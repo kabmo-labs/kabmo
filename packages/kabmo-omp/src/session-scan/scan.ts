@@ -17,8 +17,14 @@
  * parse leniently (raw-text scans); nothing here mutates on-disk data.
  */
 
-import { readLastEntryTimestamp, readTextPrefix, SESSION_LIST_PREFIX_BYTES } from './file-scan';
+import {
+  readLastEntryTimestamp,
+  readLinesAfterPrefix,
+  readTextPrefix,
+  SESSION_LIST_PREFIX_BYTES,
+} from './file-scan';
 import { countMessageMarkers, parseJsonlLenient, parseSessionListHeader } from '@kabmo-labs/kabmo-omp/session-core/jsonl';
+import { isRecord } from '@kabmo-labs/kabmo-guards';
 import { countSkillPromptMarkers, firstOperatorTitleFromPrefix, operatorTitleFromEntry, SKILL_PROMPT_CUSTOM_TYPE } from '@kabmo-labs/kabmo-omp/operator-title';
 
 export const SESSION_TITLE_SLOT_BYTES = 256;
@@ -112,6 +118,41 @@ export async function scanSessionInfo(filePath: string): Promise<OmpSessionInfo 
     // parsed entry, so the raw marker is the only evidence the chat has a turn
     // at all. Without it the row is filtered out as header-only.
     const rawMessageCount = countMessageMarkers(prefix) + countSkillPromptMarkers(prefix);
+    let messageCount = Math.max(parsedMessageCount, rawMessageCount);
+    // A chat can start with entries larger than the whole prefix window: omp
+    // 19.7 writes two ~62 KiB `committed-head` records before the opening turn,
+    // so the first `message` sits at ~125 KiB. Reading only the prefix then
+    // reported `messageCount: 0`, and `buildRealFolders` dropped the session as
+    // header-only — the row vanished from the sidebar once the client's pending
+    // row expired. Continue from the window boundary until the first message
+    // exists; a header-only file is tiny and never reaches this read.
+    if (messageCount === 0) {
+      for await (const line of readLinesAfterPrefix(filePath, prefix, size)) {
+        let entry: Record<string, unknown> | undefined;
+        let complete = true;
+        try {
+          const parsed: unknown = JSON.parse(line);
+          if (isRecord(parsed)) entry = parsed;
+        } catch {
+          complete = false;
+        }
+        // A complete line is classified by its top-level entry type, so a
+        // nested `"type":"message"` inside a custom record cannot fake a turn.
+        // A torn final line has only the raw marker to go on.
+        const lineMessages = entry
+          ? (entry.type === 'message'
+            || (entry.type === 'custom_message' && entry.customType === SKILL_PROMPT_CUSTOM_TYPE) ? 1 : 0)
+          : complete
+            ? 0
+            : countMessageMarkers(line) + countSkillPromptMarkers(line);
+        if (lineMessages === 0) continue;
+        messageCount = lineMessages;
+        if (!firstMessage && entry) {
+          firstMessage = operatorTitleFromEntry(entry) ?? '';
+        }
+        break;
+      }
+    }
     return {
       path: filePath,
       id: header.id,
@@ -122,7 +163,7 @@ export async function scanSessionInfo(filePath: string): Promise<OmpSessionInfo 
       modified: lastEntryAt ?? mtime,
       fileMtime: mtime,
       fileMtimeMs: mtimeMs,
-      messageCount: Math.max(parsedMessageCount, rawMessageCount),
+      messageCount,
       size,
       firstMessage: firstMessage || '(no messages)',
     };

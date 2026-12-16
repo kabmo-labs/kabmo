@@ -306,6 +306,35 @@ describe('a row without a transcript is not listed', () => {
     expect(ids).not.toContain('omp-empty');
   });
 
+  test('an omp session whose first message sits past the 4 KiB scan window is listed', async () => {
+    // The reported disappearance: omp 19.7 writes large `committed-head`
+    // entries before the opening turn, so the scanner's 4 KiB prefix saw no
+    // `message` and the sidebar dropped the session as header-only.
+    const folderId = await registerFolder(project);
+    const dir = join(sessionsRoot, 'project');
+    await fs.promises.mkdir(dir, { recursive: true });
+    const timestamp = '2026-11-06T00:00:00.000Z';
+    const preamble = JSON.stringify({
+      type: 'custom',
+      customType: 'committed-head',
+      timestamp,
+      data: { version: '19.7.0', system: 's'.repeat(8 * 1024) },
+    });
+    const lines = [
+      JSON.stringify({ type: 'session', id: 'omp-late', cwd: project, timestamp }),
+      preamble,
+      preamble,
+      JSON.stringify({
+        type: 'message', id: 'omp-late-m1', parentId: null, timestamp,
+        message: { role: 'user', content: 'late first prompt' },
+      }),
+    ];
+    await Bun.write(join(dir, 'omp-late.jsonl'), `${lines.join('\n')}\n`);
+
+    const ids = (await folderSessions(folderId)).map((entry) => String(entry.id));
+    expect(ids).toContain('omp-late');
+  });
+
   test('an imported session the agent store proves empty is skipped', async () => {
     const folderId = await registerFolder(project);
     const xdg = join(root, 'xdg');

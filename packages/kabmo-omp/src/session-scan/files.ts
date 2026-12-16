@@ -51,7 +51,7 @@ interface SessionFileListCacheEntry {
  * missing a scan. Bump this whenever OmpSessionInfo changes; the cache is
  * discarded instead of misread.
  */
-const SESSION_SCAN_CACHE_VERSION = 3;
+const SESSION_SCAN_CACHE_VERSION = 4;
 
 interface SessionScanCache {
   version: number;

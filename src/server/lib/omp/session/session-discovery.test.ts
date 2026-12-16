@@ -214,6 +214,45 @@ describe('scanSessionInfo', () => {
     expect(info?.firstMessage).toBe('/skill:antislop-ui');
   });
 
+  test('a session whose first message follows a large preamble is not header-only', async () => {
+    // omp 19.7 writes ~62 KiB `committed-head` custom entries before the opening
+    // turn; two of them put the first `message` past the 4 KiB prefix window.
+    // Counting only the prefix reported 0 and the sidebar dropped the session.
+    const preamble = {
+      type: 'custom',
+      customType: 'committed-head',
+      timestamp: '2026-09-01T00:00:01.000Z',
+      data: { version: '19.7.0', system: 's'.repeat(8 * 1024) },
+    };
+    const file = writeSessionFile(join(tempDir('scan'), 'proj', 'late.jsonl'), [
+      header('late-id'),
+      preamble,
+      preamble,
+      userMessage('first prompt after the preamble', '2026-09-01T00:00:10.000Z'),
+      { type: 'message', timestamp: '2026-09-01T00:00:20.000Z', message: { role: 'assistant', content: 'hi' } },
+    ]);
+    const info = await scanSessionInfo(file);
+    expect(info?.messageCount).toBeGreaterThan(0);
+    expect(info?.firstMessage).toBe('first prompt after the preamble');
+  });
+
+  test('a large preamble with no message stays header-only', async () => {
+    const preamble = {
+      type: 'custom',
+      customType: 'committed-head',
+      timestamp: '2026-09-01T00:00:01.000Z',
+      data: { version: '19.7.0', system: 's'.repeat(8 * 1024) },
+    };
+    const file = writeSessionFile(join(tempDir('scan'), 'proj', 'preamble-only.jsonl'), [
+      header('preamble-only-id'),
+      preamble,
+      preamble,
+    ]);
+    const info = await scanSessionInfo(file);
+    expect(info?.messageCount).toBe(0);
+    expect(info?.firstMessage).toBe('(no messages)');
+  });
+
   test('a missing file yields undefined instead of throwing', async () => {
     expect(await scanSessionInfo(join(tempDir('scan'), 'gone.jsonl'))).toBeUndefined();
   });
