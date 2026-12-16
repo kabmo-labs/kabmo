@@ -35,7 +35,7 @@ export async function fetchCommitsPage(
 ): Promise<GitReadResult> {
   const limit = parseInt((formData.get('limit') as string) || String(COMMIT_PAGE_SIZE), 10);
   const skip = parseInt((formData.get('skip') as string) || '0', 10);
-  const result = await fetchGitCommits(targetDir, limit, skip);
+  const result = await fetchGitCommits(targetDir, limit, skip, type === 'graph' ? 'all' : 'head');
   return {
     success: true,
     type,

@@ -183,22 +183,31 @@ export interface FetchCommitsResult {
   total?: number;
 }
 
+export type CommitLogScope = 'head' | 'all';
+
+function commitRevisions(scope: CommitLogScope): string {
+  // Graph walks every branch/remote/tag; `--all` would also include refs/stash.
+  return scope === 'all' ? '--branches --remotes --tags HEAD' : 'HEAD';
+}
+
 export async function fetchGitCommits(
   targetDir: string,
   limit: number = COMMIT_PAGE_SIZE,
-  skip: number = 0
+  skip: number = 0,
+  scope: CommitLogScope = 'head'
 ): Promise<FetchCommitsResult> {
   try {
+    const revisions = commitRevisions(scope);
     let total = 0;
     try {
-      const countOut = await runShell('git rev-list --count HEAD', { cwd: targetDir, timeout: 5000, env: GIT_ENV });
+      const countOut = await runShell(`git rev-list --count ${revisions}`, { cwd: targetDir, timeout: 5000, env: GIT_ENV });
       if (shellOk(countOut)) total = parseInt(countOut.stdout.trim(), 10) || 0;
     } catch {
       total = 0;
     }
 
     const result = await runShell(
-      `git log -n ${limit} --skip=${skip} --raw --numstat --date-order --pretty=format:"COMMIT_SPLIT|~|%H|~|%h|~|%an|~|%ad|~|%s|~|%D|~|%p%x1f%b%x1e" --date=format:"%b %d, %Y, %I:%M %p"`,
+      `git log -n ${limit} --skip=${skip} --raw --numstat --date-order --pretty=format:"COMMIT_SPLIT|~|%H|~|%h|~|%an|~|%ad|~|%s|~|%D|~|%p%x1f%b%x1e" --date=format:"%b %d, %Y, %I:%M %p" ${revisions}`,
       { cwd: targetDir, timeout: 15000 }
     );
 

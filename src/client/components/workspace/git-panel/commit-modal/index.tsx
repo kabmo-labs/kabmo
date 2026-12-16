@@ -275,7 +275,7 @@ export function GitCommitModal({
         >
           {filteredCommits.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-muted font-mono text-xs">
-              {searchQuery.trim() ? 'No matching commits found.' : 'No commits in this branch.'}
+              {searchQuery.trim() ? 'No matching commits found.' : isGraphMode ? 'No commits across branches, remotes, or tags.' : 'No commits in this branch.'}
             </div>
           ) : (
             <div className="relative min-h-full pb-8">

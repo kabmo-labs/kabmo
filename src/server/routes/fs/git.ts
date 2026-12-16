@@ -91,7 +91,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (url.searchParams.get('commits') === '1' || url.searchParams.get('history') === '1' || url.searchParams.get('graph') === '1') {
     const limit = parseInt(url.searchParams.get('limit') || String(COMMIT_PAGE_SIZE), 10);
     const skip = parseInt(url.searchParams.get('skip') || '0', 10);
-    const result = await fetchGitCommits(targetDir, limit, skip);
+    const scope = url.searchParams.get('graph') === '1' ? 'all' : 'head';
+    const result = await fetchGitCommits(targetDir, limit, skip, scope);
     return json({
       success: true,
       data: result.commits,
