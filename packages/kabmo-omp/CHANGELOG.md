@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.8.0...kabmo-omp/v1.8.1) — 2026-12-16
+
+### Fixed
+
+* **sidebar:** keep sessions whose first message sits past the scan prefix ([295ec12](https://github.com/kabmo-labs/kabmo/commit/295ec121ace7b45b4384ba865a4239a3272c15db)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.8.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.7.0...kabmo-omp/v1.8.0) — 2026-12-16
 
 ### Added
