@@ -64,6 +64,21 @@ describe('tailscaleNode', () => {
     expect(await tailscaleNode(binary)).toBeNull();
   });
 
+  test.skipIf(!posixOnly)('answers the node even when the server has no TERM', async () => {
+    const binary = fakeTailscale(
+      `if [ -z "$TERM" ]; then echo "The Tailscale GUI failed to start: Cannot run Tailscale GUI. Another instance is already running."; exit 0; fi\n${RUNNING}`,
+    );
+    const previous = Bun.env.TERM;
+    delete Bun.env.TERM;
+    try {
+      const node = await tailscaleNode(binary);
+      expect(node?.url).toBe('https://node.tailnet.ts.net');
+    } finally {
+      if (previous === undefined) delete Bun.env.TERM;
+      else Bun.env.TERM = previous;
+    }
+  });
+
   test.skipIf(!posixOnly)('reports a node that is not signed in', async () => {
     const binary = fakeTailscale(`echo '{"BackendState":"NeedsLogin","Self":{}}'`);
     const node = await tailscaleNode(binary);

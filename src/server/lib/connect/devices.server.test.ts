@@ -69,6 +69,34 @@ describe('last connect', () => {
     expect(await listPairedDevices('alice')).toHaveLength(0);
   });
 
+  test('rows paired before accounts existed are visible to the root account', async () => {
+    const db = await getDb();
+    await db.exec('DROP TABLE paired_devices');
+    await db.exec(`
+      CREATE TABLE paired_devices (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        route TEXT,
+        rtt_ms INTEGER,
+        created_at INTEGER NOT NULL,
+        last_seen_at INTEGER,
+        revoked_at INTEGER
+      );
+    `);
+    await db.run(
+      `INSERT INTO paired_devices (id, name, platform, token_hash, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      ['legacy-1', 'Android device', 'android', 'hash-1', Date.now()],
+    );
+
+    await ensureConnectSchema(db);
+
+    const listed = await listPairedDevices('root');
+    expect(listed.map((device) => device.id)).toEqual(['legacy-1']);
+  });
+
   test('a burst of requests moves the timestamp once per window', async () => {
     const device = await mintDeviceToken({ name: 'Phone', platform: 'ios' });
     await markDeviceConnected(device.id);

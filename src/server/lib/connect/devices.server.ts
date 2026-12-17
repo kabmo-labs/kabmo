@@ -111,6 +111,12 @@ export async function ensureConnectSchema(db: DbClient): Promise<void> {
   } catch {
     // Already added by a previous boot.
   }
+  // Rows paired before accounts existed have no owner column; the account
+  // filter reads them as the root account everywhere else, so the column has
+  // to agree or an authenticated page lists none of those devices.
+  await db.run(
+    "UPDATE paired_devices SET account_id = 'root' WHERE account_id IS NULL OR account_id = ''",
+  );
 }
 
 function hashToken(token: string): string {

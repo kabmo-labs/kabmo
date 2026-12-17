@@ -38,7 +38,16 @@ export async function run(argv: string[], options: RunOptions = {}): Promise<Run
       stdin: 'ignore',
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...Bun.env, ...options.env },
+      env: {
+        ...Bun.env,
+        // The macOS Tailscale app CLI treats a missing TERM as "launch the
+        // GUI" and prints "The Tailscale GUI failed to start" to stdout with
+        // exit 0. A launchd-started daemon has no TERM, so every status read
+        // failed JSON parsing and the Connect page said the daemon did not
+        // answer even while the node was running.
+        TERM: Bun.env.TERM?.trim() ? Bun.env.TERM : 'dumb',
+        ...options.env,
+      },
     });
   } catch (error) {
     return {
