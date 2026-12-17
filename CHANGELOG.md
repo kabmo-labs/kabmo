@@ -4,6 +4,23 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.76.0](https://github.com/kabmo-labs/kabmo/compare/v0.75.0...v0.76.0) — 2026-12-17
+
+### Added
+
+* **console:** expand operations, terminal tabs, prompt history and localization ([b432e51](https://github.com/kabmo-labs/kabmo/commit/b432e517c4a19a84f54fbd675288c39a0ac96d71)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **git:** filter commit history and graph by branch ([4b1a81d](https://github.com/kabmo-labs/kabmo/commit/4b1a81d564ed448d7223349a9da4a8bb728a22d0)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **git:** show all branches and tags in the commit graph ([d3e813e](https://github.com/kabmo-labs/kabmo/commit/d3e813ebb37023c051efb8a2b7aee34b17a97d43)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **changes:** write restore journal paths in host-native form ([dff4957](https://github.com/kabmo-labs/kabmo/commit/dff4957487dd28586dc9a6c2330929219876ffc3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** recover inline file chips after late workspace or file creation ([dbd5a12](https://github.com/kabmo-labs/kabmo/commit/dbd5a12b8e6473e29e2d4caadebd8075bacf9689)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **connect:** surface Tailscale state and legacy paired devices ([3b190c8](https://github.com/kabmo-labs/kabmo/commit/3b190c80a39618be61b5ebb5f483d83727548a31)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **mcp:** deliver plugin MCP servers to omp and all harnesses ([1eeaed7](https://github.com/kabmo-labs/kabmo/commit/1eeaed7dbd3bb96d628f1575cf010fd9311da29b)) (thanks [@rajebdev](https://github.com/rajebdev))
+* report permission-denied workspace folders and declare macOS folder usage ([8059b40](https://github.com/kabmo-labs/kabmo/commit/8059b40f50a70ce8975f79d38e39b6a5a39e7731)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **ui:** keep todo panel header and refresh control in tab strip ([e857f52](https://github.com/kabmo-labs/kabmo/commit/e857f52bc6e1c3f53264dda25c15de9b7596390a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.75.0](https://github.com/kabmo-labs/kabmo/compare/v0.74.1...v0.75.0) — 2026-12-16
 
 ### Added
