@@ -25,6 +25,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { ChatSettings } from '@/client/components/settings/categories/ChatSettings';
 import { DEFAULT_SETTINGS } from '@/shared/lib/settings/defaults';
+import { invalidateModelsCache } from '@/shared/lib/models/client';
 import {
   SettingsDrillProvider,
   type SettingsDrill,
@@ -79,6 +80,7 @@ function panes(): { list: HTMLElement; detail: HTMLElement } {
 }
 
 beforeEach(() => {
+  invalidateModelsCache();
   installDomGlobals(new Window());
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -89,6 +91,7 @@ afterEach(() => {
   render(null, container);
   container.remove();
   restoreDomGlobals();
+  invalidateModelsCache();
 });
 
 describe('ChatSettings master/detail', () => {

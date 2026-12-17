@@ -17,6 +17,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { ToolCallingSection } from '@/client/components/workspace/chat-timeline/ToolCallingSection';
 import { SessionStateProvider } from '@/client/components/common/session-state-provider';
+import { forgetSession } from '@/shared/lib/workspace/session-state/store';
 import { primeKabmoSettings } from '@/shared/lib/settings/client';
 import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-globals';
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
@@ -32,6 +33,7 @@ export function restoreTuiDom(): void {
 }
 
 export function beginTuiCase(): void {
+  forgetSession('spec-tui');
   primeKabmoSettings({ kabmo_settings: { toolRenderStyle: 'tui' } });
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -40,6 +42,7 @@ export function beginTuiCase(): void {
 export function endTuiCase(): void {
   render(null, container);
   container.remove();
+  forgetSession('spec-tui');
 }
 
 export const OK_TOOL: ToolCallData = {

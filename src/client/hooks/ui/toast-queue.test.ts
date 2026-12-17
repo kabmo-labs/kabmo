@@ -18,7 +18,7 @@
  *   and the resolved number rides on the entry, so every renderer agrees.
  */
 
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   dismissToast,
   getToastsSnapshot,
@@ -28,6 +28,7 @@ import {
 } from '@/client/hooks/ui/toasts';
 import { toastDurationMs } from '@/shared/lib/ui/toast-duration';
 
+beforeEach(() => resetToasts());
 afterEach(() => resetToasts());
 
 describe('toast queue', () => {
