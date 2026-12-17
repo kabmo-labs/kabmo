@@ -39,7 +39,12 @@ function emit(patch: Partial<VersionStore>): void {
 }
 
 async function loadVersions(force: boolean): Promise<void> {
-  if (inflight) return inflight;
+  if (inflight) {
+    if (!force) return inflight;
+    // A forced read asked for while another read is in flight must not be
+    // silently dropped: wait for the old answer, then ask the registry again.
+    await inflight;
+  }
   // `force` means "re-read the REGISTRY" (the Check button). A plain reload is
   // what an UPDATE asks for: the rows must be re-read, but the registry answers
   // inside its own cache window, so it is not forced. Skipping it because

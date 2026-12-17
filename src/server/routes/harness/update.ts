@@ -37,6 +37,7 @@
 
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
+import { whichOnToolchainPath } from '@kabmo-labs/kabmo-fs/toolchain';
 import { methodNotAllowed } from '@/server/lib/route-adapter';
 import { harnessDescriptor, isBuiltinHarness, type HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import { harnessUpdateFacts, latestSourceFor } from '@kabmo-labs/kabmo-harness/updates';
@@ -75,7 +76,7 @@ function currentParts(state: HarnessVersionState, cliName: string | undefined): 
 function selfSteps(harness: HarnessId, label: string, command: string): { steps: HarnessUpdateStep[]; error?: string } {
   const argv = command.split(' ');
   const binary = argv[0];
-  const resolved = harness === 'omp-acp' ? resolveOmpBin() : binary ? Bun.which(binary) : null;
+  const resolved = harness === 'omp-acp' ? resolveOmpBin() : binary ? whichOnToolchainPath(binary) : null;
   if (!binary || !resolved) {
     return { steps: [], error: `${label}: \`${binary || 'the updater'}\` is not on PATH` };
   }

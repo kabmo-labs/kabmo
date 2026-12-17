@@ -7,12 +7,11 @@
  * The update checker's version arithmetic.
  *
  * The doc comment says "lenient", and the tests pin exactly how lenient:
- * a leading `v` is stripped, a pre-release suffix is ignored entirely, missing
- * trailing segments read as zero (`1.2` === `1.2.0`), and a non-numeric segment
- * reads as zero. Those choices are what keep a GitHub tag like `v3.8.0-rc.1`
- * comparable to the installed `3.8.0`; the failure mode of getting them wrong is
- * a popup that never appears (or appears forever) for a release the user does
- * have. `isNewer` is strictly `> 0`, so an equal version never re-announces.
+ * a leading `v` is stripped, missing trailing segments read as zero
+ * (`1.2` === `1.2.0`), a non-numeric segment reads as zero, and a pre-release
+ * suffix orders below its release and against other pre-releases by identifier
+ * (`rc.3` > `rc.1`). `isNewer` is strictly `> 0`, so an equal version never
+ * re-announces.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -58,9 +57,14 @@ describe('compareVersions', () => {
     expect(compareVersions('1.2.9', 'v1.3.0')).toBe(-1);
   });
 
-  test('ignores a pre-release suffix', () => {
-    expect(compareVersions('1.2.3-beta.1', '1.2.3')).toBe(0);
+  test('orders a pre-release below its release and against sibling pre-releases', () => {
+    expect(compareVersions('1.2.3-beta.1', '1.2.3')).toBe(-1);
+    expect(compareVersions('1.2.3', '1.2.3-beta.1')).toBe(1);
     expect(compareVersions('1.2.3-rc.1', '1.2.4')).toBe(-1);
+    expect(compareVersions('1.2.3-rc.3', '1.2.3-rc.1')).toBe(1);
+    expect(compareVersions('1.2.3-rc.1', '1.2.3-rc.3')).toBe(-1);
+    expect(compareVersions('1.2.3-beta.2', '1.2.3-beta.10')).toBe(-1);
+    expect(compareVersions('1.2.3-1', '1.2.3-alpha')).toBe(-1);
   });
 
   test('reads a non-numeric segment as zero', () => {
@@ -77,8 +81,13 @@ describe('isNewer', () => {
     expect(isNewer('1.2.3', '1.2.4')).toBe(false);
   });
 
-  test('a pre-release of the same core version is not newer', () => {
+  test('a pre-release of the same core version is not newer than its release', () => {
     expect(isNewer('1.2.3-beta', '1.2.3')).toBe(false);
+  });
+
+  test('a newer pre-release of the same core version IS newer', () => {
+    expect(isNewer('0.3.0-rc.3', '0.3.0-rc.1')).toBe(true);
+    expect(isNewer('0.3.0-rc.1', '0.3.0-rc.3')).toBe(false);
   });
 });
 

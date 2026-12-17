@@ -26,8 +26,13 @@ import { commandAvailable } from '@kabmo-labs/kabmo-harness/config-store/auto-pr
 import { whichOnToolchainPath } from '@kabmo-labs/kabmo-fs/toolchain';
 import { loadHarnessConfig } from '@kabmo-labs/kabmo-harness/config-store/config.server';
 import { fetchNpmLatest } from '@/server/lib/updates/npm';
+import { fetchGithubLatestVersion } from '@/server/lib/updates/github-release';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
-import { harnessUpdateFacts, latestSourceFor } from '@kabmo-labs/kabmo-harness/updates';
+import {
+  harnessUpdateFacts,
+  latestSourceForVersion,
+  type HarnessLatestSource,
+} from '@kabmo-labs/kabmo-harness/updates';
 
 /** How long a registry answer is reused when the caller did not force a read. */
 const LATEST_TTL_MS = 10 * 60_000;
@@ -43,17 +48,22 @@ function latestCache(): Map<string, { version: string | null; at: number }> {
 }
 
 /**
- * The newest version npm serves for `pkg`, cached for `LATEST_TTL_MS`.
+ * The newest version the source publishes, cached for `LATEST_TTL_MS`.
  *
- * A null answer is cached too: a registry that could not be read must not be
+ * A null answer is cached too: a source that could not be read must not be
  * asked again on every row of the same dialog.
  */
-export async function latestVersion(pkg: string, force = false): Promise<string | null> {
+export async function latestFromSource(source: HarnessLatestSource, force = false): Promise<string | null> {
   const cache = latestCache();
-  const cached = cache.get(pkg);
+  const key = source.kind === 'npm'
+    ? `npm:${source.pkg}${source.tag ? `@${source.tag}` : ''}`
+    : `github:${source.repo}`;
+  const cached = cache.get(key);
   if (!force && cached && Date.now() - cached.at < LATEST_TTL_MS) return cached.version;
-  const version = await fetchNpmLatest(pkg);
-  cache.set(pkg, { version, at: Date.now() });
+  const version = source.kind === 'npm'
+    ? await fetchNpmLatest(source.pkg, source.tag)
+    : await fetchGithubLatestVersion(source.repo);
+  cache.set(key, { version, at: Date.now() });
   return version;
 }
 
@@ -165,10 +175,10 @@ export async function harnessVersionState(
   const facts = harnessUpdateFacts(id);
   const installed = id === 'omp-rpc' ? true : await harnessLaunchable(id);
 
-  // An ABSENT harness gets no registry read: there is no install to update, and
-  // the npm number would describe a package this machine does not have.
-  const agentPkg = installed ? latestSourceFor(id) : null;
-  const agentLatest = agentPkg ? await latestVersion(agentPkg, force) : null;
+  // An ABSENT harness gets no source read: there is no install to update, and
+  // the latest number would describe a package this machine does not have.
+  const agentSource = installed ? latestSourceForVersion(id, agentVersion) : null;
+  const agentLatest = agentSource ? await latestFromSource(agentSource, force) : null;
 
   let cli: HarnessCliVersions | null = null;
   if (facts?.cli) {
@@ -176,8 +186,9 @@ export async function harnessVersionState(
     // The CLI's own package is read whenever the facts name one: an npm CLI
     // (dsh) moves through that package too, and reporting no latest for it would
     // leave a stale CLI with no way to say so.
-    const movable = Boolean(facts.cli.pkg);
-    const cliLatest = version && movable ? await latestVersion(facts.cli.pkg as string, force) : null;
+    const cliLatest = version && facts.cli.pkg
+      ? await latestFromSource({ kind: 'npm', pkg: facts.cli.pkg }, force)
+      : null;
     cli = { name: facts.cli.name, bin: facts.cli.bin, version, latest: cliLatest };
   }
 

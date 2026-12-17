@@ -217,14 +217,12 @@ export function HarnessRow({
                   </span>
 
                   <div className="flex min-w-0 justify-end">
-                    {/* ICON ONLY, and only when there is something to move to.
-                        A row with no newer version shows nothing: a permanent action
-                        button claims work that does not exist. The label lives in
-                        `title` + `aria-label`, so the meaning is not lost — it is just
-                        not spent on every row. The icon is a DOWNLOAD arrow because
-                        that is what the press does; it used to be `ArrowUpRight`, which
-                        reads as "open this elsewhere". */}
-                    {version?.updateAvailable ? (
+                    {/* ICON ONLY, and only when Kabmo can move it. A row with no
+                        newer version — or a vendor-managed (`own`) harness the route
+                        refuses to replace — shows no press; its version cell still
+                        reports the newer number when one is known. The label lives in
+                        `title` + `aria-label`; the icon is the DOWNLOAD the press does. */}
+                    {version?.updateAvailable && version.kind !== 'own' ? (
                       <button
                         type="button"
                         onClick={onUpdate}

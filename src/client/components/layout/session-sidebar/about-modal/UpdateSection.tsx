@@ -8,6 +8,8 @@ import { UPDATE_POPUP_OPEN_EVENT } from '@/shared/lib/updates/popup-state';
 interface UpdateSectionProps {
   updates: UseUpdatesResult;
   onToast?: (message: string, type?: ToastTone) => void;
+  /** Re-read harness version rows with the registry cache bypassed. */
+  onCheckHarnesses?: () => void;
 }
 
 interface UpdateRowProps {
@@ -53,7 +55,11 @@ function UpdateRow({ target, info, applying, disabled, onApply }: UpdateRowProps
   );
 }
 
-export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
+export function UpdateSection({ updates, onToast, onCheckHarnesses }: UpdateSectionProps) {
+  const check = () => {
+    onCheckHarnesses?.();
+    void updates.check();
+  };
   const updateRows = updates.info
     ? [
         { target: 'kabmo' as const, info: updates.info.kabmo },
@@ -104,7 +110,7 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
               <p className="text-[11px] leading-4 text-error-text">{updates.error}</p>
               <button
                 type="button"
-                onClick={() => void updates.check()}
+                onClick={check}
                 className={`${actionClassName} mt-2`}
               >
                 <RefreshCw size={12} />
@@ -117,7 +123,7 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
         {!updates.info && !updates.checking && !updates.error && (
           <button
             type="button"
-            onClick={() => void updates.check()}
+            onClick={check}
             className={`${actionClassName} w-full justify-center`}
           >
             <RefreshCw size={13} />
@@ -133,7 +139,7 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
             </p>
             <button
               type="button"
-              onClick={() => void updates.check()}
+              onClick={check}
               className={actionClassName}
             >
               <RefreshCw size={12} />
@@ -167,7 +173,7 @@ export function UpdateSection({ updates, onToast }: UpdateSectionProps) {
             )}
             <button
               type="button"
-              onClick={() => void updates.check()}
+              onClick={check}
               disabled={updates.applying !== null}
               className={`${actionClassName} mt-2 w-full justify-center`}
             >

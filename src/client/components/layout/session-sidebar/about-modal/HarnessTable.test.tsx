@@ -120,15 +120,15 @@ describe('About harness table', () => {
     )).toBe(false);
   });
 
-  test('a self-updating CLI offers no action at all', () => {
-    // Kabmo cannot READ a self-updating CLI's latest version, so it cannot claim
-    // there is one to install.
+  test('a self-updating CLI with no known latest offers no action', () => {
     const el = mount(
       [summary({ id: 'opencode', label: 'opencode' })],
       [version({ id: 'opencode', label: 'opencode', kind: 'self', command: 'opencode upgrade' })],
     );
     expect(el.textContent).not.toContain('opencode upgrade');
-    expect(Array.from(el.querySelectorAll('button')).some((b) => /Update/.test(b.getAttribute('aria-label') ?? ''))).toBe(false);
+    expect(Array.from(el.querySelectorAll('button')).some(
+      (b) => /Update/.test(b.getAttribute('aria-label') ?? ''),
+    )).toBe(false);
   });
 
   test('an adapter row leads with the CLI version, and keeps the adapter\'s beside it', () => {

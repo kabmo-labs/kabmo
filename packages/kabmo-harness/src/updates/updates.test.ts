@@ -24,9 +24,11 @@
 import { describe, expect, test } from 'bun:test';
 import {
   HARNESS_UPDATE_FACTS,
+  harnessLatestSources,
   harnessUpdateFacts,
   latestBasis,
   latestSourceFor,
+  latestSourceForVersion,
 } from './updates';
 import { HARNESS_IDS } from '@kabmo-labs/kabmo-harness/catalog';
 
@@ -53,13 +55,44 @@ describe('update facts per harness', () => {
     expect(latestSourceFor('opencode2')).toBeNull();
   });
 
-  test('a self-updating CLI has NO registry source', () => {
-    // Asking npm about `opencode` would invent a discrepancy between two number
-    // lines; the vendor's `upgrade` is the only truthful answer.
+  test('a self-updating CLI has no INSTALL package but names its own latest source', () => {
+    // `latestSourceFor` is the npm package Kabmo would install; a self-updating
+    // CLI must never be installed by Kabmo, but its version can still be read.
     expect(latestSourceFor('opencode')).toBeNull();
     expect(latestBasis('opencode')).toBe('self');
     expect(harnessUpdateFacts('opencode')?.command).toBe('opencode upgrade');
     expect(harnessUpdateFacts('command-code')?.command).toBe('cmd update');
+    expect(harnessLatestSources('command-code')).toEqual([{ kind: 'npm', pkg: 'command-code' }]);
+  });
+
+  test('opencode picks its latest channel from the installed major', () => {
+    // 1.x is published on npm; 2.x ships from GitHub releases. Comparing across
+    // the two lines would announce an upgrade `opencode upgrade` does not run.
+    expect(latestSourceForVersion('opencode', '1.19.5')).toEqual({ kind: 'npm', pkg: 'opencode-ai', major: 1 });
+    expect(latestSourceForVersion('opencode', '2.2.5')).toEqual({ kind: 'github', repo: 'anomalyco/opencode', major: 2 });
+    expect(latestSourceForVersion('opencode', null)).toBeNull();
+  });
+
+  test('a vendor-managed harness reports its latest from the vendor release', () => {
+    expect(harnessUpdateFacts('antigravity')?.latest).toEqual({
+      kind: 'github',
+      repo: 'google-antigravity/antigravity-cli',
+    });
+    expect(latestSourceForVersion('antigravity', '1.5.25')).toEqual({
+      kind: 'github',
+      repo: 'google-antigravity/antigravity-cli',
+    });
+  });
+
+  test('a CLI published on npm carries its own package for the comparison', () => {
+    expect(harnessUpdateFacts('codex')?.cli).toEqual({
+      bin: 'codex',
+      name: 'codex',
+      pkg: '@openai/codex',
+    });
+    expect(harnessUpdateFacts('zcode')?.cli).toMatchObject({ pkg: 'zcode-app-cli' });
+    expect(harnessUpdateFacts('pi')?.cli).toMatchObject({ pkg: '@earendil-works/pi-coding-agent' });
+    expect(harnessUpdateFacts('codex')?.command).toBe('codex update');
   });
 
   test('a vendor-installed harness is marked as not Kabmo’s to replace', () => {

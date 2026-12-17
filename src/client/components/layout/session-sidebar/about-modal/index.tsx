@@ -258,7 +258,11 @@ export function AboutModal({ isOpen, onClose, updates, onToast, phone = false }:
           {/* No `border-t` here: `UpdateSection` already draws `border-y`, and
               two rules 16px apart read as a mistake. */}
           <div className="shrink-0 px-5 pb-5 pt-4 md:px-6 md:pb-6">
-            <UpdateSection updates={updates} onToast={onToast} />
+            <UpdateSection
+              updates={updates}
+              onToast={onToast}
+              onCheckHarnesses={() => versions.reload(true)}
+            />
             <SocialLinks />
 
             {/* Footer */}

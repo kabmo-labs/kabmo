@@ -149,4 +149,30 @@ describe('versions store refresh', () => {
     expect(second.read().rows).toHaveLength(1);
     expect(calls.filter((url) => url.includes('/api/harness/versions'))).toHaveLength(1);
   });
+
+  test('reload(true) during an in-flight read still asks the registry again', async () => {
+    payload = { harnesses: [row(true)] };
+    let release: (() => void) | null = null;
+    let requests = 0;
+    (globalThis as unknown as Record<string, unknown>).fetch = async (input: unknown) => {
+      calls.push(String(input));
+      requests += 1;
+      if (requests === 1) {
+        const gate = Promise.withResolvers<void>();
+        release = gate.resolve;
+        await gate.promise;
+      }
+      return new Response(JSON.stringify(payload), { status: 200 });
+    };
+    const consumer = mountConsumer();
+    await act(async () => {
+      consumer.read().reload(true);
+    });
+    await act(async () => {
+      release?.();
+    });
+    await flush();
+
+    expect(calls.filter((url) => url.includes('force=1'))).toHaveLength(1);
+  });
 });

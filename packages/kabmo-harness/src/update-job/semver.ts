@@ -1,7 +1,8 @@
 /**
  * Tiny dependency-free semantic-version helpers for the update checker.
- * Deliberately lenient: it compares numeric dotted segments only and ignores
- * any pre-release suffix, which is all the GitHub/omp version strings need.
+ * Numeric segments drive the core comparison; metadata after `+` is ignored
+ * and a `-` suffix orders pre-releases below the release and against each
+ * other (`rc.3` > `rc.1`), so release-candidate updates are not invisible.
  */
 
 /** Strip a leading `v`/`V` and surrounding whitespace. */
@@ -9,23 +10,61 @@ export function normalizeVersion(v: string): string {
   return v.trim().replace(/^[vV]/, '');
 }
 
+interface ParsedVersion {
+  core: number[];
+  prerelease: string[] | null;
+}
+
+function parseVersion(v: string): ParsedVersion {
+  const withoutBuild = normalizeVersion(v).split('+')[0] ?? '';
+  const dash = withoutBuild.indexOf('-');
+  const coreText = dash < 0 ? withoutBuild : withoutBuild.slice(0, dash);
+  const preText = dash < 0 ? '' : withoutBuild.slice(dash + 1);
+  const core = coreText.split('.').map((segment) => (/^\d+$/.test(segment) ? Number.parseInt(segment, 10) : 0));
+  const prerelease = preText.length > 0 ? preText.split('.') : null;
+  return { core, prerelease };
+}
+
 function toSegments(v: string): number[] {
-  const core = normalizeVersion(v).split('-')[0] ?? '';
-  return core.split('.').map((segment) => (/^\d+$/.test(segment) ? Number.parseInt(segment, 10) : 0));
+  return parseVersion(v).core;
+}
+
+function comparePrerelease(a: string[], b: string[]): number {
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i += 1) {
+    const x = a[i];
+    const y = b[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    if (x === y) continue;
+    const xNumeric = /^\d+$/.test(x);
+    const yNumeric = /^\d+$/.test(y);
+    if (xNumeric && yNumeric) {
+      const order = Number.parseInt(x, 10) - Number.parseInt(y, 10);
+      if (order !== 0) return order > 0 ? 1 : -1;
+      continue;
+    }
+    if (xNumeric !== yNumeric) return xNumeric ? -1 : 1;
+    return x > y ? 1 : -1;
+  }
+  return 0;
 }
 
 /** Compare two versions: -1 when a < b, 0 when equal, 1 when a > b. */
 export function compareVersions(a: string, b: string): number {
-  const left = toSegments(a);
-  const right = toSegments(b);
-  const length = Math.max(left.length, right.length);
+  const left = parseVersion(a);
+  const right = parseVersion(b);
+  const length = Math.max(left.core.length, right.core.length);
   for (let i = 0; i < length; i += 1) {
-    const x = left[i] ?? 0;
-    const y = right[i] ?? 0;
+    const x = left.core[i] ?? 0;
+    const y = right.core[i] ?? 0;
     if (x > y) return 1;
     if (x < y) return -1;
   }
-  return 0;
+  if (!left.prerelease && !right.prerelease) return 0;
+  if (!left.prerelease) return 1;
+  if (!right.prerelease) return -1;
+  return comparePrerelease(left.prerelease, right.prerelease);
 }
 
 /** True when `latest` is strictly newer than `current`. */

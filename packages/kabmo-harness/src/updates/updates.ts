@@ -25,6 +25,19 @@ import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 
 export type HarnessUpdateKind = 'npm' | 'self' | 'own';
 
+/**
+ * Where a harness's newest version can be READ when the install itself is not
+ * an npm package Kabmo installs (self/own), or when one project publishes two
+ * major lines on different channels.
+ *
+ * `major` restricts a source to the installed major line: `opencode` 1.x and
+ * 2.x are separate channels, and comparing a 1.x binary to the 2.x tag would
+ * announce an upgrade `opencode upgrade` does not perform.
+ */
+export type HarnessLatestSource =
+  | { kind: 'npm'; pkg: string; tag?: string; major?: number }
+  | { kind: 'github'; repo: string; major?: number };
+
 export interface HarnessUpdateFacts {
   kind: HarnessUpdateKind;
   /**
@@ -58,6 +71,8 @@ export interface HarnessUpdateFacts {
    * that actually runs (see `routes/harness/update.ts`).
    */
   agentBin?: string;
+  /** Where the newest version number is read for a self/own harness. */
+  latest?: HarnessLatestSource | readonly HarnessLatestSource[];
   /** Where the command must run, when it is not the agent's own cwd. */
   note?: string;
 }
@@ -94,29 +109,38 @@ export const HARNESS_UPDATE_FACTS: Readonly<Partial<Record<HarnessId, HarnessUpd
     kind: 'npm',
     pkg: '@agentclientprotocol/codex-acp',
     agentBin: 'codex-acp',
-    cli: { bin: 'codex', name: 'codex' },
+    command: 'codex update',
+    cli: { bin: 'codex', name: 'codex', pkg: '@openai/codex' },
     note: 'The row reports the ADAPTER; `codex --version` is the CLI underneath.',
   },
   opencode: {
     kind: 'self',
     command: 'opencode upgrade',
+    // OpenCode 2 ships from GitHub releases; 1.x is the `opencode-ai` npm
+    // package. Picking by installed major avoids comparing across channels.
+    latest: [
+      { kind: 'npm', pkg: 'opencode-ai', major: 1 },
+      { kind: 'github', repo: 'anomalyco/opencode', major: 2 },
+    ],
     note: 'The CLI updates itself; Kabmo runs its own subcommand rather than replacing the install.',
   },
   'command-code': {
     kind: 'self',
     command: 'cmd update',
+    latest: { kind: 'npm', pkg: 'command-code' },
     note: 'The CLI updates itself (`cmd update`), which Kabmo runs for you.',
   },
   antigravity: {
     kind: 'own',
     command: 'curl -fsSL https://antigravity.google/install.sh | bash',
+    latest: { kind: 'github', repo: 'google-antigravity/antigravity-cli' },
     note: 'Installed by Google’s own script; Kabmo reports the version but does not replace the binary.',
   },
   pi: {
     kind: 'npm',
     pkg: 'pi-acp',
     agentBin: 'pi-acp',
-    cli: { bin: 'pi', name: 'pi' },
+    cli: { bin: 'pi', name: 'pi', pkg: '@earendil-works/pi-coding-agent' },
     // The ADAPTER is on npm; the agent it drives is not, so the note names both.
     note: 'The row reports the ADAPTER; the `pi` binary it drives versions separately.',
   },
@@ -151,12 +175,13 @@ export const HARNESS_UPDATE_FACTS: Readonly<Partial<Record<HarnessId, HarnessUpd
     kind: 'npm',
     pkg: 'zcode-acp-server',
     agentBin: 'zcode-acp-server',
-    cli: { bin: 'zcode', name: 'ZCode' },
+    cli: { bin: 'zcode', name: 'ZCode', pkg: 'zcode-app-cli' },
     note: 'The row reports the ACP bridge; the ZCode CLI it drives installs with the desktop app.',
   },
   jcode: {
     kind: 'self',
     command: 'jcode update',
+    latest: { kind: 'github', repo: '1jehuang/jcode' },
     note: 'The CLI updates itself (and checks on launch); Kabmo runs its own subcommand rather than replacing the install.',
   },
   grok: {
@@ -177,15 +202,45 @@ export function harnessUpdateFacts(id: string | null | undefined): HarnessUpdate
 }
 
 /**
- * The package an npm-registry version read should ask about, or null.
+ * The npm package Kabmo may INSTALL for a harness, or null.
  *
- * A `self` harness gets null: its latest version is the VENDOR's answer, not
- * npm's, and reporting a registry number beside a self-updating CLI would invent
- * a discrepancy that does not exist.
+ * A `self`/`own` harness gets null here even when its version can be READ from a
+ * source (`harnessLatestSources`): the install is the vendor's, not Kabmo's.
  */
 export function latestSourceFor(id: string | null | undefined): string | null {
   const facts = harnessUpdateFacts(id);
   return facts?.kind === 'npm' ? facts.pkg ?? null : null;
+}
+
+/** Every version source a harness names, in the order the facts declare them. */
+export function harnessLatestSources(id: string | null | undefined): readonly HarnessLatestSource[] {
+  const facts = harnessUpdateFacts(id);
+  if (!facts) return [];
+  const latest = facts.latest;
+  if (latest) return 'kind' in latest ? [latest] : latest;
+  if (facts.kind === 'npm' && facts.pkg) return [{ kind: 'npm', pkg: facts.pkg }];
+  return [];
+}
+
+/**
+ * The source that answers for THIS installed version.
+ *
+ * A source restricted to another major is never returned: a missing/late
+ * version must show no comparison, not a number from a different product line.
+ */
+export function latestSourceForVersion(
+  id: string | null | undefined,
+  installedVersion: string | null,
+): HarnessLatestSource | null {
+  const sources = harnessLatestSources(id);
+  if (sources.length === 0) return null;
+  const majorMatch = installedVersion ? /^v?(\d+)/i.exec(installedVersion.trim()) : null;
+  const major = majorMatch ? Number.parseInt(majorMatch[1] as string, 10) : null;
+  if (major !== null) {
+    const matching = sources.find((source) => source.major === major);
+    if (matching) return matching;
+  }
+  return sources.find((source) => source.major === undefined) ?? null;
 }
 
 /**
