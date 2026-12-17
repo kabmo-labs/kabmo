@@ -9,7 +9,7 @@
  *
  * omp discovers skills, commands and plugins once per process and does not
  * watch the filesystem, so a SKILL.md written while a session runs is invisible
- * to that session until it restarts. `/reload-plugins` is the only refresh omp
+ * to that session until it restarts. `/reload keep` is the refresh omp
  * exposes, and it is reachable as a prompt because the builtin has a text-mode
  * `handle`. Verified on 18.4.3: it answers `agentInvoked: false` (no model
  * turn), leaves the session file byte-identical, and emits
@@ -18,7 +18,7 @@
  * EVERY live process is refreshed, including a BUSY one. That is the correction
  * this module now carries: the previous version skipped `session.isBusy()`
  * sessions on the theory that a prompt dispatched into a running turn is a
- * queue insert. Measured on 18.4.3, it is not — a `/reload-plugins` sent
+ * queue insert. Measured on 18.4.3, it is not — a `/reload keep` sent
  * mid-turn is answered from omp's command loop in 16-40 ms with the turn still
  * streaming, the turn then completes normally, and the new skill is listed
  * immediately. (A PLAIN mid-turn prompt is dropped outright rather than
@@ -34,7 +34,7 @@
  * session reloaded.
  *
  * A parked ask/approval dialog is no obstacle either (measured: `get_state`,
- * `get_available_commands` and `/reload-plugins` all answered within 16 ms with
+ * `get_available_commands` and `/reload keep` all answered within 16 ms with
  * a blocking `select` pending, because omp services the RPC command loop
  * independently of the turn waiting on the dialog).
  *

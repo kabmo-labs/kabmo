@@ -164,7 +164,7 @@ async function compactChatOverlay(): Promise<void> {
  * Watch the skill/command roots omp reads, so a SKILL.md written by anything
  * other than Kabmo (a hand edit, `git pull`, the skills CLI, another agent)
  * reaches the live sessions without a restart. See the module — the refresh
- * itself is `/reload-plugins`, this only decides when.
+ * itself is `/reload keep`, this only decides when.
  */
 async function watchDiscoveryRoots(): Promise<void> {
   try {

@@ -54,7 +54,7 @@
  *
  * `FAKE_OMP_RECORD_PATH` appends every frame RECEIVED as JSONL, so a spec can
  * assert what Kabmo actually sent (that the event filter was requested,
- * that a `/reload-plugins` reached a live child) rather than inferring it.
+ * that a `/reload keep` reached a live child) rather than inferring it.
  */
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';

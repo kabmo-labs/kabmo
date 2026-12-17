@@ -20,9 +20,9 @@
  * per-session children are the same story with a longer fuse — a session can
  * sit idle for ten minutes before its own timer reclaims it.
  *
- * So a reload here means DISPOSE, not `/reload-plugins`: a fresh child is the
+ * So a reload here means DISPOSE, not `/reload keep`: a fresh child is the
  * only thing that reads the new binary, and "no child" is a state both pools
- * already handle by design (lazy start). `/reload-plugins` re-reads skill and
+ * already handle by design (lazy start). `/reload keep` re-reads skill and
  * plugin FILES inside a live process and would leave the old binary running —
  * see `reload.server.ts` for that, which is a different question.
  *

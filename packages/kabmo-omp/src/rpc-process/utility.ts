@@ -151,7 +151,7 @@ export async function reloadUtilityProcesses(): Promise<void> {
       const proc = state.proc;
       if (!proc || !proc.isAlive) return;
       try {
-        await runUtilityCommand({ type: 'prompt', message: '/reload-plugins' }, RELOAD_PLUGINS_TIMEOUT_MS, cwd);
+        await runUtilityCommand({ type: 'prompt', message: '/reload keep' }, RELOAD_PLUGINS_TIMEOUT_MS, cwd);
       } catch (error) {
         console.error(`Failed to reload plugins for pooled utility process (${cwd}):`, error);
       }

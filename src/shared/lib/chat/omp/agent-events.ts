@@ -296,7 +296,7 @@ export function foldAgentEvent(data: OmpAgentEvent, deps: OmpAgentFoldDeps): voi
       break;
 
     // omp emits this whenever the discovered command set changes — after
-    // `/reload-plugins`, `/move`, or a skill install. The composer's command
+    // `/reload keep`, `/move`, or a skill install. The composer's command
     // pool is cached five minutes (`composer/client.ts`), so without this the
     // popup keeps offering the pre-change list.
     case 'available_commands_update':

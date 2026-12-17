@@ -15,12 +15,12 @@ import { describe, expect, test } from 'bun:test';
 import { OMP_SCHEMA } from '@/shared/lib/omp/config/schema';
 
 describe('OMP_SCHEMA release rows (19.7.0)', () => {
-  test('19.7.0 retires appendOnlyContext and moves the source to 707 settings', () => {
+  test('19.7.0 retires appendOnlyContext', () => {
     // Measured against `omp config list --json` on 19.7.0: 707 keys, 534 of
     // which reach the panel (19.6.1 had 525). `provider.appendOnlyContext` is
     // GONE — stable prompt and tool definitions are the default — and `omp
     // config set` refuses it with `Unknown setting`.
-    expect(OMP_SCHEMA.source).toContain('707 settings');
+    expect(OMP_SCHEMA.source).toContain('708 settings');
     expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(534);
     expect(OMP_SCHEMA.entries['provider.appendOnlyContext']).toBeUndefined();
     expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();

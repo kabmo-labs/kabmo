@@ -123,6 +123,9 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   // `handleTui`-only because it toggles a live TUI session mode. Forwarded, a
   // typed `/precise` would reach the model as literal prose.
   precise: true,
+  // omp 19.7.1 added `wrapped` (the year-in-review recap), `handleTui`-only:
+  // forwarded, a typed `/wrapped` would reach the model as literal prose.
+  wrapped: true,
   skills: true,
   live: true,
   record: true,

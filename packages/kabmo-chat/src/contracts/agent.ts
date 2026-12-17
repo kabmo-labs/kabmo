@@ -261,8 +261,12 @@ export interface ExtensionUiDialogRequest {
   method: ExtensionUiDialogMethod;
   /** The dialog's question. Absent on a `form` frame, which carries `html`. */
   title?: string;
-  /** The tool call an ACP elicitation belongs to, when the agent named one. */
+  /** The tool call a dialog belongs to: an ACP elicitation, or an RPC tool
+   *  approval (omp 19.7.1 names the gated call). */
   toolCallId?: string;
+  /** On an RPC tool approval of a call dispatched from an eval cell or a `bash`
+   *  tool command: the id of that enclosing call. */
+  parentToolCallId?: string;
   options?: string[];
   /** Ids parallel to `options`, when the producer has them (ACP permission
    *  requests). The dialog answers with the id, never the label. */

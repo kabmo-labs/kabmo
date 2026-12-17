@@ -230,7 +230,7 @@ describe('a non-invoking prompt_result never reaches the client mid-run', () => 
   });
 
   test('suppresses an auxiliary result that never claimed a window at all', () => {
-    // A mode toggle, `/reload-plugins`, a peer instance's command: none of them
+    // A mode toggle, `/reload keep`, a peer instance's command: none of them
     // arms the auto-title window, and all of them answer on this frame.
     const host = makeHost({ sessionId: 's1', streaming: true, promptRunning: true });
 

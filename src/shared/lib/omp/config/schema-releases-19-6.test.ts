@@ -20,7 +20,7 @@ describe('OMP_SCHEMA release rows (19.6.0)', () => {
     // which reach the panel. `display.showTokenUsage` and `showTurnTime` are
     // GONE; an existing config is migrated to `display.usage.items` by omp
     // itself, so offering the old keys would write values it ignores.
-    expect(OMP_SCHEMA.source).toContain('707 settings');
+    expect(OMP_SCHEMA.source).toContain('708 settings');
     expect(OMP_SCHEMA.entries['display.showTokenUsage']).toBeUndefined();
     expect(OMP_SCHEMA.entries['display.showTurnTime']).toBeUndefined();
 

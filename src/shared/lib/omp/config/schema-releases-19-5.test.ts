@@ -22,7 +22,7 @@ describe('OMP_SCHEMA release rows (19.5.0+)', () => {
     // `relocateForeignReasoning` with the "Carry Foreign Reasoning to Claude"
     // feature, and adds two panel rows — both booleans off by default, so no
     // new `ui.condition` arrives.
-    expect(OMP_SCHEMA.source).toContain('707 settings');
+    expect(OMP_SCHEMA.source).toContain('708 settings');
     expect(OMP_SCHEMA.entries.relocateForeignReasoning).toBeUndefined();
 
     const expected: Record<
@@ -74,7 +74,7 @@ describe('OMP_SCHEMA release rows (19.5.0+)', () => {
     // which reach the panel. `mnemopi.denseMinCosine` carries no `ui` block,
     // so neither omp's own panel nor this schema offers it — the source total
     // moves because `omp config set` accepts it.
-    expect(OMP_SCHEMA.source).toContain('707 settings');
+    expect(OMP_SCHEMA.source).toContain('708 settings');
     expect(OMP_SCHEMA.entries['mnemopi.denseMinCosine']).toBeUndefined();
     // The provider row now names the plan cap its per-credential limit cannot
     // raise, and the browser row names the headless fallback it gates.

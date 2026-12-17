@@ -116,7 +116,7 @@ function handleToolExecutionEnd(host: SessionFrameHost): void {
  * omp answers EVERY prompt that opened no turn on this frame, and most of them
  * are Kabmo's own background work: the auto-title `/rename` (fired right
  * after the first settled user message), a Plan/Goal mode toggle,
- * `/reload-plugins`, `rename-with-ai`, a peer instance's command. Forwarding one
+ * `/reload keep`, `rename-with-ai`, a peer instance's command. Forwarding one
  * tells the CLIENT that its prompt opened no turn; its fold then settles the
  * optimistic turn — blanking the docked generating indicator, releasing the
  * `stream` mark the sidebar's spinner hangs on and dropping the optimistic user

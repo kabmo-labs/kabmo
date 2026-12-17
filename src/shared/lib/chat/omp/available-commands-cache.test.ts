@@ -4,7 +4,7 @@
  *
  * `available_commands_update` must drop the composer's cached command pool.
  * The cache lives five minutes, and this frame is the only signal that omp's
- * discovered command set changed (`/reload-plugins`, `/move`, a skill install),
+ * discovered command set changed (`/reload keep`, `/move`, a skill install),
  * so ignoring it leaves the popup offering a list omp no longer matches.
  */
 

@@ -95,7 +95,7 @@ export const PROMPT_ACK_TIMEOUT_MS = 30_000;
 // merely report late: `settleCommandTimeout` RESETS the child, destroying the
 // turn the operator just sent.
 export const IMAGE_PROMPT_ACK_TIMEOUT_MS = 120_000;
-// A `/reload-plugins` re-read of the skill/command roots. omp answers it in
+// A `/reload keep` re-read of the skill/command roots. omp answers it in
 // ~16-40 ms even mid-turn (measured on 18.4.3), so a short cap only bounds a
 // child that stopped answering at all — the caller's retry is the recovery.
 export const RELOAD_PLUGINS_TIMEOUT_MS = 10_000;

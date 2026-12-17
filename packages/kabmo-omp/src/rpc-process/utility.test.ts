@@ -8,7 +8,7 @@
  * arming and the recycle paths.
  *
  * These are the rules that decide whether a registry query reuses a warm child
- * or boots a new one, whether a `/reload-plugins` broadcast reaches the right
+ * or boots a new one, whether a `/reload keep` broadcast reaches the right
  * child, and whether `omp update` leaves a stale build answering the model list.
  * A wrong key here is a wrong answer to `get_available_models` (project-scoped
  * config read from the wrong workspace), so the keying is pinned explicitly.
@@ -173,7 +173,7 @@ describe('reloadUtilityProcesses', () => {
     seed('/work/g', live);
     seed('/work/h', dead);
     await reloadUtilityProcesses();
-    expect(live.calls).toEqual([{ command: { type: 'prompt', message: '/reload-plugins' }, timeoutMs: RELOAD_PLUGINS_TIMEOUT_MS }]);
+    expect(live.calls).toEqual([{ command: { type: 'prompt', message: '/reload keep' }, timeoutMs: RELOAD_PLUGINS_TIMEOUT_MS }]);
     expect(dead.calls).toEqual([]);
   });
 

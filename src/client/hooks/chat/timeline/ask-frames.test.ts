@@ -187,6 +187,24 @@ describe('splitAskFrames', () => {
     expect(split.modalRequest).toBe(gate);
   });
 
+  test('an RPC approval gate naming its tool call still keeps the modal', () => {
+    // omp 19.7.1 adds `toolCallId`/`parentToolCallId` to the RPC approval
+    // select. They name the gated call; they must not let an ask card — even
+    // one whose call id matches — claim a permission dialog.
+    const [history] = askHistory(['Which language?']);
+    history.toolCalls![0].id = 'call-bash';
+    const gate: ExtensionUiDialogRequest = {
+      ...approvalGateFrame('g1', 'Allow tool: bash\nCommand: ls -la /tmp'),
+      approval: true,
+      toolCallId: 'call-bash',
+      parentToolCallId: 'call-eval',
+    };
+    const split = splitAskFrames([history], [gate], true);
+
+    expect(split.framesByTool.size).toBe(0);
+    expect(split.modalRequest).toBe(gate);
+  });
+
   test('a context-prefixed title is claimed by suffix, not sent to the modal', () => {
     // omp titles a per-field dialog with the text between the previous control
     // and this one, then the question. A context block made the title match

@@ -55,6 +55,9 @@ describe('isTuiOnlySlashCommand', () => {
     // `precise` joined in 19.6.0 as another `handleTui`-only session mode.
     expect(isTuiOnlySlashCommand('/precise')).toBe(true);
     expect(isTuiOnlySlashCommand('/precise on')).toBe(true);
+    // `wrapped` joined in 19.7.1 as a `handleTui`-only recap view.
+    expect(isTuiOnlySlashCommand('/wrapped')).toBe(true);
+    expect(isTuiOnlySlashCommand('/wrapped 2026')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);
@@ -63,7 +66,7 @@ describe('isTuiOnlySlashCommand', () => {
   });
 
   test('lets every command omp answers over RPC through', () => {
-    // Sampled from the 42 entries carrying a text-mode `handle`; a false
+    // Sampled from the entries carrying a text-mode `handle`; a false
     // positive here silently breaks a working command.
     for (const command of [
       '/model',
@@ -77,6 +80,11 @@ describe('isTuiOnlySlashCommand', () => {
       '/session info',
       '/skill:diagnose',
       '/review',
+      // The rename of `/refresh` to `/reload` (alias retained) in 19.7.1 keeps
+      // a text-mode handle on both names.
+      '/reload',
+      '/reload keep',
+      '/refresh',
     ]) {
       expect(isTuiOnlySlashCommand(command)).toBe(false);
     }

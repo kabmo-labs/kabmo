@@ -8,7 +8,7 @@
  *
  * - **A BUSY session is reloaded too.** The previous version skipped
  *   `isBusy()` sessions on the theory that a prompt dispatched into a running
- *   turn is a queue insert. It is not: a `/reload-plugins` sent mid-turn is
+ *   turn is a queue insert. It is not: a `/reload keep` sent mid-turn is
  *   answered from omp's command loop in 16-40 ms with the turn still streaming
  *   (and with a blocking approval dialog parked), and the turn then completes
  *   normally. The guard therefore blocked the common case — the `create-skill`

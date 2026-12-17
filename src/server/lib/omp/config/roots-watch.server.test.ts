@@ -143,7 +143,7 @@ describe('discovery roots watch', () => {
     await writeFile(join(workspace, 'src', 'index.ts'), 'x');
     await settleQuiet(800);
 
-    // A reload here would broadcast `/reload-plugins` for every file an editor,
+    // A reload here would broadcast `/reload keep` for every file an editor,
     // a build or a `git checkout` touches — measured at 170 broadcasts in 20 s
     // on an idle machine before this was separated.
     expect(changes).toBe(0);

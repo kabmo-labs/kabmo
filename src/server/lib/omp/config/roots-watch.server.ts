@@ -15,7 +15,7 @@
  * Kabmo: a hand-written project skill was invisible to a running session, and
  * `/skill:<name>` reached the model as literal text.
  *
- * The refresh itself is one `/reload-plugins` per child (see reload.server.ts);
+ * The refresh itself is one `/reload keep` per child (see reload.server.ts);
  * this module only decides WHEN. That is deliberately a filesystem signal
  * rather than a poll: the alternative re-runs `omp skill list` on a timer for
  * every workspace, spawning a process per tick to answer a question that only
@@ -111,7 +111,7 @@ export function createDiscoveryRootsWatch(deps: DiscoveryWatchDeps): DiscoveryWa
    * that does not exist yet) carries no `moved`: its directory can be
    * `~/.omp/agent` or a whole workspace, which an editor, a build or a chat
    * session writes to constantly. Reporting those as reloads meant a constant
-   * stream of `/reload-plugins` broadcasts (measured: 170 in 20 s on an idle
+   * stream of `/reload keep` broadcasts (measured: 170 in 20 s on an idle
    * machine), which is both wasteful and, worse, hides the real gaps: a skill
    * omp had never seen appeared to be picked up by the watcher when it was only
    * being re-read by a broadcast triggered by an unrelated file.

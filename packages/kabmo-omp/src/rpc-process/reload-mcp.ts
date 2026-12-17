@@ -9,7 +9,7 @@
  * `/mcp reload` is a text-mode builtin: measured on 18.20.0 over RPC, it
  * answers `agentInvoked: false` in a few milliseconds, emits one
  * `command_output` frame, and opens no turn — the same contract
- * `/reload-plugins` has. It re-runs `discoverAndConnect`, so a per-session
+ * `/reload keep` has. It re-runs `discoverAndConnect`, so a per-session
  * agent dir whose `mcp.json` was just rewritten is picked up without a respawn.
  *
  * Deliberately NOT routed through `dispatchSessionCommand`: that path owns the

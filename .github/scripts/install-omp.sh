@@ -1757,7 +1757,50 @@ fi
 # Tern composer bar, ask-form note editing, consecutive-wait card folding, the
 # computer-use TUI cursor/annotations, and `/refresh` as a Kabmo control.
 
-OMP_VERSION="${OMP_VERSION:-19.7.0}"
+# 19.7.1 (2026-12-17): the schema's `source` line moves 707 -> 708 settings
+# while the panel stays at 534 entries. The addition,
+# `providers.antigravity-cli.conversationSweep` (boolean, default true), carries
+# no `ui` block — a config-file switch for daily deletion of agy conversations
+# untouched for 14 days — so neither omp's panel nor this schema offers it.
+# Two descriptions change: `speech.cloud` names `xiaomi-tts` beside
+# `openai-speech`/`xai-tts`, and `context.applyToolChangesImmediately` says
+# `/reload` instead of `/refresh`.
+#
+# `rpc-wire.schema.json` keeps 78 commands and 316 definitions; the ONE wire
+# change is ADDITIVE: `toolCallId` and `parentToolCallId` join the select
+# dialog request an RPC tool approval arrives as, naming the call the gate
+# controls (and, for an eval cell or `bash` tool command, its enclosing call).
+# Kabmo mirrors both on `ExtensionUiDialogRequest`; its modal gate still draws
+# from the title and keeps the modal even when the id matches an ask call.
+#
+# The slash registry replaces `/reload-plugins` with `/reload keep` and renames
+# `/refresh` to `/reload` (`refresh` stays an alias), and adds `/wrapped` as a
+# `handleTui`-only entry. Kabmo's live reload now sends `/reload keep` — the
+# same plugin/skill re-read without the prompt-cache break — and `tui-only.ts`
+# guards `/wrapped` so a typed one is refused instead of reaching the model as
+# literal prose. `/reload` and `refresh` carry a text-mode `handle` and stay
+# RPC-capable.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - `read` renders PDF pages as images (native rasterizer, then pdftoppm or
+#     mutool, then Chromium) and accepts `?q=` JSON selectors on `git://show`
+#     and other internal URLs. The Read card already paints a result's image
+#     blocks and every other result as text.
+#   - `task` accepts `wake: "each" | "all"` and batches background results; the
+#     `wait` details keep their `{ op, jobs }` shape Kabmo's Wait panel reads.
+#   - `tts` accepts `xiaomi-tts` models; Kabmo's speech settings are its own
+#     engines, and the schema description above is regenerated.
+#   - `models.yml`/`modelOverrides` maxTokens now clamps OpenAI-family output to
+#     the authored ceiling; that is omp's request builder, not a Kabmo path.
+#   - `splitBtwInject`'s export path is a package-internal import; Kabmo imports
+#     no upstream omp package.
+#
+# Not adopted, deliberately: `/wrapped` as a Kabmo surface, Tern composer
+# attachment editing and Wrapped, on-card placement of an RPC approval (Kabmo's
+# approval gate stays the modal), batched task wake as a Kabmo control, and the
+# remaining host-side, omp-TUI or model-facing repairs.
+
+OMP_VERSION="${OMP_VERSION:-19.7.1}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
