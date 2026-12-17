@@ -55,10 +55,9 @@ export interface PanelBodyProps {
   /**
    * The COLUMN navigates by a tab strip, so its chip already names this view.
    *
-   * A header row that exists only to repeat that name is suppressed; one that
-   * carries real facts (a repo picker, a progress line, a timestamp, a refresh)
-   * is kept with its title hidden. `panel-header/title-policy.tsx` is the one
-   * place that decides, and `showsPanelHeader` is its entry point.
+   * A view keeps its header row (it carries the facts and controls a chip
+   * cannot), with only its title hidden. `panel-header/title-policy.tsx` is
+   * the one place that decides, and `PanelHeading` is its entry point.
    */
   tabsMode?: boolean;
   /**

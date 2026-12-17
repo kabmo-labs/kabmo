@@ -108,7 +108,7 @@ export function ContextPanel({
       <PanelHeader
         left={
           <>
-            <PanelHeading id="context" tabsMode={tabsMode}>
+            <PanelHeading tabsMode={tabsMode}>
               <h2 className="text-xs font-medium text-ink tracking-tight truncate">
                 {telemetry.sessionTitle}
               </h2>

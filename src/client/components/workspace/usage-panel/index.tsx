@@ -74,7 +74,7 @@ export function UsagePanel({ className = '', active = true, tabsMode = false }: 
       <PanelHeader
         left={
           <>
-            <PanelHeading id="usage" tabsMode={tabsMode}>
+            <PanelHeading tabsMode={tabsMode}>
               <h2 className="text-xs font-semibold text-ink uppercase tracking-wider">Usage</h2>
             </PanelHeading>
             <span className="text-[11px] text-ink/50 truncate">

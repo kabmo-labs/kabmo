@@ -146,7 +146,7 @@ export function SearchPanelBody({
       <PanelHeader
         left={
           <>
-            <PanelHeading id="search" tabsMode={tabsMode}>
+            <PanelHeading tabsMode={tabsMode}>
               <h2 className="text-xs font-semibold text-ink uppercase tracking-wider">Search</h2>
             </PanelHeading>
             <GitRepoPicker

@@ -23,7 +23,7 @@
 import { useMemo } from 'preact/hooks';
 import { AlertCircle, ListTodo } from 'lucide-preact';
 import { PanelHeader } from '@/client/components/workspace/panel-header';
-import { showsPanelHeader } from '@/client/components/workspace/panel-header/title-policy';
+import { PanelHeading } from '@/client/components/workspace/panel-header/title-policy';
 import { RefreshButton } from '@/client/components/common/header-button';
 import { useSearchParams } from '@/client/lib/router/search-params';
 import { useSessionState } from '@kabmo-labs/kabmo-ui';
@@ -86,11 +86,12 @@ export function TodoPanel({ className = '', active = true, tabsMode = false }: T
 
   return (
     <div className={`flex h-full w-full min-w-0 flex-col overflow-hidden bg-paper text-ink ${className}`}>
-      {showsPanelHeader('todo', tabsMode) ? (
       <PanelHeader
         left={
           <>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">Todos</h2>
+            <PanelHeading tabsMode={tabsMode}>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">Todos</h2>
+            </PanelHeading>
             {snapshot && (
               <span className="truncate font-mono text-[10.5px] text-ink/50" title={todoProgressLabel(progress!)}>
                 {todoProgressLabel(progress!)}
@@ -112,7 +113,6 @@ export function TodoPanel({ className = '', active = true, tabsMode = false }: T
           />
         }
       />
-      ) : null}
 
       {progress && progress.total > 0 && (
         <div className="flex-shrink-0 border-b border-ink/10 px-3.5 py-2.5">

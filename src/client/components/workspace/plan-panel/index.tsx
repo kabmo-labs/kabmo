@@ -120,7 +120,7 @@ export function PlanPanel({ className = '', active = true, tabsMode = false }: P
         left={
           <>
             <FileText size={12} className="flex-shrink-0 text-ink/50" />
-            <PanelHeading id="plan" tabsMode={tabsMode}>
+            <PanelHeading tabsMode={tabsMode}>
               <span className="truncate text-[11px] font-medium text-ink/70">Plan mode</span>
             </PanelHeading>
             {hasPlan && (
