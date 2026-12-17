@@ -30,6 +30,7 @@ readProjectMcpConfig,
 readUserMcpConfig, } from '@kabmo-labs/kabmo-omp/config-mcp/mcp';
 import type { McpServer } from '@kabmo-labs/kabmo-omp/config-mcp/mcp-shared';
 import { readCustomMcpServers } from '@/server/lib/mcp/store.server';
+import { whichOnToolchainPath } from '@kabmo-labs/kabmo-fs/toolchain';
 import { pluginMcpServers, type RegisteredPluginMcpServer } from '@/server/lib/plugins/mcp.server';
 import type { SessionMcpOverrides } from '@/server/lib/mcp/session-state.server';
 import type { McpServerItem, McpTransport } from '@/shared/types';
@@ -173,8 +174,15 @@ function nativeFromItem(item: McpServerItem): McpServer | null {
 /** A plugin contribution in omp's native shape. */
 function nativeFromPlugin(server: RegisteredPluginMcpServer['server']): McpServer {
   if (server.transport === 'stdio') {
+    const command = server.command ?? '';
+    // A plugin declares its runtime as a bare name (`bun`); a launchd/GUI
+    // server has a minimal PATH, so resolving at write time is what keeps the
+    // entry spawnable by omp and every ACP harness.
+    const resolved = command && !command.includes('/') && !command.includes('\\')
+      ? whichOnToolchainPath(command) ?? command
+      : command;
     return {
-      command: server.command ?? '',
+      command: resolved,
       ...(server.args?.length ? { args: server.args } : {}),
       ...(server.env ? { env: server.env } : {}),
     };

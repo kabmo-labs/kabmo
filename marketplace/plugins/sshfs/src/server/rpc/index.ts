@@ -17,12 +17,14 @@ import type { ShellRegistry } from '../shell';
 import type { ConfigStore } from '../store';
 import { registerConfigRpc } from './configs';
 import { registerFsRpc } from './fs';
+import { registerMcpInfoRpc } from './mcp-info';
 import { registerTerminalRpc } from './terminal';
 
 export interface RpcDeps {
   store: ConfigStore;
   manager: MountManager;
   shells: ShellRegistry;
+  dataDir: string;
   bump: () => void;
 }
 
@@ -30,4 +32,5 @@ export function registerRpc(api: KabmoPluginApi, deps: RpcDeps): void {
   registerConfigRpc(api, { store: deps.store, manager: deps.manager, bump: deps.bump });
   registerFsRpc(api, { manager: deps.manager });
   registerTerminalRpc(api, { manager: deps.manager, shells: deps.shells });
+  registerMcpInfoRpc(api, { dataDir: deps.dataDir });
 }

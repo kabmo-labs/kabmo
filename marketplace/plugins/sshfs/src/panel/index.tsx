@@ -26,6 +26,7 @@ import { BrowserView } from './browser-view';
 import { ConfigDrawer } from './config-drawer';
 import { ConfigExportDialog } from './config-transfer';
 import { EditorViewPanel, type Draft } from './editor-view';
+import { McpDialog } from './mcp-dialog';
 import { MountsList } from './mounts';
 import { RailSplitter } from './rail-splitter';
 import { TabStrip } from './tab-strip';
@@ -57,6 +58,7 @@ export function SshFsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [railHidden, setRailHidden] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
   const lost = useRef(new Set<string>());
 
@@ -190,6 +192,7 @@ export function SshFsPanel() {
               onToggle={(view) => void (view.connected ? disconnect(view.name) : connect(view.name))}
               onExport={() => setExportOpen(true)}
               onImport={() => importInput.current?.click()}
+              onMcp={() => setMcpOpen(true)}
             />
           </aside>
           <RailSplitter rail={rail} />
@@ -295,6 +298,8 @@ export function SshFsPanel() {
         onClose={() => setExportOpen(false)}
         onError={setNotice}
       />
+
+      <McpDialog open={mcpOpen} onClose={() => setMcpOpen(false)} />
 
       <ConfigDrawer
         open={drawer.open}

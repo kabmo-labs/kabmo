@@ -21,7 +21,7 @@
  */
 
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -63,6 +63,43 @@ afterEach(async () => {
 });
 
 describePosix('RpcProcess framing', () => {
+  test('the child PATH is repaired with the toolchain directories', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'omp-path-test-'));
+    const bin = join(dir, 'fake-omp.ts');
+    const dump = join(dir, 'path.txt');
+    const ready = JSON.stringify({
+      type: 'ready',
+      protocolVersion: 1,
+      supportedProtocolVersions: [1],
+      maxFrameBytes: 1024 * 1024,
+      maxReassembledFrameBytes: 64 * 1024 * 1024,
+    });
+    writeFileSync(
+      bin,
+      `#!${process.execPath}
+import { writeFileSync } from 'node:fs';
+writeFileSync(process.env.PATH_DUMP ?? '', process.env.PATH ?? '');
+process.stdout.write(${JSON.stringify(`${ready}\n`)});
+await Bun.stdin.text();
+`,
+    );
+    chmodSync(bin, 0o755);
+    const proc = new RpcProcess({
+      cwd: dir,
+      env: { PATH: '/usr/bin:/bin', PATH_DUMP: dump },
+      dependencies: { resolveOmpBin: () => bin },
+    });
+    started.push(proc);
+    try {
+      await proc.waitReady(20_000);
+      const reported = readFileSync(dump, 'utf8');
+      expect(reported.startsWith('/usr/bin:/bin')).toBe(true);
+      expect(reported.split(':')).toContain('/opt/homebrew/bin');
+      expect(reported).toContain('.bun/bin');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
   test('the advertised frame ceiling is what the decoder applies', async () => {
     // 4 MiB advertised: a 2 MiB logical frame is below it, so it would never be
     // chunked — the record is a protocol fault and must be reported, once.

@@ -202,6 +202,19 @@ describe('mcpServersFor', () => {
     }
   });
 
+  test('a plugin bare command is resolved on the toolchain PATH', async () => {
+    const plugin = createPluginMcp('demo-runner');
+    plugin.register({ id: 'tools', transport: 'stdio', command: 'sh', args: ['-c', 'true'] });
+    try {
+      const servers = await mcpServersFor(project);
+      const entry = servers.find((server) => server.name === 'demo-runner:tools');
+      expect(entry?.command).toBeDefined();
+      expect(/[\\/]sh(\.exe)?$/.test(entry?.command ?? '')).toBe(true);
+    } finally {
+      clearPluginMcp('demo-runner');
+    }
+  });
+
   test('a project-scoped row is only injected into its own project', async () => {
     await writeCustomMcpServers(await getDb(), [
       item({ id: 'scoped', name: 'scoped', scope: 'this-project', projectPath: project }),

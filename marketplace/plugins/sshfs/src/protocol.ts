@@ -117,6 +117,13 @@ export interface ImportResult {
   configs: ConfigView[];
 }
 
+/** The agent-tool connection as the panel shows it: values for an external MCP config. */
+export interface McpConfigView {
+  serverName: string;
+  configJson: string;
+  tools: string[];
+}
+
 /** One realtime push: a config revision, or a mount's connection state. */
 export type Signal =
   | { kind: 'revision'; revision: number }

@@ -22,6 +22,7 @@ import { saveHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-st
 import { forgetProbe, rememberProbe } from '@kabmo-labs/kabmo-harness/config-store/probe-cache.server';
 import { UNPROBED_CAPABILITIES } from '@kabmo-labs/kabmo-harness/launch/capabilities';
 import { getSessionMcp, probeSessionMcp, setSessionMcp } from '@/server/routes/sessions/mcp';
+import { clearPluginMcp, createPluginMcp } from '@/server/lib/plugins/mcp.server';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
 import type { SessionMcpPayload } from '@/shared/types';
 
@@ -119,6 +120,28 @@ describe('GET /api/sessions/:sessionId/mcp', () => {
     // Nothing has been probed yet: the status is unknown, never a green dot.
     expect(data.servers.every((server) => server.probe === null)).toBe(true);
     expect(data.servers.find((server) => server.name === 'gamma')?.source).toBe('project');
+  });
+
+  test('a plugin-contributed server is listed and toggleable for an omp-rpc session', async () => {
+    createPluginMcp('sshfs-test').register({
+      id: 'files',
+      transport: 'stdio',
+      command: 'bun',
+      args: ['/tmp/sshfs.js', '--mcp'],
+    });
+    try {
+      const before = await readList();
+      const entry = before.servers.find((server) => server.name === 'sshfs-test:files');
+      expect(entry?.source).toBe('plugin');
+      expect(entry?.enabled).toBe(true);
+
+      const response = await setSessionMcp(actionArgs({ name: 'sshfs-test:files', enabled: false }));
+      expect(response.status).toBe(200);
+      const updated = (await response.json()) as SetSessionMcpResponse;
+      expect(updated.servers.find((server) => server.name === 'sshfs-test:files')?.enabled).toBe(false);
+    } finally {
+      clearPluginMcp('sshfs-test');
+    }
   });
 
   test('an ACP harness lists only the transports its agent advertised', async () => {

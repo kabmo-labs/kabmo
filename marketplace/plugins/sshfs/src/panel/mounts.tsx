@@ -26,6 +26,7 @@ export interface MountsListProps {
   onToggle: (view: ConfigView) => void;
   onExport: () => void;
   onImport: () => void;
+  onMcp: () => void;
 }
 
 const DEFAULT_GROUP = 'Default';
@@ -60,6 +61,9 @@ export function MountsList(props: MountsListProps) {
       <div class="flex min-h-10 flex-none items-center gap-1 border-b border-ink/10 px-2">
         <span class="text-[10px] font-semibold uppercase tracking-wider text-ink/50">Mounts</span>
         <span class="ml-auto flex items-center gap-0.5">
+          <Button size="xs" onClick={props.onMcp} ariaLabel="Agent MCP config" title="Agent MCP config">
+            MCP
+          </Button>
           <Button size="xs" onClick={props.onImport} ariaLabel="Import mounts" title="Import mounts">
             ⤒
           </Button>

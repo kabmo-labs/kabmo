@@ -67,6 +67,12 @@ The MCP server exposes `sshfs_list`, `sshfs_ls`, `sshfs_read`, `sshfs_write`,
 `sshfs_mkdir`, `sshfs_delete` and `sshfs_rename`. A refusal is a result the agent
 can read (for example "no mount named prod"), not a transport error.
 
+Kabmo delivers this server automatically as `sshfs:files` to every chat it
+starts: omp receives it in the session's `mcp.json`, and ACP harnesses receive it
+on `session/new`. No manual registration is needed inside Kabmo. The **MCP**
+button in the mounts rail lists the tools and copies a ready-made config for a
+standalone omp CLI or another harness.
+
 ## Export and import
 
 **Export** writes every mount and its saved password or passphrase to

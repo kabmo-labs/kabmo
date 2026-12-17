@@ -16,7 +16,7 @@
  */
 
 import type { Subprocess } from 'bun';
-import { signalName, stripKabmoHostEnv } from '@kabmo-labs/kabmo-sdk';
+import { signalName, stripKabmoHostEnv, withToolchainPath } from '@kabmo-labs/kabmo-sdk';
 import { describeSpawnFailure } from '@kabmo-labs/kabmo-process/probe/fd-pressure';
 import { resolveOmpBin } from '@kabmo-labs/kabmo-omp/cli';
 import { RpcFrameDecoder, encodeRpcFrameLine, type RpcFrameRecord, type RpcProtocolVersion } from './frame';
@@ -55,7 +55,8 @@ export class RpcProcess {
     const args = ['--mode', 'rpc-ui', '--cwd', options.cwd, ...(options.extraArgs ?? [])];
     // Strip named profiles (OMP_PROFILE/PI_PROFILE) so the child resolves the
     // same default agent dir. An explicit options.env entry still wins.
-    const childEnv = stripKabmoHostEnv({ ...Bun.env, ...options.env }, process.platform);
+    // Same repaired PATH an ACP child gets: this child spawns MCP/toolchain binaries by bare name.
+    const childEnv = withToolchainPath(stripKabmoHostEnv({ ...Bun.env, ...options.env }, process.platform), process.platform);
     if (options.env?.OMP_PROFILE === undefined) delete childEnv.OMP_PROFILE;
     if (options.env?.PI_PROFILE === undefined) delete childEnv.PI_PROFILE;
     // A spawn fails synchronously when the process is out of descriptors, and

@@ -45,8 +45,12 @@ import { mcpDelivery } from '@kabmo-labs/kabmo-harness/mcp-facts';
 import { isRecord } from '@kabmo-labs/kabmo-guards';
 import type { McpTransport } from '@/shared/types';
 
-/** The sources omp's RPC mode can actually read: its own `mcp.json` files. */
-const FILE_SOURCES: readonly McpServerSource[] = ['user', 'project'];
+/**
+ * The sources omp's RPC mode reads after Kabmo materializes the session
+ * overlay: its own `mcp.json` files plus plugin-contributed servers. App-local
+ * rows (`custom`) stay ACP-only by design.
+ */
+const FILE_SOURCES: readonly McpServerSource[] = ['user', 'project', 'plugin'];
 
 /**
  * The transports an ACP agent advertised, or null when no probe has run.

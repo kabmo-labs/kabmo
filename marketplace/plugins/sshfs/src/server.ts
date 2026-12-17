@@ -61,6 +61,7 @@ export default function plugin(api: KabmoPluginApi): void {
     store,
     manager,
     shells,
+    dataDir: dir,
     bump: () => publish({ kind: 'revision' }),
   });
   registerTransport(api, { manager, shells });
