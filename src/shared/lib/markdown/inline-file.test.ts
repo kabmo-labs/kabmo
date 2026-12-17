@@ -20,6 +20,7 @@ describe('inlineFileReference', () => {
   test('a workspace path with a directory is a file', () => {
     expect(inlineFileReference('src/client/App.tsx')).toEqual({ path: 'src/client/App.tsx' });
     expect(inlineFileReference('docs/hero.png')).toEqual({ path: 'docs/hero.png' });
+    expect(inlineFileReference('dev/test.php')).toEqual({ path: 'dev/test.php' });
   });
 
   test('a bare filename and a dot-file are files', () => {

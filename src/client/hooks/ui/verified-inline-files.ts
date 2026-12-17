@@ -25,7 +25,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadQuickOpenIndex } from '@/client/hooks/editor/quick-open';
-import { pluginContext } from '@/client/lib/plugins/context';
+import { pluginContext, subscribePluginContext } from '@/client/lib/plugins/context';
 import { chooseFileTarget } from '@/shared/lib/fs/open-reference';
 import type { InlineFileReference } from '@/shared/lib/markdown/inline-file';
 
@@ -53,10 +53,10 @@ const verdictCache = new Map<string, CachedVerdict>();
  * and "a tab is not missing" cannot disagree about what exists. A refusal is
  * NOT an answer: only an explicit `exists: true` verifies.
  */
-export function probeInlineFileExists(root: string, path: string): Promise<boolean> {
+export function probeInlineFileExists(root: string, path: string, fresh = false): Promise<boolean> {
   const key = `${root}\u0000${path}`;
   const cached = verdictCache.get(key);
-  if (cached && Date.now() - cached.settledAt < VERDICT_REUSE_MS) {
+  if (!fresh && cached && Date.now() - cached.settledAt < VERDICT_REUSE_MS) {
     return Promise.resolve(cached.exists);
   }
   const pending = inFlightProbes.get(key);
@@ -98,11 +98,31 @@ interface Verdicts {
  * that appears later (the agent finished writing the sentence) is probed once.
  */
 export function useVerifiedInlineFiles(references: readonly InlineFileReference[]): ReadonlySet<string> {
-  const root = pluginContext().workspacePath;
+  // The layout publishes the workspace in an EFFECT (`PluginBootstrap`) and on
+  // every switch, so a one-time read left a message that mounted before
+  // publication with `root: null` forever. Subscribing re-runs the probe when
+  // the root arrives or changes. Same pattern as `usePluginSlotContext`.
+  const [root, setRoot] = useState<string | null>(() => pluginContext().workspacePath);
+  useEffect(() => subscribePluginContext((next) => setRoot(next.workspacePath)), []);
   const verdicts = useRef<Verdicts>({ root, byPath: new Map() });
   const inFlight = useRef(new Set<string>());
+  /** Paths whose cached "missing" is being re-asked, so they skip the cache. */
+  const recheck = useRef(new Set<string>());
   const alive = useRef(true);
   const [revision, setRevision] = useState(0);
+  const [probeNonce, setProbeNonce] = useState(0);
+
+  /** Forget every "missing" verdict; the probe effect asks about them again. */
+  const reprobeMissing = () => {
+    let changed = false;
+    for (const [path, exists] of verdicts.current.byPath) {
+      if (exists) continue;
+      verdicts.current.byPath.delete(path);
+      recheck.current.add(path);
+      changed = true;
+    }
+    if (changed) setProbeNonce((value) => value + 1);
+  };
 
   useEffect(() => {
     alive.current = true;
@@ -110,6 +130,24 @@ export function useVerifiedInlineFiles(references: readonly InlineFileReference[
       alive.current = false;
     };
   }, []);
+
+  // A negative verdict is not forever: the agent often mentions a file in the
+  // sentence that creates it, so the streaming render can ask before the file
+  // exists. Retry once the message stops changing, and again when the reader
+  // comes back to the window (a file created by another tool or process).
+  useEffect(() => {
+    const onAttention = () => reprobeMissing();
+    window.addEventListener('focus', onAttention);
+    document.addEventListener('visibilitychange', onAttention);
+    return () => {
+      window.removeEventListener('focus', onAttention);
+      document.removeEventListener('visibilitychange', onAttention);
+    };
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(reprobeMissing, 1_200);
+    return () => clearTimeout(timer);
+  }, [references]);
 
   const paths = useMemo(() => {
     const unique = new Set<string>();
@@ -124,6 +162,7 @@ export function useVerifiedInlineFiles(references: readonly InlineFileReference[
     if (verdicts.current.root !== root) {
       verdicts.current = { root, byPath: new Map() };
       inFlight.current = new Set();
+      recheck.current = new Set();
     }
     if (!root) return;
     const current = verdicts.current.byPath;
@@ -133,13 +172,18 @@ export function useVerifiedInlineFiles(references: readonly InlineFileReference[
     const scope = root;
 
     void (async () => {
+      // Re-asked paths skip the reuse caches, or the retry would get the same
+      // stale "missing" back without asking the disk again.
+      const fresh = new Set<string>();
+      for (const path of unknown) if (recheck.current.delete(path)) fresh.add(path);
       const needsIndex = unknown.some((path) => !path.includes('/'));
-      const entries = needsIndex ? await loadQuickOpenIndex(scope) : [];
+      const freshIndex = unknown.some((path) => !path.includes('/') && fresh.has(path));
+      const entries = needsIndex ? await loadQuickOpenIndex(scope, undefined, freshIndex) : [];
       const answers = await Promise.all(
         unknown.map(async (path): Promise<[string, boolean]> => [
           path,
           path.includes('/')
-            ? await probeInlineFileExists(scope, path)
+            ? await probeInlineFileExists(scope, path, fresh.has(path))
             : chooseFileTarget({ path }, entries).kind !== 'literal',
         ]),
       );
@@ -152,7 +196,7 @@ export function useVerifiedInlineFiles(references: readonly InlineFileReference[
       }
       if (alive.current) setRevision((value) => value + 1);
     })();
-  }, [pathKey, root]);
+  }, [pathKey, root, probeNonce]);
 
   return useMemo(() => {
     const verified = new Set<string>();

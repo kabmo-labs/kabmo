@@ -152,11 +152,15 @@ const indexCache = new Map<string, CachedIndex>();
  * like any other answer: two callers must see the SAME result, and the retry
  * after the window is the honest recovery.
  */
-export function loadQuickOpenIndex(root?: string | null, repo?: string | null): Promise<QuickOpenEntry[]> {
+export function loadQuickOpenIndex(
+  root?: string | null,
+  repo?: string | null,
+  fresh = false,
+): Promise<QuickOpenEntry[]> {
   const key = `${root ?? ''}\u0000${repo ?? ''}`;
   const now = Date.now();
   const cached = indexCache.get(key);
-  if (cached && now - cached.startedAt < INDEX_REUSE_MS) return cached.result;
+  if (!fresh && cached && now - cached.startedAt < INDEX_REUSE_MS) return cached.result;
   const result = fetchQuickOpenIndex(root, repo);
   indexCache.set(key, { startedAt: now, result });
   return result;

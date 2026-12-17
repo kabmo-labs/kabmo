@@ -30,6 +30,7 @@ const DOM_GLOBALS = ['window', 'document', 'navigator', 'Node', 'Element', 'HTML
 const nativeGlobals: Partial<Record<(typeof DOM_GLOBALS)[number], unknown>> = {};
 const nativeFetch = globalThis.fetch;
 
+let win: Window;
 let container: HTMLElement;
 let requests: string[] = [];
 let existing = new Set<string>();
@@ -63,7 +64,7 @@ async function mount(references: InlineFileReference[], root: string | null): Pr
 }
 
 beforeAll(() => {
-  const win = new Window({ url: 'http://localhost' });
+  win = new Window({ url: 'http://localhost' });
   const target = globalThis as unknown as Record<string, unknown>;
   for (const key of DOM_GLOBALS) {
     nativeGlobals[key] = target[key];
@@ -139,5 +140,33 @@ describe('useVerifiedInlineFiles', () => {
     existing = new Set(['src/a.ts']);
     expect(await mount([{ path: 'src/a.ts' }], null)).toBe('');
     expect(requests).toEqual([]);
+  });
+
+  test('a file created after the first check becomes clickable on focus', async () => {
+    expect(await mount([{ path: 'src/new.ts' }], '/repo')).toBe('');
+    existing = new Set(['src/new.ts']);
+    await act(async () => {
+      win.dispatchEvent(new win.Event('focus'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(container.querySelector('#verified')?.textContent).toBe('src/new.ts');
+  });
+
+  test('a workspace published after mount verifies the already-mounted message', async () => {
+    existing = new Set(['src/a.ts']);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    setPluginContext(null, null);
+    act(() => render(<Harness references={[{ path: 'src/a.ts' }]} />, container));
+    await settle();
+    expect(container.querySelector('#verified')?.textContent).toBe('');
+
+    await act(async () => {
+      setPluginContext(null, '/repo');
+      await Promise.resolve();
+    });
+    await settle();
+    expect(container.querySelector('#verified')?.textContent).toBe('src/a.ts');
   });
 });
