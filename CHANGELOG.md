@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.76.1](https://github.com/kabmo-labs/kabmo/compare/v0.76.0...v0.76.1) — 2026-12-17
+
+### Fixed
+
+* **harness:** report updates for self and vendor-managed harnesses ([fb5cac1](https://github.com/kabmo-labs/kabmo/commit/fb5cac145567c97a56bf832bc16f0e391d70d9d9)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.76.0](https://github.com/kabmo-labs/kabmo/compare/v0.75.0...v0.76.0) — 2026-12-17
 
 ### Added
