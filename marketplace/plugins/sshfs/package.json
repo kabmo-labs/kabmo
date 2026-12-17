@@ -1,13 +1,13 @@
 {
   "name": "sshfs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Mount a remote server over SSH: browse, edit, upload and download its files over SFTP, with an SSH terminal and agent tools over MCP.",
   "type": "module",
   "kabmo": {
     "id": "sshfs",
     "name": "SSH FS",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Mount a remote server over SSH: browse, edit, upload and download its files over SFTP, with an SSH terminal and agent tools over MCP.",
     "app": "dist/app.js",
     "server": "dist/server.js",
