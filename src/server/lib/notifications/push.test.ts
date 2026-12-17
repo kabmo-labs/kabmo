@@ -65,7 +65,7 @@ describe('web push', () => {
     const keys = loadOrCreateVapidKeys();
     expect(keys.publicKey.length).toBeGreaterThan(60);
     const file = join(dir, 'vapid.json');
-    expect(statSync(file).mode & 0o777).toBe(0o600);
+    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(loadOrCreateVapidKeys().publicKey).toBe(keys.publicKey);
   });
 

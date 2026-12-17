@@ -130,7 +130,7 @@ test.describe('editor theme', () => {
     await page.getByRole('button', { name: 'Appearance' }).click();
     await page.getByRole('button', { name: /^Editor:/ }).click();
 
-    const autoCard = page.getByRole('button', { name: /^Auto/ }).first();
+    const autoCard = page.getByRole('button', { name: /^Auto\s+app palette/ }).first();
     await expect(autoCard).toHaveAttribute('aria-pressed', 'true');
 
     // Transparent is what `auto` means: the panel's own palette shows through,

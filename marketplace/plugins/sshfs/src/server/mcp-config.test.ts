@@ -12,18 +12,22 @@
  */
 
 import { describe, expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { mcpConfigText, mcpConfigView, resolveBunBin, serverEntryPath } from './mcp-config';
+
+const DIST = join(tmpdir(), 'kabmo-sshfs-test', 'dist');
+const BUNDLE = join(DIST, 'server.js');
 
 describe('serverEntryPath', () => {
   test('maps the loader copy back to the installed server bundle', () => {
-    const path = serverEntryPath('file:///home/u/.kabmo/marketplace/plugins/sshfs/dist/.server.js.load-5.mjs');
-    expect(path).toBe('/home/u/.kabmo/marketplace/plugins/sshfs/dist/server.js');
+    const loaderUrl = pathToFileURL(join(DIST, '.server.js.load-5.mjs')).href;
+    expect(serverEntryPath(loaderUrl)).toBe(BUNDLE);
   });
 
   test('keeps a normal bundle path unchanged', () => {
-    const path = serverEntryPath('file:///home/u/.kabmo/marketplace/plugins/sshfs/dist/server.js');
-    expect(path).toBe('/home/u/.kabmo/marketplace/plugins/sshfs/dist/server.js');
+    expect(serverEntryPath(pathToFileURL(BUNDLE).href)).toBe(BUNDLE);
   });
 });
 

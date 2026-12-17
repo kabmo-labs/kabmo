@@ -18,6 +18,7 @@ import type { ActionFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { clearSessionFileCaches } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { ChangeJournal } from '@/server/lib/changes/journal.server';
 import { restoreBindings, restoreChangesAction } from '@/server/routes/sessions/restore';
+import { normalizeRestorePath } from '@/shared/lib/changes/restore-path';
 
 let base = '';
 let priorData: string | undefined;
@@ -215,7 +216,8 @@ describe('dry-run and apply', () => {
     await fsp.writeFile(aPath, 'mine');
     const dry = await post({ mode: 'dry-run', runId: 'r1', direction: 'before' }, sessionId);
     expect(dry.status).toBe(200);
-    expect(actionsOf(dry.body).some((a) => a.kind === 'conflict' && a.path === aPath)).toBe(true);
+    const conflict = actionsOf(dry.body).find((a) => a.kind === 'conflict' && a.path === normalizeRestorePath(aPath));
+    expect(conflict).toBeDefined();
 
     const refused = await post({
       mode: 'apply', runId: 'r1', direction: 'before', planDigest: dry.body.planDigest,
@@ -226,7 +228,7 @@ describe('dry-run and apply', () => {
 
     const applied = await post({
       mode: 'apply', runId: 'r1', direction: 'before', planDigest: dry.body.planDigest,
-      choices: { [aPath]: 'overwrite' },
+      choices: { [String(conflict!.path)]: 'overwrite' },
     }, sessionId);
     expect(applied.status).toBe(200);
     expect(await fsp.readFile(aPath, 'utf8')).toBe('old-a');

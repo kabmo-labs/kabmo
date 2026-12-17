@@ -204,12 +204,12 @@ describe('mcpServersFor', () => {
 
   test('a plugin bare command is resolved on the toolchain PATH', async () => {
     const plugin = createPluginMcp('demo-runner');
-    plugin.register({ id: 'tools', transport: 'stdio', command: 'sh', args: ['-c', 'true'] });
+    plugin.register({ id: 'tools', transport: 'stdio', command: 'bun', args: ['-e', '0'] });
     try {
       const servers = await mcpServersFor(project);
       const entry = servers.find((server) => server.name === 'demo-runner:tools');
       expect(entry?.command).toBeDefined();
-      expect(/[\\/]sh(\.exe)?$/.test(entry?.command ?? '')).toBe(true);
+      expect(/[\\/]bun(\.exe)?$/.test(entry?.command ?? '')).toBe(true);
     } finally {
       clearPluginMcp('demo-runner');
     }

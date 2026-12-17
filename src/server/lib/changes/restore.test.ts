@@ -20,6 +20,7 @@ import { journalPath } from '@/server/lib/changes/paths.server';
 import { parseJournalLine, type JournalRecord } from '@/server/lib/changes/records';
 import { readSessionChangeDiff } from '@/server/lib/changes/reader.server';
 import { applySessionRestore, prepareSessionRestore } from '@/server/lib/changes/restore.server';
+import { normalizeRestorePath } from '@/shared/lib/changes/restore-path';
 
 let base = '';
 let dataDir = '';
@@ -91,7 +92,7 @@ describe('prepareSessionRestore', () => {
     const prepared = await prepareSessionRestore('exec-prepare', { scope: { runId: 'r1' }, direction: 'before' });
     expect(prepared.ok).toBe(true);
     if (!prepared.ok) throw new Error(prepared.error);
-    expect(prepared.root).toBe(workspace);
+    expect(prepared.root).toBe(normalizeRestorePath(workspace)!);
     expect(prepared.plan.actions.map((a) => `${a.kind}:${a.displayPath}`)).toEqual([
       'write:a.ts',
       'write:b.ts',
@@ -142,7 +143,7 @@ describe('applySessionRestore', () => {
     expect(await fsp.readFile(aPath, 'utf8')).toBe('old-a');
     expect(await fsp.readFile(bPath, 'utf8')).toBe('gone-b');
     await expect(fsp.stat(cPath)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect((await fsp.stat(aPath)).mode & 0o777).toBe(0o600);
+    if (process.platform !== 'win32') expect((await fsp.stat(aPath)).mode & 0o777).toBe(0o600);
     expect(signals).toContain('workspace-dirty');
 
     const lines = await readJournal(sessionId);
@@ -194,7 +195,7 @@ describe('applySessionRestore', () => {
 
     const first = await prepareSessionRestore(sessionId, { scope: { runId: 'r1' }, direction: 'before' });
     if (!first.ok) throw new Error(first.error);
-    expect(first.plan.actions.find((a) => a.path === aPath)).toMatchObject({ kind: 'conflict' });
+    expect(first.plan.actions.find((a) => a.path === normalizeRestorePath(aPath))).toMatchObject({ kind: 'conflict' });
     const refused = await applySessionRestore(sessionId, {
       scope: { runId: 'r1' }, direction: 'before', planDigest: first.planDigest,
     });
@@ -208,7 +209,7 @@ describe('applySessionRestore', () => {
     const overwritten = await applySessionRestore(sessionId, {
       scope: { runId: 'r1' }, direction: 'before',
       planDigest: first.planDigest,
-      choices: { [aPath]: 'overwrite' },
+      choices: { [normalizeRestorePath(aPath)!]: 'overwrite' },
     });
     expect(overwritten.ok).toBe(true);
     expect(await fsp.readFile(aPath, 'utf8')).toBe('old-a');
@@ -224,7 +225,7 @@ describe('applySessionRestore', () => {
       scope: { runId: 'r1' }, direction: 'before',
       planDigest: backupPlan.planDigest,
       backupSuffix: 'test',
-      choices: { [backupFiles.aPath]: 'backup' },
+      choices: { [normalizeRestorePath(backupFiles.aPath)!]: 'backup' },
     });
     expect(backed.ok).toBe(true);
     expect(await fsp.readFile(backupFiles.aPath, 'utf8')).toBe('old-a');

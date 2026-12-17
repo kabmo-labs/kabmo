@@ -32,6 +32,9 @@ import { sessionMcpSpawn } from '@/server/lib/omp/rpc/spawn-mcp';
 import { cachedMcpProbe, probeMcpServer } from '@/server/lib/mcp/probe.server';
 import { clearPluginMcp, createPluginMcp } from '@/server/lib/plugins/mcp.server';
 import { mcpServerEntriesFor } from '@/server/lib/mcp/registry.server';
+import { whichOnToolchainPath } from '@kabmo-labs/kabmo-fs/toolchain';
+
+const RESOLVED_BUN = whichOnToolchainPath('bun') ?? 'bun';
 
 const ROOT = path.join(os.tmpdir(), `kabmo-session-mcp-${process.pid}`);
 const AGENT = path.join(ROOT, 'agent');
@@ -188,7 +191,7 @@ describe('plugin MCP delivery', () => {
     const board = withPlugin.find((entry) => entry.name === `${PLUGIN}:board`);
     expect(board?.source).toBe('plugin');
     expect(board?.config).toEqual({
-      command: 'bun',
+      command: RESOLVED_BUN,
       args: ['/tmp/board.js', '--mcp'],
       env: { KANBAN_DIR: '/tmp/kanban' },
     });
@@ -209,7 +212,7 @@ describe('plugin MCP delivery', () => {
     const written = JSON.parse(fs.readFileSync(path.join(overlay.dir, 'mcp.json'), 'utf8')) as {
       mcpServers: Record<string, { command?: string; args?: string[] }>;
     };
-    expect(written.mcpServers[`${PLUGIN}:board`]).toEqual({ command: 'bun', args: ['/tmp/board.js'] });
+    expect(written.mcpServers[`${PLUGIN}:board`]).toEqual({ command: RESOLVED_BUN, args: ['/tmp/board.js'] });
     // The user's own servers still ride along, so the plugin does not replace them.
     expect(written.mcpServers.alpha).toEqual({ command: 'alpha-cmd' });
   });

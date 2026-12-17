@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { getDb } from '@/server/db.server';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
 import { removeDir } from '@/test-support/remove-dir';
@@ -48,7 +48,7 @@ describe('storage inventory and retention', () => {
     const old = new Date(Date.now() - 40 * 24 * 3600 * 1000);
     utimesSync(join(root, 'wiki', 'old.md'), old, old);
 
-    expect(findOrphanBlobs().files.map((file) => file.split('/').pop())).toEqual(['orphan']);
+    expect(findOrphanBlobs().files.map((file) => basename(file))).toEqual(['orphan']);
     const report = await buildStorageReport();
     expect(report.groups.some((group) => group.name === 'wiki' && group.files === 1)).toBe(true);
     expect(report.groups.find((group) => group.name === 'tls')?.protected).toBe(true);
