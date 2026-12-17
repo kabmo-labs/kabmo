@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useTerminal } from '@/client/hooks/workspace/terminal';
+import { useTerminalTabs } from '@/client/hooks/workspace/terminal/tabs';
+import { TerminalTabs } from '@/client/components/workspace/terminal-panel/Tabs';
 import { useRepoList, useRepoScope } from '@/client/hooks/workspace/repo-scope';
 import { useTheme } from '@/client/hooks/ui/theme';
 import { useTouchDevice } from '@/client/hooks/ui/touch-device';
@@ -82,6 +84,8 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
     terminalRef.current?.reset();
   }, []);
 
+  const terminalTabs = useTerminalTabs({ visible: active && enabled });
+
   const {
     status,
     shell,
@@ -95,7 +99,7 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
   } = useTerminal({
     // "Open" is this panel being selected with its column shown; the view is
     // mounted even when hidden, so mounting alone must never start a shell.
-    visible: active && enabled,
+    visible: active && enabled && terminalTabs.tabs.length > 0,
     root: enabled ? rootPath : undefined,
     repo: activeRepo,
     theme: isDark ? 'dark' : 'light',
@@ -227,6 +231,18 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
         />
       )}
 
+      <TerminalTabs
+        tabs={terminalTabs.tabs}
+        activeId={terminalTabs.activeId}
+        rootPath={rootPath}
+        activeRepo={activeRepo}
+        onSelect={terminalTabs.selectTab}
+        onAdd={terminalTabs.addTab}
+        onClose={terminalTabs.closeTab}
+        onRename={terminalTabs.renameTab}
+        onAdopt={terminalTabs.adoptTab}
+      />
+
       {/* Preset command shortcuts: typed into the live shell, not a new process */}
       <TerminalQuickActions onSelectCommand={handleQuickAction} disabled={status !== 'running'} />
 
@@ -238,14 +254,27 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
 
       {/* Real-time terminal canvas, driven by the PTY socket */}
       <div className="flex-1 w-full min-h-0 bg-canvas overflow-hidden">
-        <RealtimeTerminalView
-          ref={terminalRef}
-          onInput={handleInput}
-          onBinaryInput={handleBinaryInput}
-          onReady={handleReady}
-          onGridChange={handleGridChange}
-          onReattach={handleReattach}
-        />
+        {terminalTabs.tabs.length > 0 ? (
+          <RealtimeTerminalView
+            ref={terminalRef}
+            onInput={handleInput}
+            onBinaryInput={handleBinaryInput}
+            onReady={handleReady}
+            onGridChange={handleGridChange}
+            onReattach={handleReattach}
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-[11px] text-ink/50">
+            <span>No terminal open.</span>
+            <button
+              type="button"
+              onClick={terminalTabs.addTab}
+              className="rounded-md border border-ink/20 px-3 py-1.5 text-xs text-ink"
+            >
+              New terminal
+            </button>
+          </div>
+        )}
       </div>
 
       {isTouchDevice && (

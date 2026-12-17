@@ -28,6 +28,7 @@ import { usePaletteItems, type PaletteItem } from '@/client/hooks/commands/use-p
 import { openFileInEditor } from '@/client/hooks/ui/open-file';
 import { useDialogBehaviour } from '@/client/hooks/ui/dialog-behaviour';
 import { pluginContext } from '@/client/lib/plugins/context';
+import { composerService } from '@/client/lib/plugins/composer-bridge';
 import { usePresence } from '@/client/hooks/ui/presence';
 import { OVERLAY_EXIT_MS } from '@/shared/lib/ui/motion';
 
@@ -44,8 +45,14 @@ export function CommandPalette() {
   // by the input first; this is the Tab wrap and the return to the opener.
   useDialogBehaviour(panelRef, { open: palette.open, onClose: closePalette });
 
-  const mode: PaletteMode = query.startsWith('>') ? 'commands' : palette.mode;
-  const effectiveQuery = query.startsWith('>') ? query.slice(1) : query;
+  // `>` and `?` force a mode from any palette, matching the prefix habits of
+  // editors: one popup, three datasets.
+  const mode: PaletteMode = query.startsWith('>')
+    ? 'commands'
+    : query.startsWith('?')
+      ? 'prompts'
+      : palette.mode;
+  const effectiveQuery = query.startsWith('>') || query.startsWith('?') ? query.slice(1) : query;
   const { items, loading, error } = usePaletteItems(mode, effectiveQuery, palette.context, palette.open);
 
   useEffect(() => {
@@ -83,6 +90,11 @@ export function CommandPalette() {
       return;
     }
     closePalette();
+    if (item.kind === 'prompt') {
+      composerService().set(item.text);
+      composerService().focus();
+      return;
+    }
     openFileInEditor({ path: item.path, root: pluginContext().workspacePath ?? undefined });
   };
 
@@ -140,12 +152,12 @@ export function CommandPalette() {
               setActiveIndex(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder={mode === 'files' ? 'Search files by name' : 'Type a command'}
-            aria-label={mode === 'files' ? 'Search files' : 'Search commands'}
+            placeholder={mode === 'files' ? 'Search files by name' : mode === 'prompts' ? 'Search your prompts' : 'Type a command'}
+            aria-label={mode === 'files' ? 'Search files' : mode === 'prompts' ? 'Search prompt history' : 'Search commands'}
             className="flex-1 min-w-0 bg-transparent text-sm font-sans text-ink focus:outline-none placeholder-ink/40"
           />
           <span className="text-[10px] font-mono text-ink/40 flex-shrink-0">
-            {mode === 'files' ? 'files' : 'commands'}
+            {mode === 'files' ? 'files' : mode === 'prompts' ? 'prompts' : 'commands'}
           </span>
         </div>
 
@@ -153,21 +165,23 @@ export function CommandPalette() {
           ref={listRef}
           id="command-palette-list"
           role="listbox"
-          aria-label={mode === 'files' ? 'Files' : 'Commands'}
+          aria-label={mode === 'files' ? 'Files' : mode === 'prompts' ? 'Prompt history' : 'Commands'}
           className="max-h-[46vh] overflow-y-auto py-1"
         >
-          {mode === 'files' && error ? (
+          {(mode === 'files' || mode === 'prompts') && error ? (
             <div className="px-3 py-4 text-center text-xs text-ink/50 font-sans">{error}</div>
-          ) : mode === 'files' && loading ? (
-            <div className="px-3 py-4 text-center text-xs text-ink/50 font-sans">Reading the workspace…</div>
+          ) : (mode === 'files' || mode === 'prompts') && loading ? (
+            <div className="px-3 py-4 text-center text-xs text-ink/50 font-sans">
+              {mode === 'files' ? 'Reading the workspace…' : 'Reading prompt history…'}
+            </div>
           ) : items.length === 0 ? (
             <div className="px-3 py-4 text-center text-xs text-ink/50 font-sans">
-              {mode === 'files' ? 'No matching file' : 'No matching command'}
+              {mode === 'files' ? 'No matching file' : mode === 'prompts' ? 'No matching prompt' : 'No matching command'}
             </div>
           ) : (
             items.map((item, index) => (
               <button
-                key={item.kind === 'command' ? item.id : item.path}
+                key={item.kind === 'command' ? item.id : item.kind === 'file' ? item.path : `prompt-${item.id}`}
                 id={`${ROW_ID}-${index}`}
                 data-index={index}
                 type="button"
@@ -180,14 +194,14 @@ export function CommandPalette() {
                   index === activeIndex ? 'bg-ink/5 text-ink' : 'text-ink/80'
                 } ${item.kind === 'command' && item.disabled ? 'opacity-45' : ''}`}
               >
-                <span className="flex items-center gap-2 min-w-0">
+                <span className="flex flex-1 items-center gap-2 min-w-0">
                   {index === activeIndex ? (
                     <CornerDownLeft size={12} className="text-ink/40 flex-shrink-0" />
                   ) : (
                     <span className="w-3 flex-shrink-0" />
                   )}
-                  <span className="truncate">
-                    {item.kind === 'command' ? item.title : item.name}
+                  <span className="min-w-0 flex-1 truncate">
+                    {item.kind === 'command' ? item.title : item.kind === 'file' ? item.name : item.text}
                     {item.kind === 'file' && item.directory ? (
                       <span className="text-ink/40"> — {item.directory}</span>
                     ) : null}
@@ -196,9 +210,15 @@ export function CommandPalette() {
                     <span className="text-[10px] text-ink/40 flex-shrink-0">{item.disabled}</span>
                   ) : null}
                 </span>
-                <span className="flex items-center gap-2 flex-shrink-0">
+                <span className={`flex items-center gap-2 ${item.kind === 'prompt' ? 'min-w-0 max-w-[32%] shrink' : 'flex-shrink-0'}`}>
                   {item.kind === 'command' ? (
                     <span className="text-[10px] text-ink/40">{item.category}</span>
+                  ) : null}
+                  {item.kind === 'prompt' ? (
+                    (() => {
+                      const label = [item.sessionTitle || 'Untitled session', item.workspaceName].filter(Boolean).join(' · ');
+                      return <span className="min-w-0 truncate text-[10px] text-ink/40" title={label}>{label}</span>;
+                    })()
                   ) : null}
                   {item.kind === 'command' && item.chord ? (
                     <span className="font-mono text-[10px] text-ink/50">{item.chord}</span>
@@ -213,7 +233,12 @@ export function CommandPalette() {
           <span>↑↓ navigate · ↵ run · esc close</span>
           <span className="font-mono">
             {(() => {
-              const chord = chordForCommand(mode === 'files' ? 'workspace.quickOpen' : 'workspace.commandPalette');
+              const commandId = mode === 'files'
+                ? 'workspace.quickOpen'
+                : mode === 'prompts'
+                  ? 'workspace.promptHistory'
+                  : 'workspace.commandPalette';
+              const chord = chordForCommand(commandId);
               return chord ? formatChord(chord, isMacPlatform()) : '';
             })()}
           </span>

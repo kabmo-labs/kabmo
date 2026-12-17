@@ -14,6 +14,7 @@ import { sessionAccess } from '@/server/lib/workspace/session-access.server';
 /** Session routes whose next segment is a verb, not an id. */
 const STATIC_SESSION_ROUTES: Record<string, true> = {
   list: true,
+  search: true,
   spawn: true,
   'batch-delete': true,
   'batch-archive': true,

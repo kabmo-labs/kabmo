@@ -35,6 +35,7 @@ import { bearerToken } from '@kabmo-labs/kabmo-session/relations/agent-token.ser
 import { markDeviceConnected, verifyDeviceAccount, readDeviceCookie } from '@/server/lib/connect/devices.server';
 import { rememberClientAddress } from '@kabmo-labs/kabmo-auth/server/client-address';
 import { workspaceGate } from '@/server/lib/auth/workspace-gate.server';
+import { authorizeApiToken, verifyApiToken } from '@/server/lib/automation/tokens.server';
 import { isPublicPath, LOGIN_PATH } from '@kabmo-labs/kabmo-auth/server/public-paths';
 
 export { isPublicPath } from '@kabmo-labs/kabmo-auth/server/public-paths';
@@ -307,6 +308,9 @@ export async function authGate(request: Request, clientAddress?: string): Promis
 
   // An agent subprocess carries a bearer token instead of a cookie. The rule is
   // a session TREE, not a path id — see `agent-gate.server.ts` for why.
+  const apiToken = await verifyApiToken(bearerToken(request));
+  if (apiToken) return authorizeApiToken(apiToken, request, pathname);
+
   const agent = await agentGate(request, pathname);
   if (agent.kind === 'pass') return undefined;
   if (agent.kind === 'deny') return agent.response;

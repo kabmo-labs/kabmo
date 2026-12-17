@@ -22,6 +22,9 @@ import { isMacPlatform } from '@kabmo-labs/kabmo-platform';
 import { hasCommand, runCommand } from '@/client/lib/commands/registry';
 import { useCommandCatalog } from '@/client/hooks/commands/use-command-catalog';
 import { pluginContext } from '@/client/lib/plugins/context';
+import { fetchPromptHistoryRecords } from '@/client/hooks/chat/composer/history-records';
+import { searchPromptRecords } from '@/shared/lib/chat/composer/history-search';
+import type { PromptHistoryRecord } from '@/shared/types/prompt-history';
 import {
   fetchQuickOpenIndex,
   rankQuickOpen,
@@ -39,7 +42,16 @@ export type PaletteItem =
       disabled?: string;
       run: () => void;
     }
-  | { kind: 'file'; path: string; name: string; directory: string };
+  | { kind: 'file'; path: string; name: string; directory: string }
+  | {
+      kind: 'prompt';
+      id: number;
+      text: string;
+      sessionId: string;
+      sessionTitle: string | null;
+      workspaceName: string | null;
+      createdAt: number;
+    };
 
 export interface PaletteItems {
   items: PaletteItem[];
@@ -97,7 +109,9 @@ function commandItems(
     });
   }
 
-  const titleOf = (item: PaletteItem) => (item.kind === 'command' ? item.title : item.name);
+  const titleOf = (item: PaletteItem) => (
+    item.kind === 'command' ? item.title : item.kind === 'file' ? item.name : item.text
+  );
   rows.sort(
     (a, b) =>
       Number(b.enabled) - Number(a.enabled) ||
@@ -115,6 +129,7 @@ export function usePaletteItems(
 ): PaletteItems {
   const { commands, chords } = useCommandCatalog();
   const [files, setFiles] = useState<QuickOpenEntry[]>([]);
+  const [prompts, setPrompts] = useState<PromptHistoryRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const root = pluginContext().workspacePath;
@@ -140,17 +155,51 @@ export function usePaletteItems(
     return () => {
       cancelled = true;
     };
-  }, [active, mode, root]);
+   }, [active, mode, root]);
+
+  // Prompt history is fetched on every open for the same reason the file
+  // index is: a prompt just sent in another chat must be in the next search.
+  useEffect(() => {
+    if (!active || mode !== 'prompts') return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    void fetchPromptHistoryRecords(null)
+      .then((records) => {
+        if (cancelled) return;
+        setPrompts(records);
+        setLoading(false);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : 'Could not read the prompt history');
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, mode]);
 
   const items = useMemo<PaletteItem[]>(() => {
     if (mode === 'commands') return commandItems(commands, chords, context, query);
+    if (mode === 'prompts') {
+      return searchPromptRecords(prompts, query).map((record) => ({
+        kind: 'prompt' as const,
+        id: record.id,
+        text: record.text,
+        sessionId: record.sessionId,
+        sessionTitle: record.sessionTitle,
+        workspaceName: record.workspaceName,
+        createdAt: record.createdAt,
+      }));
+    }
     return rankQuickOpen(files, query).map((entry) => ({
       kind: 'file' as const,
       path: entry.path,
       name: entry.name,
       directory: entry.directory,
     }));
-  }, [mode, commands, chords, context, query, files]);
+  }, [mode, commands, chords, context, query, files, prompts]);
 
   return { items, loading, error };
 }

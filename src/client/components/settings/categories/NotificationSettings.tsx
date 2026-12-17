@@ -24,6 +24,7 @@ import { syncNativeNotificationWatch } from '@/client/lib/notifications/watch';
 import { notificationPlatformForClient } from '@/client/lib/notifications/platform';
 import { SoundSection } from '@/client/components/settings/categories/notification-settings/SoundSection';
 import { Switch } from '@/client/components/settings/categories/notification-settings/Switch';
+import { PushSettingsCard } from '@/client/components/settings/categories/notification-settings/PushSettingsCard';
 
 interface NotificationSettingsProps {
   settings: SettingsState;
@@ -232,6 +233,8 @@ export function NotificationSettings({ settings, onUpdate }: NotificationSetting
           </div>
         </div>
       </div>
+
+      <PushSettingsCard />
     </div>
   );
 }

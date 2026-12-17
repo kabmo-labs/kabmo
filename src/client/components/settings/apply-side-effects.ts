@@ -49,6 +49,7 @@ import { applyIconStyle } from '@/client/hooks/ui/icon-style';
 import { EDITOR_FONT_CHANGED_EVENT } from '@/client/hooks/editor/font';
 import { EDITOR_THEME_CHANGED_EVENT } from '@/client/hooks/editor/theme';
 import { applyDictationConfig } from '@/client/hooks/chat/composer/dictation-settings';
+import { applyDocumentLocale } from '@/client/hooks/ui/locale';
 
 /**
  * Apply `next` on top of `previous`.
@@ -186,5 +187,11 @@ export function applySettingsSideEffects(previous: SettingsState, next: Settings
   // is announced rather than left to the next mount.
   if (next.dictation !== previous.dictation) {
     applyDictationConfig(next.dictation);
+  }
+
+  // The locale is an attribute on `<html>` and an event; translated labels in
+  // open surfaces subscribe so the click repaints without a reload.
+  if (next.uiLocale !== previous.uiLocale) {
+    applyDocumentLocale(next.uiLocale);
   }
 }

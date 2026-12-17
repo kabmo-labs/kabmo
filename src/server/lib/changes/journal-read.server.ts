@@ -17,7 +17,7 @@ import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { blobsDir, sessionChangesDir } from '@/server/lib/changes/paths.server';
 import { readBlob } from '@/server/lib/changes/blobs.server';
-import { parseJournalLine, type JournalChangeRecord } from '@/server/lib/changes/records';
+import { parseJournalLine, type JournalChangeRecord, type JournalNoteRecord } from '@/server/lib/changes/records';
 import { isBuildPath, isExcludedTempPath } from '@/server/lib/changes/temp-path';
 import { sessionCwd } from '@/server/lib/changes/sessions.server';
 import {
@@ -97,6 +97,34 @@ export async function readJournalRecords(sessionId: string): Promise<JournalChan
   return records;
 }
 
+/** The session's journal notes (the gaps in capture), oldest first. */
+export async function readJournalNotes(sessionId: string): Promise<JournalNoteRecord[]> {
+  let dir: string;
+  try {
+    dir = sessionChangesDir(sessionId);
+  } catch {
+    return [];
+  }
+  let names: string[];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const files = journalFiles(names);
+  if (files.length === 0) return [];
+  const notes: JournalNoteRecord[] = [];
+  for (const name of files) {
+    const text = await Bun.file(path.join(dir, name)).text().catch(() => '');
+    for (const line of text.split('\n')) {
+      const record = parseJournalLine(line);
+      if (record?.type === 'note') notes.push(record);
+    }
+  }
+  notes.sort((a, b) => a.at - b.at);
+  return notes;
+}
+
 /** One record plus the blob store its `before`/`after` keys belong to. */
 export interface MergedRecord {
   at: number;
@@ -107,6 +135,12 @@ export interface MergedRecord {
   tool: string;
   path: string;
   displayPath: string;
+  /** Absolute source path, for a rename destination. */
+  from?: string;
+  /** The journal's own op, when the store records one. */
+  op?: 'create' | 'update' | 'delete' | 'rename';
+  toolCallId?: string;
+  source?: JournalChangeRecord['source'];
   before: string | null | undefined;
   after: string | null | undefined;
   /** Why a side is `undefined`; absent means the store's blob cap. */
@@ -164,6 +198,10 @@ export async function readMergedRecords(sessionId: string, list: boolean): Promi
       tool: record.tool,
       path: record.path,
       displayPath: record.displayPath,
+      ...(record.from ? { from: record.from } : {}),
+      ...(record.op ? { op: record.op } : {}),
+      ...(record.toolCallId ? { toolCallId: record.toolCallId } : {}),
+      ...(record.source ? { source: record.source } : {}),
       before: record.before,
       after: record.after,
       ...(record.unavailableReason ? { unavailableReason: record.unavailableReason } : {}),

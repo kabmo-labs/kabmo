@@ -43,6 +43,7 @@ export function useCommandRuntime(): void {
     const disposers = [
       registerCommand('workspace.commandPalette', () => openPalette('commands')),
       registerCommand('workspace.quickOpen', () => openPalette('files')),
+      registerCommand('workspace.promptHistory', () => openPalette('prompts')),
       registerCommand('workspace.keyBindings', () => openKeyBindingHelp()),
       // The sidebar's primary action, reachable from the native File menu and
       // the palette. It clears the routing state rather than minting a pending

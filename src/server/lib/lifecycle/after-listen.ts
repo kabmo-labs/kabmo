@@ -37,6 +37,11 @@ import { startScheduleRuntime, stopScheduleRuntime } from '@/server/lib/schedule
 import { ensureTray, readTrayAppearance } from '@/server/lib/tray/runtime.server';
 import { startWaitingRuntime, stopWaitingRuntime } from '@/server/lib/waiting/runtime.server';
 import { drainPendingNotices } from '@/server/lib/sessions/notify.server';
+import { refreshApprovalPolicyCache } from '@/server/lib/approvals/store.server';
+import { startWebhookDispatcher, stopWebhookDispatcher } from '@/server/lib/automation/webhooks.server';
+import { ensureVapidFileMode, startPushDispatcher, stopPushDispatcher } from '@/server/lib/notifications/push.server';
+import { startBudgetRuntime, stopBudgetRuntime } from '@/server/lib/usage/budget-runtime.server';
+import { closeAllWorkspaceWatches } from '@/server/lib/fs/watch.server';
 
 /** What the tray needs from the listener that is already up. */
 export interface AfterListenTarget {
@@ -58,6 +63,11 @@ export async function runAfterListenTasks(target: AfterListenTarget): Promise<vo
     console.error('[harness] custom harnesses skipped:', error);
   });
   await watchDiscoveryRoots();
+  await refreshApprovalPolicyCache().catch(() => {});
+  startWebhookDispatcher();
+  startPushDispatcher();
+  startBudgetRuntime();
+  void ensureVapidFileMode().catch(() => {});
 
   // The scheduled-task clock. Started after the listener is up and the watchers
   // are attached, so a task that fires early cannot race the schema or the
@@ -121,6 +131,10 @@ export function installShutdownHandlers(stopListener: () => void | Promise<void>
       stopScheduleRuntime();
       stopPluginScheduleRuntime();
       stopWaitingRuntime();
+      stopBudgetRuntime();
+      stopWebhookDispatcher();
+      stopPushDispatcher();
+      closeAllWorkspaceWatches();
       void stopListener();
       // Plugins own children and listeners nothing else releases, and a detached
       // child outlives its parent — so this is awaited BEFORE the exit. It is

@@ -25,6 +25,13 @@ import { ensureReviewSchema } from '@/server/lib/review/schema.server';
 import { ensureHarnessSchema } from '@kabmo-labs/kabmo-harness/schema/schema.server';
 import { ensureSessionRelationsSchema } from '@/server/lib/sessions/schema.server';
 import { ensurePromptHistorySchema } from '@/server/lib/chat/schema.server';
+import { ensureSnippetSchema } from '@/server/lib/snippets/schema.server';
+import { ensureBudgetSchema } from '@/server/lib/usage/budget-schema.server';
+import { ensureAnalyticsSchema } from '@/server/lib/analytics/schema.server';
+import { ensureAutomationSchema } from '@/server/lib/automation/schema.server';
+import { ensureApprovalPolicySchema } from '@/server/lib/approvals/schema.server';
+import { ensureStorageSchema } from '@/server/lib/storage/schema.server';
+import { ensurePushSchema } from '@/server/lib/notifications/push-schema.server';
 import { ensureSessionMcpSchema } from '@/server/lib/mcp/schema.server';
 import { ensureNotificationSchema } from '@/server/lib/notifications/schema.server';
 import { ensureNotificationSoundSchema } from '@/server/lib/notifications/sound-store.server';
@@ -201,6 +208,13 @@ export async function initSchema(db: DbClient): Promise<void> {
   await ensureSessionRelationsSchema(db);
   // The composer's ArrowUp recall: one row per prompt the operator sent.
   await ensurePromptHistorySchema(db);
+  await ensureSnippetSchema(db);
+  await ensureBudgetSchema(db);
+  await ensureAnalyticsSchema(db);
+  await ensureAutomationSchema(db);
+  await ensureApprovalPolicySchema(db);
+  await ensureStorageSchema(db);
+  await ensurePushSchema(db);
   // Per-session MCP enablement: read by the spawn path, so it cannot live in
   // the client-owned `session_ui_state` blob.
   await ensureSessionMcpSchema(db);

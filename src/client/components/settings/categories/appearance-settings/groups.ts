@@ -23,11 +23,12 @@
  */
 
 import type { LucideIcon } from 'lucide-preact';
-import { Code2, Palette, PanelLeft, Settings2 } from 'lucide-preact';
+import { Code2, Languages, Palette, PanelLeft, Settings2 } from 'lucide-preact';
 
 /** Every section a group can own. */
 export const APPEARANCE_SECTION_IDS = [
   'theme',
+  'language',
   'sidebar',
   'panel-nav',
   'right-side',
@@ -45,7 +46,7 @@ export const APPEARANCE_SECTION_IDS = [
 
 export type AppearanceSectionId = (typeof APPEARANCE_SECTION_IDS)[number];
 
-export type AppearanceGroupId = 'palette' | 'shell' | 'editor' | 'editor-behaviour';
+export type AppearanceGroupId = 'palette' | 'language' | 'shell' | 'editor' | 'editor-behaviour';
 
 export interface AppearanceGroup {
   id: AppearanceGroupId;
@@ -66,6 +67,15 @@ export const APPEARANCE_GROUPS: readonly AppearanceGroup[] = [
     description: 'The palette every surface, row and dialog is painted from.',
     icon: Palette,
     sections: ['theme'],
+  },
+  {
+    id: 'language',
+    label: 'Language',
+    hint: 'The console’s language',
+    description:
+      'The language labels, headings and messages are written in. Agent output and terminal content keep their own language.',
+    icon: Languages,
+    sections: ['language'],
   },
   {
     id: 'shell',

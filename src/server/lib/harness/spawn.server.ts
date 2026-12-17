@@ -48,6 +48,7 @@ import type { AcpProcess } from '@kabmo-labs/kabmo-acp/client/client';
 import type { HarnessSession } from '@kabmo-labs/kabmo-harness/contract';
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import type { SelectedModel } from '@kabmo-labs/kabmo-model-contracts/models';
+import { decisionForApproval } from '@/server/lib/approvals/store.server';
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 
 export interface AcpSpawnRequest {
@@ -185,6 +186,22 @@ export async function openAcpSession(
     },
     request.cwd,
   );
+  session.permissions.policyDecision = (toolCall) => {
+    const rawInput = toolCall?.rawInput && typeof toolCall.rawInput === 'object'
+      ? toolCall.rawInput as Record<string, unknown> : {};
+    const locations = Array.isArray(toolCall?.locations) ? toolCall.locations : [];
+    const locationPath = locations.find((entry) => entry && typeof entry === 'object' && typeof (entry as { path?: unknown }).path === 'string') as { path?: string } | undefined;
+    const command = typeof rawInput.command === 'string' ? rawInput.command.trim() : '';
+    const pathSubject = [rawInput.path, rawInput.filePath, rawInput.file, rawInput.target, locationPath?.path]
+      .find((value): value is string => typeof value === 'string' && value.trim().length > 0) ?? '';
+    const subject = command || pathSubject;
+    const tool = typeof toolCall?.kind === 'string' && toolCall.kind
+      ? toolCall.kind : typeof toolCall?.title === 'string' && toolCall.title ? toolCall.title : 'tool';
+    return decisionForApproval({
+      workspaceRoot: request.cwd, tool, harness: request.harness,
+      kind: command ? 'command' : subject ? 'path' : 'any', subject,
+    });
+  };
   // The lease is written BEFORE the handshake: the Stats panel samples once a
   // second, and a child that exists but has no lease is drawn as a bare `npx`
   // row inside Kabmo's own group. `startedAt` is therefore the spawn time, not

@@ -11,7 +11,8 @@ import { applySettingsSideEffects } from '@/client/components/settings/apply-sid
 import { useKabmoEvent } from '@/client/hooks/ui/window-event';
 import { useToasts } from '@/client/hooks/ui/toasts';
 import { useDialogBehaviour } from '@/client/hooks/ui/dialog-behaviour';
-import { SettingsSidebar, settingsCategoriesFor } from '@/client/components/settings/Sidebar';
+import { SettingsSidebar, settingsCategoriesFor, localizeSettingsCategory } from '@/client/components/settings/Sidebar';
+import { useT } from '@/client/hooks/ui/locale';
 import { useHarnesses } from '@/client/hooks/models/use-harnesses';
 import { CategoryContent } from '@/client/components/settings/category-content';
 import type { CatalogTab } from '@/client/components/settings/categories/SkillCatalogSettings';
@@ -52,6 +53,7 @@ export function SettingsModal({
   const { isRestarting, restart: restartKabmo } = useRestartKabmo();
 
   const { pushToast: showToast } = useToasts();
+  const t = useT();
 
   // The roster, for the drawer and for the page being drawn. A harness the user
   // switched off has no menu row AND no page: leaving the page reachable from a
@@ -118,7 +120,7 @@ export function SettingsModal({
       writeKabmoSettings(diffSettings(prev, next, updater));
       return next;
     });
-    showToast('Setting was saved', 'success');
+    showToast(t('settings.saved'), 'success');
   };
 
   const handleReloadOmp = async () => {
@@ -144,7 +146,10 @@ export function SettingsModal({
   // The roster's own list: a user-added harness has a page but no entry in the
   // build's static table, so the header would otherwise fall back to Appearance.
   const categories = settingsCategoriesFor(harnesses.map((entry) => entry.id));
-  const currentCategoryDef = categories.find(c => c.id === activeCategory) || categories[0];
+  const currentCategoryDef = localizeSettingsCategory(
+    categories.find(c => c.id === activeCategory) || categories[0],
+    t,
+  );
 
   return (
     <div
@@ -191,14 +196,14 @@ export function SettingsModal({
         <div data-mobile-settings-band="" className="md:hidden flex-shrink-0 bg-canvas">
           <SettingsBand
             root={!isMobileDrilled || drill === null}
-            label={!isMobileDrilled ? 'Settings' : drill?.label ?? currentCategoryDef.label}
+            label={!isMobileDrilled ? t('settings.title') : drill?.label ?? currentCategoryDef.label}
             {...(!isMobileDrilled
               ? {}
               : { description: drill?.description ?? currentCategoryDef.description })}
             {...(isMobileDrilled
               ? {
                   onBack: drill?.back ?? (() => setIsMobileDrilled(false)),
-                  backLabel: drill?.backLabel ?? 'Back to categories',
+                  backLabel: drill?.backLabel ?? t('settings.backToCategories'),
                 }
               : {})}
             onClose={onClose}

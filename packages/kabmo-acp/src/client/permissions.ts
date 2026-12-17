@@ -75,6 +75,8 @@ export class PendingPermissions {
   readonly grants = new PermissionGrants();
   /** The operator's "approve all for this session" decision. */
   approveAll = false;
+  /** Optional workspace policy hook; `ask` keeps the normal dialog path. */
+  policyDecision?: (toolCall: Record<string, unknown> | undefined) => 'allow' | 'deny' | 'ask';
 
   /** Register one agent request and describe the dialog the client must draw. */
   add(id: AcpId, sessionId: string, params: Record<string, unknown>): PermissionDialog {

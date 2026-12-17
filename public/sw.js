@@ -74,3 +74,45 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+// Web Push: show the banner with one tag per session+kind, and focus/open the
+// session when it is tapped.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { title: 'Kabmo', body: event.data ? event.data.text() : '' };
+  }
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Kabmo';
+  const body = typeof payload.body === 'string' ? payload.body : '';
+  const tag = typeof payload.tag === 'string' ? payload.tag : (typeof payload.sessionId === 'string' ? payload.sessionId : undefined);
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      renotify: false,
+      data: { url: typeof payload.url === 'string' ? payload.url : '/', sessionId: payload.sessionId },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = event.notification.data || {};
+  const path = typeof target.url === 'string' ? target.url : (typeof target.sessionId === 'string' ? `/?sessionId=${encodeURIComponent(target.sessionId)}` : '/');
+  const url = new URL(path, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clients) {
+        if ('focus' in client) {
+          await client.focus();
+          if ('navigate' in client) await client.navigate(url).catch(() => {});
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});

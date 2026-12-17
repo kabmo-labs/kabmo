@@ -18,9 +18,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { useSessionState } from '@/client/hooks/workspace/session-state';
+import { useSharedSessionState } from '@/client/hooks/workspace/session-state';
 import { useSessionStateContext } from '@/client/hooks/workspace/session-state/context';
-import { getSessionValue } from '@/shared/lib/workspace/session-state/store';
 import { connectTerminal, type TerminalSocket } from '@/client/hooks/workspace/terminal/socket';
 import { terminalConnection } from '@/client/hooks/workspace/terminal/connection';
 import { newTerminalId, type TerminalReadyFrame } from '@/shared/lib/workspace/terminal/protocol';
@@ -68,12 +67,14 @@ export interface UseTerminalResult {
 }
 
 export function useTerminal(options: UseTerminalOptions = {}): UseTerminalResult {
-  const { sessionId, ready } = useSessionStateContext();
-  const [terminalId, setTerminalId] = useSessionState<string>('terminal.id', '');
+  const { ready } = useSessionStateContext();
+  // Shared, not private: the tab strip writes both keys, and a private copy
+  // kept this effect dialled to the previous tab's shell forever.
+  const [terminalId, setTerminalId] = useSharedSessionState<string>('terminal.id', '');
   // Set the first time the panel is genuinely on screen for this session; read
   // on every later mount so a reload or a view switch reattaches to the shell
   // instead of waiting for the user to open the panel again.
-  const [storedOpened, setStoredOpened] = useSessionState<boolean>('terminal.opened', false);
+  const [storedOpened, setStoredOpened] = useSharedSessionState<boolean>('terminal.opened', false);
   const connection = terminalConnection({
     visible: options.visible === true,
     ready,
@@ -106,6 +107,8 @@ export function useTerminal(options: UseTerminalOptions = {}): UseTerminalResult
   setIdRef.current = setTerminalId;
   /** Last `root\0repo` the shell was launched for; null until the first. */
   const scopeRef = useRef<string | null>(null);
+  /** Which terminal id the renderer currently holds, so a tab switch clears it. */
+  const shownTerminalRef = useRef<string | null>(null);
 
   // The first render where the panel is on screen is the opening; from then on
   // the session owns its shell, because the persisted flag — not the current
@@ -115,23 +118,20 @@ export function useTerminal(options: UseTerminalOptions = {}): UseTerminalResult
     setStoredOpened(true);
   }, [connection.persist]);
 
-  // One id per Kabmo session. The check reads the store, not the hook's local
-  // value: on the render where the blob first becomes ready, `useSessionState`
-  // still reports the fallback (its restore effect has not run yet), so
-  // deciding from the local value would mint a second id and overwrite the
-  // stored one — orphaning the live shell and its scrollback.
-  //
-  // Minted only for a session that may connect: an id for a panel nobody opened
-  // is state no shell will ever use.
-  useEffect(() => {
-    if (!connection.connect || !ready) return;
-    if (getSessionValue<string>(sessionId, 'terminal.id')) return;
-    setIdRef.current(newTerminalId());
-  }, [connection.connect, ready, sessionId]);
+  // The active terminal id is owned by `useTerminalTabs` (which migrates the
+  // legacy single-id state and creates the first tab); this hook only attaches
+  // the id it finds in `terminal.id`.
 
   useEffect(() => {
     if (!connection.connect || !ready || !terminalId) return;
 
+    if (shownTerminalRef.current !== null && shownTerminalRef.current !== terminalId) {
+      // A tab switch is a different shell: drop the previous buffer before the
+      // new shell's replay lands, or both shells' output share one screen.
+      restartRef.current?.();
+      setShell('');
+    }
+    shownTerminalRef.current = terminalId;
     setStatus('connecting');
     setError(null);
     setExitCode(null);

@@ -4,6 +4,7 @@ import { bootSyntax } from '@/shared/lib/code/highlighter';
 import { warmSyntaxTokenizers } from '@/shared/lib/code/highlighter-warmup';
 import { primeKabmoSettings, readKabmoSetting } from '@/shared/lib/settings/client';
 import { initDocumentTheme } from '@/client/hooks/ui/theme';
+import { initDocumentLocale } from '@/client/hooks/ui/locale';
 import { registerCustomThemes } from '@/shared/lib/theme/catalog';
 import { sanitizeCustomThemes } from '@/shared/lib/theme/custom';
 import { initChatWidthMode } from '@/client/hooks/chat/timeline/width-mode';
@@ -92,6 +93,7 @@ primeWindowChrome({
 // the server writes them into the shell, so this only repairs a document served
 // by an older build.
 initDocumentTheme();
+initDocumentLocale();
 
 // Both BEFORE the first render, and in this order: a plugin bundle reads the
 // runtime the moment it is imported, and the UI kit reads the services its

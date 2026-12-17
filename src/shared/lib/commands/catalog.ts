@@ -40,6 +40,16 @@ export const BUILTIN_COMMANDS: readonly CommandMeta[] = [
     },
   },
   {
+    id: 'workspace.promptHistory',
+    title: 'Search Prompt History…',
+    category: 'Navigation',
+    keywords: ['prompt', 'history', 'recall', 'previous', 'sent', 'composer'],
+    defaultKey: {
+      mac: [{ code: 'KeyP', meta: true, alt: true }],
+      other: [{ code: 'KeyP', ctrl: true, alt: true }],
+    },
+  },
+  {
     id: 'workspace.keyBindings',
     title: 'Show Keyboard Shortcuts',
     category: 'Navigation',
@@ -127,4 +137,5 @@ export const BUILTIN_COMMANDS: readonly CommandMeta[] = [
 /** The command a chord opens the palette with, named once. */
 export const COMMAND_PALETTE_ID = 'workspace.commandPalette';
 export const QUICK_OPEN_ID = 'workspace.quickOpen';
+export const PROMPT_HISTORY_ID = 'workspace.promptHistory';
 export const KEY_BINDINGS_ID = 'workspace.keyBindings';

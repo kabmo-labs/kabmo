@@ -35,6 +35,14 @@ import { wellKnownBindings } from '@/server/routes/well-known';
 import { notificationsBindings } from '@/server/routes/notifications';
 import { connectBindings } from '@/server/routes/connect';
 import { accountsBindings } from '@/server/routes/accounts';
+import { snippetBindings } from '@/server/routes/snippets';
+import { budgetBindings } from '@/server/routes/usage-budgets';
+import { analyticsBindings } from '@/server/routes/analytics';
+import { automationBindings } from '@/server/routes/automation';
+import { approvalPolicyBindings } from '@/server/routes/approvals';
+import { storageBindings } from '@/server/routes/storage';
+import { backupBindings } from '@/server/routes/backup';
+import { pushNotificationBindings } from '@/server/routes/notifications/push';
 
 const allBindings: HandlerBinding[] = [
   ...authBindings,
@@ -70,6 +78,14 @@ const allBindings: HandlerBinding[] = [
   ...notificationsBindings,
   ...connectBindings,
   ...wellKnownBindings,
+  ...snippetBindings,
+  ...budgetBindings,
+  ...analyticsBindings,
+  ...automationBindings,
+  ...approvalPolicyBindings,
+  ...storageBindings,
+  ...backupBindings,
+  ...pushNotificationBindings,
 ];
 
 export const apiRoutes = mountBindings(new Elysia(), allBindings)

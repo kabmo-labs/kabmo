@@ -75,7 +75,7 @@ export interface JournalChangeRecord {
   after: string | null | undefined;
   beforeMtimeMs?: number;
   afterMtimeMs?: number;
-  source: 'tool' | 'trace' | 'scan' | 'omp-import';
+  source: 'tool' | 'trace' | 'scan' | 'omp-import' | 'restore';
   command?: string;
   exit?: number;
   /** Why a side is `undefined`; absent when the reason is the blob cap. */
@@ -97,8 +97,16 @@ export interface JournalNoteRecord {
   runId?: string;
   runAt?: number;
   toolCallId?: string;
-  reason: 'too-large' | 'opaque-command' | 'scan-budget' | 'snapshot-race' | 'unknown-tool';
+  reason: 'too-large' | 'opaque-command' | 'scan-budget' | 'snapshot-race' | 'unknown-tool' | 'restore';
   detail?: string;
+  /** A restore note describes a user-issued workspace restore. */
+  source?: 'restore';
+  direction?: 'before' | 'after';
+  /** Targets the restore applied to (manifest paths). */
+  paths?: string[];
+  /** Original attribution of the restored changes, retained for the journal. */
+  tool?: string;
+  agent?: string;
 }
 
 export type JournalRecord =

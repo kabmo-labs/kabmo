@@ -1,10 +1,12 @@
 import type { LucideIcon } from 'lucide-preact';
-import { AudioLines, BarChart3, Bell, BookOpen, Bot, Boxes, Cloud, Coins, Cpu, FolderGit, GitBranch, KeyRound, Keyboard, Library, MessageSquare, Palette, Plug, Power, Puzzle, Radio, RefreshCw, Search, Sliders, Terminal, Users, Waypoints, X } from 'lucide-preact';
+import { AudioLines, BarChart3, Bell, BookOpen, Bot, Boxes, Cloud, Coins, Cpu, FolderGit, GitBranch, History, KeyRound, Keyboard, Library, MessageSquare, Palette, Plug, Power, Puzzle, Radio, RefreshCw, Search, Sliders, Terminal, Users, Waypoints, X } from 'lucide-preact';
 import { HarnessGlyph } from '@/client/components/common/harness-glyph';
 import type { SettingsCategoryId } from '@/shared/types';
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/shared/lib/settings/sections';
 import { harnessMenuEntries } from '@/shared/lib/harness/menu';
 import { SETTINGS_BAND, SETTINGS_BAND_HEIGHT } from '@/client/components/settings/pane-header';
+import { useT, type Translator } from '@/client/hooks/ui/locale';
+import type { MessageKey } from '@/shared/lib/i18n';
 
 export interface CategoryDef {
   id: SettingsCategoryId;
@@ -29,6 +31,13 @@ export const SETTINGS_CATEGORIES: CategoryDef[] = [
   { id: 'notifications', label: 'Notifications', icon: Bell, section: 'KABMO', description: 'Done and waiting sounds with saved uploads, separate Desktop and Mobile delivery switches, and the finished, waiting-for-you and failed run triggers.' },
   { id: 'usage', label: 'Usage', icon: BarChart3, section: 'KABMO', description: 'Build minutes quota, storage, and general usage.' },
   { id: 'token-usage', label: 'Token Usage', icon: Coins, section: 'KABMO', description: 'Token telemetry, cache, and cost breakdown.' },
+  { id: 'budgets', label: 'Budgets', icon: Coins, section: 'KABMO', description: 'Spending budgets and alert thresholds per project, provider, model or harness.' },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3, section: 'KABMO', description: 'Cross-session run outcomes, duration, tool failures and cost.' },
+  { id: 'automation', label: 'Automation', icon: KeyRound, section: 'KABMO', description: 'Scoped API tokens and signed outbound webhooks.' },
+  { id: 'storage', label: 'Storage', icon: Boxes, section: 'KABMO', description: 'Disk usage, guarded retention, database compaction and backups.' },
+  { id: 'prompt-history', label: 'Prompt History', icon: History, section: 'KABMO', description: 'Search, copy, and delete prompts sent in chats.' },
+  { id: 'snippets', label: 'Snippets', icon: BookOpen, section: 'KABMO', description: 'Reusable prompts with variables.' },
+  { id: 'approvals', label: 'Approvals', icon: Sliders, section: 'KABMO', description: 'Workspace-scoped allow, deny and ask rules for tool approvals.' },
   { id: 'panel-plugins', label: 'Plugins Kabmo', icon: Puzzle, section: 'KABMO', description: 'Plugins installed into Kabmo: panels, background services, and the MCP servers they register.' },
   // ACCOUNTS
   { id: 'accounts', label: 'Accounts', icon: Users, section: 'ACCOUNTS', description: 'Sign-in accounts, their names, passwords and workspace access.' },
@@ -62,6 +71,54 @@ export const SETTINGS_CATEGORIES: CategoryDef[] = [
     description: entry.description,
   })),
 ];
+
+const CATEGORY_MESSAGE_KEYS: Partial<Record<SettingsCategoryId, { label: MessageKey; description: MessageKey }>> = {
+  appearance: { label: 'settings.category.appearance', description: 'settings.category.appearance.desc' },
+  chats: { label: 'settings.category.chats', description: 'settings.category.chats.desc' },
+  voice: { label: 'settings.category.voice', description: 'settings.category.voice.desc' },
+  keyboard: { label: 'settings.category.keyboard', description: 'settings.category.keyboard.desc' },
+  notifications: { label: 'settings.category.notifications', description: 'settings.category.notifications.desc' },
+  usage: { label: 'settings.category.usage', description: 'settings.category.usage.desc' },
+  'token-usage': { label: 'settings.category.tokenUsage', description: 'settings.category.tokenUsage.desc' },
+  budgets: { label: 'settings.category.budgets', description: 'settings.category.budgets.desc' },
+  analytics: { label: 'settings.category.analytics', description: 'settings.category.analytics.desc' },
+  automation: { label: 'settings.category.automation', description: 'settings.category.automation.desc' },
+  storage: { label: 'settings.category.storage', description: 'settings.category.storage.desc' },
+  snippets: { label: 'settings.category.snippets', description: 'settings.category.snippets.desc' },
+  'prompt-history': { label: 'settings.category.promptHistory', description: 'settings.category.promptHistory.desc' },
+  approvals: { label: 'settings.category.approvals', description: 'settings.category.approvals.desc' },
+  'panel-plugins': { label: 'settings.category.panelPlugins', description: 'settings.category.panelPlugins.desc' },
+  accounts: { label: 'settings.category.accounts', description: 'settings.category.accounts.desc' },
+  connect: { label: 'settings.category.connect', description: 'settings.category.connect.desc' },
+  projects: { label: 'settings.category.projects', description: 'settings.category.projects.desc' },
+  git: { label: 'settings.category.git', description: 'settings.category.git.desc' },
+  omp: { label: 'settings.category.omp', description: 'settings.category.omp.desc' },
+  providers: { label: 'settings.category.providers', description: 'settings.category.providers.desc' },
+  agents: { label: 'settings.category.agents', description: 'settings.category.agents.desc' },
+  behavior: { label: 'settings.category.behavior', description: 'settings.category.behavior.desc' },
+  commands: { label: 'settings.category.commands', description: 'settings.category.commands.desc' },
+  mcp: { label: 'settings.category.mcp', description: 'settings.category.mcp.desc' },
+  plugins: { label: 'settings.category.plugins', description: 'settings.category.plugins.desc' },
+  skills: { label: 'settings.category.skills', description: 'settings.category.skills.desc' },
+  'skills-catalog': { label: 'settings.category.skillsCatalog', description: 'settings.category.skillsCatalog.desc' },
+  secrets: { label: 'settings.category.secrets', description: 'settings.category.secrets.desc' },
+};
+
+const SECTION_MESSAGE_KEYS: Record<SettingsSection, MessageKey> = {
+  KABMO: 'settings.section.kabmo',
+  ACCOUNTS: 'settings.section.accounts',
+  CONNECT: 'settings.section.connect',
+  WORKSPACE: 'settings.section.workspace',
+  OMP: 'settings.section.omp',
+  HARNESSES: 'settings.section.harnesses',
+};
+
+/** Translate one category row, leaving dynamic harness categories as they are. */
+export function localizeSettingsCategory(category: CategoryDef, t: Translator): CategoryDef {
+  const keys = CATEGORY_MESSAGE_KEYS[category.id];
+  if (!keys) return category;
+  return { ...category, label: t(keys.label), description: t(keys.description) };
+}
 
 /**
  * The category list for a roster.
@@ -120,7 +177,8 @@ export function SettingsSidebar({
   // every entry in it with the switch that decides this. The ids arrive as a
   // PROP rather than from `useHarnesses()` so the drawer stays presentational:
   // it is drawn in table tests that must not fire a catalog read.
-  const filteredCategories = categories.filter(cat => {
+  const t = useT();
+  const filteredCategories = categories.map((cat) => localizeSettingsCategory(cat, t)).filter(cat => {
     if (cat.harness && disabledHarnesses.includes(cat.harness)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -139,7 +197,7 @@ export function SettingsSidebar({
           <Search size={14} className="absolute left-2.5 text-ink/40 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search settings"
+            placeholder={t('settings.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.currentTarget.value)}
             className="w-full bg-paper border border-ink/15 rounded-lg pl-8 pr-7 py-1.5 text-xs text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40 transition-colors"
@@ -160,7 +218,7 @@ export function SettingsSidebar({
       <div className="flex-1 scrollbar-overlay-container p-2 space-y-4">
         {filteredCategories.length === 0 ? (
           <div className="text-center py-8 text-xs text-ink/50 italic">
-            No matching settings found
+            {t('settings.noMatches')}
           </div>
         ) : (
           SETTINGS_SECTIONS.map(section => {
@@ -170,7 +228,7 @@ export function SettingsSidebar({
             return (
               <div key={section} className="space-y-1">
                 <div className="px-2.5 py-1 text-[10px] font-bold text-ink/40 tracking-wider font-mono uppercase">
-                  {section}
+                  {t(SECTION_MESSAGE_KEYS[section])}
                 </div>
                 <div className="space-y-0.5">
                   {items.map(item => {
@@ -223,23 +281,23 @@ export function SettingsSidebar({
           type="button"
           onClick={onReloadOmp}
           disabled={isReloading || isRestarting}
-          title="Recycle the standby omp processes so the next command uses the installed binary"
-          aria-label="Reload OMP"
+          title={t('settings.reloadOmpTitle')}
+          aria-label={t('settings.reloadOmpAria')}
           className="shrink-0 flex items-center space-x-1 px-1 py-1.5 text-[11px] text-ink/75 hover:text-ink hover:bg-ink/5 rounded-lg transition-colors font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <RefreshCw size={12} className={`shrink-0 ${isReloading ? 'animate-spin text-warning-text' : 'text-ink/60'}`} />
-          <span className="whitespace-nowrap">{isReloading ? 'Reloading…' : 'Reload OMP'}</span>
+          <span className="whitespace-nowrap">{isReloading ? t('settings.reloading') : t('settings.reloadOmp')}</span>
         </button>
         <button
           type="button"
           onClick={onRestartKabmo}
           disabled={isReloading || isRestarting}
-          title="Stop and start this Kabmo instance"
-          aria-label="Restart Kabmo"
+          title={t('settings.restartKabmoTitle')}
+          aria-label={t('settings.restartKabmoAria')}
           className="flex-1 min-w-0 flex items-center space-x-1 px-1 py-1.5 text-[11px] text-ink/75 hover:text-ink hover:bg-ink/5 rounded-lg transition-colors font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <Power size={12} className={`shrink-0 ${isRestarting ? 'animate-pulse text-warning-text' : 'text-ink/60'}`} />
-          <span className="truncate">{isRestarting ? 'Restarting…' : 'Restart Kabmo'}</span>
+          <span className="truncate">{isRestarting ? t('settings.restarting') : t('settings.restartKabmo')}</span>
         </button>
       </div>
     </div>

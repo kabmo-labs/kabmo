@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { searchPromptHistory } from './history-search';
+import { searchPromptHistory, searchPromptRecords } from './history-search';
+import type { PromptHistoryRecord } from '@/shared/types/prompt-history';
 
 const prompts = [
   'Fix the streaming parser',
@@ -33,5 +34,25 @@ describe('searchPromptHistory', () => {
 
   test('the limit applies after filtering', () => {
     expect(searchPromptHistory(prompts, '', 2)).toEqual(prompts.slice(0, 2));
+  });
+});
+
+describe('searchPromptRecords', () => {
+  const records: PromptHistoryRecord[] = prompts.map((text, index) => ({
+    id: index + 1,
+    sessionId: 's1',
+    text,
+    createdAt: 1_700_000_000_000 + index,
+    sessionTitle: null,
+    workspaceName: null,
+  }));
+
+  test('keeps identity and order while filtering by text', () => {
+    expect(searchPromptRecords(records, 'parser').map((record) => record.id)).toEqual([1, 2]);
+    expect(searchPromptRecords(records, '')).toEqual(records);
+  });
+
+  test('applies the limit after filtering', () => {
+    expect(searchPromptRecords(records, '', 1)).toHaveLength(1);
   });
 });

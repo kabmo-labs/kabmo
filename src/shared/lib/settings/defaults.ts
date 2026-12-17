@@ -38,6 +38,7 @@ import { DEFAULT_DICTATION_CONFIG } from '@/shared/lib/dictation/settings';
 import { DEFAULT_TTS_CONFIG } from '@/shared/lib/tts/settings';
 import { DEFAULT_DONE_SOUND_ID, DEFAULT_WAIT_SOUND_ID } from '@/shared/lib/notifications/sound-catalog';
 import { DEFAULT_NOTIFICATION_SOUND_VOLUME } from '@/shared/lib/notifications/sound-volume';
+import { DEFAULT_LOCALE } from '@/shared/lib/i18n';
 
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME_ID,
@@ -87,4 +88,5 @@ export const DEFAULT_SETTINGS = {
   keybindingSteering: 'Ctrl / Cmd + Enter',
   dictation: DEFAULT_DICTATION_CONFIG,
   tts: DEFAULT_TTS_CONFIG,
+  uiLocale: DEFAULT_LOCALE,
 } satisfies SettingsState;

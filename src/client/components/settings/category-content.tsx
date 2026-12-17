@@ -41,6 +41,13 @@ import { NotificationSettings } from '@/client/components/settings/categories/No
 import { ConnectSettings } from '@/client/components/settings/categories/ConnectSettings';
 import { AccountSettings } from '@/client/components/settings/categories/AccountSettings';
 import { SecretsSettings } from '@/client/components/settings/categories/SecretsSettings';
+import { BudgetSettings } from '@/client/components/settings/categories/budget-settings';
+import { AnalyticsSettings } from '@/client/components/settings/categories/analytics-settings';
+import { AutomationSettings } from '@/client/components/settings/categories/automation-settings';
+import { StorageSettings } from '@/client/components/settings/categories/storage-settings';
+import { SnippetSettings } from '@/client/components/settings/categories/snippet-settings';
+import { PromptHistorySettings } from '@/client/components/settings/categories/prompt-history-settings';
+import { ApprovalPolicySettings } from '@/client/components/settings/categories/approval-policy-settings';
 
 export interface CategoryContentProps {
   category: SettingsCategoryId;
@@ -116,6 +123,20 @@ export function CategoryContent({
       return <SecretsSettings />;
     case 'usage':
       return <UsageSettings />;
+    case 'budgets':
+      return <BudgetSettings />;
+    case 'analytics':
+      return <AnalyticsSettings />;
+    case 'automation':
+      return <AutomationSettings />;
+    case 'storage':
+      return <StorageSettings />;
+    case 'snippets':
+      return <SnippetSettings />;
+    case 'prompt-history':
+      return <PromptHistorySettings />;
+    case 'approvals':
+      return <ApprovalPolicySettings />;
     default: {
       // A single harness page: its own card, verbatim — the same component the
       // overview draws, because a second renderer for one agent is how the two

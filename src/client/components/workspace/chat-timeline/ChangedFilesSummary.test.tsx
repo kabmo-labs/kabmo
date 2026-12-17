@@ -69,6 +69,12 @@ async function paint(files: ChangedFile[], isMobile: boolean): Promise<HTMLEleme
   return container;
 }
 
+function byText(root: HTMLElement, text: string): HTMLElement {
+  const found = [...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === text);
+  if (!found) throw new Error(`no button "${text}" in ${root.innerHTML}`);
+  return found as HTMLElement;
+}
+
 describe('ChangedFilesSummary', () => {
   test('desktop keeps the transcript gutter, a phone does not', async () => {
     const desktop = await paint(FILES, false);
@@ -99,6 +105,40 @@ describe('ChangedFilesSummary', () => {
     expect(rows[0]?.textContent).toContain('\u22121');
     expect(rows[1]?.textContent).toContain('+4');
     expect(rows[1]?.textContent).not.toContain('\u22120');
+  });
+
+  test('a phone gets working restore actions and the same confirmation dialog', async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/changes/restore')) {
+        const body = init?.body ? JSON.parse(String(init.body)) as { mode?: string } : {};
+        if (body.mode === 'dry-run') {
+          return Response.json({
+            success: true, direction: 'before', planDigest: 'd1', complete: true,
+            summary: { writes: 1, deletes: 0, mkdirs: 0, skips: 0, conflicts: 0, backups: 0 },
+            actions: [{ kind: 'write', path: '/repo/src/a.ts', displayPath: 'src/a.ts', digest: 'da', bytes: 2, hasPriorContent: true }],
+            gaps: [],
+          });
+        }
+        return Response.json({ success: true, mode: 'apply', planDigest: 'd1', actions: [], gaps: [] });
+      }
+      return Response.json({ files: {} });
+    }) as unknown as typeof fetch;
+
+    const el = await paint(FILES, true);
+    expect(byText(el, 'Restore this run').hasAttribute('disabled')).toBe(false);
+    const header = el.querySelector('button') as HTMLElement;
+    await act(async () => { header.click(); });
+    const rowRestore = byText(el, 'Restore');
+    expect(rowRestore.hasAttribute('disabled')).toBe(false);
+    await act(async () => { rowRestore.click(); });
+    await act(async () => {
+      const tick = Promise.withResolvers<void>();
+      setTimeout(tick.resolve, 0);
+      await tick.promise;
+    });
+    expect(el.textContent).toContain('Restore file?');
+    expect(el.textContent).toContain('src/a.ts');
   });
 
   test('a file the server could not count prints no stat', async () => {

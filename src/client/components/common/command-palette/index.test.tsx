@@ -20,6 +20,7 @@ import { CommandPalette } from '@/client/components/common/command-palette';
 import { closePalette, openPalette, paletteState } from '@/client/lib/commands/overlays';
 import { registerCommand } from '@/client/lib/commands/registry';
 import { setPluginCommands } from '@/client/lib/commands/keymap';
+import { clearComposerWriter, composerState, setComposerState } from '@/client/lib/plugins/composer-bridge';
 
 let container: HTMLElement;
 let dispose: (() => void) | null = null;
@@ -122,5 +123,62 @@ describe('CommandPalette', () => {
 
     expect(ran).toEqual([]);
     expect(paletteState().open).toBe(false);
+  });
+
+  test('prompts mode searches prompt history and inserts the chosen prompt into the composer', async () => {
+    const nativeFetch = Bun.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      calls.push(String(input));
+      return Response.json({
+        records: [
+          { id: 7, sessionId: 's2', text: 'Fix the streaming parser', createdAt: 2, sessionTitle: 'Parser work', workspaceName: 'kabmo' },
+          { id: 3, sessionId: 's1', text: 'Update the docs', createdAt: 1, sessionTitle: null, workspaceName: null },
+        ],
+      });
+    }) as unknown as typeof fetch;
+    const before = composerState();
+    let inserted = '';
+    let focused = 0;
+    setComposerState(before, {
+      set: (text) => { inserted = text; },
+      insert: () => {},
+      focus: () => { focused += 1; },
+    });
+    try {
+      openPalette('prompts');
+      mount();
+      for (let index = 0; index < 4; index += 1) await act(async () => {});
+      expect(calls.some((call) => call.includes('/api/chat/prompt-history?records=1'))).toBe(true);
+      expect(rows().join('\n')).toContain('Fix the streaming parser');
+      expect(rows().join('\n')).toContain('Parser work · kabmo');
+
+      type('parser');
+      press('Enter');
+
+      expect(inserted).toBe('Fix the streaming parser');
+      expect(focused).toBe(1);
+      expect(paletteState().open).toBe(false);
+    } finally {
+      globalThis.fetch = nativeFetch;
+      setComposerState(before);
+      clearComposerWriter();
+    }
+  });
+
+  test('a question-mark prefix opens prompt history from the commands palette', async () => {
+    const nativeFetch = Bun.fetch;
+    globalThis.fetch = (async () => Response.json({
+      records: [{ id: 1, sessionId: 's1', text: 'Explain the deploy script', createdAt: 1, sessionTitle: null, workspaceName: null }],
+    })) as unknown as typeof fetch;
+    try {
+      openPalette('commands');
+      mount();
+      type('?deploy');
+      for (let index = 0; index < 4; index += 1) await act(async () => {});
+      expect(rows().join('\n')).toContain('Explain the deploy script');
+    } finally {
+      globalThis.fetch = nativeFetch;
+    }
   });
 });

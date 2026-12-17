@@ -54,7 +54,10 @@
  * - userBrowser.inputUrl      string
  * - userBrowser.viewportMode  string
  * - userBrowser.zoomLevel     number
- * - terminal.id               string (server-side PTY id; reattached on reload)
+ * - terminal.tabs             TerminalTab[] — the session's terminal tabs
+ * - terminal.activeId         string — selected tab in `terminal.tabs`
+ * - terminal.id               string (server-side PTY id of the active tab;
+ *                             reattached on reload)
  * - terminal.opened           boolean — the session has had its terminal panel on
  *                             screen, so its shell belongs to the session. A PTY
  *                             is never started merely because the (hidden) panel

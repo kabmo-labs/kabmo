@@ -42,6 +42,20 @@ is not documentation and does not move.
 | 26 | [Dictation engines](milestones/M26-dictation-engines.md) | the engine seam and its settings page: explicit Indonesian/English, a 0600 key file, [OI]-compatible/Deepgram/ElevenLabs adapters, WAV, binary transport, and omp 19's local worker frame protocol | partial |
 | 27 | [Saved multi-account](milestones/M27-saved-multi-account-research.md) | Codex, Claude and Antigravity accounts as isolated CLI homes, with account-bound spawn/probe/resume and a separate Accounts section in harness settings | partial |
 | 28 | [Local TTS models](milestones/M28-local-tts-models-research.md) | the measured field plus the shipped `local` engine: Supertonic 3 in-process via `sherpa-onnx-node`, a model store with download/extract/probe, add-from-link, ten voices, 31 languages, and why Piper's Indonesian voice is not shippable | partial |
+| 29 | [Cross-session transcript search](milestones/M29-cross-session-transcript-search.md) | FTS5 index over omp and harness transcripts, incremental cursors, grouped search API, sidebar results and jump-to-message reveal anchor — research and design only | planned |
+| 30 | [Session checkpoints and restore](milestones/M30-session-checkpoints-restore.md) | restore planner/executor with dry-run/apply, conflict dialog and changed-files/diff actions | partial |
+| 31 | [Live workspace file watching](milestones/M31-workspace-file-watching.md) | ref-counted workspace watcher, coalescing, ignore rules and fs/git realtime republish | partial |
+| 32 | [Spending budgets and usage alerts](milestones/M32-spending-budgets-alerts.md) | budget CRUD, evaluator, rollup spend query, alert history, UI and pause check on new prompts | partial |
+| 33 | [Automation API tokens and webhooks](milestones/M33-automation-api-webhooks.md) | scoped hashed API tokens, auth-gate enforcement, signed webhook outbox with retries/SSRF guards and settings UI | done |
+| 34 | [Backup, restore and data portability](milestones/M34-backup-restore.md) | consistent snapshot archive, checksum/secret rules, CLI backup/restore, download/inspect routes and UI | partial |
+| 35 | [Multiple terminals per session](milestones/M35-multiple-terminals.md) | session-owned terminal tabs, legacy migration, lazy connect, inventory adoption, close/rename and server forget route | partial |
+| 36 | [Saved prompt snippets](milestones/M36-prompt-snippets.md) | schema, template renderer, CRUD/import-export routes and settings UI | partial |
+| 37 | [Push notifications for phones and closed browsers](milestones/M37-web-push-notifications.md) | VAPID/RFC 8291 encryption, subscription API, service-worker push/deep link, ntfy channel and settings card | partial |
+| 38 | [Cross-session run analytics](milestones/M38-run-analytics.md) | run rollup schema, omp transcript indexer, aggregate query/CSV route and settings panel | partial |
+| 39 | [Workspace approval policies](milestones/M39-workspace-approval-policies.md) | fail-closed matcher, policy store/cache, CRUD/test routes, omp and ACP gate integration and settings UI | partial |
+| 40 | [Storage overview and retention](milestones/M40-storage-retention.md) | disk/DB report, orphan-blob detection, dry-run/apply retention with audit, compaction guard, CLI and storage settings | done |
+| 41 | [UI localization (Indonesian first)](milestones/M41-ui-localization.md) | message catalog, typed id catalog, locale setting, html lang, language picker, settings sidebar/modal categories | partial |
+| 42 | [Prompt history surfaces](milestones/M42-prompt-history-surfaces.md) | prompt-history records/delete API, Settings category with search/copy/delete and command-palette prompt mode with `?` prefix | done |
 
 ### What still owes
 
@@ -60,6 +74,17 @@ is not documentation and does not move.
 | 26 | an AudioWorklet capture path, a real-mic Indonesian accuracy run | the engine seam, settings page, adapters, gates, binary transport and omp 19's worker frame protocol shipped; whisper-base garbles Indonesian on synthetic audio (identical in-process, so the model's ceiling) |
 | 27 | a real Antigravity sign-in, shared Codex/Claude config and history, a per-chat account picker | homes, env isolation, account-bound spawn/probe/resume, the separate settings panel and the server-spawned `Sign in` panel shipped; the `agy` browser login still needs two real Google accounts, and config/history sharing was left out of v1 |
 | 28 | the listening run, the non-macOS addon check, a `bun --hot` reload with a live engine, and a Voice Builder JSON → `voice.bin` converter | the engine, model store, routes and settings page shipped and were smoke-tested end to end on `darwin-arm64`; the rest needs hardware this machine does not have, and a converter that is proven in format but not written |
+| 29 | all of it | research and design only: no FTS index, search route or sidebar transcript results |
+| 30 | the informational git-recreate hint in the restore preview | drift safety is enforced by SHA-256 comparison; the hint was left out of scope |
+| 31 | editor automatic stale marker and Search auto-rerun on fs-change | watcher republishes fs/git topics and subscribed panels refresh; editor/search invalidation is not wired yet |
+| 32 | quota-percent rules, OS alert delivery and pause enforcement on existing sessions | budgets evaluate rollups, record alerts and pause new prompts; the remaining three paths are not built |
+| 34 | in-app restore while running and scheduled backups | backup/restore works offline through the CLI; the UI downloads and inspects, and restore is refused against a live server |
+| 35 | optional desktop split view | tabs, adoption, close, rename and lazy connect shipped; split panes did not |
+| 36 | composer trigger insertion | the snippet library and renderer exist; inserting from the composer is not wired |
+| 37 | device/browser delivery smoke, bounded push retries, iOS specifics | RFC 8291 encryption, subscriptions, service worker and ntfy delivery shipped; retry policy and real-device proof remain |
+| 38 | ACP/harness transcript coverage and derived retry/wait metrics | omp JSONL runs are indexed and queried; other harness stores are not yet parsed |
+| 39 | rule-id audit logging and dialog-based policy creation | matching and gate integration shipped; decision audit metadata and the approval-dialog action are owed |
+| 41 | remaining UI surfaces, server error codes and plugin locale contract | catalog, locale setting, language picker and settings shell/sidebar are localized; the rest of the UI is still English literals |
 
 Declined, and recorded as such rather than left open: plugin-platform **P6** (component registry,
 declined in M04 and re-declined in M05/W6) and the editor's **format-on-save** (M14).

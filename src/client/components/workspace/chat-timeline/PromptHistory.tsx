@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { History, Loader2, Search, X } from 'lucide-preact';
 import { searchPromptHistory } from '@/shared/lib/chat/composer/history-search';
+import { fetchPromptHistoryRecords } from '@/client/hooks/chat/composer/history-records';
 
 interface PromptHistoryProps {
   sessionId: string | null;
@@ -41,16 +42,10 @@ export function PromptHistory({ sessionId, open, onClose, onPick }: PromptHistor
     }
     let cancelled = false;
     setLoading(true);
-    const scope = sessionId && !sessionId.startsWith('new-') ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
-    fetch(`/api/chat/prompt-history${scope}`)
-      .then(async (res) => ({ ok: res.ok, body: (await res.json().catch(() => null)) as { prompts?: unknown } | null }))
-      .then(({ ok, body }) => {
+    fetchPromptHistoryRecords(sessionId)
+      .then((records) => {
         if (cancelled) return;
-        if (!ok || !body) {
-          setError('Could not read the prompt history.');
-          return;
-        }
-        setPrompts(Array.isArray(body.prompts) ? body.prompts.filter((text): text is string => typeof text === 'string') : []);
+        setPrompts(records.map((record) => record.text));
       })
       .catch((cause: unknown) => {
         if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not read the prompt history.');

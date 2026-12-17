@@ -16,7 +16,7 @@
 import type { CommandContext } from '@/shared/lib/commands/types';
 import { commandContext, setCommandContext } from '@/client/lib/commands/context';
 
-export type PaletteMode = 'commands' | 'files';
+export type PaletteMode = 'commands' | 'files' | 'prompts';
 
 export interface PaletteState {
   open: boolean;

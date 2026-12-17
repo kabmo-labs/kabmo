@@ -14,6 +14,7 @@ import { startAcpSession } from '@/server/lib/harness/spawn.server';
 import { mintAgentEnvironment, rememberAgentToken } from '@kabmo-labs/kabmo-session/relations/agent-token.server';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { recordPrompt } from '@/server/lib/chat/prompt-history.server';
+import { pausedBudgetMessage } from '@/server/lib/usage/budget.server';
 
 /** The model-dropdown persists its selection here (actionType 'selectModel');
  *  a spawn that arrives without an explicit provider/modelId falls back to it. */
@@ -119,6 +120,8 @@ export async function action({ request }: ActionFunctionArgs) {
     if (!cwd) {
       return json({ error: 'cwd is required', code: 'cwd_required' }, { status: 400 });
     }
+    const paused = await pausedBudgetMessage(cwd).catch(() => null);
+    if (paused) return json({ error: paused, code: 'budget_paused' }, { status: 400 });
 
     // A stage's instructions, when the caller has them. Validated HERE rather
     // than at the spawn, because an over-long argv is a caller error and the

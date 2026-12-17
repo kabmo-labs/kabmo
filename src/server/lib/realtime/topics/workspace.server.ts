@@ -23,6 +23,9 @@ import { readGitStatus } from '@/server/lib/fs/git-status-read';
 import { listDirectoryEntries } from '@/server/lib/fs/listing';
 import { discoveredRepos, startRepoScan } from '@/server/lib/fs/git-repos';
 import { buildWikiRepoPayload } from '@/server/lib/wiki/payload.server';
+import { attachWorkspaceWatch } from '@/server/lib/fs/watch.server';
+import { getRealtimeHub } from '@/server/lib/realtime/hub.server';
+import { fsTopic, gitTopic } from '@/shared/lib/realtime/protocol';
 
 /**
  * Split a workspace topic's scope into its root and repo parts.
@@ -102,6 +105,18 @@ export function workspaceDescriptor(family: string): (scope: string) => TopicDes
   return (scope) => {
     const resolve = RESOLVERS[family];
     if (!resolve) throw new Error(`No workspace resolver for ${family}`);
-    return { resolve: () => resolve(scope) };
+    const watchable = family === 'fs' || family === 'git';
+    return {
+      resolve: () => resolve(scope),
+      ...(watchable
+        ? {
+            attach: () => attachWorkspaceWatch(scope, () => {
+              const hub = getRealtimeHub();
+              hub.republishSnapshot(fsTopic(scope));
+              hub.republishSnapshot(gitTopic(scope));
+            }),
+          }
+        : {}),
+    };
   };
 }

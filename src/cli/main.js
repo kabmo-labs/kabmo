@@ -16,7 +16,7 @@ import { migrateLegacyDataDir } from '@kabmo-labs/kabmo-paths/paths';
 
 const { version } = packageJson;
 
-const COMMANDS = ['serve', 'update', 'stop', 'restart', 'status', 'doctor', 'logs', 'plugin', 'session'];
+const COMMANDS = ['serve', 'update', 'stop', 'restart', 'status', 'doctor', 'logs', 'plugin', 'session', 'backup', 'restore', 'storage'];
 
 export async function runCli(bin = 'kabmo') {
   const { command, positionals, options, unknown } = parseArgs(process.argv.slice(2));

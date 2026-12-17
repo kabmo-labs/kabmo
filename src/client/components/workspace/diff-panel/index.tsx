@@ -13,7 +13,8 @@ import { useEditorFontStack } from '@/client/hooks/editor/font';
 import { EDITOR_DEFAULT_FONT_SIZE } from '@/shared/lib/code/editor/typography';
 import { usePluginDiffView } from '@/client/components/workspace/editor/plugin-file-view';
 import { PluginIdProvider } from '@kabmo-labs/kabmo-ui';
-import { AlertCircle, RefreshCw } from 'lucide-preact';
+import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-preact';
+import { RestoreDialog } from '@/client/components/workspace/restore-dialog';
 
 interface DiffPanelProps {
   filePath: string;
@@ -68,6 +69,7 @@ export function DiffPanel({
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState<boolean>(false);
+  const [showRestore, setShowRestore] = useState<boolean>(false);
   /** Additions/deletions of the pair on screen, reported by the merge view. */
   const [counts, setCounts] = useState<{ additions: number; deletions: number }>({ additions: 0, deletions: 0 });
   /**
@@ -198,6 +200,22 @@ export function DiffPanel({
         onCopyDiff={handleCopyDiff}
       />
 
+      {journalDiff && (
+        <div className="flex items-center justify-between gap-2 border-b border-ink/10 bg-paper px-3 py-1 text-[11px] text-ink/55 flex-shrink-0">
+          <span className="min-w-0 truncate">Showing what this run changed — restore writes these files in your workspace.</span>
+          <button
+            type="button"
+            onClick={() => setShowRestore(true)}
+            className="flex shrink-0 items-center gap-1 rounded border border-ink/15 px-2 py-0.5 text-[11px] text-ink/70 hover:border-ink/30 hover:text-ink transition-colors cursor-pointer"
+            title="Restore this file"
+            aria-label="Restore this file"
+          >
+            <RotateCcw size={11} />
+            <span>Restore</span>
+          </button>
+        </div>
+      )}
+
       {conflicted && (
         <ConflictBanner
           markers={markers}
@@ -275,6 +293,17 @@ export function DiffPanel({
           />
         )}
       </div>
+
+      {journalDiff && showRestore && (
+        <RestoreDialog
+          sessionId={journalDiff.sessionId}
+          scope={{ path: journalDiff.path, from: journalDiff.from, to: journalDiff.to }}
+          direction="before"
+          title="Restore file?"
+          subtitle={filePath}
+          onClose={() => setShowRestore(false)}
+        />
+      )}
 
       {/* Discard Confirmation Modal */}
       {showDiscardConfirm && (

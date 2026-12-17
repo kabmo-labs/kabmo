@@ -33,4 +33,12 @@ describe('the built-in catalog', () => {
     expect(entry?.title).toBe('Check for Updates');
     expect(entry?.defaultKey).toBeUndefined();
   });
+
+  test('Prompt History is a searchable command with Mod+Alt+P', () => {
+    const entry = BUILTIN_COMMANDS.find((candidate) => candidate.id === 'workspace.promptHistory');
+    expect(entry?.title).toBe('Search Prompt History…');
+    expect(entry?.category).toBe('Navigation');
+    expect(entry?.defaultKey?.mac).toEqual([{ code: 'KeyP', meta: true, alt: true }]);
+    expect(entry?.defaultKey?.other).toEqual([{ code: 'KeyP', ctrl: true, alt: true }]);
+  });
 });

@@ -16,7 +16,7 @@ import type { GitIdentity } from '@/shared/lib/git/identity';
 import type { DictationConfig } from '@/shared/lib/dictation/settings';
 import type { TtsConfig } from '@/shared/lib/tts/settings';
 import type { NotificationSoundSettings } from '@/shared/types/settings/sound';
-
+import type { LocaleId } from '@/shared/lib/i18n/locales';
 /** Wire protocol for the live agent event stream (chat timeline). */
 export type SettingsCategoryId =
   // KABMO
@@ -30,6 +30,7 @@ export type SettingsCategoryId =
   | 'notifications'
   | 'usage'
   | 'token-usage'
+  | 'budgets' | 'analytics' | 'automation' | 'storage' | 'snippets' | 'approvals' | 'prompt-history'
   /** Panel plugins — Kabmo's own extension surface (marketplaces of
    *  sandboxed panel views). Deliberately NOT under OMP → Plugins, which holds
    *  plugins: these are Kabmo surfaces omp has no concept of. */
@@ -53,10 +54,8 @@ export type SettingsCategoryId =
   | 'secrets'
   // HARNESSES — the agents Kabmo can drive, one PAGE each. Their own group in
   // the sidebar: a different transport and a different config file from omp.
-  // The single-harness pages carry a dynamic id (`harness:claude`, from
-  // `harness/menu.ts`) rather than a union member per adapter: the catalog is
-  // what decides which agents exist, and a build-time union entry per harness
-  // would have to be edited for every adapter added at runtime.
+  // Single-harness pages carry a dynamic id (`harness:claude`, from
+  // `harness/menu.ts`): the catalog decides which agents exist at runtime.
   | 'harness-index'
   | `harness:${string}`;
 
@@ -346,4 +345,5 @@ export interface SettingsState extends NotificationSoundSettings {
    * browser. They live in `~/.kabmo/tts.json` (0600) behind their own route.
    */
   tts: TtsConfig;
+  uiLocale: LocaleId; // interface language for Kabmo's labels; agent output is untouched
 }

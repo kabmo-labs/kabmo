@@ -13,8 +13,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { listPrompts, recordPrompt } from '@/server/lib/chat/prompt-history.server';
-import { loader } from '@/server/routes/chat/prompt-history';
+import { listPromptRecords, listPrompts, recordPrompt } from '@/server/lib/chat/prompt-history.server';
+import { action, loader } from '@/server/routes/chat/prompt-history';
 import { chatBindings } from '@/server/routes/chat';
 import { isolateDb, releaseDb } from '@/test-support/isolated-db';
 
@@ -63,5 +63,46 @@ describe('chat prompt-history loader', () => {
   test('the store it reads is the one a sent prompt writes', async () => {
     await recordPrompt('s9', 'sent once');
     expect(await listPrompts('s9')).toEqual(['sent once']);
+  });
+
+  test('records=1 answers the richer history rows without changing the default shape', async () => {
+    await recordPrompt('s1', 'show records');
+    const response = (await loader({ request: request('/api/chat/prompt-history?records=1') } as never)) as Response;
+    const body = (await response.json()) as { records: Array<{ id: number; text: string; sessionId: string }> };
+    expect(body.records).toHaveLength(1);
+    expect(body.records[0]).toMatchObject({ text: 'show records', sessionId: 's1', workspaceName: null });
+  });
+
+  test('DELETE removes one row, rejects bad ids, and clears all', async () => {
+    await recordPrompt('s1', 'delete me');
+    const [record] = await listPromptRecords('s1');
+    const removed = (await action({
+      request: new Request(`http://localhost/api/chat/prompt-history?id=${record!.id}`, { method: 'DELETE' }),
+      params: {},
+    } as never)) as Response;
+    expect(removed.status).toBe(200);
+    expect(await listPrompts('s1')).toEqual([]);
+    const missing = (await action({
+      request: new Request(`http://localhost/api/chat/prompt-history?id=${record!.id}`, { method: 'DELETE' }),
+      params: {},
+    } as never)) as Response;
+    expect(missing.status).toBe(404);
+    const bad = (await action({
+      request: new Request('http://localhost/api/chat/prompt-history', { method: 'DELETE' }),
+      params: {},
+    } as never)) as Response;
+    expect(bad.status).toBe(400);
+    await recordPrompt('s1', 'one');
+    await recordPrompt('s2', 'two');
+    const cleared = (await action({
+      request: new Request('http://localhost/api/chat/prompt-history?all=1', { method: 'DELETE' }),
+      params: {},
+    } as never)) as Response;
+    expect(await cleared.json()).toEqual({ ok: true, removed: 2 });
+    const wrongMethod = (await action({
+      request: new Request('http://localhost/api/chat/prompt-history', { method: 'POST' }),
+      params: {},
+    } as never)) as Response;
+    expect(wrongMethod.status).toBe(405);
   });
 });

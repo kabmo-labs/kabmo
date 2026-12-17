@@ -33,6 +33,7 @@ import {
   type AppearanceSectionId,
 } from '@/client/components/settings/categories/appearance-settings/groups';
 import { ThemeSection } from '@/client/components/settings/categories/appearance-settings/ThemeSection';
+import { LanguageSection } from '@/client/components/settings/categories/appearance-settings/LanguageSection';
 import { SidebarStyleSection } from '@/client/components/settings/categories/appearance-settings/SidebarStyleSection';
 import { PanelNavSection } from '@/client/components/settings/categories/appearance-settings/PanelNavSection';
 import { RightSideSection } from '@/client/components/settings/categories/appearance-settings/RightSideSection';
@@ -57,6 +58,7 @@ type SectionProps = AppearanceSettingsProps;
 /** Every section id, and the component that draws it. */
 const SECTIONS: Record<AppearanceSectionId, (props: SectionProps) => ComponentChildren> = {
   theme: ThemeSection,
+  language: LanguageSection,
   sidebar: SidebarStyleSection,
   'panel-nav': PanelNavSection,
   'right-side': RightSideSection,

@@ -26,6 +26,12 @@ const BOOLEAN_LONG = new Set([
   'help',
   'version',
   'parent-self',
+  'changes',
+  'plugin-data',
+  'secrets',
+  'apply',
+  'database',
+  'dry-run',
 ]);
 
 // Flags that set a DIFFERENTLY NAMED option, so a hyphenated flag can land on a
@@ -138,6 +144,16 @@ export function parseArgs(argv) {
     // `kabmo session` flags. The shared parser rejects anything it does not
     // know, so a command's own options have to be named here — one table, one
     // place an unknown flag is caught.
+    if (name === 'store' || name === 'into') {
+      const { value, nextIndex } = takeValue(tokens, index, inline);
+      options[name] = typeof value === 'string' && value.length > 0 ? value : null;
+      return nextIndex;
+    }
+    if (name === 'older-than') {
+      const { value, nextIndex } = takeValue(tokens, index, inline);
+      options['older-than'] = toNumberOrNull(value);
+      return nextIndex;
+    }
     if (
       name === 'prompt' ||
       name === 'prompt-file' ||
@@ -250,6 +266,9 @@ COMMANDS:
                  (build|types|new|list; see "${bin} plugin --help")
   session        Spawn, fork, message or inspect a session through the server
                  (spawn|fork|tell|relations|output; see "${bin} session --help")
+  backup         Write a portable .tar.gz backup of Kabmo's data directory
+  restore        Restore a backup into a stopped server's data directory
+  storage        Show disk usage, or preview/apply guarded retention pruning
 
 REQUIRED: oh-my-pi (\`omp\`)
   Kabmo drives your existing omp binary; it never installs one for you.
@@ -277,6 +296,15 @@ OPTIONS:
   -c, --check             Report whether a newer release exists without installing it
   --force                 Reinstall even when already up to date
   --no-restart            Do not restart a running instance after updating
+  --changes               backup: include the change journal
+  --plugin-data           backup: include plugin-owned data
+  --secrets               backup: include auth, TLS and key material
+  --into <dir>            restore: target data directory (default: ~/.kabmo)
+  --database              restore: only the database file
+  --store <name>          storage prune: store name
+  --older-than <days>     storage prune: only files older than N days
+  --apply                 storage prune: actually delete (default is dry-run)
+  --dry-run               storage prune: explicit preview (the default)
   -f, --follow            Follow log output as it is written
   -n, --lines <count>     Number of log lines to print
   --json                  Emit machine-readable JSON output

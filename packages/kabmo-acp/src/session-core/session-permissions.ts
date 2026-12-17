@@ -111,6 +111,24 @@ export function answerPermissionRequest(
   id: AcpId,
   params: Record<string, unknown>,
 ): Promise<PermissionRequestAnswer> {
+  const requestToolCall = isRecord(params.toolCall) ? params.toolCall : undefined;
+  const options = Array.isArray(params.options) ? (params.options as PermissionOption[]) : [];
+  const policy = host.permissions.policyDecision?.(requestToolCall) ?? 'ask';
+  if (policy === 'deny') {
+    const reject = options.find((option) => option.kind === 'reject_once' || option.kind === 'reject_always');
+    return Promise.resolve({
+      answered: true,
+      result: reject
+        ? { outcome: { outcome: 'selected', optionId: reject.optionId } }
+        : { outcome: { outcome: 'cancelled' } },
+    });
+  }
+  if (policy === 'allow') {
+    const allow = allowOption(options);
+    if (allow) {
+      return Promise.resolve({ answered: true, result: { outcome: { outcome: 'selected', optionId: allow } } });
+    }
+  }
   const optionId = preApprovedOption(host.accessMode, params, host.permissions);
   if (optionId) {
     return Promise.resolve({ answered: true, result: { outcome: { outcome: 'selected', optionId } } });
