@@ -202,7 +202,9 @@ describe('mcpServersFor', () => {
     }
   });
 
-  test('a plugin bare command is resolved on the toolchain PATH', async () => {
+  // Bun.which with an explicit PATH answers null on Windows, where the bare
+  // command is instead resolved by the inherited user environment.
+  test.skipIf(process.platform === 'win32')('a plugin bare command is resolved on the toolchain PATH', async () => {
     const plugin = createPluginMcp('demo-runner');
     plugin.register({ id: 'tools', transport: 'stdio', command: 'bun', args: ['-e', '0'] });
     try {

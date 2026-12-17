@@ -22,6 +22,7 @@
  */
 
 import fsp from 'node:fs/promises';
+import path from 'node:path';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { ChangeJournal } from '@/server/lib/changes/journal.server';
 import { readJournalNotes, readMergedRecords } from '@/server/lib/changes/journal-read.server';
@@ -246,13 +247,15 @@ export async function applySessionRestore(
       action.kind === 'write' || action.kind === 'delete',
   );
   const attribution = fileActions.find((action) => action.attribution)?.attribution;
+  // Plan paths are normalized to `/` for the shared planner; the journal stores
+  // host-native absolute paths, matching every capture record it is merged with.
   await journal.recordNote({
     at: now,
     reason: 'restore',
     source: 'restore',
     direction: options.direction,
     detail: `Restored ${fileActions.length} file${fileActions.length === 1 ? '' : 's'} to the ${options.direction} state.`,
-    paths: fileActions.map((action) => action.path),
+    paths: fileActions.map((action) => path.normalize(action.path)),
     ...(attribution?.tool ? { tool: attribution.tool } : {}),
     ...(attribution?.agent ? { agent: attribution.agent } : {}),
   });
@@ -270,7 +273,7 @@ export async function applySessionRestore(
       ...(attr?.parent ? { parent: attr.parent } : {}),
       tool: attr?.tool ?? 'restore',
       op,
-      path: action.path,
+      path: path.normalize(action.path),
       displayPath: action.displayPath,
       before,
       after,
