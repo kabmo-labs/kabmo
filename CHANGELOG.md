@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.77.0](https://github.com/kabmo-labs/kabmo/compare/v0.76.1...v0.77.0) — 2026-12-18
+
+### Added
+
+* **providers:** adopt omp 19.8.0 omp pass provider surfaces ([c37cd5b](https://github.com/kabmo-labs/kabmo/commit/c37cd5b234ad2b2a4674d55f454c17dc73c85f32)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.76.1](https://github.com/kabmo-labs/kabmo/compare/v0.76.0...v0.76.1) — 2026-12-17
 
 ### Fixed
