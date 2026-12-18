@@ -282,8 +282,8 @@ export interface UsageReport {
 /**
  * One saved rate-limit reset credit, from `omp usage reset --json`.
  *
- * Codex and Claude issue these when a window is constrained; spending one
- * clears the covered window. Everything but `id` is optional because omp
+ * Codex, Claude and omp pass issue these when a window is constrained; spending
+ * one clears the covered window. Everything but `id` is optional because omp
  * reports different subsets per provider.
  */
 export interface UsageResetCredit {

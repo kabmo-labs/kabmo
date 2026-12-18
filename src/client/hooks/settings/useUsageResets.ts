@@ -15,7 +15,7 @@ export interface UsageResetsState {
  * Saved rate-limit resets (`GET/POST /api/settings/usage/reset`).
  *
  * A LIST failure keeps its own `error` rather than collapsing into an empty
- * list: omp exits 1 with `No Codex or Claude accounts found…` when there is
+ * list: omp exits 1 with a "No … accounts found" sentence when there is
  * genuinely nothing, and a failed read renders identically — but only one of
  * the two is worth telling the user about. `spend` is a real provider call, so
  * it returns omp's sentence and never throws: a refusal ("that reset was

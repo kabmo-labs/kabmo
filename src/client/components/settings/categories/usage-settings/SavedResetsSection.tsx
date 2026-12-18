@@ -81,7 +81,7 @@ function AccountRow({
 }
 
 /**
- * Saved rate-limit resets for every Codex and Claude account.
+ * Saved rate-limit resets for every Codex, Claude and omp pass account.
  *
  * A spend is irreversible and happens at the provider, so the outcome sentence
  * (omp's own — it names `already redeemed`, `nothing to reset`, `no account`)
@@ -112,7 +112,7 @@ export function SavedResetsSection() {
         <div className="min-w-0">
           <div className="text-[11px] font-semibold text-ink">Saved rate-limit resets</div>
           <div className="text-[10px] text-ink/50 leading-snug">
-            Provider-issued resets for Codex and Claude accounts. Spending one clears the window it covers.
+            Provider-issued resets for Codex, Claude and omp pass accounts. Spending one clears the window it covers.
           </div>
         </div>
         <button

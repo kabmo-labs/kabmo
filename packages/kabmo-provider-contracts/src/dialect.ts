@@ -33,11 +33,14 @@ export const PROVIDER_APIS: readonly OmpProviderApi[] = [
   'anthropic-messages',
   'bedrock-converse-stream',
   'google-generative-ai',
-  'google-gemini-cli',
   'google-vertex',
   'openrouter-decisions',
   'openai-decisions',
+  'google-decisions',
   'workers-ai-systemone',
+  'liquid-systemone',
+  'nace-systemone',
+  'stencil-systemone',
   'typesafe',
 ];
 
@@ -50,11 +53,14 @@ export const PROVIDER_API_LABELS: Readonly<Record<OmpProviderApi, string>> = {
   'anthropic-messages': 'Anthropic Messages — Claude-shaped proxies (x-api-key)',
   'bedrock-converse-stream': 'Amazon Bedrock Converse — AWS credential chain',
   'google-generative-ai': 'Google Generative AI — Gemini API (x-goog-api-key)',
-  'google-gemini-cli': 'Google Gemini CLI — OAuth-backed Gemini route',
   'google-vertex': 'Google Vertex AI — service-account / ADC route',
   'openrouter-decisions': 'OpenRouter decisions — judge role only',
   'openai-decisions': '[OI] decisions — judge role only',
+  'google-decisions': 'Google decisions — judge role only',
   'workers-ai-systemone': 'Workers AI System One — judge role only',
+  'liquid-systemone': 'Liquid System One — judge role only',
+  'nace-systemone': 'Nace System One — judge role only',
+  'stencil-systemone': 'Stencil System One — judge role only',
   typesafe: 'Typesafe System One — judge role only',
 };
 

@@ -105,6 +105,32 @@ describe('parseUsageResetList', () => {
     expect(list.accounts[0].credits[0].clears).toEqual(['openai-codex:5h']);
   });
 
+  test('keeps an omp pass account and its window clears (omp 19.8.0)', () => {
+    // The stencil reset adapter reports credits without a title or program;
+    // the row's id is the label and the clears name both windows it zeros.
+    const list = parseUsageResetList({
+      generatedAt: 1792031781355,
+      accounts: [{
+        provider: 'stencil',
+        credentialId: 'cred-omp',
+        availableCount: 1,
+        redeemableCount: 1,
+        credits: [{
+          id: 'credit-1',
+          status: 'available',
+          usable: true,
+          clears: ['stencil:5h', 'stencil:7d'],
+          grantedAt: '2026-12-01T00:00:00.000Z',
+          expiresAt: '2027-01-01T00:00:00.000Z',
+        }],
+      }],
+    });
+    const account = list.accounts[0];
+    expect(account?.provider).toBe('stencil');
+    expect(account?.credits[0]?.clears).toEqual(['stencil:5h', 'stencil:7d']);
+    expect(account?.credits[0]?.title).toBeUndefined();
+  });
+
   test('drops an account with no credential id — its button could never work', () => {
     const list = parseUsageResetList({
       accounts: [

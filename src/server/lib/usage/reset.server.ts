@@ -6,7 +6,7 @@
 /**
  * Saved rate-limit resets: list them, and spend one.
  *
- * omp keeps provider-issued reset credits for Codex and Claude accounts
+ * omp keeps provider-issued reset credits for Codex, Claude and omp pass accounts
  * (18.9.0 added `omp usage reset`, and warns when one is nearing expiry). The
  * Kabmo's Usage surfaces showed only quota windows and balances, so a reset
  * the user had saved could be seen nowhere and spent nowhere — the one
@@ -136,8 +136,8 @@ function firstLine(text: string): string {
 
 /**
  * List every stored account's saved resets. A failure is REPORTED rather than
- * rendered as "no resets": omp exits 1 with `No Codex or Claude accounts
- * found…` when there is nothing to list, and an empty list and a failed read
+ * rendered as "no resets": omp exits 1 with a "No … accounts found" sentence
+ * when there is nothing to list, and an empty list and a failed read
  * look identical on screen while only one of them is actionable.
  */
 export async function listUsageResets(): Promise<UsageResetList> {

@@ -73,6 +73,9 @@ describe('the vendor census', () => {
     // metered gateway: importing its config must not offer it as a gateway.
     expect(isVendorProviderId('coralbricks-subscription')).toBe(true);
     expect(isVendorProviderId('coralbricks')).toBe(true);
+    // 19.8.0 makes the omp pass (`stencil`) a shipped model provider, so its
+    // config must never be offered for import as a user gateway.
+    expect(isVendorProviderId('stencil')).toBe(true);
     // A gateway a user registered yesterday is.
     expect(isVendorProviderId('kenari')).toBe(false);
     expect(isVendorProviderId('my-gateway')).toBe(false);

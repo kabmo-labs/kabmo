@@ -83,6 +83,45 @@ describe('parseOmpUsageSnapshot', () => {
     expect(report?.notes).toEqual(['OMP-observed spend only']);
   });
 
+  test('carries the omp pass 5h and weekly windows (omp 19.8.0)', () => {
+    // The stencil adapter emits two percent windows labelled "omp pass" with
+    // their window ids on `window.id`; the shared scope must not hide them.
+    const snapshot = parseOmpUsageSnapshot({
+      reports: [
+        {
+          provider: 'stencil',
+          metadata: { accountId: 'ws-1', subscriptionPlan: 'Pass' },
+          limits: [
+            {
+              id: 'stencil:5h',
+              label: 'omp pass',
+              scope: { provider: 'stencil', windowId: '5h', shared: true },
+              window: { id: '5h', label: '5 Hour', durationMs: 18_000_000, resetsAt: 1_760_000_000_000 },
+              amount: { used: 25, limit: 100, remaining: 75, usedFraction: 0.25, remainingFraction: 0.75, unit: 'percent' },
+              status: 'ok',
+            },
+            {
+              id: 'stencil:7d',
+              label: 'omp pass',
+              scope: { provider: 'stencil', windowId: '7d', shared: true },
+              window: { id: '7d', label: 'Weekly', durationMs: 604_800_000, resetsAt: 1_760_100_000_000 },
+              amount: { used: 80, limit: 100, remaining: 20, usedFraction: 0.8, remainingFraction: 0.2, unit: 'percent' },
+              status: 'warning',
+            },
+          ],
+        },
+      ],
+    });
+
+    const report = snapshot.reports.get('stencil');
+    expect(report?.limits.map((limit) => [limit.id, limit.label, limit.windowLabel, limit.usedFraction, limit.status]))
+      .toEqual([
+        ['stencil:5h', 'omp pass', '5h', 0.25, 'ok'],
+        ['stencil:7d', 'omp pass', '7d', 0.8, 'warning'],
+      ]);
+    expect(snapshot.accounts).toEqual([{ provider: 'stencil', accountId: 'ws-1' }]);
+  });
+
   test("carries a shared allowance's per-model shares (omp 19.6.0)", () => {
     // 19.6.0 reports Google AI Ultra as ONE account-wide limit plus the
     // models' shares, instead of one limit per model. The shares are

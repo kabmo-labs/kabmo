@@ -19,21 +19,10 @@
  */
 
 import { isRecord } from '@kabmo-labs/kabmo-guards';
+import { PROVIDER_APIS } from '@kabmo-labs/kabmo-provider-contracts/dialect';
 
-/** `api` values omp's `ApiSchema` accepts. */
-const API_VALUES = new Set([
-  'openai-completions',
-  'openai-responses',
-  'openai-codex-responses',
-  'azure-openai-responses',
-  'anthropic-messages',
-  'bedrock-converse-stream',
-  'google-generative-ai',
-  'google-gemini-cli',
-  'google-vertex',
-  'openrouter-decisions',
-  'typesafe',
-]);
+/** `api` values omp's `ApiSchema` accepts — the one shared table. */
+const API_VALUES: Record<string, true> = Object.fromEntries(PROVIDER_APIS.map((api) => [api, true]));
 
 /** Auth modes that make an `apiKey` optional (omp: `ProviderAuthSchema`). */
 const KEYLESS_AUTH = new Set(['none', 'oauth']);
@@ -130,7 +119,7 @@ export function validateModelsDocument(doc: Record<string, unknown> | null | und
       continue;
     }
     const providerApi = value.api;
-    if (providerApi !== undefined && !API_VALUES.has(String(providerApi))) {
+    if (providerApi !== undefined && !Object.hasOwn(API_VALUES, String(providerApi))) {
       errors.push(`Provider ${slug}: unknown "api" value ${JSON.stringify(providerApi)}`);
     }
     if (typeof value.baseUrl === 'string' && value.baseUrl.length === 0) {
@@ -207,7 +196,7 @@ export function validateModelsDocument(doc: Record<string, unknown> | null | und
         errors.push(`Provider ${slug}: model missing "id"`);
         continue;
       }
-      if (model.api !== undefined && !API_VALUES.has(String(model.api))) {
+      if (model.api !== undefined && !Object.hasOwn(API_VALUES, String(model.api))) {
         errors.push(`Provider ${slug}, model ${id}: unknown "api" value ${JSON.stringify(model.api)}`);
       }
       if (model.thinking !== undefined) {

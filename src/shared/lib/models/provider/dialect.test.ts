@@ -43,11 +43,14 @@ describe('dialect vocabulary', () => {
       'anthropic-messages',
       'bedrock-converse-stream',
       'google-generative-ai',
-      'google-gemini-cli',
       'google-vertex',
       'openrouter-decisions',
       'openai-decisions',
+      'google-decisions',
       'workers-ai-systemone',
+      'liquid-systemone',
+      'nace-systemone',
+      'stencil-systemone',
       'typesafe',
     ]);
   });

@@ -14,20 +14,22 @@
 
 import { describe, expect, test } from 'bun:test';
 
+import { PROVIDER_APIS } from '@kabmo-labs/kabmo-provider-contracts/dialect';
 import { validateModelsDocument } from './models-validation';
 
 describe('validateModelsDocument — dialect fields', () => {
   test('accepts every api omp ships', () => {
-    const apis = [
-      'openai-completions', 'openai-responses', 'openai-codex-responses',
-      'azure-openai-responses', 'anthropic-messages', 'bedrock-converse-stream',
-      'google-generative-ai', 'google-gemini-cli', 'google-vertex',
-      'openrouter-decisions', 'typesafe',
-    ];
-    for (const api of apis) {
+    for (const api of PROVIDER_APIS) {
       expect(validateModelsDocument({ providers: { p: { api, baseUrl: 'https://x/v1', apiKey: 'k' } } }))
         .toEqual([]);
     }
+    // 19.8.0 adds the omp pass judge wire; 19.3.0 retired the Gemini CLI API.
+    expect(validateModelsDocument({
+      providers: { p: { api: 'stencil-systemone', baseUrl: 'https://x/v1', apiKey: 'k' } },
+    })).toEqual([]);
+    expect(validateModelsDocument({
+      providers: { p: { api: 'google-gemini-cli', baseUrl: 'https://x/v1', apiKey: 'k' } },
+    })[0]).toContain('unknown "api" value');
   });
 
   test('rejects an api omp does not know', () => {
