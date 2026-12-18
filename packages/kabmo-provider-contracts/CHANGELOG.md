@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-provider-contracts/v1.2.0...kabmo-provider-contracts/v1.3.0) — 2026-12-18
+
+### Added
+
+* **providers:** adopt omp 19.8.0 omp pass provider surfaces ([c37cd5b](https://github.com/kabmo-labs/kabmo/commit/c37cd5b234ad2b2a4674d55f454c17dc73c85f32)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.2.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-provider-contracts/v1.1.0...kabmo-provider-contracts/v1.2.0) — 2026-12-04
 
 ### Added

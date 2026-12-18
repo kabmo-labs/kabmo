@@ -1,6 +1,6 @@
 {
   "name": "@kabmo-labs/kabmo-settings",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "description": "The settings family: 2 previously separate modules in one package.",
   "exports": {
