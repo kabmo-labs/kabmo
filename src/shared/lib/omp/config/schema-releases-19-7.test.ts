@@ -20,8 +20,8 @@ describe('OMP_SCHEMA release rows (19.7.0)', () => {
     // which reach the panel (19.6.1 had 525). `provider.appendOnlyContext` is
     // GONE — stable prompt and tool definitions are the default — and `omp
     // config set` refuses it with `Unknown setting`.
-    expect(OMP_SCHEMA.source).toContain('708 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(534);
+    expect(OMP_SCHEMA.source).toContain('709 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(536);
     expect(OMP_SCHEMA.entries['provider.appendOnlyContext']).toBeUndefined();
     expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();
   });

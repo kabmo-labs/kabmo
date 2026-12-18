@@ -1800,7 +1800,60 @@ fi
 # approval gate stays the modal), batched task wake as a Kabmo control, and the
 # remaining host-side, omp-TUI or model-facing repairs.
 
-OMP_VERSION="${OMP_VERSION:-19.7.1}"
+# 19.8.0 (2026-12-18): the schema's `source` line moves 708 -> 709 settings and
+# the panel 534 -> 536 entries. Two panel rows arrive, both without a
+# `ui.condition`: `providers.stencilDeltaTunnel` (boolean, default true,
+# providers / Protocol — the WebSocket delta tunnel for omp pass requests) and
+# `spotlight.model` (string, default `whiskers-latest`, options
+# `whiskers-latest` / `whiskers-1.0.0`, tools / Developer — the Spotlight
+# ranker; a custom endpoint takes a bare model id). `omp config list --json`
+# answers 709 keys. `auth.unpausedProviders` now offers `yolo-auto` with
+# "Yolo-Auto shut down on 2026-12-18." because the scheduled pause date passed;
+# the generator records the pause reason active at generation time.
+#
+# `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.7.1 (78 commands, 316
+# definitions), as are `builtin-names.ts`, `model-roles.ts` and the slash
+# registry, so no RPC command, frame or TUI-only guard moves.
+#
+# Upstream promotes the omp pass to a full model provider: `providers/stencil.kdl`
+# adds the `stencil` provider (dynamic roster, native per-vendor wires) and
+# `stencil-systemone` joins the runner APIs and `ApiSchema`; the login name drops
+# "(invite only)" and Stencil moves to the first `/login` row. Kabmo's API list
+# had drifted from `ApiSchema` (missing `google-decisions`, `liquid-systemone`,
+# `nace-systemone`, keeping retired `google-gemini-cli`), so `PROVIDER_APIS` and
+# `models.yml` validation now read one exact table that includes
+# `stencil-systemone`; `stencil` joins `VENDOR_PROVIDER_IDS` so provider import
+# never offers the omp pass as a user gateway.
+#
+# Usage and saved resets need no new parser: the stencil usage adapter answers
+# the same `UsageReport`/`UsageLimit` shape (two percent windows labelled
+# "omp pass", window ids `5h` / `7d`), and `omp usage reset` reports the
+# `stencil` provider with `stencil:5h` / `stencil:7d` clears. The Saved Resets
+# copy now names omp pass accounts, and both parsers have release tests.
+#
+# Behavior that could reach a Kabmo surface, checked and needing no code:
+#   - WAV/MP3 attachments are a TUI/clipboard path for GPT-6.3 Astra; RPC's
+#     `prompt`/`abort_and_prompt` still carry `images` only, and Kabmo reads no
+#     audio prompt blocks.
+#   - `/fast` and `/ultrafast` on stencil models now follow the model's
+#     advertised `serviceTiers`; Kabmo forwards the toggle and renders the
+#     `set_fast_mode` answer unchanged.
+#   - Stencil web search bills Parallel searches through Stencil's key; the
+#     search result text Kabmo renders is unchanged.
+#   - Spotlight `:raw` keeps text verbatim; the modeled settings row is offered
+#     and the tool output stays text.
+#   - Session freezes during large `commit.draft()` rewrites, malformed-edit
+#     header errors, Spotlight seen-file fixes and edit auto-repair are inside
+#     omp's own tools.
+#   - Chrome for Testing tracks Chrome Stable; browser relay tabs keep site
+#     icons; model catalog copies are reused between sessions; and the
+#     worker-thread delta channel is omp's internal session mirror, not the RPC
+#     wire Kabmo speaks.
+#
+# Not adopted, deliberately: Wrapped card GIF export, Tern/Spotlight UI and
+# host-side, omp-TUI or model-facing repairs.
+
+OMP_VERSION="${OMP_VERSION:-19.8.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

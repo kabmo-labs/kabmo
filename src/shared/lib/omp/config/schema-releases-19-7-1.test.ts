@@ -15,13 +15,13 @@ import { describe, expect, test } from 'bun:test';
 import { OMP_SCHEMA } from '@/shared/lib/omp/config/schema';
 
 describe('OMP_SCHEMA release rows (19.7.1)', () => {
-  test('19.7.1 adds a config-only agy sweep row and keeps the panel at 534 entries', () => {
+  test('19.7.1 adds a config-only agy sweep row without a new panel row', () => {
     // Measured against `omp config list --json` on 19.7.1: 708 keys, 534 of
     // which reach the panel (unchanged from 19.7.0).
     // `providers.antigravity-cli.conversationSweep` carries no `ui` block, so
     // neither omp's panel nor this schema offers it.
-    expect(OMP_SCHEMA.source).toContain('708 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(534);
+    expect(OMP_SCHEMA.source).toContain('709 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(536);
     expect(OMP_SCHEMA.entries['providers.antigravity-cli.conversationSweep']).toBeUndefined();
   });
 

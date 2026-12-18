@@ -19,7 +19,7 @@ describe('OMP_SCHEMA release rows (19.6.1)', () => {
     // `out://` mid-turn reply channel, and `omp config set` refuses it with
     // `Unknown setting`. The row beside it stays, so the removal is one key
     // rather than a moved group.
-    expect(OMP_SCHEMA.source).toContain('708 settings');
+    expect(OMP_SCHEMA.source).toContain('709 settings');
     expect(OMP_SCHEMA.entries['out.enabled']).toBeUndefined();
     expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();
   });

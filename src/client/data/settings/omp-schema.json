@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 708 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 709 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -135,7 +135,13 @@
         "group": "Services",
         "label": "Unpaused Providers",
         "description": "Turn providers we paused back on: login, token refresh and stored credentials work again. Each pause names the account risk you accept. Project settings cannot set this",
-        "options": [],
+        "options": [
+          {
+            "value": "yolo-auto",
+            "label": "Yolo-Auto",
+            "description": "Yolo-Auto shut down on 2026-12-18."
+          }
+        ],
         "condition": "unpausedProvidersNotProject"
       }
     },
@@ -3952,6 +3958,16 @@
         "group": "Protocol",
         "label": "OpenAI Responses WebSockets",
         "description": "Opt in for catalog-supported standard Responses models; model or request false disables it"
+      }
+    },
+    "providers.stencilDeltaTunnel": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "providers",
+        "group": "Protocol",
+        "label": "Stencil Delta Tunnel",
+        "description": "Send omp pass requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it"
       }
     },
     "providers.openaiLiveSteering": {
@@ -10677,6 +10693,26 @@
         "group": "Developer",
         "label": "Spotlight Experiment",
         "description": "Shape tool output and rank find results with Stencil Spotlight, and log each shaped result to the session"
+      }
+    },
+    "spotlight.model": {
+      "type": "string",
+      "default": "whiskers-latest",
+      "ui": {
+        "tab": "tools",
+        "group": "Developer",
+        "label": "Spotlight Model",
+        "description": "Ranker used by Spotlight. For a custom endpoint, set its model ID in spotlight.model.",
+        "options": [
+          {
+            "value": "whiskers-latest",
+            "label": "whiskers-latest"
+          },
+          {
+            "value": "whiskers-1.0.0",
+            "label": "whiskers-1.0.0"
+          }
+        ]
       }
     },
     "dev.perfSampling": {
