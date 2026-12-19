@@ -15,7 +15,10 @@
  *   live handle, for a dropped file);
  * - every other byte viewer (PDF, DOCX, workbook) has NO text buffer at all —
  *   the read is skipped — so a server-backed viewer downloads its raw URL and a
- *   handle/device-backed one stages the bytes it reads.
+ *   handle/device-backed one stages the bytes it reads;
+ * - a server-backed tab the editor cannot open (APK, ZIP, oversized file) has
+ *   an empty buffer too, so it downloads the file's raw URL instead of staging
+ *   that empty buffer as a zero-byte file.
  */
 
 import { useCallback, useState } from 'preact/hooks';
@@ -33,10 +36,18 @@ interface UseFileTransferOptions {
   target: FileTransferTarget | null;
   /** Current text buffer for `target`; ignored for byte viewers. */
   content: string;
-  /** Disk form of `content` (the file's own line endings), used by download. */
-  downloadContent: string;
+  /**
+   * Disk form of `content` (the file's own line endings), or null when the tab
+   * has no usable text buffer (a refused/oversized read, or a load in flight).
+   */
+  downloadContent: string | null;
   /** Raw-byte URL of the active image, else null. */
   imageUrl: string | null;
+  /**
+   * Raw URL of the active server-backed file, for downloads that cannot use a
+   * text buffer. Null for a handle/device-backed or inline tab.
+   */
+  rawUrl?: string | null;
   /** MIME type used for the text Blob. */
   downloadMimeType: string;
   /**
@@ -47,6 +58,8 @@ interface UseFileTransferOptions {
   byteSource?: ByteSource;
   /** True for a byte viewer, whose download must not use the (empty) buffer. */
   byteViewer?: boolean;
+  /** Report a failed download instead of dropping the rejection. */
+  onDownloadError?: (message: string) => void;
 }
 
 export interface UseFileTransferResult {
@@ -61,9 +74,11 @@ export function useFileTransfer({
   content,
   downloadContent,
   imageUrl,
+  rawUrl,
   downloadMimeType,
   byteSource,
   byteViewer = false,
+  onDownloadError,
 }: UseFileTransferOptions): UseFileTransferResult {
   const [copied, setCopied] = useState(false);
 
@@ -92,33 +107,50 @@ export function useFileTransfer({
 
   const download = useCallback(() => {
     if (!target) return;
+    const fail = (error: unknown) => {
+      onDownloadError?.(error instanceof Error ? error.message : String(error));
+    };
     // An image's bytes are fetched at download time, so a large picture costs
     // nothing while its tab merely sits open.
     if (imageUrl) {
-      void downloadUrl(imageUrl, target.name).catch(() => {});
+      void downloadUrl(imageUrl, target.name).catch(fail);
       return;
     }
     // A server-backed byte viewer downloads its own raw URL, with the same
     // validation as an image; only a handle/device file needs its bytes staged.
     if (byteViewer) {
       if (byteSource?.url) {
-        void downloadUrl(byteSource.url, target.name).catch(() => {});
+        void downloadUrl(byteSource.url, target.name).catch(fail);
         return;
       }
       const load = byteSource?.loadBytes;
-      if (!load) return;
+      if (!load) {
+        fail('This file has no readable source.');
+        return;
+      }
       const mimeType = byteSource?.mimeType;
       void load()
         .then((bytes) =>
           stageDownload(mimeType ? new Blob([bytes], { type: mimeType }) : new Blob([bytes]), target.name),
         )
-        .catch(() => {});
+        .catch(fail);
       return;
     }
-    // Text is the in-memory buffer (it may be unsaved), so the bytes travel to
-    // the server and the download is the returned HTTP URL.
-    void stageDownload(new Blob([downloadContent], { type: downloadMimeType }), target.name).catch(() => {});
-  }, [target, downloadContent, downloadMimeType, imageUrl, byteViewer, byteSource]);
+    // A server-backed file without a usable text buffer (an unsupported binary,
+    // a file past the read ceiling) downloads its raw bytes; staging the empty
+    // buffer would save a zero-byte file.
+    if (downloadContent !== null) {
+      // Text is the in-memory buffer (it may be unsaved), so the bytes travel
+      // to the server and the download is the returned HTTP URL.
+      void stageDownload(new Blob([downloadContent], { type: downloadMimeType }), target.name).catch(fail);
+      return;
+    }
+    if (rawUrl) {
+      void downloadUrl(rawUrl, target.name).catch(fail);
+      return;
+    }
+    fail('This file has no readable source.');
+  }, [target, downloadContent, downloadMimeType, imageUrl, rawUrl, byteViewer, byteSource, onDownloadError]);
 
   return { copied, copy, download };
 }

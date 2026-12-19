@@ -42,6 +42,13 @@ export interface ResolvedViewer {
   /** Raw-byte URL of the active image (cache-busted per activation), else null. */
   imageUrl: string | null;
   byteSource: ByteSource;
+  /**
+   * Raw URL of any server-backed tab, even one whose kind has no viewer (an
+   * APK, a ZIP, a file past its read ceiling). The Download control needs it:
+   * an unsupported tab has no text buffer, so staging that buffer would save a
+   * zero-byte file instead of the file's bytes.
+   */
+  rawUrl: string | null;
 }
 
 export function resolveViewer(
@@ -58,10 +65,11 @@ export function resolveViewer(
     hasServerPath && target?.content === undefined && getImageMimeType(target?.path) ? (target!.path as string) : null;
   const isImage = imageTarget !== null;
 
-  const rawUrl =
-    target && !isImage && isBinaryViewer && hasServerPath && target.content === undefined
+  const fileRawUrl =
+    target && hasServerPath && target.content === undefined
       ? buildFsRawUrl({ path: target.path as string, root: target.root, repo: target.repo })
       : null;
+  const rawUrl = !isImage && isBinaryViewer ? fileRawUrl : null;
 
   const byteSource = byteSourceFor({
     path: target?.path,
@@ -85,5 +93,6 @@ export function resolveViewer(
     // Rule 3: an image keeps its own URL field.
     imageUrl: isImage ? byteSource.url : null,
     byteSource,
+    rawUrl: fileRawUrl,
   };
 }

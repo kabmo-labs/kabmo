@@ -5,6 +5,7 @@ import { nextImageGeneration } from '@/client/hooks/editor/image-generation';
 import { toDiskText, toLf, type LineEnding } from '@/shared/lib/code/line-endings';
 import { deviceFileFor } from '@/client/lib/launch/device-files';
 import { fileHandleFor } from '@/client/lib/launch/file-handlers';
+import { pushToast } from '@/client/hooks/ui/toasts';
 import { useFileRead } from '@/client/hooks/editor/use-file-read';
 import { useFileTransfer } from '@/client/hooks/editor/use-file-transfer';
 import { useFileWrites } from '@/client/hooks/editor/use-file-writes';
@@ -78,7 +79,7 @@ export function useFileEditor(
   // The viewer, its bytes and the image URL — see `resolve-viewer.ts` for the
   // three rules this derivation encodes (the kind comes from the path; a
   // handle-backed tab has no server path; an image keeps its own URL field).
-  const { viewerKind, isBinaryViewer, isImage, imageUrl, byteSource } = resolveViewer(target, revision, imageGeneration);
+  const { viewerKind, isBinaryViewer, isImage, imageUrl, byteSource, rawUrl } = resolveViewer(target, revision, imageGeneration);
 
   // Keys whose read has been requested or served, so a re-render cannot fire a
   // duplicate fetch while the first one is still in flight.
@@ -283,19 +284,18 @@ export function useFileEditor(
   const { copied, copy, download } = useFileTransfer({
     target,
     content,
-    // A download is the file leaving the app, so it carries the file's own line
-    // endings — the LF buffer is an artifact of the textarea, not of the file.
-    // Copy stays the buffer: it is a text selection, and CRLF in a pasted
-    // snippet is noise every destination editor would normalize anyway.
-    downloadContent: target ? toDiskText(content, lineEndings[key] ?? 'lf') : content,
+    // A download carries the file's own line endings; copy stays the LF buffer.
+    downloadContent: target && !isBinaryViewer && !loadError && (target.content !== undefined || contents[key] !== undefined)
+      ? toDiskText(content, lineEndings[key] ?? 'lf')
+      : null,
     imageUrl,
+    rawUrl,
     downloadMimeType,
-    // A byte viewer's bytes are not in the buffer, so its download (and, for an
-    // image, its copy) reads them from the source.
+    // Byte viewers and unsupported tabs have no buffer, so they read the source.
     byteSource,
     byteViewer: isBinaryViewer,
+    onDownloadError: (message) => pushToast(`Could not download ${target?.name ?? 'file'}: ${message}`, 'error'),
   });
-
 
   return {
     content,

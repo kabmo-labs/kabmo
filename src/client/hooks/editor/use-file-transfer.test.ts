@@ -164,4 +164,74 @@ describe('useFileTransfer download', () => {
     expect(form.get('type')).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     expect(clicked[0]?.href).toBe('http://localhost/api/download/t2');
   });
+
+  test('an unsupported server-backed file downloads its raw URL instead of staging an empty buffer', async () => {
+    installFetch((url) => {
+      if (url.includes('probe=1')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, name: 'app.apk' }) };
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+
+    await mount({
+      target: { name: 'app.apk' },
+      content: '',
+      downloadContent: null,
+      imageUrl: null,
+      rawUrl: '/api/fs/raw?path=app.apk&root=%2Fws',
+      downloadMimeType: 'text/plain',
+    });
+    trigger();
+    await flush();
+
+    expect(requests.map((r) => r.url)).toEqual(['/api/fs/raw?path=app.apk&root=%2Fws&download=1&probe=1']);
+    expect(clicked[0]?.href).toBe('http://localhost/api/fs/raw?path=app.apk&root=%2Fws&download=1');
+    expect(clicked[0]?.download).toBe('app.apk');
+  });
+
+  test('a file with no available source reports it instead of doing nothing', async () => {
+    const errors: string[] = [];
+
+    await mount({
+      target: { name: 'gone.png' },
+      content: '',
+      downloadContent: null,
+      imageUrl: null,
+      downloadMimeType: 'text/plain',
+      byteViewer: true,
+      byteSource: { id: '', url: null, mimeType: null, loadBytes: null },
+      onDownloadError: (message) => errors.push(message),
+    });
+    trigger();
+    await flush();
+
+    expect(errors).toEqual(['This file has no readable source.']);
+    expect(clicked).toEqual([]);
+  });
+
+  test('a failed download reports its message instead of dropping it', async () => {
+    installFetch(() => ({ ok: false, status: 404, json: async () => ({ error: 'File not found' }) }));
+    const errors: string[] = [];
+
+    await mount({
+      target: { name: 'gone.ts' },
+      content: '',
+      downloadContent: '',
+      imageUrl: null,
+      downloadMimeType: 'text/plain',
+      byteViewer: true,
+      byteSource: {
+        id: 'raw',
+        url: '/api/fs/raw?path=gone.ts',
+        mimeType: 'text/plain',
+        loadBytes: async () => new ArrayBuffer(0),
+      },
+      onDownloadError: (message) => errors.push(message),
+    });
+    trigger();
+    await flush();
+
+    expect(errors).toEqual(['File not found']);
+    expect(clicked).toEqual([]);
+  });
 });

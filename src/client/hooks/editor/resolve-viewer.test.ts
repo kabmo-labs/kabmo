@@ -170,4 +170,16 @@ describe('resolveViewer', () => {
     // No cache-bust on a non-image byte viewer: it re-reads on `revision`.
     expect(resolved.byteSource.url).not.toContain('&v=');
   });
+
+  test('an unsupported server-backed file still exposes its raw URL for download', () => {
+    const resolved = resolveViewer({ path: 'app.apk', root: '/ws', repo: 'tools' }, 3, 1);
+    expect(resolved.viewerKind).toBe('code');
+    expect(resolved.isBinaryViewer).toBe(false);
+    expect(resolved.rawUrl).toContain('/api/fs/raw');
+    expect(resolved.rawUrl).toContain('path=app.apk');
+    expect(resolved.rawUrl).toContain('root=%2Fws');
+    expect(resolved.rawUrl).toContain('repo=tools');
+    // A handle-backed file has no server path, so there is nothing to fetch.
+    expect(resolveViewer({ path: 'app.apk', handleId: 'handle-1' }, 3, 1).rawUrl).toBeNull();
+  });
 });
