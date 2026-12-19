@@ -20,6 +20,7 @@ import {
   deliverPendingWebhooks,
   enqueueWebhookEvent,
   listWebhookDeliveries,
+  nextPendingWebhookAt,
   signWebhookPayload,
   validateWebhookUrl,
 } from '@/server/lib/automation/webhooks.server';
@@ -100,6 +101,14 @@ describe('webhooks', () => {
     );
     const deliveries = await listWebhookDeliveries('root');
     expect(deliveries[0]).toMatchObject({ event: 'run.finish', status: 'delivered', attempts: 1, responseCode: 204 });
+  });
+
+  test('reports the next pending delivery time, or null when the outbox is empty', async () => {
+    expect(await nextPendingWebhookAt()).toBeNull();
+    const created = await createWebhook('root', { url: 'https://example.com/hook', events: ['run.finish'] });
+    if (!created.ok) throw new Error('create failed');
+    await enqueueWebhookEvent('run.finish', { event: 'run.finish', sessionId: 's1' });
+    expect(await nextPendingWebhookAt()).toEqual(expect.any(Number));
   });
 
   test('retries a failed delivery up to the cap', async () => {

@@ -20,7 +20,6 @@
 
 import { getDb } from '@/server/db.server';
 import { startHarnessAutoProbe } from '@kabmo-labs/kabmo-harness/config-store/auto-probe.server';
-import { startHarnessAutoImport } from '@kabmo-labs/kabmo-harness/session/auto-import.server';
 import { ensureCustomHarnesses } from '@kabmo-labs/kabmo-harness/config-store/custom.server';
 import { pumpUpdateQueue } from '@/server/lib/harness/update-queue.server';
 import { compactChatOverlayRows } from '@/server/lib/db/compact-chat-overlay';
@@ -33,9 +32,9 @@ import { syncBundledPlugins } from '@/server/lib/panels/sync.server';
 import { loadPluginServers } from '@/server/lib/plugins/loader.server';
 import { disposeAllPluginsOnShutdown } from '@/server/lib/plugins/shutdown.server';
 import { startPluginScheduleRuntime, stopPluginScheduleRuntime } from '@/server/lib/plugins/schedule-runner.server';
-import { startScheduleRuntime, stopScheduleRuntime } from '@/server/lib/schedule/runtime.server';
+import { startScheduleRuntime, stopScheduleRuntime } from '@/server/lib/schedule/clock.server';
 import { ensureTray, readTrayAppearance } from '@/server/lib/tray/runtime.server';
-import { startWaitingRuntime, stopWaitingRuntime } from '@/server/lib/waiting/runtime.server';
+import { startWaitingRuntime, stopWaitingRuntime } from '@/server/lib/waiting/clock.server';
 import { drainPendingNotices } from '@/server/lib/sessions/notify.server';
 import { refreshApprovalPolicyCache } from '@/server/lib/approvals/store.server';
 import { startWebhookDispatcher, stopWebhookDispatcher } from '@/server/lib/automation/webhooks.server';
@@ -103,10 +102,9 @@ export async function runAfterListenTasks(target: AfterListenTarget): Promise<vo
   // and never awaited: a probe spawns an agent that may take a minute, and the
   // listener is already serving tabs and chats. The pass is per PROCESS, so a
   // `bun --hot` reload does not start every agent again — see the module header.
-  // The sessions the agents already hold run AFTER the probe pass: its cache is
-  // what says an agent can answer `session/list`, and sequencing avoids two
-  // agents per harness competing at boot. Never awaited: one spawn per harness.
-  startHarnessAutoProbe(() => startHarnessAutoImport(0));
+  // Session discovery is on demand from the sidebar route, never a background
+  // clock, so an idle server spawns no agents.
+  startHarnessAutoProbe();
 
   // The harness-update queue. A run accepted before a restart (or one harness
   // waiting behind an install) must not need a browser tab to move: this pass

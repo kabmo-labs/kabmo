@@ -207,9 +207,10 @@ export function SidebarDataProvider({ children, initialFolders = [] }: { childre
     realtimeClient.refresh(activityTopic);
   }, [structureTopic, statusTopic, activityTopic]);
 
-  // The list's own beat, so a row moved by another Kabmo instance, a CLI run or
-  // omp writing its session file late converges without a page reload.
-  useSidebarFullReload(refresh);
+  // A live run is the only time an out-of-band write needs the reconciliation
+  // beat; with nothing running the watcher and status pushes are enough.
+  const hasLiveRun = Object.values(status.data ?? {}).some((entry) => entry.streamStatus === 'stream');
+  useSidebarFullReload(refresh, hasLiveRun);
 
   // The spinner follows a user's click only: it is raised here and lowered when
   // the next structure snapshot arrives (the status snapshot may land first, and

@@ -31,10 +31,9 @@
  * Windows keeps `os.freemem()`: it reports the same "Available" figure the
  * task manager does.
  *
- * `vm_stat` costs 8.8 ms measured (a spawn), while a sample lands every
- * second, so the reading is cached for `FREE_MEMORY_TTL_MS`. Free memory moves
- * on the scale of seconds, not ticks; the panel's own totals are re-read every
- * sample regardless.
+ * `vm_stat` costs 8.8 ms measured (a spawn), so the reading is cached for
+ * `FREE_MEMORY_TTL_MS`. Free memory moves on the scale of seconds, not ticks;
+ * the panel's own totals are re-read every sample regardless.
  */
 
 import { readFileSync } from 'node:fs';
@@ -42,8 +41,11 @@ import os from 'node:os';
 
 import type { MachineContext } from './snapshot';
 
-/** How long a free-memory reading is reused. */
-export const FREE_MEMORY_TTL_MS = 5_000;
+/**
+ * How long a free-memory reading is reused. The spawn costs 8.8 ms; a 30 s
+ * window keeps the idle sampler cheap while the panel's total is still live.
+ */
+export const FREE_MEMORY_TTL_MS = 30_000;
 
 /**
  * `free + inactive + speculative`, from `vm_stat`.

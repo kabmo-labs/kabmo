@@ -96,28 +96,53 @@ export function leasesDir(): string {
   return path.join(configRoot(), 'run', 'session-owners');
 }
 
+interface SessionPathIndex {
+  root: string;
+  key: string;
+  byId: Map<string, string>;
+}
+
+let sessionPathIndex: SessionPathIndex | null = null;
+
 /** The session file for an id, or null when no transcript exists yet. */
-export function sessionFileForId(id: string): string | null {
-  const root = sessionsDir();
+export function sessionFileForId(id: string, root: string = sessionsDir()): string | null {
   let dirs: fs.Dirent[];
   try {
     dirs = fs.readdirSync(root, { withFileTypes: true });
   } catch {
     return null;
   }
-  // The id is a SUFFIX of `<timestamp>_<id>.jsonl`, never the whole name.
-  const suffix = `_${id}.jsonl`;
+  const versions: string[] = [];
   for (const dir of dirs) {
     if (!dir.isDirectory()) continue;
-    const dirPath = path.join(root, dir.name);
     try {
-      const hit = fs.readdirSync(dirPath).find((name) => name.endsWith(suffix));
-      if (hit) return path.join(dirPath, hit);
+      versions.push(`${dir.name}:${fs.statSync(path.join(root, dir.name)).mtimeMs}`);
     } catch {
       // A directory that vanished between the two reads.
     }
   }
-  return null;
+  versions.sort();
+  const key = versions.join('\n');
+  if (sessionPathIndex && sessionPathIndex.root === root && sessionPathIndex.key === key) {
+    return sessionPathIndex.byId.get(id) ?? null;
+  }
+  const byId = new Map<string, string>();
+  for (const dir of dirs) {
+    if (!dir.isDirectory()) continue;
+    const dirPath = path.join(root, dir.name);
+    let names: string[];
+    try {
+      names = fs.readdirSync(dirPath);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      const match = /_([0-9a-f-]{36})\.jsonl$/.exec(name);
+      if (match) byId.set(match[1], path.join(dirPath, name));
+    }
+  }
+  sessionPathIndex = { root, key, byId };
+  return byId.get(id) ?? null;
 }
 
 /** The id inside a `--resume <path>` operand, or null. */

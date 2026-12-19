@@ -132,6 +132,7 @@ export async function enqueueWebhookEvent(event: WebhookEvent, payload: Record<s
     );
     queued += 1;
   }
+  if (queued > 0) wakeDelivery();
   return queued;
 }
 
@@ -215,7 +216,49 @@ export async function deliverPendingWebhooks(fetchImpl: typeof fetch = fetch): P
 }
 
 let started = false;
-let timer: ReturnType<typeof setInterval> | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+/** When the next pending delivery is due, or null when the outbox is empty. */
+export async function nextPendingWebhookAt(): Promise<number | null> {
+  const db = await getDb();
+  const row = await db.get<{ at: number | null }>(
+    "SELECT MIN(next_attempt_at) AS at FROM webhook_deliveries WHERE status = 'pending'",
+  );
+  return typeof row?.at === 'number' && Number.isFinite(row.at) ? row.at : null;
+}
+
+function scheduleDelivery(delayMs: number): void {
+  if (!started || timer !== null) return;
+  timer = setTimeout(() => {
+    timer = null;
+    void pass();
+  }, Math.max(0, delayMs));
+  timer.unref?.();
+}
+
+async function pass(): Promise<void> {
+  try {
+    await deliverPendingWebhooks();
+  } catch (error) {
+    console.error('[webhooks] delivery pass failed:', error);
+  }
+  if (!started) return;
+  try {
+    const next = await nextPendingWebhookAt();
+    if (next !== null) scheduleDelivery(next - Date.now());
+  } catch (error) {
+    console.error('[webhooks] could not read pending deliveries:', error);
+  }
+}
+
+function wakeDelivery(): void {
+  if (!started) return;
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  scheduleDelivery(0);
+}
 
 /** Register the notification -> outbox listener and the delivery timer once per process. */
 export function startWebhookDispatcher(): void {
@@ -232,16 +275,20 @@ export function startWebhookDispatcher(): void {
       durationMs: event.durationMs ?? null,
     }).catch(() => {});
   });
-  timer = setInterval(() => {
-    void deliverPendingWebhooks().catch(() => {});
-  }, 5_000);
-  timer.unref?.();
+  // One boot check: an outbox with nothing pending leaves no timer at all.
+  void nextPendingWebhookAt()
+    .then((next) => {
+      if (next !== null) scheduleDelivery(next - Date.now());
+    })
+    .catch(() => {});
 }
 
 export function stopWebhookDispatcher(): void {
-  clearInterval(timer ?? undefined);
-  timer = null;
   started = false;
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
 }
 
 export async function listWebhookDeliveries(accountId: string): Promise<Array<{ id: number; subscriptionId: string; event: string; status: string; attempts: number; responseCode: number | null; error: string | null; createdAt: number }>> {

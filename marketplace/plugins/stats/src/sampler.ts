@@ -186,8 +186,15 @@ export function createSampler(deps: SampleDeps): Sampler {
     },
     sample(): StatsSnapshot {
       const at = deps.now();
-      const list = probe.supported ? probe.list() : [];
       const daemons = includeDaemons ? readDaemons() : [];
+      const roots = includeDaemons
+        ? [
+            deps.serverPid,
+            ...daemons.flatMap((daemon) => [daemon.brokerPid, daemon.pid])
+              .filter((pid): pid is number => pid !== null && pid > 0),
+          ]
+        : [deps.serverPid];
+      const list = probe.supported ? probe.list(roots) : [];
       const included = collectProcessSet(list, deps.serverPid, daemons, includeDaemons);
       const kept = list.filter((process) => included.has(process.pid));
 

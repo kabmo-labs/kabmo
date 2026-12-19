@@ -35,10 +35,12 @@
 import { dlopen, FFIType, ptr } from 'bun:ffi';
 import type { FFIFunction, Library } from 'bun:ffi';
 
+import { collectProcessSubtree } from './tree';
 import type { ProcProbe, ProcessInfo } from './types';
 
 const LIBPROC_SYMBOLS = {
   proc_listpids: { args: [FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+  proc_listchildpids: { args: [FFIType.i32, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
   proc_pidinfo: { args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
   proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 },
 } satisfies Record<string, FFIFunction>;
@@ -162,6 +164,21 @@ const rusageBuffer = new Uint8Array(1024);
 const rusageView = new DataView(rusageBuffer.buffer);
 const decoder = new TextDecoder();
 
+const childPidBuffer = new Uint8Array(4 * 4096);
+
+/** Direct children of one pid, via `proc_listchildpids`. */
+function childrenOf(bound: DarwinLibs, pid: number): number[] {
+  const count = bound.libproc.symbols.proc_listchildpids(pid, ptr(childPidBuffer), childPidBuffer.byteLength);
+  if (count <= 0) return [];
+  const limit = Math.min(count, Math.floor(childPidBuffer.byteLength / 4));
+  const view = new Int32Array(childPidBuffer.buffer, 0, limit);
+  const out: number[] = [];
+  for (let i = 0; i < limit; i += 1) {
+    if (view[i] > 0) out.push(view[i]);
+  }
+  return out;
+}
+
 /** Every pid on the system, via the documented two-call sizing pattern. */
 function allPids(bound: DarwinLibs): number[] {
   const needed = bound.libproc.symbols.proc_listpids(PROC_ALL_PIDS, 0, null, 0);
@@ -279,13 +296,16 @@ function argvOf(bound: DarwinLibs, pid: number): string[] | null {
 export const darwinProbe: ProcProbe = {
   name: 'darwin',
   supported: true,
-  list() {
+  list(roots?: readonly number[]) {
     const bound = bindLibs();
     if (!bound) {
       return [];
     }
+    const pids = roots && roots.length > 0
+      ? collectProcessSubtree(roots, (pid) => childrenOf(bound, pid))
+      : allPids(bound);
     const out: ProcessInfo[] = [];
-    for (const pid of allPids(bound)) {
+    for (const pid of pids) {
       const usage = usageOf(bound, pid);
       if (!usage) continue;
       const parent = parentOf(bound, pid);

@@ -21,6 +21,7 @@
 import { json, NO_STORE_HEADERS } from '@kabmo-labs/kabmo-http';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@kabmo-labs/kabmo-http';
 import { methodNotAllowed } from '@/server/lib/route-adapter';
+import { wakeScheduleRuntime } from '@/server/lib/schedule/clock.server';
 import { runScheduledTask, isTaskRunning } from '@/server/lib/schedule/runtime.server';
 import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { isValidTimeZone, serverTimeZone } from '@/shared/lib/schedule/timezone';
@@ -71,6 +72,7 @@ async function createTask({ request }: ActionFunctionArgs) {
       model: body.model ?? (body.harness === 'omp-rpc' ? await resolveDefaultTaskModel() : null),
     });
     emitRealtimeSignal('schedule-changed');
+    wakeScheduleRuntime();
     return json({ task, tasks: await listScheduledTasks() });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, { status: 400 });
@@ -124,7 +126,10 @@ async function patchTask({ request }: ActionFunctionArgs) {
 
   try {
     const task = await updateScheduledTask(id, patch);
-    if (task) emitRealtimeSignal('schedule-changed');
+    if (task) {
+      emitRealtimeSignal('schedule-changed');
+      wakeScheduleRuntime();
+    }
     if (!task) return json({ error: 'Task not found' }, { status: 404 });
     return json({ task, tasks: await listScheduledTasks() });
   } catch (error) {
@@ -137,7 +142,10 @@ async function removeTask({ request }: ActionFunctionArgs) {
   const id = optionalText(new URL(request.url).searchParams.get('id'));
   if (!id) return json({ error: 'id is required' }, { status: 400 });
   const removed = await deleteScheduledTask(id);
-  if (removed) emitRealtimeSignal('schedule-changed');
+  if (removed) {
+    emitRealtimeSignal('schedule-changed');
+    wakeScheduleRuntime();
+  }
   if (!removed) return json({ error: 'Task not found' }, { status: 404 });
   return json({ tasks: await listScheduledTasks() });
 }

@@ -76,7 +76,9 @@ export interface ProcessInfo {
  *
  * `list()` is a single sweep, never a per-pid question: the sampler needs every
  * process to build the parent map, and a probe that answered one pid at a time
- * would walk the table once per process.
+ * would walk the table once per process. A probe that can walk subtrees uses
+ * `roots` to skip unrelated processes; probes without a cheap child walk ignore
+ * it and return the whole table.
  */
 export interface ProcProbe {
   /** The platform this probe serves, for the panel's identity block. */
@@ -85,5 +87,5 @@ export interface ProcProbe {
   supported: boolean;
   /** Why it cannot, for the panel to say instead of drawing an empty table. */
   reason?: string;
-  list(): ProcessInfo[];
+  list(roots?: readonly number[]): ProcessInfo[];
 }

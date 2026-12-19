@@ -45,16 +45,58 @@
  * (`Pss`, which discounts shared pages) with `VmRSS` as the fallback; Windows
  * uses the runtime's own number, which is accurate there.
  *
- * A reading is cached for `FOOTPRINT_TTL_MS`: the probe costs a spawn, and
- * `/api/health` is polled far more often than the number can move. The sweep
- * always refreshes both sides, because it is reporting the effect of a
- * collection it just ran.
+ * A reading is cached for `FOOTPRINT_TTL_MS`: the probe can cost a spawn, and
+ * `/api/health` is polled far more often than the number can move. On macOS
+ * and Linux the self-read is in-process, so the sweep and the health probe
+ * cost no subprocess at all; the spawn remains only as a fallback.
  */
 
 import { readFileSync } from 'node:fs';
+import { dlopen, FFIType, ptr } from 'bun:ffi';
+import type { FFIFunction, Library } from 'bun:ffi';
 
 /** Bytes in a megabyte, for the MB-shaped numbers this module reports. */
 const BYTES_PER_MB = 1024 * 1024;
+
+const DARWIN_LIBPROC = {
+  proc_pidinfo: { args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+  proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 },
+} satisfies Record<string, FFIFunction>;
+
+const PROC_PIDTASKINFO = 4;
+const TASKINFO_BYTES = 96;
+const TASKINFO_RSS_OFFSET = 8;
+const RUSAGE_INFO_V4 = 4;
+const RUSAGE_FOOTPRINT_OFFSET = 72;
+const taskInfo = new Uint8Array(TASKINFO_BYTES);
+const taskView = new DataView(taskInfo.buffer);
+const rusageBuffer = new Uint8Array(1024);
+const rusageView = new DataView(rusageBuffer.buffer);
+
+let darwinLibproc: Library<typeof DARWIN_LIBPROC> | null | undefined;
+
+function readDarwinSelf(): { rssMB: number; footprintMB: number | null } | null {
+  if (darwinLibproc === undefined) {
+    try {
+      darwinLibproc = dlopen('/usr/lib/libproc.dylib', DARWIN_LIBPROC);
+    } catch {
+      darwinLibproc = null;
+    }
+  }
+  const libproc = darwinLibproc;
+  if (libproc === null) return null;
+  const pid = process.pid;
+  if (libproc.symbols.proc_pidinfo(pid, PROC_PIDTASKINFO, 0, ptr(taskInfo), TASKINFO_BYTES) !== TASKINFO_BYTES) {
+    return null;
+  }
+  const rss = Number(taskView.getBigUint64(TASKINFO_RSS_OFFSET, true));
+  let footprintMB: number | null = null;
+  if (libproc.symbols.proc_pid_rusage(pid, RUSAGE_INFO_V4, ptr(rusageBuffer)) === 0) {
+    const bytes = Number(rusageView.getBigUint64(RUSAGE_FOOTPRINT_OFFSET, true));
+    if (bytes > 0) footprintMB = Math.round(bytes / BYTES_PER_MB);
+  }
+  return { rssMB: Math.round(rss / BYTES_PER_MB), footprintMB };
+}
 
 /** How long an operating-system footprint reading is reused. */
 const FOOTPRINT_TTL_MS = 30_000;
@@ -66,20 +108,27 @@ const FOOTPRINT_TTL_MS = 30_000;
  * under-reports by a factor of three once the allocator has fragmented. Measured
  * on a live server holding 902 MB of real RSS, `memoryUsage().rss` said 299 MB —
  * so a ceiling built on it would never fire, and the sweep this module exists for
- * would never run. `ps` is the number a process monitor shows, and one spawn per
- * interval is nothing beside the collection it decides.
+ * would never run. macOS and Linux read the OS number in-process (libproc /
+ * `/proc`); `ps` is the fallback for a host that cannot answer natively.
  *
- * `ps` rather than `/proc/self/statm`: one code path for the POSIX platforms
- * the shells ship on, and the sweep runs once a minute.
- *
- * Windows is the exception: there is no `ps` in the shell PATH, so the spawn
- * answers nothing and falls back anyway (measured on a Windows runner, where
- * the answer is empty). The branch reads the runtime's own number directly —
- * accurate there, the under-report above being macOS-specific — and saves a
- * useless spawn on every interval.
+ * Windows is the exception: there is no `ps` in the shell PATH, so the branch
+ * reads the runtime's own number directly — accurate there, the under-report
+ * above being macOS-specific — and saves a useless spawn on every interval.
  */
 function residentMB(): number {
   if (process.platform === 'win32') return Math.round(process.memoryUsage().rss / BYTES_PER_MB);
+  if (process.platform === 'darwin') {
+    const self = readDarwinSelf();
+    if (self) return self.rssMB;
+  }
+  if (process.platform === 'linux') {
+    try {
+      const match = /^VmRSS:\s+(\d+)\s+kB$/m.exec(readFileSync('/proc/self/status', 'utf8'));
+      if (match) return Math.round(Number(match[1]) / 1024);
+    } catch {
+      // Fall through to the runtime's own number.
+    }
+  }
   try {
     const out = Bun.spawnSync(['ps', '-o', 'rss=', '-p', String(process.pid)]);
     const kb = Number(out.stdout.toString().trim());
@@ -121,6 +170,10 @@ export function footprintMBFromSmapsRollup(text: string): number | null {
 function readFootprintMB(): number | null {
   if (process.platform === 'win32') {
     return Math.round(process.memoryUsage().rss / BYTES_PER_MB);
+  }
+  if (process.platform === 'darwin') {
+    const self = readDarwinSelf();
+    if (self?.footprintMB != null) return self.footprintMB;
   }
   if (process.platform === 'linux') {
     try {

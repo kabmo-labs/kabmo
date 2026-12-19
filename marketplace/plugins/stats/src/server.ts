@@ -14,11 +14,11 @@
  * ## The loop only runs while somebody is watching
  *
  * `api.background.service` is started by the host at load and disposed with the
- * plugin, which is exactly one interval per loaded plugin — but the sampler
- * inside it is armed only while a `stats` panel is open. The RPC method `watch`
- * is what arms it, `unwatch` disarms it, and the service's tick is a no-op with
- * no watchers. A background sampler walking the process table every second for a
- * panel nobody has open is the cost this avoids.
+ * plugin — but the loop SLEEPS while no watcher is armed, with no interval and
+ * no settings read. The RPC method `watch` wakes it, `unwatch` parks it again,
+ * and a settings change wakes an armed loop so the new interval applies at
+ * once. A background sampler walking the process table every second for a panel
+ * nobody has open is the cost this avoids.
  *
  * ## What the panel reads
  *
@@ -61,6 +61,9 @@ export default function plugin(api: KabmoPluginApi) {
   let watchers = 0;
   /** The latest snapshot, so a subscriber that arrives between ticks has one. */
   let latest: StatsSnapshot | null = null;
+  /** Resolves the current wait early (watch, unwatch, settings change, dispose). */
+  let wakeWait: (() => void) | null = null;
+  let waitTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * Ends the sampling loop.
    *
@@ -76,6 +79,32 @@ export default function plugin(api: KabmoPluginApi) {
     serverPid: process.pid,
     now: () => Date.now(),
   });
+
+  function wake(): void {
+    if (waitTimer !== null) {
+      clearTimeout(waitTimer);
+      waitTimer = null;
+    }
+    const resolve = wakeWait;
+    wakeWait = null;
+    resolve?.();
+  }
+
+  /** Wait for the next sample, or forever while no watcher is armed. */
+  function wait(ms: number | null): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    wakeWait = resolve;
+    if (ms !== null) {
+      waitTimer = setTimeout(() => {
+        waitTimer = null;
+        const resume = wakeWait;
+        wakeWait = null;
+        resume?.();
+      }, ms);
+      waitTimer.unref?.();
+    }
+    return promise;
+  }
 
   async function readSampleMs(): Promise<number> {
     const configured = await api.settings.readOne<number>('sampleMs');
@@ -151,29 +180,22 @@ export default function plugin(api: KabmoPluginApi) {
    *
    * A `service` rather than a `schedule`: a schedule is a cron/interval spec the
    * host fires, while this must tick on a cadence the user can change and must
-   * stop when the plugin is disposed. The interval is re-read on every tick, so
-   * a settings change takes effect without a reload.
+   * stop when the plugin is disposed. While nobody watches it parks on a
+   * promise with no timer, so an idle server does not even read the settings
+   * table once a second. The interval is read when a sample is armed.
    */
   api.background.service('sampler', {
     start() {
       void (async () => {
         while (!abort.signal.aborted) {
+          if (watchers === 0) {
+            await wait(null);
+            continue;
+          }
           const waitMs = await readSampleMs();
-          // The wait is raced against the abort, so disposal ends the loop
-          // immediately rather than after the current interval — a sleeping
-          // second per tick is a second of a disposed plugin still holding a
-          // timer, and a reload would accumulate one per generation.
-          const { promise, resolve } = Promise.withResolvers<void>();
-          const timer = setTimeout(resolve, waitMs);
-          abort.signal.addEventListener(
-            'abort',
-            () => {
-              clearTimeout(timer);
-              resolve();
-            },
-            { once: true },
-          );
-          await promise;
+          if (abort.signal.aborted) return;
+          if (watchers === 0) continue;
+          await wait(waitMs);
           if (abort.signal.aborted) return;
           if (watchers > 0) sampleAndPublish();
         }
@@ -200,6 +222,7 @@ export default function plugin(api: KabmoPluginApi) {
       // Answer the first sample immediately: waiting a full interval for the
       // first paint would show an empty panel for a second on every open.
       if (!latest) sampleAndPublish();
+      wake();
       return { watching: watchers };
     },
   });
@@ -210,6 +233,7 @@ export default function plugin(api: KabmoPluginApi) {
   api.rpc.register<undefined, { watching: number }>('unwatch', {
     handler: () => {
       watchers = Math.max(0, watchers - 1);
+      if (watchers === 0) wake();
       return { watching: watchers };
     },
   });
@@ -267,6 +291,8 @@ export default function plugin(api: KabmoPluginApi) {
     void rebuildSampler().catch((error) => {
       api.log.error('rebuilding the sampler failed', error instanceof Error ? error.message : String(error));
     });
+    // An armed loop re-reads `sampleMs` on the next iteration.
+    if (watchers > 0) wake();
   });
 
   api.onDispose(() => {
@@ -274,6 +300,7 @@ export default function plugin(api: KabmoPluginApi) {
     abort.abort();
     watchers = 0;
     latest = null;
+    wake();
     api.log.info('stats server half disposed');
   });
 }

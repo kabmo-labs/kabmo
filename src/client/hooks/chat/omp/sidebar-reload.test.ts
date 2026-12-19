@@ -44,9 +44,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function mount(refresh: () => void): void {
+function mount(refresh: () => void, enabled = true): void {
   function Probe() {
-    useSidebarFullReload(refresh);
+    useSidebarFullReload(refresh, enabled);
     return null;
   }
   act(() => {
@@ -78,6 +78,16 @@ describe('useSidebarFullReload', () => {
     act(() => {
       render(null, container);
     });
+    vi.advanceTimersByTime(SIDEBAR_FULL_RELOAD_MS * 3);
+
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test('does not run at all when no run is live', () => {
+    vi.useFakeTimers();
+    const refresh = vi.fn();
+    mount(refresh, false);
+
     vi.advanceTimersByTime(SIDEBAR_FULL_RELOAD_MS * 3);
 
     expect(refresh).not.toHaveBeenCalled();

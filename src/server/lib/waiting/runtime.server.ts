@@ -11,16 +11,17 @@
  * has to outlive the tab that created it. A client-side watcher would be gone
  * on reload, invisible to a second tab, and unable to survive a closed browser.
  *
- * Two triggers keep it moving, plus a tick:
+ * Two triggers keep it moving, plus a retry tick armed only while a prompt is
+ * actually waiting:
  *
  *   1. a dependency's run end (`terminal-settle.ts`) schedules a sweep, so the
  *      normal case dispatches within a second;
  *   2. the follow-up queue's delivery path schedules one when it drains, so a
  *      dependency that had a queue of its own is not waited on past its last
  *      prompt;
- *   3. a 5 s tick covers a lost timer, a restart, and a dependency that ends
- *      while this process was not watching (a second Kabmo instance owns the
- *      child, but the ROW is shared).
+ *   3. a 5 s retry covers a lost timer and a dependency that ends while this
+ *      process was not watching (a second Kabmo instance owns the child, but the
+ *      ROW is shared). With nothing waiting, no timer exists at all.
  *
  * The claim in `store.server.ts` is what makes several processes safe: only the
  * caller whose UPDATE changed the row may spawn.
@@ -42,7 +43,6 @@ import { emitRealtimeSignal } from '@kabmo-labs/kabmo-realtime-signals';
 import { publishSidebarStructure } from '@/server/lib/realtime/topics.server';
 import { withTimeout } from '@/server/lib/util/with-timeout';
 import { dependencyVerdict, type DependencyState } from '@/server/lib/waiting/settle';
-import { setWaitingSweepHandler } from '@/server/lib/waiting/sweep-trigger';
 import {
   claimWaitingPrompt,
   countWaitingAttempt,
@@ -53,12 +53,6 @@ import {
   requeueWaitingPrompt,
 } from '@/server/lib/waiting/store.server';
 import type { WaitingPrompt } from '@kabmo-labs/kabmo-app-contracts/waiting';
-
-/** How often the clock is consulted. */
-const TICK_MS = 5_000;
-
-/** Delay before the first tick: boot work owns the first seconds. */
-const FIRST_TICK_DELAY_MS = 3_000;
 
 /** How long a spawn + delivery may take before the attempt is called failed. */
 const DISPATCH_TIMEOUT_MS = 120_000;
@@ -128,23 +122,6 @@ function defaultDeps(): WaitingDeps {
     failWaitingPrompt,
     pruneWaitingPrompts: () => pruneWaitingPrompts(),
   };
-}
-
-interface WaitingRuntimeSlot {
-  timer: ReturnType<typeof setInterval> | null;
-  /** In-flight sweep, so a slow dispatch does not overlap the next tick. */
-  sweeping: boolean;
-  /** A one-shot sweep requested by a run end, coalesced. */
-  pending: ReturnType<typeof setTimeout> | null;
-}
-
-declare global {
-  // eslint-disable-next-line no-var
-  var __kabmoWaitingRuntime: WaitingRuntimeSlot | undefined;
-}
-
-function slot(): WaitingRuntimeSlot {
-  return (globalThis.__kabmoWaitingRuntime ??= { timer: null, sweeping: false, pending: null });
 }
 
 /** One session's stream row, as the dependency check reads it. */
@@ -267,66 +244,7 @@ export async function sweepWaitingPrompts(
   return dispatched;
 }
 
-/** Run one sweep, coalescing a burst of triggers into one pass. */
-function sweepOnce(deps: WaitingDeps): void {
-  const state = slot();
-  if (state.sweeping) return;
-  state.sweeping = true;
-  sweepWaitingPrompts({ deps })
-    .catch((error) => console.error('[waiting] sweep failed:', error))
-    .finally(() => {
-      state.sweeping = false;
-    });
-}
-
-/**
- * Ask for a sweep shortly. Called when a run ends and when a queue drains.
- *
- * The delay is the dependency's own settle grace: sweeping instantly would find
- * the row it just watched end still inside its grace window and do nothing.
- */
-export function scheduleWaitingSweep(delayMs = 1_600): void {
-  const state = slot();
-  if (state.pending) clearTimeout(state.pending);
-  state.pending = setTimeout(() => {
-    state.pending = null;
-    sweepOnce(defaultDeps());
-  }, delayMs);
-  state.pending.unref();
-}
-
-/** Start the tick. Idempotent: a second call is a no-op while one is running. */
-export function startWaitingRuntime(): void {
-  const state = slot();
-  if (state.timer) return;
-  // The queue's delivery path asks for a sweep through this slot rather than by
-  // importing this module: it would close a cycle, because this one reads the
-  // queue to decide whether a dependency still has work.
-  setWaitingSweepHandler((delayMs) => scheduleWaitingSweep(delayMs));
-  const tick = () => sweepOnce(defaultDeps());
-  setTimeout(tick, FIRST_TICK_DELAY_MS).unref();
-  state.timer = setInterval(tick, TICK_MS);
-  // A timer must never hold the process open: the listener is what keeps the
-  // server alive, and a shutdown should not wait for the next tick.
-  state.timer.unref();
-}
-
-/** Stop the tick (shutdown, tests). */
-export function stopWaitingRuntime(): void {
-  const state = slot();
-  setWaitingSweepHandler(null);
-  if (state.pending) {
-    clearTimeout(state.pending);
-    state.pending = null;
-  }
-  if (state.timer) {
-    clearInterval(state.timer);
-    state.timer = null;
-  }
-}
-
 /** Whether a prompt's dependency currently looks settled (the route's guard). */
 export async function isDependencySettled(sessionId: string, deps: WaitingDeps = defaultDeps()): Promise<boolean> {
   return dependencyVerdict(await readDependencyState(sessionId, deps)).settled;
 }
-

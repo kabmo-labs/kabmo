@@ -32,7 +32,7 @@ import { configureUiKit, PluginIdProvider } from '@kabmo-labs/kabmo-ui';
 import pluginDefinition from './app';
 import type { StatsSnapshot } from './sampler';
 
-const DOM_GLOBALS = ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Text', 'Element', 'SVGElement'] as const;
+const DOM_GLOBALS = ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Text', 'Element', 'SVGElement', 'Event'] as const;
 const saved = new Map<string, unknown>();
 
 beforeAll(() => {
@@ -70,6 +70,7 @@ function snapshot(overrides: Partial<StatsSnapshot> = {}): StatsSnapshot {
 async function readout(publish?: StatsSnapshot): Promise<{
   text: string;
   calls: string[];
+  rpcCalls: () => string[];
   unmount: () => void;
 }> {
   const { harness } = loadPluginApp(pluginDefinition);
@@ -104,6 +105,7 @@ async function readout(publish?: StatsSnapshot): Promise<{
   return {
     text: container.textContent ?? '',
     calls: harness.services.rpc.calls.map((call) => call.method),
+    rpcCalls: () => harness.services.rpc.calls.map((call) => call.method),
     unmount() {
       act(() => render(null, container));
       container.remove();
@@ -144,6 +146,16 @@ describe('the stats header readout', () => {
   test('mounting arms the sampler', async () => {
     const view = await readout(snapshot());
     expect(view.calls).toContain('watch');
+    view.unmount();
+  });
+
+  test('pagehide releases the watch a closed tab would otherwise leak', async () => {
+    const view = await readout(snapshot());
+    expect(view.calls).toContain('watch');
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(view.rpcCalls()).toContain('unwatch');
     view.unmount();
   });
 

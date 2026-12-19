@@ -208,6 +208,15 @@ export async function deleteScheduledTask(id: string): Promise<boolean> {
  * dispatch throws, the task must still not fire again, or a failing one-shot
  * would retry forever. The run record is what reports the failure.
  */
+/** Earliest enabled task due, or null when no task is scheduled. */
+export async function nextScheduledTaskAt(): Promise<number | null> {
+  const db = await getDb();
+  const row = await db.get<{ at: number | null }>(
+    'SELECT MIN(next_run_at) AS at FROM scheduled_tasks WHERE enabled = 1 AND next_run_at IS NOT NULL',
+  );
+  return typeof row?.at === 'number' && Number.isFinite(row.at) ? row.at : null;
+}
+
 export async function claimDueTasks(now: number): Promise<ScheduledTask[]> {
   const db = await getDb();
   return withTransaction(db, () => {

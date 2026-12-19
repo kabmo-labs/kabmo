@@ -31,8 +31,9 @@
  * readout arms the server's sampler on mount and disarms it on unmount — the
  * same `watch`/`unwatch` pair the panel uses, which is why the two can be open
  * at once without the loop being armed twice. A BACKGROUND tab is not looking:
- * the watch is released while the document is hidden, so a tab left open
- * overnight does not sample until it is brought forward again.
+ * the watch is released while the document is hidden, and `pagehide` releases
+ * a closed tab's watch, so a tab left open overnight does not sample until it
+ * is brought forward again.
  *
  * ## The states that are not zero
  *
@@ -45,27 +46,11 @@
  *   `—`.
  */
 
-import { useEffect, useState } from 'preact/hooks';
-import { useRealtime, useRpc } from '@kabmo-labs/kabmo-ui';
+import { useRealtime } from '@kabmo-labs/kabmo-ui';
 
 import { formatCompactBytes, formatCompactPercent } from './format';
 import type { StatsSnapshot } from './sampler';
-
-/**
- * Whether this tab is being looked at.
- *
- * `visibilityState` rather than a focus check: a window that is visible but not
- * focused is still on screen, and its readout still has a reader.
- */
-function useDocumentVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
-  useEffect(() => {
-    const onChange = () => setVisible(document.visibilityState !== 'hidden');
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
-  return visible;
-}
+import { useStatsWatch } from './use-stats-watch';
 
 /** One column of the readout: a label above, a figure below. */
 function ReadoutCell({ label, value, title }: { label: string; value: string; title: string }) {
@@ -79,22 +64,9 @@ function ReadoutCell({ label, value, title }: { label: string; value: string; ti
 
 export function StatsHeaderReadout() {
   const realtime = useRealtime<StatsSnapshot>();
-  const watch = useRpc<undefined, { watching: number }>('watch');
-  const unwatch = useRpc<undefined, { watching: number }>('unwatch');
-  const visible = useDocumentVisible();
-
-  // Arm while the readout is on screen and the tab is visible. The cleanup
-  // always unwatches: a mount that failed to arm answers `plugin_not_loaded`
-  // and decrements to zero, which the server clamps — the alternative is a
-  // counter that drifts up on every failed load and never releases the loop.
-  useEffect(() => {
-    if (!visible) return;
-    void watch.call(undefined);
-    return () => {
-      void unwatch.call(undefined);
-    };
-    // `call` is stable per method+plugin; the effect keys on what it means.
-  }, [visible, watch.call, unwatch.call]);
+  // The header is always on screen when mounted; the hook handles visibility
+  // and pagehide release.
+  useStatsWatch(true);
 
   const snapshot = realtime.value;
   const measurable = snapshot !== null && snapshot.probe.supported;

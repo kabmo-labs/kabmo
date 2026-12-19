@@ -33,14 +33,15 @@ import {
   setPluginScheduleNext,
 } from '@/server/lib/plugins/schedule-store.server';
 
-/** How often the clock looks for due schedules. The grammar's floor is 1m. */
-export const PLUGIN_SCHEDULE_TICK_MS = 15_000;
 /** The first look, after the boot's plugin pass has registered its schedules. */
 export const PLUGIN_SCHEDULE_FIRST_TICK_MS = 5_000;
 
 interface RunnerState {
   timer: NodeJS.Timeout | null;
   ticking: boolean;
+  running: boolean;
+  generation: number;
+  rearm: (() => void) | null;
 }
 
 declare global {
@@ -49,7 +50,24 @@ declare global {
 }
 
 function state(): RunnerState {
-  return (globalThis.__kabmoPluginScheduleRunner ??= { timer: null, ticking: false });
+  return (globalThis.__kabmoPluginScheduleRunner ??= {
+    timer: null,
+    ticking: false,
+    running: false,
+    generation: 0,
+    rearm: null,
+  });
+}
+
+function nextPluginScheduleAt(): number | null {
+  let next: number | null = null;
+  for (const record of loadedPlugins()) {
+    for (const schedule of record.background.schedules) {
+      if (!Number.isFinite(schedule.nextRunAt)) continue;
+      if (next === null || schedule.nextRunAt < next) next = schedule.nextRunAt;
+    }
+  }
+  return next;
 }
 
 function message(error: unknown): string {
@@ -123,31 +141,57 @@ async function runOne(pluginId: string, schedule: PluginSchedule): Promise<void>
   }
 }
 
-/** Start the tick. Idempotent: a second call is a no-op while one is running. */
+/** Start the clock. Idempotent: a second call is a no-op while one is running. */
 export function startPluginScheduleRuntime(): void {
   const current = state();
-  if (current.timer) return;
-  const tick = () => {
-    if (current.ticking) return;
+  if (current.running) return;
+  current.running = true;
+  current.generation += 1;
+  const generation = current.generation;
+
+  const arm = (minimumDelay: number): void => {
+    if (!current.running || current.generation !== generation) return;
+    const next = nextPluginScheduleAt();
+    if (next === null) return;
+    if (current.timer) clearTimeout(current.timer);
+    const delay = Math.max(minimumDelay, next - Date.now(), 0);
+    current.timer = setTimeout(tick, delay);
+    current.timer.unref();
+  };
+
+  const tick = (): void => {
+    current.timer = null;
+    if (!current.running || current.generation !== generation || current.ticking) return;
     current.ticking = true;
     tickPluginSchedules()
       .catch((error) => console.error('[plugins] schedule tick failed:', error))
       .finally(() => {
         current.ticking = false;
+        arm(0);
       });
   };
-  setTimeout(tick, PLUGIN_SCHEDULE_FIRST_TICK_MS).unref();
-  current.timer = setInterval(tick, PLUGIN_SCHEDULE_TICK_MS);
-  // A timer must never hold the process open: the listener is what keeps the
-  // server alive, and a shutdown must not wait for the next tick.
-  current.timer.unref();
+
+  current.rearm = () => {
+    if (!current.running || current.ticking) return;
+    if (current.timer) clearTimeout(current.timer);
+    arm(0);
+  };
+  arm(PLUGIN_SCHEDULE_FIRST_TICK_MS);
+}
+
+/** Re-read the plugin schedule set after a plugin loads or unloads. */
+export function wakePluginScheduleRuntime(): void {
+  state().rearm?.();
 }
 
 /** Stop the tick (shutdown, tests). */
 export function stopPluginScheduleRuntime(): void {
   const current = state();
+  current.running = false;
+  current.generation += 1;
+  current.rearm = null;
   if (current.timer) {
-    clearInterval(current.timer);
+    clearTimeout(current.timer);
     current.timer = null;
   }
 }

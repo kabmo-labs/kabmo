@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { sessionIdFromPath, titleForSessionFile } from './sessions';
+import { sessionFileForId, sessionIdFromPath, titleForSessionFile } from './sessions';
 
 const roots: string[] = [];
 
@@ -96,6 +96,36 @@ describe('titleForSessionFile', () => {
     // A second read with no mtime change returns the same answer without
     // re-parsing — observable only as the value staying correct.
     expect(titleForSessionFile(file)).toBe('Cached');
+  });
+});
+
+describe('sessionFileForId', () => {
+  test('finds a session in a nested project directory', () => {
+    const root = tempDir();
+    const project = path.join(root, 'project-a');
+    fs.mkdirSync(project);
+    const id = '01a13ceb-bb58-7351-baa5-30abb45cad14';
+    const file = path.join(project, `2026-10-15T00-00-00-000Z_${id}.jsonl`);
+    fs.writeFileSync(file, '{}\n');
+
+    expect(sessionFileForId(id, root)).toBe(file);
+  });
+
+  test('picks up a session added after a cached lookup', () => {
+    const root = tempDir();
+    const project = path.join(root, 'project-a');
+    fs.mkdirSync(project);
+    const first = '01a13ceb-bb58-7351-baa5-30abb45cad14';
+    const second = '01a13ceb-bb58-7351-baa5-30abb45cad15';
+    fs.writeFileSync(path.join(project, `2026-10-15T00-00-00-000Z_${first}.jsonl`), '{}\n');
+    expect(sessionFileForId(first, root)).not.toBeNull();
+    expect(sessionFileForId(second, root)).toBeNull();
+
+    fs.writeFileSync(path.join(project, `2026-10-15T00-00-00-000Z_${second}.jsonl`), '{}\n');
+    const future = new Date(Date.now() + 5_000);
+    fs.utimesSync(project, future, future);
+
+    expect(sessionFileForId(second, root)).toContain(`_${second}.jsonl`);
   });
 });
 

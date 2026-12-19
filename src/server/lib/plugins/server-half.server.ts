@@ -22,6 +22,7 @@
  */
 
 import { disposePlugin, loadPluginServer, notePluginLoadFailure } from '@/server/lib/plugins/loader.server';
+import { wakePluginScheduleRuntime } from '@/server/lib/plugins/schedule-runner.server';
 
 export async function syncPluginServer(pluginId: string, enabled: boolean): Promise<void> {
   try {
@@ -30,10 +31,12 @@ export async function syncPluginServer(pluginId: string, enabled: boolean): Prom
       // A later success clears an earlier failure, or the pane would keep
       // reporting a fault the user has already fixed.
       notePluginLoadFailure(pluginId, null);
+      wakePluginScheduleRuntime();
       return;
     }
     await disposePlugin(pluginId);
     notePluginLoadFailure(pluginId, null);
+    wakePluginScheduleRuntime();
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     notePluginLoadFailure(pluginId, reason);

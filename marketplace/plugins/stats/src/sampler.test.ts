@@ -113,6 +113,44 @@ describe('createSampler', () => {
     expect(new Set(pids).size).toBe(pids.length);
   });
 
+  test('the probe receives the Kabmo subtree roots and nothing unrelated', () => {
+    const daemons: DaemonEntry[] = [
+      { name: 'omp.browser.headless', pid: 200, state: 'ready', projectDir: '/p', brokerPid: 199 },
+    ];
+    const rows: ProcessInfo[] = [
+      proc(SERVER_PID, 1, ['bun', '--kabmo-server']),
+      proc(101, SERVER_PID, ['bun', 'omp', '--mode', 'rpc-ui']),
+    ];
+    let seen: readonly number[] | undefined;
+    const probe = {
+      name: 'fake',
+      supported: true,
+      list: (roots?: readonly number[]) => {
+        seen = roots;
+        return rows;
+      },
+    };
+    const sampler = createSampler(deps(rows, { probe, includeDaemons: true, readDaemons: () => daemons }));
+    sampler.sample();
+    expect(seen).toEqual([SERVER_PID, 199, 200]);
+  });
+
+  test('with daemons off the probe is asked only for the server subtree', () => {
+    const rows: ProcessInfo[] = [proc(SERVER_PID, 1, ['bun', '--kabmo-server'])];
+    let seen: readonly number[] | undefined;
+    const probe = {
+      name: 'fake',
+      supported: true,
+      list: (roots?: readonly number[]) => {
+        seen = roots;
+        return rows;
+      },
+    };
+    const sampler = createSampler(deps(rows, { probe, includeDaemons: false }));
+    sampler.sample();
+    expect(seen).toEqual([SERVER_PID]);
+  });
+
   test('the daemon registry is not consulted when it is switched off', () => {
     const rows: ProcessInfo[] = [
       proc(SERVER_PID, 1, ['bun', '--kabmo-server']),

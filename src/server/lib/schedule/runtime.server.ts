@@ -20,9 +20,7 @@
  * spent even when its dispatch failed. The run record is what reports that.
  *
  * Anchored on `globalThis` for the same reason the database handle is: a
- * `bun --hot` module re-evaluation would otherwise leave the previous
- * `setInterval` running against a stale closure, and every save would add one
- * more tick.
+ * `bun --hot` module re-evaluation must not lose the in-flight task map.
  */
 
 import { startNewRpcSession, startRpcSession } from '@/server/lib/omp/rpc/session-registry';
@@ -35,18 +33,6 @@ import { claimDueTasks, finishScheduledRun, startScheduledRun } from '@/server/l
 import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import type { ScheduledTask } from '@kabmo-labs/kabmo-app-contracts/schedule';
-
-/**
- * How often the clock is consulted. The shortest schedulable interval is one
- * minute, so a 20s tick bounds a fire's lateness at 20s while costing one
- * indexed query on an idle database.
- */
-const TICK_MS = 20_000;
-
-/** Delay before the first tick: boot work (schema, watchers, the port lock)
- *  owns the first seconds, and a task that came due while the server was down
- *  is in no hurry to fire 200 ms into startup. */
-const FIRST_TICK_DELAY_MS = 5_000;
 
 /**
  * How long a single dispatch may take before the run is recorded as an error
@@ -112,9 +98,6 @@ const defaultDeps: ScheduleDeps = {
 };
 
 interface ScheduleRuntimeSlot {
-  timer: NodeJS.Timeout | null;
-  /** In-flight tick, so a slow dispatch does not overlap the next interval. */
-  ticking: boolean;
   /**
    * Runs in flight, keyed by task id. A manual "Run now" is refused while one
    * is present: a second click would spawn a second omp session for the same
@@ -130,7 +113,7 @@ declare global {
 }
 
 function slot(): ScheduleRuntimeSlot {
-  return (globalThis.__kabmoScheduleRuntime ??= { timer: null, ticking: false, running: new Map() });
+  return (globalThis.__kabmoScheduleRuntime ??= { running: new Map() });
 }
 
 /** Whether a run for this task is in flight right now. */
@@ -302,33 +285,3 @@ export async function tickSchedules(now = Date.now()): Promise<number> {
   return due.length;
 }
 
-/** Start the tick. Idempotent: a second call is a no-op while one is running. */
-export function startScheduleRuntime(): void {
-  const state = slot();
-  if (state.timer) return;
-  const tick = () => {
-    if (state.ticking) return;
-    state.ticking = true;
-    tickSchedules()
-      .catch((error) => console.error('[schedule] tick failed:', error))
-      .finally(() => {
-        state.ticking = false;
-      });
-  };
-  setTimeout(tick, FIRST_TICK_DELAY_MS).unref();
-  state.timer = setInterval(tick, TICK_MS);
-  // A timer must never hold the process open: the server's own listener is what
-  // keeps it alive, and a shutdown should not wait for the next tick.
-  state.timer.unref();
-}
-
-/** Stop the tick (shutdown, tests). */
-export function stopScheduleRuntime(): void {
-  const state = slot();
-  // The guard is not redundant here: the handle is nulled after the clear, so
-  // the branch does more than clear (and the typing refuses a null id anyway).
-  if (state.timer) {
-    clearInterval(state.timer);
-    state.timer = null;
-  }
-}

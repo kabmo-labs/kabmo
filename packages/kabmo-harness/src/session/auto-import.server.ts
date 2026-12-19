@@ -6,14 +6,12 @@
 /**
  * Copy the sessions an agent already holds, without the user pressing anything.
  *
- * The manual action (`importSessions`) is one spawn per harness. Doing that on
- * the sidebar's load would start every installed agent on page open, which is
- * why probing never runs there either. This module owns a boot-and-refresh pass
- * instead:
+ * The manual action (`importSessions`) is one spawn per harness. A background
+ * clock that spawned every installed agent every quarter hour kept the server
+ * busy while nobody was using it, so a pass now runs only when a client loads
+ * the sidebar (`requestAutoImport()`, throttled):
  *
- *  - one pass per PROCESS, started by the boot wiring AFTER the probe pass (a
- *    `--hot` reload must not spawn every agent again);
- *  - the first run follows that probe, so `list` is already in the cache;
+ *  - one pass per process at a time;
  *  - only a harness the user has NOT switched off AND keeps ON is a target —
  *    the switch is per-harness consent, and ON is the default;
  *  - only a harness whose cached probe advertises `list` is asked: a spawn
@@ -35,8 +33,6 @@ import { ensureCustomHarnesses } from '@kabmo-labs/kabmo-harness/config-store/cu
 import type { HarnessSessionImport } from '@kabmo-labs/kabmo-app-contracts/harness';
 
 declare global {
-  // eslint-disable-next-line no-var
-  var __kabmoHarnessAutoImportPid: number | undefined;
   /** The pass in flight, shared across a `bun --hot` module re-evaluation. */
   // eslint-disable-next-line no-var
   var __kabmoAutoImportPass: Promise<void> | null | undefined;
@@ -49,15 +45,9 @@ const AUTO_IMPORT_KEY = 'harness_auto_import_disabled';
 /** The first cut stored the ENABLED ids; migrated once so a toggle made in that
  *  build is not silently reversed by the new default. */
 const LEGACY_ENABLED_KEY = 'harness_auto_import';
-/** One spawn per target; a terminal chat written a minute ago should appear
- *  without a restart, and a quarter-hour cadence is not a load concern. */
-const AUTO_IMPORT_INTERVAL_MS = 15 * 60_000;
-/** Fallback delay for a caller that starts the clock on its own; the boot
- *  wiring passes 0 because it chains the clock after the probe pass. */
-const AUTO_IMPORT_FIRST_DELAY_MS = 20_000;
-/** A sidebar load may trigger a pass, but not more often than this. Short
- *  enough that a terminal chat followed by a reload appears without waiting for
- *  the 15-minute tick, long enough that a chatty client cannot spawn agents. */
+/** A sidebar load may trigger a pass, but not more often than this: enough for
+ *  opening the app after a terminal chat, short enough that a chatty client
+ *  cannot spawn agents in a loop. */
 const AUTO_IMPORT_THROTTLE_MS = 30_000;
 
 /**
@@ -172,12 +162,9 @@ function logPass({ imported, failed, counts }: AutoImportOutcome): void {
 }
 
 /**
- * Run a pass now, unless one is in flight or the last ran within a minute.
+ * Run a pass now, unless one is in flight or the last ran within the throttle.
  *
- * `force` belongs to the clock: its 15-minute tick (and the boot tick chained
- * after the probe) is the guaranteed cadence. The sidebar calls without force,
- * so opening the app after a terminal chat refreshes within a minute, not on
- * every render.
+ * `force` is for a caller that needs discovery regardless of the throttle.
  */
 export function requestAutoImport(force = false): void {
   if (globalThis.__kabmoAutoImportPass) return;
@@ -194,16 +181,3 @@ export function requestAutoImport(force = false): void {
     });
 }
 
-/**
- * Start the background clock. Idempotent per process (the boot pass and a
- * `bun --hot` reload must not stack), never awaited, and unref'd so it cannot
- * hold the process open on its own.
- */
-export function startHarnessAutoImport(firstDelayMs = AUTO_IMPORT_FIRST_DELAY_MS): void {
-  if (globalThis.__kabmoHarnessAutoImportPid === process.pid) return;
-  globalThis.__kabmoHarnessAutoImportPid = process.pid;
-  const first = setTimeout(() => requestAutoImport(true), firstDelayMs);
-  first.unref?.();
-  const timer = setInterval(() => requestAutoImport(true), AUTO_IMPORT_INTERVAL_MS);
-  timer.unref?.();
-}

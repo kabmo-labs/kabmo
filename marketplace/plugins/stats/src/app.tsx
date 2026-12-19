@@ -28,6 +28,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { definePluginApp } from '@kabmo-labs/kabmo-sdk/app';
 import { usePanelHost, useRealtime, useRpc } from '@kabmo-labs/kabmo-ui';
+import { useStatsWatch } from './use-stats-watch';
 import { Empty, Note, PanelBody } from '@kabmo-labs/kabmo-ui/components';
 
 import { KillConfirm } from './KillConfirm';
@@ -42,8 +43,6 @@ import type { ProcessRow, StatsSnapshot } from './sampler';
 function StatsPanel() {
   const host = usePanelHost();
   const realtime = useRealtime<StatsSnapshot>();
-  const watch = useRpc<undefined, { watching: number }>('watch');
-  const unwatch = useRpc<undefined, { watching: number }>('unwatch');
   // The same method the HTTP route's `?refresh=1` uses: it takes a sample NOW
   // instead of waiting for the loop's next tick. The value it answers with is
   // deliberately NOT rendered — the topic is the one source of truth for every
@@ -58,18 +57,9 @@ function StatsPanel() {
   const [killError, setKillError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  // Arm the server's sampler while this panel is on screen, and disarm it on
-  // unmount. `active` is the host's own "this is the view being shown" flag, so
-  // a panel hidden behind another stops sampling — and a panel that is enabled
-  // but not active still renders, which is why the two are checked separately.
-  useEffect(() => {
-    if (!host.active) return;
-    void watch.call(undefined);
-    return () => {
-      void unwatch.call(undefined);
-    };
-    // `call` is stable per method+plugin; the effect keys on what it means.
-  }, [host.active, watch.call, unwatch.call]);
+  // `active` is the host's own "this is the view being shown" flag; the hook
+  // also releases while the document is hidden and on pagehide.
+  const watchError = useStatsWatch(host.active);
 
   // The age label needs a clock of its own: no sample arrives while the stack is
   // idle, so a stamp would sit at "just now" forever without one.
@@ -123,7 +113,7 @@ function StatsPanel() {
   // `plugin_not_loaded`. That is the state a plugin installed into a running
   // Kabmo sits in until its server half loads — and the reason this panel
   // used to open on "No sample yet." with nothing on screen to explain it.
-  const serverDown = watch.error?.code === 'plugin_not_loaded';
+  const serverDown = watchError?.code === 'plugin_not_loaded';
 
   if (!snapshot && serverDown) {
     return (
