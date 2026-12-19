@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection } from './request';
+import { modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection, planCommandPrompt } from './request';
 
 describe('parseModeRequest', () => {
   test('accepts a well-formed request', () => {
@@ -49,6 +49,27 @@ describe('modeCommandPrompt', () => {
 
   test('omits an empty payload', () => {
     expect(modeCommandPrompt({ scope: 'plan', action: 'off' })).toBe('/kabmo-mode plan off');
+  });
+});
+
+describe('planCommandPrompt', () => {
+  test('rewrites a typed /plan to the Kabmo mode channel', () => {
+    expect(planCommandPrompt('/plan')).toBe('/kabmo-mode plan toggle');
+    expect(planCommandPrompt('  /PLAN on')).toBe('/kabmo-mode plan on');
+    expect(planCommandPrompt('/plan off')).toBe('/kabmo-mode plan off');
+    expect(planCommandPrompt('/plan:replace the queue')).toBe(
+      '/kabmo-mode plan on {"objective":"replace the queue"}',
+    );
+    expect(planCommandPrompt('/plan refactor the importer')).toBe(
+      '/kabmo-mode plan on {"objective":"refactor the importer"}',
+    );
+  });
+
+  test('leaves every other prompt alone', () => {
+    expect(planCommandPrompt('explain the plan')).toBeNull();
+    expect(planCommandPrompt('/planning')).toBeNull();
+    expect(planCommandPrompt('/plan-review')).toBeNull();
+    expect(planCommandPrompt('/kabmo-mode plan on')).toBeNull();
   });
 });
 

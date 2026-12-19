@@ -112,7 +112,19 @@ export function soleToolCommand(
   if (dispatches.length !== 1) return undefined;
   const dispatch = dispatches[0];
   if (dispatch.mode !== 'execute') return undefined;
-  if (!isSoleInvocation(commandOf(tool), dispatch.tool)) return undefined;
+  const command = commandOf(tool);
+  // omp 19.8.2 namespaces an MCP server above `mcp.namespaceThreshold` behind
+  // one `mcp-<base>` bash command; the dispatch still names the member tool
+  // (`mcp__<server>_<tool>`), so the sole line starts with the namespace word,
+  // not the tool name.
+  const namespaceWord = dispatch.tool.startsWith('mcp__')
+    ? MCP_NAMESPACE_WORD.exec(command?.trim() ?? '')?.[1]
+    : undefined;
+  if (namespaceWord !== undefined) {
+    if (!isSoleInvocation(command, namespaceWord)) return undefined;
+  } else if (!isSoleInvocation(command, dispatch.tool)) {
+    return undefined;
+  }
   return { dispatch, args: dispatch.args ?? {} };
 }
 
@@ -136,6 +148,8 @@ const LEADING_CD = /^cd\s+(?:'[^']*'|"[^"]*"|[^\s;&|]+)\s*(?:&&|;)\s*/;
 const LEADING_ENV = /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|"[^"]*"|[^\s;&|]*)\s+/;
 /** The MCP command word: `mcp__` and a tool name, never a path. */
 const MCP_TOOL_WORD = /^(mcp__[A-Za-z0-9_.-]+)(?=$|[\s|<>])/;
+/** The namespaced MCP server command omp 19.8.2 uses (`mcp-<base>`). */
+const MCP_NAMESPACE_WORD = /^(mcp-[A-Za-z0-9_.-]+)(?=$|[\s|<>])/;
 
 /** True when the line runs another command after the MCP invocation
  *  (`;`, a newline, `&&`, `||`). A pipe or a redirect only post-processes the
@@ -299,7 +313,19 @@ export function bashMcpCommand(tool: ToolCallData): BashMcpCommand | undefined {
   }
 
   const word = MCP_TOOL_WORD.exec(rest);
-  if (!word) return undefined;
+  if (!word) {
+    const namespaced = MCP_NAMESPACE_WORD.exec(rest);
+    if (!namespaced) return undefined;
+    const afterNamespace = rest.slice(namespaced[0].length);
+    if (hasCommandSeparator(afterNamespace)) return undefined;
+    const dispatch = toolCommandDispatches(tool).find((entry) => entry.tool.startsWith('mcp__'));
+    if (!dispatch) return undefined;
+    return {
+      tool: dispatch.tool,
+      name: dispatch.tool.slice('mcp__'.length),
+      args: dispatch.args ?? parseMcpArgs(shellTokens(argumentSegment(afterNamespace))),
+    };
+  }
   const after = rest.slice(word[0].length);
   if (hasCommandSeparator(after)) return undefined;
   const toolWord = word[1] as string;

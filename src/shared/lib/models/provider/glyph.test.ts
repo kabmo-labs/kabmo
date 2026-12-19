@@ -41,7 +41,7 @@ const PROVIDER_IDS = [
   // flavour ids the providers API actually serves (verified against a live
   // /api/settings/providers response).
   'kenari', 'agentrouter', 'claude', 'gemini', 'opencode', 'custom',
-  'zai-coding-plan', 'openai-codex-device', 'perplexity', 'tavily', 'kagi', 'exa', 'stencil',
+  'zai-coding-plan', 'openai-codex-device', 'perplexity', 'tavily', 'kagi', 'exa', 'stencil', 'subq',
 ];
 
 describe('resolveProviderGlyph', () => {

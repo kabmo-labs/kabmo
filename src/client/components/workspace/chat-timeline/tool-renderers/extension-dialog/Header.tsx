@@ -1,6 +1,6 @@
 import type { ReactNode } from 'preact/compat';
 import { Sparkles, X } from 'lucide-preact';
-import { isApprovalGateFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
 
 interface ExtensionDialogHeaderProps {
   title?: string;
@@ -8,6 +8,8 @@ interface ExtensionDialogHeaderProps {
   options?: readonly string[];
   /** omp 19.5.1's own marker on a permission `select` (see `isApprovalGateFrame`). */
   approval?: boolean;
+  /** omp 19.8.3's plan-approval discriminator; such a frame is not a tool gate. */
+  planFilePath?: string;
   methodLabel: string;
   badge: string;
   icon: ReactNode;
@@ -18,6 +20,7 @@ export function ExtensionDialogHeader({
   title,
   options,
   approval: approvalFlag,
+  planFilePath,
   methodLabel,
   badge,
   icon,
@@ -33,12 +36,15 @@ export function ExtensionDialogHeader({
   // one (19.5.1+), and otherwise by the title AND the choice labels (see
   // `isApprovalGateFrame`): a model-authored question can carry the same
   // title, and that one is still a question.
-  const gate = isApprovalGateFrame({ title, options, approval: approvalFlag });
+  const gate = isApprovalGateFrame({ title, options, approval: approvalFlag, planFilePath });
+  const plan = isPlanApprovalFrame({ approval: approvalFlag, planFilePath });
   const approval = gate ? parseApprovalPrompt(title) : null;
-  const heading = approval ? `Allow ${approval.tool}` : title || methodLabel;
-  const subtitle = gate
-    ? 'The agent wants to run this. Review it before you allow.'
-    : 'Autonomous agent inquiry requiring user confirmation';
+  const heading = plan ? 'Plan approval' : approval ? `Allow ${approval.tool}` : title || methodLabel;
+  const subtitle = plan
+    ? 'Review the plan before implementation starts.'
+    : gate
+      ? 'The agent wants to run this. Review it before you allow.'
+      : 'Autonomous agent inquiry requiring user confirmation';
 
   return (
     <div className="flex items-center justify-between border-b border-ink/8 bg-canvas/40 px-5 py-3.5">

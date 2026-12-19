@@ -7,7 +7,7 @@ import { ExtensionDialogSelectBody } from '@/client/components/workspace/chat-ti
 import { ExtensionDialogFooter } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Footer';
 import { ApprovalBody } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/ApprovalBody';
 import { dialogMethodMeta, useDialogShortcuts } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/shortcuts';
-import { isApprovalGateFrame } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame } from '@/shared/lib/chat/omp/approval-gate';
 import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 
 export type { ExtensionDialogResponse } from '@kabmo-labs/kabmo-chat/contracts/agent';
@@ -39,6 +39,11 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
   // answer parser treats any free-text answer as a DENY — so the free-text
   // field is hidden for it rather than offered as a way to deny by typo.
   const isApprovalGate = isApprovalGateFrame(request);
+  // omp 19.8.3's plan approval is an approval-flagged select with a
+  // `planFilePath`, not a tool gate: only one option approves, its custom
+  // field is ignored, and "approve all for this session" must not cover it.
+  const isPlanApproval = isPlanApprovalFrame(request);
+  const hideCustomAnswer = isApprovalGate || isPlanApproval;
 
   // Reset for a NEW dialog only. `request` is the identity to depend on —
   // `options`/`optionDetails` above are derived arrays, re-created on every
@@ -86,7 +91,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
       // string that is not one of its choice labels as a DENY (measured:
       // "Approve" allows, "yes please" denies), so a custom answer there can
       // only ever refuse. The gate answers with its chosen label.
-      if (customValue.trim() && !isApprovalGate) {
+      if (customValue.trim() && !hideCustomAnswer) {
         onRespond(request, { value: customValue.trim() });
       } else if (selectedOption) {
         onRespond(request, { value: selectedOption });
@@ -94,7 +99,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
     } else {
       onRespond(request, { value });
     }
-  }, [onRespond, request, selectedOption, value, customValue, isApprovalGate]);
+  }, [onRespond, request, selectedOption, value, customValue, hideCustomAnswer]);
 
   const handleConfirmOption = useCallback(
     (option: string) => {
@@ -161,6 +166,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
             title={request.title}
             options={options}
             approval={request.approval}
+            planFilePath={request.planFilePath}
             methodLabel={methodMeta.label}
             badge={methodMeta.badge}
             icon={methodMeta.icon}
@@ -169,7 +175,12 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
 
           <div className="max-h-[65vh] overflow-y-auto px-6 py-5 space-y-4">
             {/* The approval gate: what is being approved, and why. */}
-            <ApprovalBody title={request.title} options={options} approval={request.approval} />
+            <ApprovalBody
+              title={request.title}
+              options={options}
+              approval={request.approval}
+              planFilePath={request.planFilePath}
+            />
 
             {/* Prompt / Context Message with Markdown */}
             {request.message && (
@@ -189,7 +200,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
                 customInputRef={customInputRef}
                 onSelect={handleSelectOption}
                 onConfirmOption={handleConfirmOption}
-                hideCustomAnswer={isApprovalGate}
+                hideCustomAnswer={hideCustomAnswer}
               />
             )}
 
@@ -269,7 +280,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
             method={request.method}
             optionsLength={options.length}
             selectedOption={selectedOption}
-            hasCustomAnswer={customValue.trim().length > 0}
+            hasCustomAnswer={hideCustomAnswer ? false : customValue.trim().length > 0}
             {...(isApprovalGate ? { onApproveAll: approveAll } : {})}
             onCancel={cancel}
             onSubmit={submitValue}

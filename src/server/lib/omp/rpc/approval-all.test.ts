@@ -39,6 +39,16 @@ const question: Record<string, unknown> = {
   options: ['Python', 'TypeScript'],
 };
 
+const planApproval: Record<string, unknown> = {
+  type: 'extension_ui_request',
+  id: 'plan-1',
+  method: 'select',
+  approval: true,
+  planFilePath: '/tmp/refactor-plan.md',
+  title: 'Approve plan "Refactor" and start implementation?',
+  options: ['Approve and execute', 'Refine plan'],
+};
+
 beforeEach(async () => {
   await isolateDb();
 });
@@ -76,6 +86,24 @@ describe('RPC approve all', () => {
     expect(autoApproveRpcFrame(host, gate('ui-3', 'bash') as unknown as AgentEvent)).toBe(true);
     expect(h.frames).toEqual([{ type: 'extension_ui_response', id: 'ui-3', value: 'Approve' }]);
     expect(autoApproveRpcFrame(host, question as unknown as AgentEvent)).toBe(false);
+  });
+
+  test('a plan approval is never auto-approved by session approve-all', () => {
+    const h = makeHarness();
+    const host = h.host as unknown as RpcAutoApprovalHost;
+    host.autoApproveAll = true;
+    expect(autoApproveRpcFrame(host, planApproval as unknown as AgentEvent)).toBe(false);
+    expect(h.frames).toEqual([]);
+  });
+
+  test('approve all leaves a parked plan approval untouched', async () => {
+    const h = makeHarness();
+    h.pendingDialogs.push(planApproval);
+    await approveAllRpcDialogs(h.host);
+    expect(h.frames).toEqual([]);
+    expect(h.counters.resolvedDialogs).toEqual([]);
+    expect(h.pendingDialogs).toEqual([planApproval]);
+    expect(h.host.autoApproveAll).toBe(true);
   });
 
   test('a gate with no allow label still reaches the operator', () => {

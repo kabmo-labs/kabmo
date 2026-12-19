@@ -23,7 +23,7 @@ import { useMemo } from 'preact/hooks';
 import { Check, RotateCcw, Search, X } from 'lucide-preact';
 import type { ConfigEntry } from '@kabmo-labs/kabmo-omp/config-files/config-cli';
 import type { SchemaTab } from '@kabmo-labs/kabmo-omp/schema/schema-types';
-import { ALL_SCHEMA_ENTRIES, entriesForTab, isConditionMet, matchesSearch } from '@/shared/lib/omp/config/schema';
+import { ALL_SCHEMA_ENTRIES, entriesForTab, isConditionMet, matchesSearch, optionsForEntry } from '@/shared/lib/omp/config/schema';
 import { RowEditor } from '@/client/components/settings/categories/omp-settings/RowEditor';
 
 interface ConfigTabsProps {
@@ -285,7 +285,7 @@ function GroupedRows({
             <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
               <RowEditor
                 entryKey={key}
-                entry={schemaEntry}
+                entry={{ ...schemaEntry, ui: { ...schemaEntry.ui, options: optionsForEntry(schemaEntry, entries) } }}
                 value={liveValue}
                 initialValue={liveValue}
                 onChangeDirty={onDirty}

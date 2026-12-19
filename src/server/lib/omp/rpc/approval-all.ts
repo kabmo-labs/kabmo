@@ -26,6 +26,8 @@ interface ApprovalFrame {
   title?: unknown;
   options?: unknown;
   approval?: unknown;
+  /** omp 19.8.3 names the plan file on a plan approval; never a tool gate. */
+  planFilePath?: unknown;
 }
 
 /** The label omp's own answer parser accepts as "allow", or null. */
@@ -34,7 +36,8 @@ function approvalLabel(frame: ApprovalFrame): string | null {
     ? frame.options.filter((option): option is string => typeof option === 'string')
     : [];
   const title = typeof frame.title === 'string' ? frame.title : null;
-  if (!isApprovalGateFrame({ title, options, approval: frame.approval === true })) return null;
+  const planFilePath = typeof frame.planFilePath === 'string' ? frame.planFilePath : undefined;
+  if (!isApprovalGateFrame({ title, options, approval: frame.approval === true, planFilePath })) return null;
   return options.find((option) => /^(approve|allow|yes)\b/i.test(option.trim())) ?? null;
 }
 

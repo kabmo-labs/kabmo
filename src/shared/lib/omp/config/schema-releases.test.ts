@@ -4,12 +4,11 @@
  */
 
 /**
- * The rows each omp release added to the settings schema.
+ * Every settings row a pinned omp release added, moved, gated or retired.
  *
- * Split from `schema.test.ts` (which owns the merge, the condition table and
- * the approval-mode vocabulary) because this list only grows: every bump pins
- * the rows it brought, so a regenerated schema that drops one fails here
- * instead of silently removing the panel's only editor for that setting.
+ * One table-driven file so a schema regeneration cannot silently drop a panel
+ * row or resurrect a key the binary rejects. Each release's measured counts
+ * and rationale live in the commit message and the install-pin notes.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -17,139 +16,99 @@ import { describe, expect, test } from 'bun:test';
 import { OMP_SCHEMA } from '@/shared/lib/omp/config/schema';
 import type { SchemaEntry } from '@kabmo-labs/kabmo-omp/schema/schema-types';
 
+const SKIP = Symbol('skip-default');
+
+interface Extra {
+  condition?: string;
+  ordered?: boolean;
+  values?: readonly string[];
+  options?: readonly string[];
+  label?: string;
+}
+
+type Row = readonly [key: string, type: SchemaEntry['type'], tab: string, group: string, def: unknown, extra?: Extra];
+
+function checkRows(rows: readonly Row[]): void {
+  for (const [key, type, tab, group, def, extra = {}] of rows) {
+    const entry = OMP_SCHEMA.entries[key];
+    expect(entry, key).toBeDefined();
+    expect(entry?.type, key).toBe(type);
+    expect(entry?.ui.tab, key).toBe(tab);
+    expect(entry?.ui.group, key).toBe(group);
+    if (def !== SKIP) expect(entry?.default, key).toEqual(def);
+    if ('condition' in extra) expect(entry?.ui.condition, key).toBe(extra.condition);
+    if ('ordered' in extra) expect(entry?.ui.ordered, key).toBe(extra.ordered);
+    if (extra.label !== undefined) expect(entry?.ui.label, key).toBe(extra.label);
+    if (extra.values) expect(entry?.values, key).toEqual([...extra.values]);
+    if (extra.options) {
+      const options = entry?.ui.options;
+      expect(Array.isArray(options) ? options.map((option) => option.value) : options, key).toEqual([...extra.options]);
+    }
+  }
+}
+
+const absent = (keys: readonly string[]): void => {
+  for (const key of keys) expect(OMP_SCHEMA.entries[key], key).toBeUndefined();
+};
+
 describe('OMP_SCHEMA release rows', () => {
-  test('the settings that upstream added after the panel was written are present', () => {
-    // Pins the reason the schema is generated at all: these were unreachable
-    // while the JSON sat frozen at the migration commit.
+  test('pins the current schema counts', () => {
+    // 19.8.4: 714 settings, 541 panel entries (`omp config list --json`).
+    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 714 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(541);
+  });
+
+  test('18.x rows, defaults and retired keys', () => {
     for (const key of ['title.icons', 'title.generator', 'tui.renderSvg', 'tui.autoGraph', 'task.completionProbe', 'providers.cacheWarming']) {
-      expect(OMP_SCHEMA.entries[key]).toBeDefined();
+      expect(OMP_SCHEMA.entries[key], key).toBeDefined();
     }
-    // Replaced by the on/off form in omp 18.5.0 — offering it writes a key the
-    // binary rejects.
-    expect(OMP_SCHEMA.entries['task.completionProbeMs']).toBeUndefined();
-  });
+    checkRows([
+      ['tools.restrictedFolders', 'array', 'interaction', 'Approvals', SKIP],
+      // 18.15.0
+      ['providers.openai-codex.daybreak', 'boolean', 'providers', 'Protocol', SKIP],
+      ['task.perCallModel', 'enum', 'tasks', 'Subagents', SKIP],
+      ['task.perCallModelAllow', 'array', 'tasks', 'Subagents', SKIP],
+      ['title.refreshAfterPrompts', 'number', 'tasks', 'Modes', SKIP],
+      // 18.16.0
+      ['btw.inject', 'boolean', 'interaction', 'Input', SKIP],
+      ['composer.predictionAlternatives', 'boolean', 'interaction', 'Input', SKIP],
+      ['hindsight.globalScope', 'boolean', 'memory', 'Hindsight', SKIP],
+      // 18.17.0
+      ['display.shellVisualization', 'boolean', 'appearance', 'Display', SKIP],
+      ['tui.colorfulMarkdown', 'boolean', 'appearance', 'Display', SKIP],
+      ['tui.motion', 'enum', 'appearance', 'Display', SKIP],
+      ['tui.maxFps', 'number', 'appearance', 'Display', SKIP],
+      ['tui.spinnerInterval', 'number', 'appearance', 'Display', SKIP],
+      ['extensionRenderers.transcriptPresenters', 'boolean', 'tools', 'Extensions', SKIP],
+      ['spotlight.experiment.enabled', 'boolean', 'tools', 'Developer', SKIP],
+      ['magicKeywords.chillax', 'boolean', 'interaction', 'Magic Keywords', SKIP],
+      ['update.auto', 'boolean', 'interaction', 'Startup & Updates', SKIP],
+      ['ovnfs.path', 'string', 'tasks', 'Isolation', SKIP],
+      ['task.workerThreads', 'number', 'tasks', 'Subagents', SKIP],
+      ['providers.openaiResponsesWebsockets', 'boolean', 'providers', 'Protocol', SKIP],
+      // 18.20.3
+      ['mnemopi.recallRelevance', 'enum', 'memory', 'Mnemopi', 'off', { condition: 'mnemopiActive', values: ['auto', 'on', 'off'] }],
+      ['mnemopi.embeddingQueryPrefix', 'string', 'memory', 'Mnemopi', undefined, { condition: 'mnemopiActive' }],
+      ['mnemopi.embeddingInputType', 'boolean', 'memory', 'Mnemopi', false, { condition: 'mnemopiActive' }],
+      // 18.21.0
+      ['tui.renderEmbeds', 'boolean', 'appearance', 'Display', true],
+      // 18.22.0
+      ['disassembler.backend', 'enum', 'tools', 'Available Tools', 'auto', { values: ['auto', 'ghidra', 'ida', 'binja', 'none'] }],
+      ['disassembler.maxOpen', 'number', 'tools', 'Disassembler', 4],
+      ['disassembler.idleCloseSec', 'number', 'tools', 'Disassembler', 900],
+      ['ghidra.installDir', 'string', 'tools', 'Ghidra', ''],
+      ['ghidra.python', 'string', 'tools', 'Ghidra', ''],
+      ['ida.python', 'string', 'tools', 'IDA Pro', ''],
+      ['ida.installDir', 'string', 'tools', 'IDA Pro', ''],
+      // 18.22.2
+      ['live.endpoint', 'string', 'providers', 'Services', undefined],
+      ['live.apiKey', 'string', 'providers', 'Services', undefined],
+      ['providers.webKeyless', 'boolean', 'providers', 'Services', true],
+    ]);
 
-  test('the folders that always ask are offered (omp 18.13.1)', () => {
-    // `tools.restrictedFolders` is where every read, write, edit, search or
-    // command asks in EVERY approval mode. The panel is the only place a user
-    // can set it, so a schema regenerated without the row makes the feature
-    // unreachable from the console.
-    const entry = OMP_SCHEMA.entries['tools.restrictedFolders'];
-    expect(entry).toBeDefined();
-    expect(entry?.type).toBe('array');
-    expect(entry?.ui.tab).toBe('interaction');
-    expect(entry?.ui.group).toBe('Approvals');
-  });
-
-  test('the rows omp 18.15.0 adds are offered', () => {
-    // Measured against `omp config list --json` on 18.15.0: all four exist and
-    // every one accepts a write through `omp config set`. A schema regenerated
-    // without them is a release of settings the panel cannot reach.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string }> = {
-      'providers.openai-codex.daybreak': { type: 'boolean', tab: 'providers', group: 'Protocol' },
-      'task.perCallModel': { type: 'enum', tab: 'tasks', group: 'Subagents' },
-      'task.perCallModelAllow': { type: 'array', tab: 'tasks', group: 'Subagents' },
-      'title.refreshAfterPrompts': { type: 'number', tab: 'tasks', group: 'Modes' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-  });
-
-  test('the rows omp 18.16.0 adds are offered', () => {
-    // Measured against `omp config list --json` on 18.16.0: all three exist and
-    // `omp config get` answers each. Two are TUI-composer features Kabmo has no
-    // surface for, but the panel is the only place a user CAN reach an omp
-    // setting, so a regenerated schema that drops them removes the row entirely.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string }> = {
-      'btw.inject': { type: 'boolean', tab: 'interaction', group: 'Input' },
-      'composer.predictionAlternatives': { type: 'boolean', tab: 'interaction', group: 'Input' },
-      'hindsight.globalScope': { type: 'boolean', tab: 'memory', group: 'Hindsight' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-  });
-
-  test('the rows omp 18.17.0 adds are offered', () => {
-    // Measured against `omp config list --json` on 18.17.0: all twelve exist and
-    // every one is accepted by `omp config set`. Most are TUI-only surfaces
-    // Kabmo does not draw, but the panel is the only place a user CAN reach an
-    // omp setting, so a regenerated schema that drops them removes the row.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string }> = {
-      'display.shellVisualization': { type: 'boolean', tab: 'appearance', group: 'Display' },
-      'tui.colorfulMarkdown': { type: 'boolean', tab: 'appearance', group: 'Display' },
-      'tui.motion': { type: 'enum', tab: 'appearance', group: 'Display' },
-      'tui.maxFps': { type: 'number', tab: 'appearance', group: 'Display' },
-      'tui.spinnerInterval': { type: 'number', tab: 'appearance', group: 'Display' },
-      'extensionRenderers.transcriptPresenters': { type: 'boolean', tab: 'tools', group: 'Extensions' },
-      'spotlight.experiment.enabled': { type: 'boolean', tab: 'tools', group: 'Developer' },
-      'magicKeywords.chillax': { type: 'boolean', tab: 'interaction', group: 'Magic Keywords' },
-      'update.auto': { type: 'boolean', tab: 'interaction', group: 'Startup & Updates' },
-      'ovnfs.path': { type: 'string', tab: 'tasks', group: 'Isolation' },
-      'task.workerThreads': { type: 'number', tab: 'tasks', group: 'Subagents' },
-      'providers.openaiResponsesWebsockets': { type: 'boolean', tab: 'providers', group: 'Protocol' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-  });
-
-  test('a default that moved upstream moves here too', () => {
-    // 18.17.0 changed `textVerbosity`'s default from `medium` to `low` — the
-    // panel shows the schema's default, so a stale row would offer the old one.
+    absent(['task.completionProbeMs', 'ida.enabled', 'task.agentPrewalkAuto']);
     expect(OMP_SCHEMA.entries.textVerbosity?.default).toBe('low');
-    // …and `edit.mode` gained `none`, which removes the `edit` tool.
     expect(OMP_SCHEMA.entries['edit.mode']?.values).toContain('none');
-  });
-
-  test("18.20.3's three Mnemopi rows are present and gated on the backend", () => {
-    // The generator only emits a row for a setting that carries a `ui` block,
-    // so a row dropped here means the panel lost its only editor. All three
-    // are upstream-gated on `mnemopiActive`; a missing condition would show a
-    // Mnemopi-only row to every user.
-    const rows = {
-      'mnemopi.recallRelevance': { type: 'enum', default: 'off' },
-      'mnemopi.embeddingQueryPrefix': { type: 'string', default: undefined },
-      'mnemopi.embeddingInputType': { type: 'boolean', default: false },
-    } as const;
-    for (const [key, want] of Object.entries(rows)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, condition: entry.ui.condition, default: entry.default } }).toEqual({
-        key,
-        entry: { ...want, tab: 'memory', group: 'Mnemopi', condition: 'mnemopiActive' },
-      });
-    }
-    expect(OMP_SCHEMA.entries['mnemopi.recallRelevance']?.values).toEqual(['auto', 'on', 'off']);
-  });
-
-  test("18.21.0's embed row is offered and the TTS ladder moved with Phonon", () => {
-    // The generator only emits a row for a setting that carries a `ui` block.
-    // `tui.renderEmbeds` is TUI-only (the prompt invitation is gated on
-    // `tuiTranscript`), but the panel is the only place a user CAN reach an omp
-    // setting, so a regenerated schema that drops it removes the row entirely.
-    const entry = OMP_SCHEMA.entries['tui.renderEmbeds'];
-    expect(entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default }).toEqual({
-      type: 'boolean',
-      tab: 'appearance',
-      group: 'Display',
-      default: true,
-    });
-    // Local TTS moved from Kokoro-82M to Phonon 31M: the voice ids and the
-    // speed ladder are the schema's, so a stale row would offer a value omp
-    // migrates away from on read.
     expect(OMP_SCHEMA.entries['tts.localVoice']?.default).toBe('harper');
     expect(OMP_SCHEMA.entries['tts.localVoice']?.values).toContain('edwin');
     expect(OMP_SCHEMA.entries['tts.localVoice']?.values).not.toContain('af_heart');
@@ -157,161 +116,228 @@ describe('OMP_SCHEMA release rows', () => {
     expect(Array.isArray(speedOptions) ? speedOptions.map((option) => option.value) : speedOptions).toEqual([
       '0.8', '0.9', '1', '1.1', '1.2', '1.3',
     ]);
-    // `task.agentPrewalkAuto` carries no `ui`, so neither omp's panel nor this
-    // schema offers it — the same rule as every no-UI setting.
-    expect(OMP_SCHEMA.entries['task.agentPrewalkAuto']).toBeUndefined();
-  });
-
-  test("18.22.0's disassembler rows replace the ida tool toggle", () => {
-    // omp 18.22.0 drops the `ida` TOOL: binary analysis moved behind `read`
-    // selectors and eval's `dsm` namespace. The rows that select the backend
-    // are therefore the only way to reach it from the console, and the tool's
-    // own `ida.enabled` switch must be gone (naming it writes a key omp no
-    // longer has).
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
-      'disassembler.backend': { type: 'enum', tab: 'tools', group: 'Available Tools', default: 'auto' },
-      'disassembler.maxOpen': { type: 'number', tab: 'tools', group: 'Disassembler', default: 4 },
-      'disassembler.idleCloseSec': { type: 'number', tab: 'tools', group: 'Disassembler', default: 900 },
-      'ghidra.installDir': { type: 'string', tab: 'tools', group: 'Ghidra', default: '' },
-      'ghidra.python': { type: 'string', tab: 'tools', group: 'Ghidra', default: '' },
-      'ida.python': { type: 'string', tab: 'tools', group: 'IDA Pro', default: '' },
-      'ida.installDir': { type: 'string', tab: 'tools', group: 'IDA Pro', default: '' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-    // 19.1.0 adds `binja` between `ida` and `none`; Binary Ninja is never
-    // chosen by `auto`, so the option carries that in its own description.
-    expect(OMP_SCHEMA.entries['disassembler.backend']?.values).toEqual(['auto', 'ghidra', 'ida', 'binja', 'none']);
-    expect(OMP_SCHEMA.entries['ida.enabled']).toBeUndefined();
-    // `worktree.onExit` gained `force`, which removes every worktree without
-    // asking; a stale ladder would hide the only uncoverable value.
     expect(OMP_SCHEMA.entries['worktree.onExit']?.values).toEqual(['keep', 'ask', 'remove', 'force']);
-  });
-
-  test("18.22.2's live-endpoint and keyless rows are offered, and credentials are masked", () => {
-    // 18.22.1 lets live voice reach any OpenAI Realtime server, so the endpoint
-    // and its key are the only way to configure one from the console; the
-    // keyless switch is the only way to turn the scraped engines off.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
-      'live.endpoint': { type: 'string', tab: 'providers', group: 'Services', default: undefined },
-      'live.apiKey': { type: 'string', tab: 'providers', group: 'Services', default: undefined },
-      'providers.webKeyless': { type: 'boolean', tab: 'providers', group: 'Services', default: true },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-    // `live.voice` became a free-form string that still ships the known voices
-    // as options: omp's own panel renders string+options as a submenu, and so
-    // does `RowEditor`, so the row must keep its options. 19.3.0 adds 17 Codex
-    // live voices (9 → 26); the live model itself moves to
-    // `gpt-live-1.1-codex`.
     expect(OMP_SCHEMA.entries['live.voice']?.type).toBe('string');
     expect(OMP_SCHEMA.entries['live.voice']?.ui.options).toHaveLength(26);
-    // The generator reads the raw definition, where the marker is `credential`
-    // (not the `Setting` instance's `isCredential` getter). Reading the getter
-    // left every credential row in plain text — including this release's key.
     for (const key of ['live.apiKey', 'mnemopi.embeddingApiKey', 'mnemopi.llmApiKey', 'hindsight.apiToken']) {
-      expect({ key, credential: OMP_SCHEMA.entries[key]?.credential }).toEqual({ key, credential: true });
+      expect(OMP_SCHEMA.entries[key]?.credential, key).toBe(true);
     }
   });
 
-  test("19.1.0's renamed and added rows are offered under their new ids", () => {
-    // The `xd://` DEVICES became tool commands, and the four switches that
-    // shaped them were renamed with them. A panel still writing `tools.xdev`
-    // would edit a key omp deletes on read (its own migration strips it), so
-    // the new ids are the only reachable ones.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
-      'tools.commands': { type: 'boolean', tab: 'tools', group: 'Discovery & MCP', default: true },
-      'tools.commandDocs': { type: 'enum', tab: 'tools', group: 'Discovery & MCP', default: 'catalog' },
-      'mcp.shared': { type: 'boolean', tab: 'tools', group: 'Discovery & MCP', default: true },
-      'mcp.idleStopMinutes': { type: 'number', tab: 'tools', group: 'Discovery & MCP', default: 5 },
-      'pty.notify': { type: 'enum', tab: 'interaction', group: 'Notifications', default: 'on' },
-      'edit.magic.model': { type: 'string', tab: 'files', group: 'Editing', default: undefined },
-      'binja.installDir': { type: 'string', tab: 'tools', group: 'Binary Ninja', default: '' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-    // The old ids are gone from omp's registry: a row for one is an editor
-    // whose write is refused.
-    for (const key of ['tools.xdev', 'tools.xdevDocs', 'tools.xdevInlineDevices', 'tools.xdevNotices', 'tui.completeScrollback']) {
-      expect(`${key}: ${String(OMP_SCHEMA.entries[key])}`).toBe(`${key}: undefined`);
-    }
-    // The new edit mode is a value of `edit.mode`, and a stale ladder would
-    // hide it from the panel's own dropdown.
-    expect(OMP_SCHEMA.entries['edit.mode']?.values).toContain('magic');
-  });
+  test('19.1–19.3 rows, moved values and retired keys', () => {
+    checkRows([
+      // 19.1.0
+      ['tools.commands', 'boolean', 'tools', 'Discovery & MCP', true],
+      ['tools.commandDocs', 'enum', 'tools', 'Discovery & MCP', 'catalog'],
+      ['mcp.shared', 'boolean', 'tools', 'Discovery & MCP', true],
+      ['mcp.idleStopMinutes', 'number', 'tools', 'Discovery & MCP', 5],
+      ['pty.notify', 'enum', 'interaction', 'Notifications', 'on'],
+      ['edit.magic.model', 'string', 'files', 'Editing', undefined],
+      ['binja.installDir', 'string', 'tools', 'Binary Ninja', ''],
+      // 19.1.1
+      ['computer.takeover', 'enum', 'tools', 'Computer', 'fallback', { values: ['fallback', 'foreground', 'always', 'refuse'] }],
+      ['todo.backend', 'string', 'tools', 'Todos', 'native'],
+      // 19.2.0
+      ['tui.vimShowCommand', 'boolean', 'interaction', 'Input', true],
+      ['tui.vimYankToClipboard', 'boolean', 'interaction', 'Input', false],
+      ['tui.vimStartMode', 'enum', 'interaction', 'Input', 'insert', { values: ['insert', 'normal'] }],
+      // 19.3.0
+      ['display.toolActivity', 'enum', 'appearance', 'Display', 'detailed', { values: ['detailed', 'concise', 'hidden'] }],
+      ['tui.screen', 'enum', 'appearance', 'Display', 'inline', { values: ['inline', 'fullscreen'] }],
+      ['wait.idleTimeout', 'string', 'tools', 'Execution', 'ladder'],
+      ['gitlab.enabled', 'boolean', 'tools', 'Available Tools', false],
+      ['find.timeoutMs', 'number', 'tools', 'Find', 20000],
+      ['compaction.handoffTimeoutSeconds', 'number', 'context', 'Compaction', 0],
+    ]);
 
-  test("19.1.1's takeover row replaces the background fallback, and the todo backend is offered", () => {
-    // `computer.backgroundFallback` became `computer.takeover` with two new
-    // opt-in modes; omp migrates a stored `refuse` and drops the old key, so a
-    // panel that still wrote it would edit nothing. `todo.backend` names the
-    // extension that mirrors the todo list, a runtime list Kabmo cannot
-    // enumerate — the same shape as `theme.dark` and `composer.shape`.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
-      'computer.takeover': { type: 'enum', tab: 'tools', group: 'Computer', default: 'fallback' },
-      'todo.backend': { type: 'string', tab: 'tools', group: 'Todos', default: 'native' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-    expect(OMP_SCHEMA.entries['computer.takeover']?.values).toEqual(['fallback', 'foreground', 'always', 'refuse']);
+    absent([
+      'tools.xdev', 'tools.xdevDocs', 'tools.xdevInlineDevices', 'tools.xdevNotices', 'tui.completeScrollback',
+      'computer.backgroundFallback', 'bash.reapBackground', 'display.hideToolActivity', 'commands.enableClaudeUser',
+      'commands.enableOpencodeUser', 'providers.antigravityEndpoint', 'tools.speculativeExecution.enabled',
+      'tools.speculativeExecution.maxInFlight',
+    ]);
+    expect(OMP_SCHEMA.entries['edit.mode']?.values).toEqual(expect.arrayContaining(['none', 'magic']));
     expect(OMP_SCHEMA.entries['todo.backend']?.ui.options).toBe('runtime');
-    expect(OMP_SCHEMA.entries['computer.backgroundFallback']).toBeUndefined();
-  });
-
-  test("19.2.0's vim rows are offered and the two moved defaults follow upstream", () => {
-    // The rebuilt terminal UI adds three Vim controls, all gated on the
-    // `vimModeEnabled` condition the panel already resolves. They are TUI-only
-    // surfaces, but the panel is the only place an omp setting is reachable, so
-    // a regenerated schema that drops them removes the row entirely.
-    const expected: Record<string, { type: SchemaEntry['type']; tab: string; group: string; default: unknown }> = {
-      'tui.vimShowCommand': { type: 'boolean', tab: 'interaction', group: 'Input', default: true },
-      'tui.vimYankToClipboard': { type: 'boolean', tab: 'interaction', group: 'Input', default: false },
-      'tui.vimStartMode': { type: 'enum', tab: 'interaction', group: 'Input', default: 'insert' },
-    };
-    for (const [key, want] of Object.entries(expected)) {
-      const entry = OMP_SCHEMA.entries[key];
-      expect({ key, entry: entry && { type: entry.type, tab: entry.ui.tab, group: entry.ui.group, default: entry.default } }).toEqual({
-        key,
-        entry: want,
-      });
-    }
-    expect(OMP_SCHEMA.entries['tui.vimStartMode']?.values).toEqual(['insert', 'normal']);
-
-    // Two defaults flipped: eval-defined tools are off unless enabled, and
-    // cross-instance agent messaging is on unless disabled. The panel shows the
-    // schema's default, so a stale row would offer the opposite of omp's.
     expect(OMP_SCHEMA.entries['eval.tools.enabled']?.default).toBe(false);
     expect(OMP_SCHEMA.entries['task.crossInstance']?.default).toBe(true);
-
-    // Auto-prewalk gained an escalation mode; a stale enum hides it from the
-    // panel's own dropdown.
     expect(OMP_SCHEMA.entries['prewalk.auto']?.values).toContain('escalate');
+    expect(OMP_SCHEMA.entries['async.printWake']?.default).toBe(true);
+    expect(OMP_SCHEMA.entries['tools.commandNotices']?.default).toBe(false);
+    expect(OMP_SCHEMA.entries['tui.titleSpinner']?.default).toBe('centered');
+    expect(OMP_SCHEMA.entries['tui.titleSpinner']?.values).toContain('centered');
+    expect(OMP_SCHEMA.entries['model.toolCallLoopGuard.exemptTools']?.default).toContain('vibe_wait');
+    expect(OMP_SCHEMA.entries['providers.fetch']?.values).toEqual(['auto', 'local', 'parallel', 'firecrawl', 'jina']);
+    expect(OMP_SCHEMA.entries['snapcompact.shape']?.values).toContain('cjk16-bw');
+    expect(OMP_SCHEMA.entries['snapcompact.shape']?.values).not.toContain('silver16-bw');
   });
 
-  test("19.2.1's background-reaping row is retired by 19.4.10", () => {
-    // `bash.reapBackground` (and the auto-background switches beside it) were
-    // deleted with 19.4.10's Bash rework: omp's loader drops a stale key, so a
-    // schema row that still offered it would guarantee an `Unknown setting:`
-    // refusal on write.
-    expect(OMP_SCHEMA.entries['bash.reapBackground']).toBeUndefined();
+  test('19.4.0–19.4.4 rows, values and gated LSP rows', () => {
+    checkRows([
+      // 19.4.0
+      ['act.enabled', 'enum', 'tools', 'Available Tools', 'auto', { values: ['auto', 'on', 'off'] }],
+      ['composer.providerIcon', 'boolean', 'appearance', 'Composer', false],
+      ['tui.codeFrame', 'boolean', 'appearance', 'Display', false],
+      // 19.4.1
+      ['ssh.multiplexing', 'boolean', 'tools', 'Execution', true],
+      ['toolInterceptor.enabled', 'boolean', 'interaction', 'Approvals', false],
+      // 19.4.2
+      ['images.noAutoResize', 'boolean', 'appearance', 'Images', false],
+      ['input.confirmExit', 'enum', 'interaction', 'Input', 'off', { values: ['off', 'double', 'confirm'] }],
+      ['prewalk.escalateTimeoutMs', 'number', 'model', 'Prewalk', 1000],
+      ['providers.openaiExternalWebAccess', 'boolean', 'providers', 'Services', true],
+      // 19.4.3
+      ['tui.titlePrefix', 'string', 'appearance', 'Display', ''],
+      ['input.confirmClear', 'enum', 'interaction', 'Input', 'off', { values: ['off', 'double', 'confirm'] }],
+      ['input.confirmInterrupt', 'boolean', 'interaction', 'Input', false],
+      ['thinkingProgressUpdates', 'boolean', 'model', 'Thinking', false],
+      ['providers.anthropic.cacheKeepalive', 'boolean', 'model', 'Retry & Fallback', true],
+      ['live.sleepPrevention', 'enum', 'providers', 'Services', 'off', { values: ['off', 'idle', 'display'] }],
+      ['tools.approvalKeys', 'enum', 'interaction', 'Approvals', 'default', { values: ['default', 'strict'] }],
+      ['lsp.projectConfig', 'boolean', 'files', 'LSP', true, { condition: 'lspProjectConfigNotProject' }],
+      ['lsp.localBinaries', 'boolean', 'files', 'LSP', true, { condition: 'lspLocalBinariesNotProject' }],
+      ['lsp.workspaceDiagnostics', 'boolean', 'files', 'LSP', true, { condition: 'lspWorkspaceDiagnosticsNotProject' }],
+      ['task.peerMessaging', 'boolean', 'tasks', 'Subagents', true],
+    ]);
+
+    absent(["toolInterceptor.rules", "hindsight.mentalModelMaxTokens", "images.autoResize",
+      "launch.ownerNotifications", "eval.envPassthrough.names", "eval.envPassthrough.prefixes",
+      "task.maxEffortByModel", "mcp.allowedServers", "mcp.acpServers"]);
+    expect(OMP_SCHEMA.entries['task.maxRecursionDepth']?.default).toBe(1);
+    expect(OMP_SCHEMA.entries['secrets.enabled']).toMatchObject({ type: 'enum', default: 'auto', values: ['auto', 'on', 'off'] });
+  });
+
+  test('19.4.5–19.4.11 rows, defaults and retired keys', () => {
+    checkRows([
+      // 19.4.5
+      ['usage.refreshInterval', 'enum', 'providers', 'Services', '5m', { values: ['30s', '1m', '5m', 'off'] }],
+      // 19.4.7
+      ['exa.searchMode', 'enum', 'providers', 'Services', 'lite', { values: ['lite', 'full'] }],
+      // 19.4.8
+      ['input.continueShortcuts', 'array', 'interaction', 'Input', ['.', 'c'], { ordered: undefined, options: ['.', 'c'] }],
+      // 19.4.9
+      ['task.pendingJobs', 'enum', 'tasks', 'Subagents', 'handoff', { values: ['handoff', 'block'] }],
+      // 19.4.10
+      ['composer.predictionTimeoutMs', 'number', 'interaction', 'Input', 15000],
+      ['compaction.idleMethodOrder', 'array', 'context', 'Compaction', ['spotlight', 'shake'], { ordered: true }],
+      ['compaction.spotlightTargetTokens', 'number', 'context', 'Compaction', 64000],
+      ['task.maxIdleAgents', 'number', 'tasks', 'Subagents', 16],
+      ['browser.relayBrowser', 'enum', 'tools', 'Grep & Browser', 'auto', {
+        values: ['auto', 'chrome', 'chrome-beta', 'chrome-dev', 'chrome-canary', 'chromium', 'brave', 'helium'],
+      }],
+      ['dev.perfSampling', 'boolean', 'tools', 'Developer', false],
+      // 19.4.11
+      ['display.stepSummaries', 'boolean', 'appearance', 'Display', false, { condition: 'requestUsageShown' }],
+    ]);
+
+    absent(['relocateForeignReasoning', 'encourageEdits', 'task.agentMcp', 'autolearn.maxTurns',
+      'async.enabled', 'bash.autoBackground.enabled', 'eval.autoBackground.enabled',
+      'bash.autoBackground.thresholdMs', 'eval.autoBackground.thresholdMs',
+      'hindsight.conversationTags', 'task.agentCacheRetentionOverrides', 'enabledExtensions']);
+    expect(OMP_SCHEMA.entries.treeFilterMode?.default).toBe('branches');
+    expect(OMP_SCHEMA.entries.treeFilterMode?.values).toContain('branches');
+    const methods = OMP_SCHEMA.entries['compaction.methodOrder']?.ui.options;
+    expect(Array.isArray(methods) ? methods.map((option) => option.value) : []).toEqual(
+      expect.arrayContaining(['spotlight', 'smolscan']),
+    );
+  });
+
+  test('19.5–19.6 rows, defaults and descriptions', () => {
+    checkRows([
+      // 19.5.0
+      ['providers.anthropic.dumpRefusals', 'boolean', 'providers', 'Privacy', false],
+      ['providers.webSearchProviderChoice', 'boolean', 'providers', 'Services', false],
+      // 19.6.0
+      ['display.usage.enabled', 'boolean', 'appearance', 'Display', true, { label: 'Usage Lines' }],
+    ]);
+
+    absent(['mnemopi.denseMinCosine', 'out.enabled', 'display.showTokenUsage', 'display.showTurnTime']);
+    expect(OMP_SCHEMA.entries['providers.anthropic.cacheKeepalive']?.default).toBe(true);
+    expect(OMP_SCHEMA.entries['compaction.idleEnabled']?.default).toBe(true);
+    expect(OMP_SCHEMA.entries['edit.mode']?.default).toBe('sloppy');
+    expect(OMP_SCHEMA.entries['edit.mode']?.values).toContain('sloppy');
+    expect(OMP_SCHEMA.entries['providers.maxInFlightRequests']?.ui.description).toContain("their auth rule's cap");
+    expect(OMP_SCHEMA.entries['browser.enabled']?.ui.description).toContain('headless browser');
+    const usageItems = OMP_SCHEMA.entries['display.usage.items'];
+    expect(usageItems?.type).toBe('array');
+    expect(usageItems?.default).toEqual(['turn.time', 'turn.tokens', 'turn.cost']);
+    expect(usageItems?.ui.condition).toBe('usageLinesShown');
+    const usageOptions = usageItems?.ui.options;
+    expect(usageOptions && Array.isArray(usageOptions) ? usageOptions.map((option) => option.value) : []).toEqual([
+      'turn.time', 'turn.tokens', 'turn.cost', 'request.stamp', 'request.delta', 'request.duration', 'request.input',
+      'request.output', 'request.cache', 'request.ttft', 'request.rate', 'request.cost',
+    ]);
+    const thinking = OMP_SCHEMA.entries.defaultThinkingLevel;
+    expect(thinking?.values).toContain('persistent');
+    const persistent = thinking?.ui.options && Array.isArray(thinking.ui.options)
+      ? thinking.ui.options.find((option) => option.value === 'persistent')
+      : undefined;
+    expect(persistent).toMatchObject({ label: 'persistent' });
+    expect(persistent?.description).toContain('long-running');
+    expect(OMP_SCHEMA.entries['task.maxEffort']?.ui.description).toContain('excludes persistent');
+    expect(OMP_SCHEMA.entries['extensionHandlers.modeControl']?.ui.description).toContain('precise');
+  });
+
+  test('19.7–19.8.4 rows, labels and conditions', () => {
+    checkRows([
+      // 19.7.0
+      ['live.inputDevice', 'string', 'providers', 'Services', SKIP],
+      ['live.outputDevice', 'string', 'providers', 'Services', SKIP],
+      ['live.echoCancellation', 'boolean', 'providers', 'Services', true],
+      ['live.noiseSuppression', 'boolean', 'providers', 'Services', true],
+      ['live.autoGain', 'boolean', 'providers', 'Services', true],
+      ['composer.bar', 'array', 'appearance', 'Composer', ['mode', 'path', 'git', 'pr', 'collab', 'stream', 'cost'], { ordered: true }],
+      ['images.evictionStep', 'number', 'appearance', 'Images', 25, { options: ['0', '10', '25', '50'] }],
+      ['context.applyToolChangesImmediately', 'boolean', 'context', 'General', false],
+      ['computer.agentCursor', 'boolean', 'tools', 'Computer', true],
+      ['providers.geminiStreamToolArguments', 'boolean', 'providers', 'Protocol', false],
+      // 19.8.0
+      ['providers.deltaTunnel', 'boolean', 'providers', 'Protocol', true, { label: 'Delta Tunnel' }],
+      ['spotlight.model', 'string', 'tools', 'Developer', 'whiskers-latest', {
+        label: 'Spotlight Model', condition: 'spotlightEnabled', options: ['whiskers-latest', 'whiskers-1.0.0'],
+      }],
+      // 19.8.1–19.8.3
+      ['live.provider', 'enum', 'providers', 'Services', 'auto', { label: 'Live Provider' }],
+      ['mcp.namespaceThreshold', 'number', 'tools', 'Discovery & MCP', 12, { label: 'MCP Namespace Threshold' }],
+      ['steeringTarget', 'enum', 'interaction', 'Input', 'steer', { label: 'Steering Target' }],
+      ['tools.textToolCalls', 'boolean', 'context', 'Experimental', true, { label: 'Run Tool Calls Written As Text' }],
+      // 19.8.4
+      ['paste.autoFileThreshold', 'number', 'interaction', 'Input', 2000, {
+        label: 'Auto-file Large Pastes', options: ['0', '500', '1000', '2000', '5000'],
+      }],
+    ]);
+
+    absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep']);
+    expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();
+    for (const key of ['live.inputDevice', 'live.outputDevice']) {
+      expect(OMP_SCHEMA.entries[key]?.ui.options, key).toBe('runtime');
+    }
+    const voice = OMP_SCHEMA.entries['live.voice'];
+    expect(voice?.default).toBe('');
+    expect(voice?.ui.description).toContain("ChatGPT account");
+    const voiceOptions = voice?.ui.options;
+    expect(Array.isArray(voiceOptions) ? voiceOptions.map((option) => option.value) : []).toEqual(
+      expect.arrayContaining(['glimmer']),
+    );
+    expect(Array.isArray(voiceOptions) ? voiceOptions.map((option) => option.value) : []).not.toContain('sol');
+    const barOptions = OMP_SCHEMA.entries['composer.bar']?.ui.options;
+    const barValues = Array.isArray(barOptions) ? barOptions.map((option) => option.value) : [];
+    expect(barValues).toHaveLength(21);
+    expect(barValues).toEqual(expect.arrayContaining(['cache_hit', 'session']));
+    expect(OMP_SCHEMA.entries['paste.largeMenuThreshold']?.ui.description).toContain('paste.autoFileThreshold');
+    expect(OMP_SCHEMA.entries['speech.cloud']?.ui.description).toContain('xiaomi-tts');
+    expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).toContain('/reload');
+    expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).not.toContain('/refresh');
+    const unpaused = OMP_SCHEMA.entries['auth.unpausedProviders']?.ui.options;
+    expect(Array.isArray(unpaused) ? unpaused : []).toContainEqual({
+      value: 'yolo-auto',
+      label: 'Yolo-Auto',
+      description: 'Yolo-Auto shut down on 2026-12-18.',
+    });
+    expect(OMP_SCHEMA.entries['compaction.spotlightTargetTokens']?.ui.condition).toBe('spotlightEnabled');
+    for (const key of ['compaction.methodOrder', 'compaction.idleMethodOrder']) {
+      const options = OMP_SCHEMA.entries[key]?.ui.options;
+      const spotlight = Array.isArray(options) ? options.find((option) => option.value === 'spotlight') : undefined;
+      expect(spotlight?.condition, key).toBe('spotlightEnabled');
+    }
   });
 });

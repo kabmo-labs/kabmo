@@ -73,6 +73,41 @@ export function parsePayload(rest: string): Record<string, unknown> {
   }
 }
 
+/**
+ * Start the first planning turn for a `/plan <task>` objective.
+ *
+ * The extension command runs inside `session.prompt()`, so awaiting
+ * `session.prompt()` here would wait for the whole planning turn and hold the
+ * outer RPC prompt ack until the agent yields. The official
+ * `sendUserMessage` is tracked by omp's RPC prompt-result watcher, so firing it
+ * without awaiting keeps the outer command local while the turn is still
+ * reported as `agentInvoked: true`. Fall back to the internal `session.prompt`
+ * only for an older child that predates `sendUserMessage`.
+ */
+function startPlanObjective(
+  api: ModeApi,
+  session: ModeSession,
+  ctx: ExtensionCtx,
+  objective: string,
+): void {
+  if (typeof api.sendUserMessage !== 'function' && typeof session.prompt !== 'function') {
+    emitModeError(ctx, 'plan', 'could not start the plan turn in this omp build');
+    return;
+  }
+  try {
+    const started = typeof api.sendUserMessage === 'function'
+      ? api.sendUserMessage(objective)
+      : session.prompt!(objective);
+    if (started && typeof (started as Promise<void>).catch === 'function') {
+      void (started as Promise<void>).catch((error: unknown) => {
+        emitModeError(ctx, 'plan', error instanceof Error ? error.message : String(error));
+      });
+    }
+  } catch (error) {
+    emitModeError(ctx, 'plan', error instanceof Error ? error.message : String(error));
+  }
+}
+
 export async function dispatchPlan(
   api: ModeApi,
   session: ModeSession,
@@ -96,11 +131,20 @@ export async function dispatchPlan(
       emitModeError(ctx, 'plan', 'Cannot enter plan mode while a goal is active. Drop or pause the goal first.');
       return;
     }
-    const planFilePath = session.getPlanReferencePath?.() || 'local://PLAN.md';
-    await enterPlanMode(session, planFilePath);
-    installPlanProposal(session, ctx);
-    recordPlanState(api, true);
-    emit(ctx, KABMO_PLAN_STATE_MARKER, { enabled: true, planFilePath });
+    // `on` sets the mode, so a repeated request is idempotent like omp's own
+    // `/plan` handler: it neither journals a second transition nor replaces a
+    // proposal handler a review may be parked on.
+    if (session.getPlanModeState?.()?.enabled !== true) {
+      const planFilePath = session.getPlanReferencePath?.() || 'local://PLAN.md';
+      await enterPlanMode(session, planFilePath);
+      installPlanProposal(session, ctx);
+      recordPlanState(api, true);
+      emit(ctx, KABMO_PLAN_STATE_MARKER, { enabled: true, planFilePath });
+    }
+    // omp 19.8.3's `/plan <task>` enters plan mode and sends the task as its
+    // first turn; the RPC dispatcher rewrites a typed one to this payload.
+    const objective = parsePayload(rest).objective;
+    if (typeof objective === 'string' && objective.trim()) startPlanObjective(api, session, ctx, objective.trim());
     return;
   }
   if (action === 'off') {
@@ -108,6 +152,17 @@ export async function dispatchPlan(
     exitPlanMode(session);
     recordPlanState(api, false);
     emit(ctx, KABMO_PLAN_STATE_MARKER, { enabled: false, planFilePath: '' });
+    return;
+  }
+  if (action === 'toggle') {
+    if (session.getPlanModeState?.()?.enabled === true) {
+      installPlanProposal(session, ctx, { clear: true });
+      exitPlanMode(session);
+      recordPlanState(api, false);
+      emit(ctx, KABMO_PLAN_STATE_MARKER, { enabled: false, planFilePath: '' });
+    } else {
+      await dispatchPlan(api, session, ctx, 'on', '');
+    }
     return;
   }
   if (action === 'decide') {

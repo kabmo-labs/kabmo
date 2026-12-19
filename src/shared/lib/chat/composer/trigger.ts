@@ -41,9 +41,10 @@ export const KABMO_COMMANDS: CommandItem[] = [
     inputHint: '[question]',
   },
   {
-    // omp registers `/plan` with `handleTui` only, so `get_available_commands`
-    // never advertises it — the popup would offer every command except the one
-    // this client can now run. Descriptions are omp's own wording.
+    // omp 19.8.3 added a text-mode `/plan` handle, but Kabmo still owns the
+    // command: the RPC prompt path rewrites typed `/plan` to `/kabmo-mode` so
+    // omp's own RpcPlanController never bypasses Kabmo's plan review. Keeping
+    // the catalog entry preserves the previous behavior for older children.
     id: 'kabmo-plan',
     name: 'plan',
     description: 'Toggle plan mode (agent plans before executing)',

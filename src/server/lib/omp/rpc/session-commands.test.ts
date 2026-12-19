@@ -234,6 +234,27 @@ describe('prompt', () => {
     expect(h.calls).toEqual([]);
   });
 
+  test('a typed /plan is rewritten to the Kabmo mode channel on the prompt path', async () => {
+    // omp 19.8.3 added a text-mode `/plan` builtin that the RPC prompt path
+    // dispatches before the extension's plan alias; the rewrite keeps a typed
+    // `/plan` on Kabmo's own plan review and composer toggle.
+    const h = makeHarness();
+    h.respond(() => ({ agentInvoked: false }));
+    await dispatchSessionCommand(h.host, { type: 'prompt', message: '/plan on' });
+    await dispatchSessionCommand(h.host, { type: 'prompt', message: '/plan refactor the importer' });
+    expect(h.calls).toEqual([
+      { type: 'prompt', message: '/kabmo-mode plan on' },
+      { type: 'prompt', message: '/kabmo-mode plan on {"objective":"refactor the importer"}' },
+    ]);
+  });
+
+  test('a typed /plan on abort_and_prompt is rewritten too', async () => {
+    const h = makeHarness();
+    h.respond(() => ({}));
+    await dispatchSessionCommand(h.host, { type: 'abort_and_prompt', message: '/plan off' });
+    expect(h.calls).toEqual([{ type: 'abort_and_prompt', message: '/kabmo-mode plan off' }]);
+  });
+
   test('a TUI-only slash command is refused locally and answered like a real command', async () => {
     const h = makeHarness({ promptRunning: true });
     expect(await dispatchSessionCommand(h.host, { type: 'prompt', message: '/hotkeys' })).toBeNull();

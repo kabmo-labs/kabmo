@@ -20,7 +20,7 @@ DEFAULT_APPROVAL_MODE,
 isApprovalMode,
 normalizeApprovalMode, } from '@kabmo-labs/kabmo-omp/access-mode';
 import { SCHEMA_EXTRAS } from '@kabmo-labs/kabmo-omp/schema/schema-extras';
-import { ALL_SCHEMA_ENTRIES, OMP_SCHEMA, configValue, entriesForTab, isConditionMet, matchesSearch } from '@/shared/lib/omp/config/schema';
+import { ALL_SCHEMA_ENTRIES, OMP_SCHEMA, configValue, entriesForTab, isConditionMet, matchesSearch, optionsForEntry } from '@/shared/lib/omp/config/schema';
 import type { ConfigEntry } from '@kabmo-labs/kabmo-omp/config-files/config-cli';
 
 /** Build a config snapshot from `{ key: value }` pairs. */
@@ -184,6 +184,23 @@ describe('isConditionMet', () => {
 
     expect(OMP_SCHEMA.entries['display.stepSummaries']?.ui.condition).toBe('requestUsageShown');
     expect(OMP_SCHEMA.entries['display.usage.items']?.ui.condition).toBe('usageLinesShown');
+  });
+
+  test('omp 19.8.3 gates Spotlight rows and options on the experiment switch', () => {
+    // Upstream evaluates `cfgSpotlightExperimentEnabled.get(s)` — default OFF.
+    expect(isConditionMet('spotlightEnabled', {})).toBe(false);
+    expect(isConditionMet('spotlightEnabled', snapshot({ 'spotlight.experiment.enabled': false }))).toBe(false);
+    expect(isConditionMet('spotlightEnabled', snapshot({ 'spotlight.experiment.enabled': true }))).toBe(true);
+
+    // The option-level gate on `compaction.methodOrder` drops the Spotlight
+    // choice while the experiment is off, and restores it when on.
+    const entry = OMP_SCHEMA.entries['compaction.methodOrder'];
+    expect(entry).toBeDefined();
+    if (!entry) return;
+    const off = optionsForEntry(entry, {});
+    expect(Array.isArray(off) ? off.some((option) => option.value === 'spotlight') : true).toBe(false);
+    const on = optionsForEntry(entry, snapshot({ 'spotlight.experiment.enabled': true }));
+    expect(Array.isArray(on) ? on.some((option) => option.value === 'spotlight') : false).toBe(true);
   });
 
   test('an unknown condition degrades to visible', () => {

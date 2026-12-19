@@ -7,12 +7,14 @@
  * Plan- and Goal-mode actuation for Kabmo, running INSIDE the omp child.
  *
  * Why an extension: omp exposes neither mode over RPC. `RpcCommand` has no
- * plan/goal verb, `/plan` and `/goal` are `handleTui`-only (a prompt carrying
- * one reaches the model as literal text — measured), `mode_change` entries are
- * not restored under `--mode rpc-ui`, and `plan.defaultOnStartup` is read by
- * `interactive-mode.ts` alone. The extension API is the one surface that
- * reaches the live `AgentSession`, so Kabmo ships this file and the spawn
- * path passes it with `-e <abs path>`.
+ * plan/goal verb; omp 19.8.3's text-mode `/plan` drives its own
+ * `RpcPlanController`, whose separate plan state and approval flow bypass
+ * Kabmo's review surface, so the RPC dispatcher rewrites a typed `/plan` to
+ * this extension before omp sees it. `/goal` is still `handleTui`-only,
+ * `mode_change` entries are not restored under `--mode rpc-ui`, and
+ * `plan.defaultOnStartup` is read by `interactive-mode.ts` alone. The
+ * extension API is the one surface that reaches the live `AgentSession`, so
+ * Kabmo ships this file and the spawn path passes it with `-e <abs path>`.
  *
  * Why `-e` and not `~/.omp/agent/extensions/`: Kabmo owns this file. An
  * install there would mutate the user's config, could be disabled from the
@@ -56,6 +58,17 @@ import { goalStateRecord } from './goal';
 import { installPlanProposal } from './plan';
 import { peekParkedProposal, releaseForRefinement } from './parked';
 
+
+/** Split the first whitespace-delimited token from `text`, leaving the rest
+ *  unchanged after the separating whitespace. `/kabmo-mode …` carries a JSON
+ *  payload whose string values may hold runs of spaces; joining a
+ *  `split(/\s+/)` tail would rewrite the operator's objective. */
+function takeToken(text: string): { token: string; rest: string } {
+  const start = text.trimStart();
+  const boundary = start.search(/\s/);
+  if (boundary === -1) return { token: start, rest: '' };
+  return { token: start.slice(0, boundary), rest: start.slice(boundary).trimStart() };
+}
 
 function parseModesEnv(): { plan: boolean; goal: boolean } {
   // Both spellings: this build's spawn path exports `KABMO_MODES`, and a child
@@ -138,11 +151,11 @@ export default function kabmoModes(api: ModeApi): void {
    * unknown command there is a Plan/Goal toggle that does nothing.
    */
   const modeHandler = async (args: string, ctx: ExtensionCtx) => {
-    const trimmed = args.trim();
-    const [scopeToken = '', actionToken = '', ...tail] = trimmed.split(/\s+/);
-    const scope = scopeToken.toLowerCase();
-    const action = actionToken.toLowerCase();
-    const rest = tail.join(' ');
+    const scopePart = takeToken(args);
+    const actionPart = takeToken(scopePart.rest);
+    const scope = scopePart.token.toLowerCase();
+    const action = actionPart.token.toLowerCase();
+    const rest = actionPart.rest;
 
     const session = activeSession(api);
     if (!session) {
@@ -160,10 +173,12 @@ export default function kabmoModes(api: ModeApi): void {
 
   // The DOCS' own syntax, answered by the same code path.
   //
-  // omp implements `/plan` and `/goal` with `handleTui` only, so a typed one
-  // would otherwise reach the model as literal text. Now that Kabmo owns
-  // these modes, a typed command is a real command: `/plan` toggles, `/goal`
-  // opens the objective editor, and the subcommands the docs list are accepted.
+  // omp 19.8.3 gives `/plan` a text-mode handle too, but the RPC dispatcher
+  // rewrites a typed `/plan …` prompt to `/kabmo-mode plan …` before omp sees
+  // it, keeping the upstream RpcPlanController out of a Kabmo session. This
+  // alias answers a `/plan` arriving through a path without that rewrite (an
+  // older client's abort_and_prompt, a direct extension prompt). `/goal` is
+  // still `handleTui`-only upstream and is answered here.
   api.registerCommand?.('plan', {
     description: 'Toggle plan mode (agent plans before executing)',
     handler: async (args: string, ctx: ExtensionCtx) => {
@@ -172,15 +187,22 @@ export default function kabmoModes(api: ModeApi): void {
         emit(ctx, KABMO_MODE_ERROR_MARKER, { reason: 'no live session found for this process' });
         return;
       }
-      const objective = args.trim();
-      if (session.getPlanModeState?.()?.enabled && !objective) {
-        await dispatchPlan(api, session, ctx, 'off', '');
+      // omp 19.8.3's own `/plan` grammar: `on`/`off` set the mode, a bare
+      // `/plan` toggles, and `/plan <task>` enters plan mode then sends the
+      // task as its first turn.
+      const verb = args.trim().toLowerCase();
+      if (verb === 'on' || verb === 'off') {
+        await dispatchPlan(api, session, ctx, verb, '');
         return;
       }
-      await dispatchPlan(api, session, ctx, 'on', '');
-      // A prompt alongside `/plan` is the FIRST plan-mode turn, which is what
-      // the docs describe; send it as an ordinary prompt now that the mode is on.
-      if (objective) await session.prompt?.(objective);
+      const objective = args.trim();
+      if (!objective) {
+        await dispatchPlan(api, session, ctx, 'toggle', '');
+        return;
+      }
+      // Same payload path as the RPC rewrite, so a goal refusal blocks the
+      // task prompt too and interior whitespace survives JSON.stringify.
+      await dispatchPlan(api, session, ctx, 'on', JSON.stringify({ objective }));
     },
   });
 
@@ -192,9 +214,9 @@ export default function kabmoModes(api: ModeApi): void {
         emit(ctx, KABMO_MODE_ERROR_MARKER, { reason: 'no live session found for this process' });
         return;
       }
-      const trimmed = args.trim();
-      const [sub = '', ...tail] = trimmed.split(/\s+/);
-      const rest = tail.join(' ');
+      const head = takeToken(args);
+      const sub = head.token;
+      const rest = head.rest;
       switch (sub.toLowerCase()) {
         case '':
           // No argument: report the state so the operator sees where they are

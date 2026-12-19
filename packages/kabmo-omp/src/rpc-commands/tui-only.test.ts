@@ -55,9 +55,6 @@ describe('isTuiOnlySlashCommand', () => {
     // `precise` joined in 19.6.0 as another `handleTui`-only session mode.
     expect(isTuiOnlySlashCommand('/precise')).toBe(true);
     expect(isTuiOnlySlashCommand('/precise on')).toBe(true);
-    // `wrapped` joined in 19.7.1 as a `handleTui`-only recap view.
-    expect(isTuiOnlySlashCommand('/wrapped')).toBe(true);
-    expect(isTuiOnlySlashCommand('/wrapped 2026')).toBe(true);
     // Aliases count: omp resolves these to the same TUI-only entry.
     expect(isTuiOnlySlashCommand('/providers')).toBe(true);
     expect(isTuiOnlySlashCommand('/q')).toBe(true);
@@ -98,11 +95,11 @@ describe('isTuiOnlySlashCommand', () => {
   });
 
   test('does NOT refuse /plan or /goal, which Kabmo now owns', () => {
-    // Both are `handleTui`-only in omp's registry, but Kabmo drives them
-    // through its own extension inside the child — so a typed `/plan` or
-    // `/goal` is a real command now, not literal text for the model to
-    // improvise around. `plan-review` and `guided-goal` stay refused: neither
-    // has a counterpart the extension can honour from a prompt.
+    // Kabmo drives both through its own extension inside the child — `/plan`
+    // gained a text-mode handle in 19.8.3 but Kabmo rewrites it to its mode
+    // channel, and `/goal` is still `handleTui`-only — so neither reaches the
+    // model as literal text. `plan-review` and `guided-goal` stay refused:
+    // neither has a counterpart the extension can honour from a prompt.
     expect(isTuiOnlySlashCommand('/plan')).toBe(false);
     expect(isTuiOnlySlashCommand('/plan replace the queue')).toBe(false);
     expect(isTuiOnlySlashCommand('/goal')).toBe(false);

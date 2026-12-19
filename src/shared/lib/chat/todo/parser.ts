@@ -172,9 +172,38 @@ function mergePhaseGroups(rawGroups: TodoPhase[]): TodoPhase[] {
   return result;
 }
 
+const MAX_ENCODED_OP_DEPTH = 3;
+
+/**
+ * omp 19.8.3 accepts a whole todo operation JSON-encoded inside `op`
+ * (`{op:"{\"op\":\"init\",\"list\":[...]}"}`), unwrapping up to three layers.
+ * The card reads the same shape so its badge and `list` fallback match what
+ * the tool actually ran.
+ */
+function unwrapEncodedOp(input: unknown): Record<string, any> | undefined {
+  let current = typeof input === 'object' && input !== null && !Array.isArray(input)
+    ? (input as Record<string, any>)
+    : undefined;
+  for (let depth = 0; depth < MAX_ENCODED_OP_DEPTH && current; depth += 1) {
+    if (typeof current.op !== 'string') break;
+    const trimmed = current.op.trim();
+    if (!trimmed.startsWith('{')) break;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      break;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) break;
+    const outer = { ...current };
+    delete outer.op;
+    current = { ...outer, ...(parsed as Record<string, any>) };
+  }
+  return current;
+}
+
 export function parseTodoData(tool: ToolCallData): TodoDataSummary {
-  const input = tool.input;
-  const inputObj = typeof input === 'object' && input !== null ? (input as Record<string, any>) : undefined;
+  const inputObj = unwrapEncodedOp(tool.input);
   const output = tool.output || '';
 
   let opBadge: string | undefined;

@@ -15,7 +15,7 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { isApprovalGateFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
 
 /** omp's gate for a restricted-folder read, as `requestApproval` builds it. */
 const RESTRICTED_READ = [
@@ -52,6 +52,18 @@ describe('isApprovalGateFrame', () => {
     // The prefix must lead, after trimming and case folding.
     expect(isApprovalGateFrame({ title: '  allow tool: read\nPath: /tmp/x', options: ['Approve', 'Deny'] })).toBe(true);
     expect(isApprovalGateFrame({ title: 'ALLOW TOOL: read', options: ['Approve', 'Deny'] })).toBe(true);
+  });
+
+  test('19.8.3 plan approval is not a tool gate', () => {
+    const plan = {
+      approval: true,
+      title: 'Approve plan "Refactor importer" and start implementation?\n\nPreview',
+      options: ['Approve and execute', 'Refine plan'],
+      planFilePath: '/tmp/refactor-importer-plan.md',
+    };
+    expect(isPlanApprovalFrame(plan)).toBe(true);
+    expect(isApprovalGateFrame(plan)).toBe(false);
+    expect(isPlanApprovalFrame({ approval: true, planFilePath: '  ' })).toBe(false);
   });
 
   test("19.5.1's `approval` marker is authoritative without a title shape", () => {

@@ -58,6 +58,25 @@ function isApprovalChoice(option: string): boolean {
 }
 
 /**
+ * True for omp 19.8.3's PLAN-approval select.
+ *
+ * The plan controller raises it as an approval-flagged `select` whose title is
+ * `Approve plan "<title>" and start implementation?` followed by a preview,
+ * whose options are `Approve and execute` / `Refine plan`, and which names the
+ * plan file in `planFilePath` (the wire's documented discriminator). It is NOT
+ * a tool gate: only `Approve and execute` approves, any other answer keeps
+ * planning, and "approve all for this session" must never cover it.
+ */
+export function isPlanApprovalFrame(frame: {
+  /** omp's own marker on the plan-approval select. */
+  approval?: boolean;
+  /** Absolute path of the plan being reviewed; absent on tool gates. */
+  planFilePath?: string | null;
+}): boolean {
+  return typeof frame.planFilePath === 'string' && frame.planFilePath.trim().length > 0;
+}
+
+/**
  * True for a frame omp raised as a tool-approval gate.
  *
  * The frame's OWN word is authoritative: 19.5.1 forwards `approval: true` on
@@ -78,7 +97,13 @@ export function isApprovalGateFrame(frame: {
   options?: readonly string[];
   /** omp 19.5.1's own marker on an RPC `select` raised for a permission. */
   approval?: boolean;
+  /** omp 19.8.3's plan-approval discriminator; such a frame is not a tool gate. */
+  planFilePath?: string | null;
 }): boolean {
+  // A plan approval carries the same marker but owns its own review flow and
+  // choices; treating it as a tool gate would auto-approve it and offer
+  // "approve all for this session".
+  if (isPlanApprovalFrame(frame)) return false;
   // Authoritative when present: omp 19.5.1 sets `approval: true` on the
   // `select` it raises for a tool approval, and says nothing on any other
   // dialog. The title shape below stays for every older release.

@@ -196,10 +196,21 @@ describe('mcp file read/write', () => {
 
   test('writeUserMcpServer rejects a name outside the grammar and a non-object', async () => {
     const path = join(await tempDir(), 'mcp.json');
-    await expect(writeUserMcpServer('bad name', { command: 'x' }, path)).rejects.toThrow('Invalid server name');
+    await expect(writeUserMcpServer('bad  name', { command: 'x' }, path)).rejects.toThrow('Invalid server name');
+    await expect(writeUserMcpServer('bad/name', { command: 'x' }, path)).rejects.toThrow('Invalid server name');
+    await expect(writeUserMcpServer('bad\nname', { command: 'x' }, path)).rejects.toThrow('Invalid server name');
+    await expect(writeUserMcpServer('x'.repeat(101), { command: 'x' }, path)).rejects.toThrow('Invalid server name');
     await expect(writeUserMcpServer('ok', 'not an object' as unknown as Record<string, unknown>, path)).rejects.toThrow(
       'Server configuration must be an object',
     );
+  });
+
+  test('writeUserMcpServer accepts omp 19.8.1 names with colons and single internal spaces', async () => {
+    const path = join(await tempDir(), 'mcp.json');
+    await writeUserMcpServer('fs:workspace', { command: 'a' }, path);
+    await writeUserMcpServer('my server', { command: 'b' }, path);
+    const raw = JSON.parse(await fs.promises.readFile(path, 'utf8'));
+    expect(Object.keys(raw.mcpServers).sort()).toEqual(['fs:workspace', 'my server']);
   });
 
   test('writeUserMcpServer preserves redacted env/headers the payload omitted', async () => {

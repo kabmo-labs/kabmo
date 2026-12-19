@@ -6,12 +6,12 @@
 /**
  * The TUI-only guard vs the commands Kabmo now owns.
  *
- * `/plan` and `/goal` are `handleTui`-only in omp, so the guard would refuse a
- * prompt carrying one — but Kabmo drives both modes through its own
- * extension inside the child, so a typed `/plan` is a real command now. The two
- * lists have to agree: a name that moved into `KABMO_COMMANDS` without
- * leaving `TUI_ONLY_SLASH_COMMANDS` would be refused by the very guard that
- * exists to protect it, and the composer would offer a command that never runs.
+ * Kabmo drives `/plan` and `/goal` through its own extension inside the child,
+ * so both are real commands even though older omp builds only implement them
+ * in the TUI (19.8.3 adds a text-mode `/plan`, which Kabmo still rewrites onto
+ * its mode channel). The two lists have to agree: a name that moved into
+ * `KABMO_COMMANDS` without leaving `TUI_ONLY_SLASH_COMMANDS` would be refused
+ * by the very guard that exists to protect it.
  */
 
 import { describe, expect, test } from 'bun:test';

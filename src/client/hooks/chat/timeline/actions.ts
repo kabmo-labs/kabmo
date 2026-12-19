@@ -188,7 +188,7 @@ export function useChatTimelineActions(deps: ChatTimelineActionsDeps): ChatTimel
       return;
     }
 
-    // A command omp only implements in its TUI (`/plan`, `/clear`, `/login`, …)
+    // A command omp only implements in its TUI (`/clear`, `/login`, …)
     // would reach the model as literal text over RPC and burn a whole turn on
     // an improvisation. Answer it here, before it is queued or steered, and
     // keep the draft so the user can edit or retype it.

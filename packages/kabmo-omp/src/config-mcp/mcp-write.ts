@@ -19,7 +19,7 @@ import { writeFileAtomic } from '@kabmo-labs/kabmo-fs/config/atomic-write';
 import { withConfigLock } from '@kabmo-labs/kabmo-fs/config/config-lock';
 import { resolveProjectMcpConfig } from './mcp';
 import {
-  SERVER_NAME,
+  isValidServerName,
   stringsIn,
   userMcpConfigPath,
   type McpFile,
@@ -148,14 +148,14 @@ export async function writeUserMcpServer(
   path = userMcpConfigPath(),
   previousName?: string,
 ): Promise<{ path: string }> {
-  if (!SERVER_NAME.test(name)) throw new Error('Invalid server name');
+  if (!isValidServerName(name)) throw new Error('Invalid server name');
   if (!isRecord(server)) throw new Error('Server configuration must be an object');
   return writeServerAt(path, name, server, previousName);
 }
 
 /** Atomic removal of one server entry from the user mcp.json. */
 export async function deleteUserMcpServer(name: string, path = userMcpConfigPath()): Promise<{ path: string }> {
-  if (!SERVER_NAME.test(name)) throw new Error('Invalid server name');
+  if (!isValidServerName(name)) throw new Error('Invalid server name');
   return deleteServerAt(path, name);
 }
 
@@ -167,13 +167,13 @@ export async function writeProjectMcpServer(
   server: McpServer,
   previousName?: string,
 ): Promise<{ path: string }> {
-  if (!SERVER_NAME.test(name)) throw new Error('Invalid server name');
+  if (!isValidServerName(name)) throw new Error('Invalid server name');
   if (!isRecord(server)) throw new Error('Server configuration must be an object');
   return writeServerAt((await resolveProjectMcpConfig(projectRoot)).path, name, server, previousName, userMcpConfigPath());
 }
 
 /** Atomic removal of one server entry from a project's mcp.json. */
 export async function deleteProjectMcpServer(projectRoot: string, name: string): Promise<{ path: string }> {
-  if (!SERVER_NAME.test(name)) throw new Error('Invalid server name');
+  if (!isValidServerName(name)) throw new Error('Invalid server name');
   return deleteServerAt((await resolveProjectMcpConfig(projectRoot)).path, name, userMcpConfigPath());
 }

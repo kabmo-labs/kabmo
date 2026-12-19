@@ -6,16 +6,16 @@
 /**
  * Slash commands oh-my-pi implements only for its own TUI.
  *
- * omp's registry carries a `handle` (text/ACP mode) for 42 of its 82 builtins
- * and `handleTui` alone for the other 40. `executeAcpBuiltinSlashCommand`
+ * omp's registry carries a `handle` (text/ACP mode) for many of its builtins
+ * and `handleTui` alone for the rest. `executeAcpBuiltinSlashCommand`
  * requires `handle`, and `buildAvailableSlashCommands` skips entries without
  * one — which is why none of these names appear in the composer popup.
  *
  * The popup is not the whole surface: a name can still be typed, pasted from
  * the docs, or arrive through the follow-up queue. RPC forwards such a prompt
  * to `session.prompt()` verbatim, where the only slash handling left is file
- * commands and prompt templates — so `/plan` reaches the MODEL as literal text
- * and it improvises a turn around it. Measured on omp 18.3.5: `/hotkeys`
+ * commands and prompt templates — so `/hotkeys` reaches the MODEL as literal
+ * text and it improvises a turn around it. Measured on omp 18.3.5: `/hotkeys`
  * started a run whose transcript opened with the raw string, the model read
  * `omp://slash-command-internals.md` and ran bash and grep to work out what it
  * meant. `/clear` cleared nothing, `/new` opened nothing, `/login` logged in
@@ -27,13 +27,15 @@
  * the running child, because a Kabmo talking to an older omp would otherwise
  * refuse a command that build actually implements.
  *
- * `plan` and `goal` are absent because Kabmo now owns them: the composer's
- * mode toggles send `/kabmo-mode …` to a Kabmo-owned extension inside the
- * child, which reaches the live `AgentSession` the TUI drives. A typed `/plan`
- * or `/goal` is therefore answered by that same extension rather than refused —
- * the extension registers the real command names as aliases, so the docs' syntax
- * works too. `plan-review` and `guided-goal` stay listed: neither has a
- * counterpart the extension can honour from a prompt.
+ * `plan` and `goal` are absent because Kabmo owns them: the composer's mode
+ * toggles send `/kabmo-mode …` to a Kabmo-owned extension inside the child,
+ * which reaches the live `AgentSession` the TUI drives. omp 19.8.3 added a
+ * text-mode `/plan` handle, but the RPC dispatcher rewrites a typed `/plan` to
+ * `/kabmo-mode` before omp sees it, so omp's RpcPlanController cannot bypass
+ * Kabmo's review surface; `/goal` stays `handleTui`-only. The extension still
+ * registers both real command names as aliases, so the docs' syntax works on
+ * paths without the rewrite. `plan-review` and `guided-goal` stay listed:
+ * neither has a counterpart the extension can honour from a prompt.
  *
  * `btw` is listed because omp's entry is TUI-only — Kabmo's own `/btw`
  * is intercepted before this predicate is consulted (see `dispatchBtwCommand`),
@@ -123,9 +125,6 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   // `handleTui`-only because it toggles a live TUI session mode. Forwarded, a
   // typed `/precise` would reach the model as literal prose.
   precise: true,
-  // omp 19.7.1 added `wrapped` (the year-in-review recap), `handleTui`-only:
-  // forwarded, a typed `/wrapped` would reach the model as literal prose.
-  wrapped: true,
   skills: true,
   live: true,
   record: true,

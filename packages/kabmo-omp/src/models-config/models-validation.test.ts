@@ -23,9 +23,13 @@ describe('validateModelsDocument — dialect fields', () => {
       expect(validateModelsDocument({ providers: { p: { api, baseUrl: 'https://x/v1', apiKey: 'k' } } }))
         .toEqual([]);
     }
-    // 19.8.0 adds the omp pass judge wire; 19.3.0 retired the Gemini CLI API.
+    // 19.8.0 added the omp pass judge wire; 19.8.3 added SubQ's; 19.3.0
+    // retired the Gemini CLI API.
     expect(validateModelsDocument({
       providers: { p: { api: 'stencil-systemone', baseUrl: 'https://x/v1', apiKey: 'k' } },
+    })).toEqual([]);
+    expect(validateModelsDocument({
+      providers: { p: { api: 'subq-systemone', baseUrl: 'https://x/v1', apiKey: 'k' } },
     })).toEqual([]);
     expect(validateModelsDocument({
       providers: { p: { api: 'google-gemini-cli', baseUrl: 'https://x/v1', apiKey: 'k' } },

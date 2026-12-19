@@ -39,6 +39,16 @@ export interface RpcSessionState {
   fastMode?: boolean;
   fastModeEnabled?: boolean;
   fastModeActive?: boolean;
+  /** omp 19.8.3: whether `set_fast_mode` can affect the active model. */
+  fastModeSupported?: boolean;
+  /** omp 19.8.3: plan mode state reported by `get_state`. */
+  planModeEnabled?: boolean;
+  /** omp 19.8.3 additive `get_state` flags; ignored by Kabmo's UI. */
+  extendedContextEnabled?: boolean;
+  computerActive?: boolean;
+  dictationAvailable?: boolean;
+  advisorEnabled?: boolean;
+  advisors?: Array<{ name: string; status: string; model?: { provider: string; id: string } }>;
   /** `/slow` is offered only where the provider has a low-priority tier. */
   slowModeSupported?: boolean;
   slowModeEnabled?: boolean;

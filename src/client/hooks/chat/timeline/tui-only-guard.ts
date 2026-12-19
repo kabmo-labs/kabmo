@@ -9,7 +9,7 @@
  *
  * The guard exists because the RPC prompt path has no slash handling for these
  * names: `session.prompt()` only expands file commands and prompt templates, so
- * `/plan` arrives at the model as literal text and it improvises a whole turn
+ * `/hotkeys` arrives at the model as literal text and it improvises a whole turn
  * around the string (measured: `/hotkeys` sent the model to read omp's own docs
  * and run bash). The composer already knows the token, so it answers locally
  * with the same notice row shape a real `command_output` frame produces — the

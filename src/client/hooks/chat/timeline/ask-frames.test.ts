@@ -312,6 +312,26 @@ describe('splitAskFrames', () => {
     expect(split.modalRequest).toBe(gate);
   });
 
+  test('a plan approval is never claimed by an ask, even when its rows match', () => {
+    const [history] = askHistory(['Which language?']);
+    history.toolCalls![0].input = {
+      questions: [{ question: 'Which language?', options: [{ label: 'Approve and execute' }, { label: 'Refine plan' }] }],
+    };
+    const plan: ExtensionUiDialogRequest = {
+      type: 'extension_ui_request',
+      id: 'plan-1',
+      method: 'select',
+      approval: true,
+      planFilePath: '/tmp/refactor-plan.md',
+      title: 'Approve plan "Refactor" and start implementation?',
+      options: ['Approve and execute', 'Refine plan'],
+    };
+    const split = splitAskFrames([history], [plan], true);
+
+    expect(split.framesByTool.size).toBe(0);
+    expect(split.modalRequest).toBe(plan);
+  });
+
   test('a picker with unrelated rows keeps the modal', () => {
     const picker: ExtensionUiDialogRequest = {
       type: 'extension_ui_request',

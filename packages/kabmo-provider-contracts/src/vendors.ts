@@ -21,7 +21,7 @@
  * `refuseless`; 19.4.3 added `minimax-cn`, the China-region PAYG endpoint;
  * 19.5.1 added `coralbricks-subscription`, the flat-rate CoralBricks lane
  * beside the metered `coralbricks` gateway; 19.8.0 made `stencil` (the omp
- * pass) a model provider as well as its login.
+ * pass) a model provider as well as its login; 19.8.3 added `subq` (SubQ).
  *
  * Deliberately NOT here: user-registered slugs (`kenari`, `agentrouter`,
  * `custom`), which are the rows an import is FOR.
@@ -37,7 +37,7 @@ export const VENDOR_PROVIDER_IDS: readonly string[] = [
   'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia', 'ollama', 'ollama-cloud', 'openai',
   'openai-codex', 'openai-codex-device', 'opencode-go', 'opencode-zen', 'openrouter', 'qianfan',
   'qwen-portal', 'refuseless', 'sakana', 'siliconflow', 'siliconflow-cn', 'singularityapi-dev',
-  'singularityapi-tech', 'stencil', 'stepfun', 'synthetic', 'together', 'typesafe',
+  'singularityapi-tech', 'stencil', 'stepfun', 'subq', 'synthetic', 'together', 'typesafe',
   'umans', 'venice', 'vercel-ai-gateway', 'vllm', 'wafer-serverless', 'xai', 'xai-oauth', 'xiaomi',
   'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp', 'yolo-auto', 'zai',
   'zhipu-coding-plan', 'zhipu', 'zenmux', 'qwen-oauth', 'ollama-chat',

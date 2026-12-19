@@ -62,6 +62,7 @@ export type OmpProviderApi =
   | 'workers-ai-systemone'
   | 'liquid-systemone'
   | 'nace-systemone'
+  | 'subq-systemone'
   | 'stencil-systemone'
   | 'typesafe';
 

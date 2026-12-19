@@ -15,6 +15,8 @@ export interface SchemaOption {
   value: string;
   label: string;
   description: string;
+  /** Upstream's option-level gate (`spotlightEnabled`, omp 19.8.3). */
+  condition?: string;
 }
 
 export interface SchemaUi {

@@ -300,6 +300,12 @@ export interface ExtensionUiDialogRequest {
    */
   approval?: boolean;
   /**
+   * omp 19.8.3 names the plan file on a PLAN-approval select (which also
+   * carries `approval: true`), so hosts can open it for review. Its presence
+   * separates a plan approval from a tool gate.
+   */
+  planFilePath?: string;
+  /**
    * Present only on the GROUPED `ask` request, which omp sends after
    * `set_ask_dialog {enabled:true}`: every question of one `ask` tool call in a
    * single frame, answered by one `answers` response instead of one `select`

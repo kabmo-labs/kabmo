@@ -23,6 +23,7 @@ import {
   type SessionCommandHost,
 } from './session-command-guards';
 
+import { planCommandPrompt } from '@kabmo-labs/kabmo-omp/mode-request';
 import { dispatchExtraCommand, EXTRA_COMMAND_TYPES } from './extra-commands';
 
 export type { SessionCommandHost } from './session-command-guards';
@@ -47,7 +48,10 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
       // command is just as meaningless as a fresh one. `streaming` keeps the
       // refusal from clearing a running turn's flags when the prompt was a
       // steer aimed at that turn.
-      if (refuseTuiOnlyPrompt(host, command.message, Boolean(command.streamingBehavior))) return null;
+      const message = typeof command.message === 'string'
+        ? (planCommandPrompt(command.message) ?? command.message)
+        : command.message;
+      if (refuseTuiOnlyPrompt(host, message, Boolean(command.streamingBehavior))) return null;
       // A rename the finished run asked for must be ON THE WIRE before this
       // prompt is: both are separate frames on one stdin, and a prompt admitted
       // first lets the rename name a conversation that has already moved on.
@@ -70,7 +74,7 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
       // (reproduced on mount: the plan-review `republish`). A slash command that
       // DOES open a turn is covered by the frames: its `agent_start` sets both
       // flags and writes the row itself, milliseconds later.
-      const looksLikeCommand = typeof command.message === 'string' && command.message.trimStart().startsWith('/');
+      const looksLikeCommand = typeof message === 'string' && message.trimStart().startsWith('/');
       // The live `stream` row starts with the DISPATCH, not with agent_start:
       // the spawn/ack round trip that precedes agent_start must not read as
       // "nothing happened" in the sidebar after the user hit send. Skipped
@@ -112,7 +116,7 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
         const images = toImageContents(command.images);
         const ack = await host.proc.sendCommand<{ agentInvoked?: boolean } | undefined>({
           type: 'prompt',
-          message: command.message as string,
+          message: message as string,
           ...(images ? { images } : {}),
           ...(streamingBehavior ? { streamingBehavior } : {}),
         }, promptAckTimeoutMs(command.images));
@@ -325,7 +329,11 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
         // only throw it away.
         if (type === 'abort_and_prompt') {
           refuseWhenBlockedOnDialog(host);
-          const result = await host.proc.sendCommand(command as { type: string }, STEER_ACK_TIMEOUT_MS);
+          const rewritten = typeof command.message === 'string'
+            ? planCommandPrompt(command.message)
+            : null;
+          const forwarded = rewritten ? { ...command, message: rewritten } : command;
+          const result = await host.proc.sendCommand(forwarded as { type: string }, STEER_ACK_TIMEOUT_MS);
           return result ?? null;
         }
         const result: unknown = await host.proc.sendCommand(command as { type: string });

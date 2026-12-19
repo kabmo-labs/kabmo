@@ -95,6 +95,26 @@ describe('soleToolCommand', () => {
     expect(soleToolCommand(tool)).toBeUndefined();
   });
 
+  test('a namespaced MCP server command is the member tool call', () => {
+    // omp 19.8.2 runs an MCP server above `mcp.namespaceThreshold` as one
+    // `mcp-<base>` bash command; the dispatch still names the member tool.
+    const dispatch = {
+      tool: 'mcp__codegraph_explore',
+      mode: 'execute' as const,
+      exitCode: 0,
+      args: { query: 'tool renderers', maxFiles: 8 },
+    };
+    const tool = bashCall('mcp-codegraph explore "tool renderers" --maxFiles 8', [dispatch]);
+    expect(soleToolCommand(tool)).toEqual({ dispatch, args: dispatch.args });
+    expect(soleToolCommand(bashCall('mcp-codegraph explore "q" | head -20', [dispatch]))).toBeUndefined();
+    expect(bashMcpCommand(bashCall('mcp-codegraph explore "q" | head -20', [dispatch]))).toEqual({
+      tool: 'mcp__codegraph_explore',
+      name: 'codegraph_explore',
+      args: dispatch.args,
+    });
+    expect(soleToolCommand(bashCall('mcp-codegraph explore "q" && echo done', [dispatch]))).toBeUndefined();
+  });
+
   test('inner details of the wrapped tool are surfaced, and absent otherwise', () => {
     const withInner = bashCall('resolve "x"', [{ ...EXECUTE, inner: { action: 'apply', reason: 'x' } }]);
     expect(soleInnerDetails(withInner)).toEqual({ action: 'apply', reason: 'x' });

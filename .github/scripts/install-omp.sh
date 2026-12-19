@@ -1852,8 +1852,94 @@ fi
 #
 # Not adopted, deliberately: Wrapped card GIF export, Tern/Spotlight UI and
 # host-side, omp-TUI or model-facing repairs.
+#
+# 19.8.3 (2026-12-19), carrying 19.8.1 and 19.8.2: the schema's `source` line
+# moves 709 -> 713 settings and the panel 536 -> 540 entries. Four panel rows
+# arrive: `live.provider` (enum auto/codex/stencil, default auto, providers /
+# Services), `mcp.namespaceThreshold` (number, default 12, tools / Discovery &
+# MCP), `steeringTarget` (enum steer/aside, default steer, interaction / Input)
+# and `tools.textToolCalls` (boolean, default true, context / Experimental).
+# `providers.stencilDeltaTunnel` is renamed to `providers.deltaTunnel` and its
+# value carries over. `spotlight.model`, `compaction.spotlightTargetTokens`,
+# `compaction.methodOrder` and `compaction.idleMethodOrder` now carry the
+# `spotlightEnabled` condition (upstream gates them on
+# `spotlight.experiment.enabled`, default off), and option-level conditions are
+# generated and filtered by the panel. `omp config list --json` answers 713 keys.
+#
+# `rpc-wire.schema.json` keeps 78 commands and grows 316 -> 319 definitions:
+# `AdvisorInfo`, `AdvisorModel`, `AdvisorStatus`, `planFilePath` on
+# `SelectUiRequest`, `local` on `HandoffParams` (and the `handoff` command doc
+# naming the model-free brief), the additive `get_state` fields `advisorEnabled`,
+# `advisors`, `dictationAvailable`, `extendedContextEnabled`, `computerActive`,
+# `fastModeSupported` and `planModeEnabled`, and the `BtwParams.inject` default
+# doc. `builtin-names.ts`, `model-roles.ts` and the slash registry's names are
+# unchanged; `/plan` gains a text-mode `handle` with `on` / `off` / `<task>`
+# syntax, so the RPC prompt path rewrites typed `/plan` prompts (including
+# `abort_and_prompt`) to `/kabmo-mode plan …` before omp's RpcPlanController can
+# bypass Kabmo's plan review. The extension alias follows the same grammar and
+# starts the first planning turn through omp's tracked `sendUserMessage`.
+#
+# Provider vocabulary: `subq` joins `VENDOR_PROVIDER_IDS`, `subq-systemone`
+# joins `PROVIDER_APIS` / `PROVIDER_API_LABELS` and the `models.yml` validator
+# (both read one exact ApiSchema table); `factory-droid` was removed upstream
+# and never had a Kabmo row. The `mcp.json` server-name grammar now accepts
+# colons and single internal spaces up to 100 characters (omp 19.8.1), mirrored
+# by `isValidServerName` in the config writer.
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - omp 19.8.3 plan approvals are approval-flagged `select` frames naming
+#     `planFilePath`; `isPlanApprovalFrame` separates them from tool gates, the
+#     dialog renders the plan title/path without the free-text field or
+#     "approve all for this session", and neither session approve-all nor the
+#     ask-card routing claims them.
+#   - omp 19.8.2 namespaced MCP servers above `mcp.namespaceThreshold` expose a
+#     single `mcp-<server>` bash command whose dispatch names the member
+#     `mcp__…` tool; the tool-command renderer detects the namespace word and
+#     keeps the MCP panel instead of a terminal.
+#   - omp 19.8.3 accepts a JSON-encoded operation inside the todo tool's `op`
+#     argument (up to three layers); the card parser unwraps it so badges and
+#     the `list` fallback match what the tool ran.
+#
+# Checked and needing no code: model and thinking changes apply on the next
+# message; Spotlight compaction/find/omp spot only run when the experiment is
+# on; `/fast` / `set_fast_mode` report `fastModeSupported` and the composer
+# forwards the toggle unchanged; `handoff`'s `local` option is not exposed by
+# Kabmo's context action; `btw` read-only tools are not adopted because Kabmo's
+# side child runs `--no-tools` deliberately; `/btw` inject defaulting, the
+# `omp-tool-view` bundle, `/login subq`, `/todo done|drop` with no argument,
+# background-task labels, the browser relay and model-picker price labels are
+# host/TUI/model-facing changes. `/plan` in `tui-only.ts` stays unguarded because
+# Kabmo owns the command and rewrites it before omp sees it.
+#
+# Not adopted, deliberately: `/btw` read-only tools in Kabmo's side child,
+# `handoff`'s model-free `local` mode, `<omp-tool-view>`, the Tern/Spotlight UI
+# and other host-side, omp-TUI or model-facing repairs.
+#
+# 19.8.4 (2026-12-19): the schema's `source` line moves 713 -> 714 settings and
+# the panel 540 -> 541 entries. `paste.autoFileThreshold` joins interaction /
+# Input as a number, default 2000, options 0 / 500 / 1000 / 2000 / 5000
+# ("Never" through "5000 lines"): pastes longer than this skip the large-paste
+# menu and save straight to a `local://` file, and 0 disables auto-saving.
+# `paste.largeMenuThreshold`'s description now points at it. Measured on 19.8.4:
+# `omp config list --json` answers 714 keys.
+#
+# `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.8.3 (78 commands, 319
+# definitions), as are `builtin-names.ts` and `model-roles.ts`. The slash
+# registry loses the TUI-only `/wrapped` entry: omp Wrapped (`/wrapped`,
+# `omp wrapped` and its yearly startup offer) is removed. `tui-only.ts` drops
+# the guard row and its test; no Kabmo surface used Wrapped.
+#
+# Checked and needing no code: the new paste threshold is a TUI composer
+# feature whose settings row is exposed through the regenerated schema;
+# `edit`'s stray-blank-line fix and `bash`/`eval`'s duplicate-file fix live
+# inside omp's own tools (the wire frames Kabmo renders are unchanged); Tern's
+# sharper read gallery is the TUI lightbox; `omp wrapped` is a CLI command, not
+# an RPC surface.
+#
+# Not adopted, deliberately: omp Wrapped (removed upstream), Tern's read-gallery
+# lightbox, and TUI-only large-paste controls.
 
-OMP_VERSION="${OMP_VERSION:-19.8.0}"
+OMP_VERSION="${OMP_VERSION:-19.8.4}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

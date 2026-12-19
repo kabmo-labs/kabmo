@@ -26,7 +26,7 @@
  */
 
 import { AlertTriangle } from 'lucide-preact';
-import { isApprovalGateFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
 
 interface ApprovalBodyProps {
   /** The frame's title — omp's whole approval prompt. */
@@ -35,10 +35,31 @@ interface ApprovalBodyProps {
   options?: readonly string[];
   /** omp 19.5.1's own marker on a permission `select` (see `isApprovalGateFrame`). */
   approval?: boolean;
+  /** omp 19.8.3's plan-approval discriminator; the plan file under review. */
+  planFilePath?: string;
 }
 
-export function ApprovalBody({ title, options, approval: approvalFlag }: ApprovalBodyProps) {
-  const prompt = isApprovalGateFrame({ title, options, approval: approvalFlag }) ? parseApprovalPrompt(title) : null;
+export function ApprovalBody({ title, options, approval: approvalFlag, planFilePath }: ApprovalBodyProps) {
+  // omp 19.8.3's plan approval packs the title and a preview of the plan into
+  // the select's title. The header is one truncated line, so the body carries
+  // the full prompt and the path to the plan file.
+  if (isPlanApprovalFrame({ approval: approvalFlag, planFilePath })) {
+    return (
+      <div className="space-y-2">
+        {title && (
+          <div className="whitespace-pre-wrap break-words rounded-xl border border-ink/10 bg-canvas/40 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink/80 select-text">
+            {title}
+          </div>
+        )}
+        {planFilePath && (
+          <div className="break-all rounded-xl border border-ink/10 bg-canvas/40 px-3.5 py-2 font-mono text-[11px] leading-relaxed text-ink/65 select-text">
+            {planFilePath}
+          </div>
+        )}
+      </div>
+    );
+  }
+  const prompt = isApprovalGateFrame({ title, options, approval: approvalFlag, planFilePath }) ? parseApprovalPrompt(title) : null;
   if (!prompt) return null;
 
   return (

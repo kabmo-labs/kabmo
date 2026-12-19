@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 709 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 714 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -1497,6 +1497,20 @@
         "description": "When you ask /btw for a steering prompt, it drafts one in <inject> tags, highlighted in the answer; Alt+I (app.btw.inject) sends it to the main session"
       }
     },
+    "steeringTarget": {
+      "type": "enum",
+      "default": "steer",
+      "values": [
+        "steer",
+        "aside"
+      ],
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Steering Target",
+        "description": "What Enter does while the agent works: steer sends the message to the agent; aside answers it right away in the agent's voice, from one side conversation per run, and steers the agent only with requests it must act on"
+      }
+    },
     "tui.vimMode": {
       "type": "boolean",
       "default": false,
@@ -1945,7 +1959,7 @@
         "tab": "interaction",
         "group": "Input",
         "label": "Large Paste Menu",
-        "description": "When a paste reaches this many lines, offer a menu to wrap it in a code block, wrap it in XML tags, or save it to a file. 0 disables the menu (large pastes still collapse to a chip).",
+        "description": "When a paste reaches this many lines, offer a menu to wrap it in a code block, wrap it in XML tags, or save it to a file. 0 disables the menu (large pastes still collapse to a chip); pastes over paste.autoFileThreshold lines skip the menu and save to a local:// file.",
         "options": [
           {
             "value": "0",
@@ -1966,6 +1980,38 @@
           {
             "value": "1000",
             "label": "1000 lines"
+          }
+        ]
+      }
+    },
+    "paste.autoFileThreshold": {
+      "type": "number",
+      "default": 2000,
+      "ui": {
+        "tab": "interaction",
+        "group": "Input",
+        "label": "Auto-file Large Pastes",
+        "description": "Pastes over this many lines skip the large-paste menu and save straight to a local:// file. 0 disables auto-saving.",
+        "options": [
+          {
+            "value": "0",
+            "label": "Never"
+          },
+          {
+            "value": "500",
+            "label": "500 lines"
+          },
+          {
+            "value": "1000",
+            "label": "1000 lines"
+          },
+          {
+            "value": "2000",
+            "label": "2000 lines"
+          },
+          {
+            "value": "5000",
+            "label": "5000 lines"
           }
         ]
       }
@@ -3960,14 +4006,14 @@
         "description": "Opt in for catalog-supported standard Responses models; model or request false disables it"
       }
     },
-    "providers.stencilDeltaTunnel": {
+    "providers.deltaTunnel": {
       "type": "boolean",
       "default": true,
       "ui": {
         "tab": "providers",
         "group": "Protocol",
-        "label": "Stencil Delta Tunnel",
-        "description": "Send omp pass requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it"
+        "label": "Delta Tunnel",
+        "description": "Send omp pass and auth-gateway requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it"
       }
     },
     "providers.openaiLiveSteering": {
@@ -4060,7 +4106,7 @@
         "tab": "providers",
         "group": "Protocol",
         "label": "Cache Warming",
-        "description": "Refresh the last request's prompt-cache entry shortly before it expires (Anthropic max_tokens 0 pre-warm, else a one-token replay)",
+        "description": "Refresh the last request's prompt-cache entry shortly before it expires (Anthropic max_tokens 0 pre-warm, else a capped replay)",
         "options": [
           {
             "value": "off",
@@ -4288,6 +4334,38 @@
         ]
       }
     },
+    "live.provider": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "codex",
+        "stencil"
+      ],
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Live Provider",
+        "description": "Service that runs live voice calls; live.endpoint overrides it",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto",
+            "description": "Codex with an OpenAI Codex login, else Stencil Cloud with a Stencil account"
+          },
+          {
+            "value": "codex",
+            "label": "Codex",
+            "description": "GPT-Live through your OpenAI Codex (ChatGPT) login"
+          },
+          {
+            "value": "stencil",
+            "label": "Stencil Cloud",
+            "description": "GPT-Live through Stencil Cloud, billed to your omp pass"
+          }
+        ]
+      }
+    },
     "live.voice": {
       "type": "string",
       "default": "",
@@ -4295,7 +4373,7 @@
         "tab": "providers",
         "group": "Services",
         "label": "Live Voice",
-        "description": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account. A custom live endpoint may take other names (set in config)",
+        "description": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin). Stencil Cloud and a custom live endpoint take other names (set in config)",
         "options": [
           {
             "value": "fathom",
@@ -4460,7 +4538,7 @@
         "tab": "providers",
         "group": "Services",
         "label": "Live Endpoint",
-        "description": "Base URL of an OpenAI Realtime WebRTC-compatible server (e.g. http://127.0.0.1:8080/v1) used for live voice instead of Codex; empty uses Codex"
+        "description": "Base URL of an OpenAI Realtime WebRTC-compatible server (e.g. http://127.0.0.1:8080/v1) used for live voice instead of Codex or Stencil Cloud; empty uses live.provider"
       }
     },
     "live.apiKey": {
@@ -5412,7 +5490,8 @@
           {
             "value": "spotlight",
             "label": "Spotlight",
-            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget"
+            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget",
+            "condition": "spotlightEnabled"
           },
           {
             "value": "shake",
@@ -5641,7 +5720,7 @@
         "tab": "context",
         "group": "Compaction",
         "label": "Idle Compaction Method Order",
-        "description": "Preferred fallback order for idle compaction; prefix-free methods (spotlight, shake, smolscan, snapcompact) defer to cold resumption while warm-prefix methods (remote, handoff, soft) run on the idle timer",
+        "description": "Preferred fallback order for idle compaction; prefix-free methods (such as shake, smolscan, snapcompact) defer to cold resumption while warm-prefix methods (remote, handoff, soft) run on the idle timer",
         "options": [
           {
             "value": "remote",
@@ -5661,7 +5740,8 @@
           {
             "value": "spotlight",
             "label": "Spotlight",
-            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget"
+            "description": "Rank conversation context against the followup query with Spotlight and progressively trim to budget",
+            "condition": "spotlightEnabled"
           },
           {
             "value": "shake",
@@ -5794,6 +5874,7 @@
         "group": "Compaction",
         "label": "Spotlight Target Tokens",
         "description": "Target token budget for Spotlight contextual compaction and progressive trimming",
+        "condition": "spotlightEnabled",
         "options": [
           {
             "value": "32000",
@@ -5858,6 +5939,16 @@
         "group": "Experimental",
         "label": "Snapcompact Tool Results",
         "description": "Experimental: render large tool results, the newest one included, as dense PNG image(s) instead of text (vision models only). Saves tokens on accumulated search and command output; read results stay text unless the model is known to edit exactly from images."
+      }
+    },
+    "tools.textToolCalls": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "context",
+        "group": "Experimental",
+        "label": "Run Tool Calls Written As Text",
+        "description": "Recover tool calls a model writes as text instead of calling the tool: DeepSeek, Kimi K2 and Qwen-on-Ollama calls, tool calling for models without tool support (see Tool Calling Mode), and edit payloads written in a reply. Warning: this recovery is not sound. A call the model repeats from a file, a web page or an image cannot always be told from one it meant, and may run. Turn it off to have such calls reported as failed instead; only the models above are affected"
       }
     },
     "tools.format": {
@@ -6847,7 +6938,7 @@
         "tab": "files",
         "group": "Editing",
         "label": "Recover Inline Edit Payloads",
-        "description": "Execute edit payloads the model emits as plain text by converting them into edit tool calls"
+        "description": "For models that write tool calls as text, run edit payloads the model writes as plain text by converting them into edit tool calls. Follows Run Tool Calls Written As Text, and shares its warning"
       }
     },
     "edit.blockAutoGenerated": {
@@ -10116,7 +10207,17 @@
         "tab": "tools",
         "group": "Discovery & MCP",
         "label": "MCP Eval Namespaces",
-        "description": "Expose each MCP server as an eval global (github.create_issue(...)) instead of top-level tools or tool commands"
+        "description": "Expose each MCP server as an eval global (github.create_issue(...)) instead of top-level tools or tool commands; servers over the namespace threshold get a namespace regardless"
+      }
+    },
+    "mcp.namespaceThreshold": {
+      "type": "number",
+      "default": 12,
+      "ui": {
+        "tab": "tools",
+        "group": "Discovery & MCP",
+        "label": "MCP Namespace Threshold",
+        "description": "Present an MCP server with more than this many tools as one namespace — an eval global and an mcp-<server> bash command — grouping its tools by shared name prefixes (auth_*, cloud_*); 0 disables"
       }
     },
     "mcp.builtinTransforms": {
@@ -10692,7 +10793,7 @@
         "tab": "tools",
         "group": "Developer",
         "label": "Spotlight Experiment",
-        "description": "Shape tool output and rank find results with Stencil Spotlight, and log each shaped result to the session"
+        "description": "Shape tool output, rank find results, and compact context with Stencil Spotlight, logging each shaped result to the session. Off, nothing calls Spotlight"
       }
     },
     "spotlight.model": {
@@ -10703,6 +10804,7 @@
         "group": "Developer",
         "label": "Spotlight Model",
         "description": "Ranker used by Spotlight. For a custom endpoint, set its model ID in spotlight.model.",
+        "condition": "spotlightEnabled",
         "options": [
           {
             "value": "whiskers-latest",

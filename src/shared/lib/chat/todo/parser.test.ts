@@ -194,6 +194,38 @@ describe('parseTodoData — an ACP agent’s flat list', () => {
     expect(parsed.progress).toMatchObject({ total: 4, completed: 1, closed: 2, inProgress: 1 });
   });
 
+  test('unwraps a JSON-encoded operation in input.op', () => {
+    const parsed = parseTodoData(
+      todoTool({
+        input: {
+          op: JSON.stringify({ op: 'init', list: [{ phase: 'Encoded', items: ['one'] }] }),
+        },
+        output: 'Initialized Todo List',
+        status: 'success',
+      }),
+    );
+    expect(parsed.opBadge).toBe('Initialized Todo List');
+    expect(parsed.groups[0].name).toBe('Encoded');
+    expect(parsed.groups[0].tasks.map((task) => task.content)).toEqual(['one']);
+  });
+
+  test('unwraps nested encoded operations and uses the decoded list fallback', () => {
+    const parsed = parseTodoData(
+      todoTool({
+        input: {
+          op: JSON.stringify({
+            op: JSON.stringify({ op: 'init', list: [{ phase: 'Nested', items: ['two'] }] }),
+          }),
+        },
+        output: '',
+        status: 'success',
+      }),
+    );
+    expect(parsed.opBadge).toBe('Initialized Todo List');
+    expect(parsed.groups[0].name).toBe('Nested');
+    expect(parsed.groups[0].tasks.map((task) => task.content)).toEqual(['two']);
+  });
+
   test('reads codex update_plan’s input.plan with step as the label', () => {
     const parsed = parseTodoData(
       todoTool({

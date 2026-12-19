@@ -72,6 +72,8 @@ export interface ModeApi {
     message: { customType: string; content: string; display?: boolean; details?: T },
     options?: { triggerTurn?: boolean; deliverAs?: string },
   ): void;
+  /** Official extension prompt path (omp's `sendUserMessage`). */
+  sendUserMessage?(content: string, options?: { triggerTurn?: boolean; deliverAs?: string }): Promise<void> | void;
   appendEntry?<T = unknown>(customType: string, data?: T): void;
   on?(event: string, handler: (event: unknown, ctx: ExtensionCtx) => unknown): void;
   registerCommand?(name: string, options: { description?: string; handler: (args: string, ctx: ExtensionCtx) => Promise<void> | void }): void;

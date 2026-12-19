@@ -244,6 +244,21 @@ describe('resolveToolRender — device, MCP and documentation calls', () => {
     expect(key({ name: 'mcp__sqlite_query' })).toBe('mcp');
   });
 
+  test('a namespaced MCP bash command is the MCP panel', () => {
+    expect(key({
+      name: 'bash',
+      input: { command: 'mcp-codegraph explore "tool renderers" --maxFiles 8' },
+      details: {
+        toolCommands: [{
+          tool: 'mcp__codegraph_explore',
+          mode: 'execute',
+          exitCode: 0,
+          args: { query: 'tool renderers', maxFiles: 8 },
+        }],
+      },
+    })).toBe('mcp');
+  });
+
   test('an MCP tool run through bash is the MCP panel, not a terminal', () => {
     // Measured on omp 19.4.8: the call arrives as `bash` with the MCP command
     // in its arguments and no `toolCommands` record.

@@ -148,6 +148,55 @@ beforeEach(() => {
   installPlanProposal(h.session, h.ctx, { clear: true });
 });
 
+describe('plan toggle and objective', () => {
+  test('toggle enters plan mode and leaves it on the next toggle', async () => {
+    const h = harness();
+    await dispatchPlan(h.api, h.session, h.ctx, 'toggle', '');
+    expect(h.session.getPlanModeState?.()?.enabled).toBe(true);
+    await dispatchPlan(h.api, h.session, h.ctx, 'toggle', '');
+    expect(h.session.getPlanModeState?.()?.enabled).toBeUndefined();
+    expect(planStateOf(h)).toEqual([true, false]);
+  });
+
+  test('an objective enters plan mode and becomes its first prompt', async () => {
+    const h = harness();
+    const prompts: string[] = [];
+    h.api.sendUserMessage = async (text) => {
+      prompts.push(text);
+    };
+    h.session.prompt = async () => {
+      throw new Error('session.prompt must not be used when sendUserMessage exists');
+    };
+    await dispatchPlan(h.api, h.session, h.ctx, 'on', '{"objective":"refactor the importer"}');
+    expect(h.session.getPlanModeState?.()?.enabled).toBe(true);
+    expect(prompts).toEqual(['refactor the importer']);
+  });
+
+  test('falls back to session.prompt when the child has no sendUserMessage', async () => {
+    const h = harness();
+    const prompts: string[] = [];
+    h.session.prompt = async (text) => {
+      prompts.push(text);
+      return undefined;
+    };
+    await dispatchPlan(h.api, h.session, h.ctx, 'on', '{"objective":"audit the queue"}');
+    expect(prompts).toEqual(['audit the queue']);
+  });
+
+  test('a goal refusal blocks the plan objective too', async () => {
+    const h = harness();
+    h.setGoal(GOAL, true);
+    const prompts: string[] = [];
+    h.api.sendUserMessage = async (text) => {
+      prompts.push(text);
+    };
+    await dispatchPlan(h.api, h.session, h.ctx, 'on', '{"objective":"refactor the importer"}');
+    expect(refusalReasons(h)).toHaveLength(1);
+    expect(refusalReasons(h)[0]).toContain('goal');
+    expect(prompts).toEqual([]);
+  });
+});
+
 describe('plan/goal mutual exclusion', () => {
   test('plan on is refused while a goal is live, and reports why', async () => {
     const h = harness();

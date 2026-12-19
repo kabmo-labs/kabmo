@@ -15,8 +15,19 @@ import { getAgentDir } from '@kabmo-labs/kabmo-omp/paths';
 
 export const MAX_MCP_CONFIG_BYTES = 512 * 1024;
 
-/** omp's own server-name grammar; a name outside it is refused by the CLI too. */
-export const SERVER_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+/**
+ * omp's own server-name grammar (19.8.1): one or more word/dot/colon/hyphen
+ * tokens joined by single spaces, capped at 100 characters. The pattern mirrors
+ * `mcp-schema.json`'s `propertyNames.pattern`, whose `(?![\s\S])` rejects a
+ * trailing newline that `$` would accept.
+ */
+export const SERVER_NAME = /^[A-Za-z0-9_.:-]+(?: [A-Za-z0-9_.:-]+)*(?![\s\S])/;
+export const SERVER_NAME_MAX_LENGTH = 100;
+
+/** Whether `name` is a server name omp's `mcp.json` schema accepts. */
+export function isValidServerName(name: string): boolean {
+  return name.length <= SERVER_NAME_MAX_LENGTH && SERVER_NAME.test(name);
+}
 
 export type McpServer = Record<string, unknown>;
 export type McpFile = Record<string, unknown> & {

@@ -150,6 +150,34 @@ describe('approve all for this session', () => {
     expect(sent).toEqual([{ approveAll: true }]);
   });
 
+  test('a plan approval shows the plan and never offers approve-all', async () => {
+    const sent: unknown[] = [];
+    const plan: ExtensionUiDialogRequest = {
+      type: 'extension_ui_request',
+      id: 'plan-1',
+      method: 'select',
+      approval: true,
+      planFilePath: '/tmp/refactor-plan.md',
+      title: 'Approve plan "Refactor" and start implementation?\n\nPreview line',
+      options: ['Approve and execute', 'Refine plan'],
+    };
+    await act(async () => {
+      render(h(ExtensionDialog, { request: plan, onRespond: (_request, response) => sent.push(response) }), container);
+    });
+    expect(container.textContent).toContain('Plan approval');
+    expect(container.textContent).toContain('/tmp/refactor-plan.md');
+    expect(container.textContent).toContain('Preview line');
+    expect(container.textContent).not.toContain('Approve all for this session');
+    expect(container.querySelector('input[type="text"]')).toBeNull();
+    const submit = [...container.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Select Option'));
+    expect(submit).toBeDefined();
+    await act(async () => {
+      submit!.click();
+    });
+    expect(sent).toEqual([{ value: 'Approve and execute' }]);
+  });
+
   test('an ask question does not offer it', () => {
     draw(QUESTION);
     expect(container.textContent).not.toContain('Approve all for this session');

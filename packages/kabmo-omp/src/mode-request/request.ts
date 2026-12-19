@@ -79,6 +79,26 @@ export function modeCommandPrompt(request: ModeRequest): string {
   return `/${KABMO_MODE_COMMAND} ${request.scope} ${request.action}${payload}`;
 }
 
+/** Rewrite a typed `/plan …` prompt to the extension's mode command, or
+ *  `null` when the text is not `/plan`.
+ *
+ *  omp 19.8.3 added a text-mode `/plan` builtin (`handle`), which the RPC
+ *  prompt path dispatches BEFORE `session.prompt()` and therefore before the
+ *  extension's own `plan` alias. Its `RpcPlanController` owns a separate plan
+ *  state and review flow, so a typed `/plan` would bypass Kabmo's plan review
+ *  and the composer's toggle. The dispatcher rewrites the prompt first: `/plan`
+ *  toggles, `/plan on` / `/plan off` set the mode, and `/plan <task>` enters
+ *  plan mode and sends the task as its first turn (omp's own 19.8.3 syntax). */
+export function planCommandPrompt(text: string): string | null {
+  const match = /^\s*\/plan(?=$|[\s:])([\s\S]*)$/i.exec(text);
+  if (!match) return null;
+  const args = (match[1] ?? '').replace(/^[\s:]+/, '').trim();
+  if (!args) return modeCommandPrompt({ scope: 'plan', action: 'toggle' });
+  const verb = args.toLowerCase();
+  if (verb === 'on' || verb === 'off') return modeCommandPrompt({ scope: 'plan', action: verb });
+  return modeCommandPrompt({ scope: 'plan', action: 'on', payload: { objective: args } });
+}
+
 /** A selection parsed from a client request body. Absent flags mean "off", so
  *  a partial body can never silently leave a mode on. */
 export function parseModeSelection(body: Record<string, unknown>): KabmoModeSelection {
