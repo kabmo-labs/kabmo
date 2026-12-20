@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.77.1](https://github.com/kabmo-labs/kabmo/compare/v0.77.0...v0.77.1) — 2026-12-20
+
+### Changed
+
+* remove idle CPU work from stats and background clocks ([1050eaf](https://github.com/kabmo-labs/kabmo/commit/1050eaf7bfbc47c99946df6c9407ab884dbbbf17)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **editor:** download unsupported files from their raw URL ([8e42747](https://github.com/kabmo-labs/kabmo/commit/8e42747a41ada55da3401635b7f1045714efe31a)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.77.0](https://github.com/kabmo-labs/kabmo/compare/v0.76.1...v0.77.0) — 2026-12-18
 
 ### Added
