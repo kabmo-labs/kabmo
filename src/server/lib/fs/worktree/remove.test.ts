@@ -186,10 +186,10 @@ describe('removeWorktree', () => {
     const repo = makeRepo('remove-order');
     const created = await createWorktree({ projectPath: repo, mode: 'new', branch: 'wt/order' }, createDeps());
 
-    // A child that simply waits: `await new Promise(() => {})` never settles, so
-    // the process stays alive without a timer a test would have to wait on.
+    // A child that simply waits: a long interval keeps the process alive, and
+    // unlike a pending top-level await it does not exit on Bun 1.5.
     const child = Bun.spawn({
-      cmd: ['bun', '-e', 'await new Promise(() => {});'],
+      cmd: ['bun', '-e', 'setInterval(() => {}, 60_000);'],
       cwd: created.path,
       stdin: 'ignore',
       stdout: 'ignore',

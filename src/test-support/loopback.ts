@@ -131,7 +131,7 @@ export function createLoopbackHarness(): LoopbackHarness {
 
   async function livePid(): Promise<number> {
     const child = Bun.spawn({
-      cmd: ['bun', '-e', 'await new Promise(() => {})'],
+      cmd: ['bun', '-e', 'setInterval(() => {}, 60_000)'],
       stdout: 'ignore',
       stderr: 'ignore',
     });
@@ -147,7 +147,7 @@ export function createLoopbackHarness(): LoopbackHarness {
     // ours. Production reads a PID out of a lock file written long before, so it
     // never sees that window — no fixed delay to guess at here.
     const child = Bun.spawn({
-      cmd: ['bun', '-e', 'console.log("ready"); await new Promise(() => {})', 'kabmo-holder'],
+      cmd: ['bun', '-e', 'console.log("ready"); setInterval(() => {}, 60_000)', 'kabmo-holder'],
       stdout: 'pipe',
       stderr: 'ignore',
     });

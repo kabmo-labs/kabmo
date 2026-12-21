@@ -24,7 +24,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="kabmo-ci-local:1.4.3"
+IMAGE="kabmo-ci-local:1.5.0"
 TASK="${1:-all}"
 
 # The gate image is `oven/bun` PLUS the tools the suite actually spawns.
@@ -45,7 +45,7 @@ ensure_image() {
   if docker image inspect "${IMAGE}" >/dev/null 2>&1; then return; fi
   echo "ci-local: building ${IMAGE} (once)..."
   docker build -q -t "${IMAGE}" -f - "${ROOT}" <<'DOCKERFILE'
-FROM oven/bun:1.4.3
+FROM oven/bun:1.5.0
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git make python3 procps \
  && rm -rf /var/lib/apt/lists/*

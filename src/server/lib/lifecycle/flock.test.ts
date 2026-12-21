@@ -55,7 +55,7 @@ async function spawnLockHolder(lockPath: string): Promise<Bun.Subprocess> {
     const mod = await import(${JSON.stringify(modulePath)});
     const handle = mod.tryFlock(${JSON.stringify(lockPath)});
     console.log(handle ? 'held' : 'denied');
-    await new Promise(() => {});
+    setInterval(() => {}, 60_000);
   `;
   const child = Bun.spawn({ cmd: ['bun', '-e', code], stdout: 'pipe', stderr: 'ignore' });
   children.push(child);

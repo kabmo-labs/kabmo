@@ -208,7 +208,7 @@ export async function holdLeaseInForeignProcess(sessionId: string): Promise<Fore
   const script = `
     const { holdSessionLease } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
     holdSessionLease(process.argv[1]);
-    await Promise.withResolvers().promise;
+    setInterval(() => {}, 60_000);
   `;
   const inner = `exec ${JSON.stringify(process.execPath)} -e '${script.replace(/'/g, `'\\''`)}' '${lease}'`;
   // The wrapper STAYS ALIVE as the holder's parent, and it does so without

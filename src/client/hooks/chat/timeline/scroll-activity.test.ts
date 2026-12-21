@@ -35,7 +35,7 @@ afterAll(() => {
 
 describe('timeline reader activity', () => {
   test('auto-follow waits while the pointer is on the transcript, then catches up', async () => {
-    fakeTimers.useFakeTimers();
+    fakeTimers.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     try {
       p.scrolled.length = 0;
       p.geometry.top = 0;

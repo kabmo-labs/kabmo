@@ -149,7 +149,7 @@ describe('timeline scroll', () => {
     // released by a timer here is a guard released mid-flight: the paging
     // trigger it was holding off then fires at the top of history, and the
     // window it pages is one the jump must outrun.
-    fakeTimers.useFakeTimers();
+    fakeTimers.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     await p.act(() => { scroll().jumpToBottom('smooth'); });
     expect(scroll().jumpActiveRef.current).toBe(true);
     await p.act(() => { fakeTimers.advanceTimersByTime(10_000); });

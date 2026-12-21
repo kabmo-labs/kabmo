@@ -7,7 +7,7 @@ on every run, so everything below is written as something a reviewer can check a
 
 ## 1. Setup and gates
 
-Bun is the only runtime. Bun 1.4 or newer (`engines.bun`); no `npm`, `npx`, `yarn` or `pnpm`, and
+Bun is the only runtime. Bun 1.5 or newer (`engines.bun`); no `npm`, `npx`, `yarn` or `pnpm`, and
 `bun.lock` is the only lockfile. Every tool otherwise reached through `npx` is reached through
 `bunx`; TypeScript entries run with `bun run <entry.ts>`.
 

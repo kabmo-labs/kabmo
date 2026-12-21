@@ -34,7 +34,14 @@ import { installDomGlobals, restoreDomGlobals } from '@/test-support/pristine-gl
 let container: HTMLElement;
 
 beforeAll(() => {
-  installDomGlobals(new Window({ url: 'http://localhost' }));
+  const win = new Window({ url: 'http://localhost' });
+  // `jest.useFakeTimers` patches the RUNNER's globals, while happy-dom captured
+  // its own bound copies when it was imported. Delegating at call time is what
+  // lets the hook's `window.setTimeout` be driven deterministically.
+  win.setTimeout = ((fn: () => void, ms?: number) =>
+    globalThis.setTimeout(fn, ms)) as unknown as typeof win.setTimeout;
+  win.clearTimeout = ((id?: number) => globalThis.clearTimeout(id)) as unknown as typeof win.clearTimeout;
+  installDomGlobals(win);
 });
 
 afterEach(() => {

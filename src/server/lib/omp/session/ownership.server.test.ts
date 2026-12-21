@@ -82,7 +82,7 @@ async function holdLeaseInChild(sessionId: string, lease = makeLeaseFile(session
   const script = `
     const { holdSessionLease } = await import('@kabmo-labs/kabmo-omp/session-runtime/lease-probe.server');
     holdSessionLease(process.argv[1]);
-    await Promise.withResolvers().promise;
+    setInterval(() => {}, 60_000);
   `;
   // The child must resolve the SAME lease directory this test uses, and
   // `Bun.env` mutations in the parent are NOT inherited by a spawn — the

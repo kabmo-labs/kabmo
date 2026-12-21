@@ -180,7 +180,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
 
       # semantic-release runs under Node, not Bun: it (and @semantic-release/npm,
       # which shells out to `npm version`) declares engines `^22.14 || >=24.10`,
@@ -319,7 +319,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -437,7 +437,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -805,7 +805,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
 
       - name: Setup Node
         uses: actions/setup-node@v7
