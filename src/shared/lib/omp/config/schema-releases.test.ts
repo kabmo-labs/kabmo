@@ -53,9 +53,9 @@ const absent = (keys: readonly string[]): void => {
 
 describe('OMP_SCHEMA release rows', () => {
   test('pins the current schema counts', () => {
-    // 19.8.4: 714 settings, 541 panel entries (`omp config list --json`).
-    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 714 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(541);
+    // 19.8.6: 717 settings, 544 panel entries (`omp config list --json`).
+    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 717 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(544);
   });
 
   test('18.x rows, defaults and retired keys', () => {
@@ -277,7 +277,7 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries['extensionHandlers.modeControl']?.ui.description).toContain('precise');
   });
 
-  test('19.7–19.8.4 rows, labels and conditions', () => {
+  test('19.7–19.8.6 rows, labels and conditions', () => {
     checkRows([
       // 19.7.0
       ['live.inputDevice', 'string', 'providers', 'Services', SKIP],
@@ -304,6 +304,12 @@ describe('OMP_SCHEMA release rows', () => {
       ['paste.autoFileThreshold', 'number', 'interaction', 'Input', 2000, {
         label: 'Auto-file Large Pastes', options: ['0', '500', '1000', '2000', '5000'],
       }],
+      // 19.8.5–19.8.6
+      ['display.requestStatusDelaySeconds', 'number', 'appearance', 'Display', 60,
+        { label: 'Request Status Delay', options: ['20', '30', '60', '120', '300'] }],
+      ['live.idleStopMinutes', 'number', 'providers', 'Services', 10,
+        { label: 'Live Idle Stop', options: ['0', '2', '5', '10', '15', '30', '60'] }],
+      ['task.promptCacheFanout', 'boolean', 'tasks', 'Subagents', false, { label: 'Share Subagent Prompt Cache Head' }],
     ]);
 
     absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep']);

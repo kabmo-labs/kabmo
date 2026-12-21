@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 714 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 717 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -1370,6 +1370,38 @@
         "group": "Display",
         "label": "Cache Miss Marker",
         "description": "Show a divider after an assistant turn whose request lost (missed) the prompt cache"
+      }
+    },
+    "display.requestStatusDelaySeconds": {
+      "type": "number",
+      "default": 60,
+      "ui": {
+        "tab": "appearance",
+        "group": "Display",
+        "label": "Request Status Delay",
+        "description": "Seconds a reply may show no progress before a line under it explains what its provider request is doing (waiting, retrying, or receiving no data)",
+        "options": [
+          {
+            "value": "20",
+            "label": "20 seconds"
+          },
+          {
+            "value": "30",
+            "label": "30 seconds"
+          },
+          {
+            "value": "60",
+            "label": "1 minute"
+          },
+          {
+            "value": "120",
+            "label": "2 minutes"
+          },
+          {
+            "value": "300",
+            "label": "5 minutes"
+          }
+        ]
       }
     },
     "display.shellVisualization": {
@@ -4579,6 +4611,46 @@
             "value": "display",
             "label": "Prevent Display Sleep",
             "description": "Also keep the display from idle-sleeping (macOS `caffeinate -i -d`)"
+          }
+        ]
+      }
+    },
+    "live.idleStopMinutes": {
+      "type": "number",
+      "default": 10,
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Live Idle Stop",
+        "description": "End a live call whose audio runs on this machine or a Tern viewer after this many minutes without speech or agent work (a muted call still bills by the minute); 0 keeps calls open until you end them",
+        "options": [
+          {
+            "value": "0",
+            "label": "Never"
+          },
+          {
+            "value": "2",
+            "label": "2 minutes"
+          },
+          {
+            "value": "5",
+            "label": "5 minutes"
+          },
+          {
+            "value": "10",
+            "label": "10 minutes"
+          },
+          {
+            "value": "15",
+            "label": "15 minutes"
+          },
+          {
+            "value": "30",
+            "label": "30 minutes"
+          },
+          {
+            "value": "60",
+            "label": "1 hour"
           }
         ]
       }
@@ -9475,6 +9547,16 @@
             "description": "Maximum reasoning the model supports"
           }
         ]
+      }
+    },
+    "task.promptCacheFanout": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "tasks",
+        "group": "Subagents",
+        "label": "Share Subagent Prompt Cache Head",
+        "description": "Subagents started together on OpenAI GPT-5.6+ let the first one write their shared system prompt to the prompt cache; the others wait for its first output, then read it"
       }
     },
     "task.prewalk": {

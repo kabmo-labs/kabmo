@@ -1938,8 +1938,42 @@ fi
 #
 # Not adopted, deliberately: omp Wrapped (removed upstream), Tern's read-gallery
 # lightbox, and TUI-only large-paste controls.
+#
+# 19.8.5–19.8.6 (2026-12-20): the schema's `source` line moves 714 -> 717
+# settings and the panel 541 -> 544 entries. Three panel rows arrive:
+# `display.requestStatusDelaySeconds` (number, appearance / Display, default
+# 60, options 20 / 30 / 60 / 120 / 300), `live.idleStopMinutes` (number,
+# providers / Services, default 10, options 0 / 2 / 5 / 10 / 15 / 30 / 60)
+# and `task.promptCacheFanout` (boolean, tasks / Subagents, default false).
+# Measured on 19.8.6: `omp config list --json` answers 717 keys.
+#
+# `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.8.4 (78 commands, 319
+# definitions), as are `builtin-names.ts`, `model-roles.ts`, the slash
+# registry and the provider/auth rule set.
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - omp 19.8.5 added `options.modeSwitch` to `AgentSession.setActiveToolsByName`:
+#     a mode switch forces a head fold even while the prompt cache is warm, so
+#     the `goal` tool is declared on the next request mid-conversation. Kabmo's
+#     `/kabmo-mode goal create` spoke only the extension API's `setActiveTools`,
+#     which drops the option; `ensureGoalTool` now calls the session method with
+#     `{ modeSwitch: true }` when present and keeps `api.setActiveTools` as the
+#     fallback for a build that lacks it. Plan mode is already folded by omp's
+#     own `setPlanModeState`.
+#
+# Checked and needing no code: 19.8.6's image eviction memory and 19.8.5's
+# snapcompact sent-form memory live in omp's provider transform; subagent
+# thinking capped at the parent's effort is omp's task executor; the stalled
+# request line (display.requestStatusDelaySeconds) is the TUI transcript (Kabmo
+# draws its own run state); `/live` idle stop is TUI-only here (the settings
+# row is exposed); `modelOverrides` `*` wildcard keys are read by omp's model
+# registry (Kabmo writes exact ids and narrows its readers); OTEL Judgment
+# attributes are env-driven; SQLite bigint reads, browser attach exact match,
+# LSP rename document opening, Tern ask links/plan-review scroll, streaming
+# output multi-byte edges and the `!`/`$` command tail fix for `/restart` are
+# host-side, TUI or model-facing.
 
-OMP_VERSION="${OMP_VERSION:-19.8.4}"
+OMP_VERSION="${OMP_VERSION:-19.8.6}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
