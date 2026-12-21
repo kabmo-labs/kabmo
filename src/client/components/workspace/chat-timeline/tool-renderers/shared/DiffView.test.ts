@@ -76,11 +76,17 @@ async function mount(text = EXCERPT) {
     render(h(DiffView, { text, path: 'src/x.ts' }), container);
   });
   // The assertions below are about the mounted view, not the fallback text:
-  // settle the lazy chunk, then let Preact's retry render flush.
+  // settle the lazy chunk, then let Preact's retry render flush. `act` captures
+  // Preact's debounce queue, so a suspension that resolves between flushes
+  // needs another `act` to drain — one fixed flush passed when the chunk was
+  // still loading and failed in the full Ubuntu suite once it was warm.
   await act(async () => {
     await MERGE_VIEW;
   });
-  await act(async () => {});
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await act(async () => {});
+    if (container.querySelector('[data-code-surface]')) break;
+  }
   return container;
 }
 
