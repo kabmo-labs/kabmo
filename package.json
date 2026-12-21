@@ -84,7 +84,7 @@
     "@shikijs/themes": "^4.4.3",
     "@tailwindcss/postcss": "^4.1.14",
     "dompurify": "^3.4.15",
-    "elysia": "^1.4.30",
+    "elysia": "^1.4.34",
     "ghostty-web": "0.4.0-next.21.g640db46",
     "jsonc-parser": "^3.3.1",
     "katex": "^0.18.7",
