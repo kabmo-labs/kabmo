@@ -69,20 +69,21 @@ const EXCERPT = Array.from({ length: 120 }, (_, i) => `${i + 1}|line ${i + 1}`).
 const MERGE_VIEW = import('@/client/components/workspace/diff-panel/MergeDiffView');
 
 async function mount(text = EXCERPT) {
+  // Resolve the chunk BEFORE rendering, so the lazy loader's own `import()`
+  // hits an already-evaluated module instead of racing its separate in-flight
+  // load. In the full Ubuntu suite the second load was still pending while the
+  // old two-flush `act` finished, leaving the fallback mounted and the host
+  // marker null; waiting on the module promise alone did not cover it.
+  await MERGE_VIEW;
   container = document.createElement('div');
   document.body.appendChild(container);
   mounted.push(container);
   await act(async () => {
     render(h(DiffView, { text, path: 'src/x.ts' }), container);
   });
-  // The assertions below are about the mounted view, not the fallback text:
-  // settle the lazy chunk, then let Preact's retry render flush. `act` captures
-  // Preact's debounce queue, so a suspension that resolves between flushes
-  // needs another `act` to drain — one fixed flush passed when the chunk was
-  // still loading and failed in the full Ubuntu suite once it was warm.
-  await act(async () => {
-    await MERGE_VIEW;
-  });
+  // The assertions below are about the mounted view, not the fallback text.
+  // `act` captures Preact's debounce queue, so a suspension resolved between
+  // flushes needs another `act` to drain it.
   for (let attempt = 0; attempt < 10; attempt++) {
     await act(async () => {});
     if (container.querySelector('[data-code-surface]')) break;
