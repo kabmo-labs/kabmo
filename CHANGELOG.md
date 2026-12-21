@@ -4,6 +4,12 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.77.3](https://github.com/kabmo-labs/kabmo/compare/v0.77.2...v0.77.3) — 2026-12-21
+
+### Fixed
+
+* **android:** render PDFs with pdf.js when WebView has no PDF viewer ([5843a39](https://github.com/kabmo-labs/kabmo/commit/5843a397000b2bedea2308ba9371882bdf775538)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.77.2](https://github.com/kabmo-labs/kabmo/compare/v0.77.1...v0.77.2) — 2026-12-21
 
 ### Changed
