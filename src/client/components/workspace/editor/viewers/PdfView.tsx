@@ -4,14 +4,13 @@
  */
 
 /**
- * A PDF, drawn by the browser's own viewer in an `<iframe>`.
+ * A PDF, drawn by the browser's own viewer in an `<iframe>` where the engine
+ * has one — and by the lazy pdf.js fallback where it does not.
  *
- * The alternative was a JavaScript renderer (pdf.js) and it was measured and
- * rejected: it costs a ~512 KB gzip bundle plus a worker chunk to re-implement
- * scrolling, page navigation, text selection, find, zoom and print that Chrome
- * already ships. The Kabmo runs in Chromium (and the phone browsers all
- * render PDFs natively), so the native viewer is strictly better here — zero
- * bundle, every affordance, and a rendering path that is not ours to maintain.
+ * Chrome, Safari, Firefox and WKWebView render a PDF in an iframe natively, so
+ * the browser path stays zero-bundle and keeps the native affordances. Android's
+ * WebView has no PDF plugin: the iframe stayed blank, which is why the Android
+ * shell gets pdf.js (`PdfJsView`) instead of a dead frame.
  *
  * The `sandbox` attribute is deliberately ABSENT. It would be the reflex, but a
  * sandboxed frame is treated as an opaque origin and Chrome's PDF plugin
@@ -21,10 +20,16 @@
  * page, so there is nothing a sandbox would be protecting against.
  */
 
+import { Suspense, lazy } from 'preact/compat';
 import { Loader2 } from 'lucide-preact';
 import type { ByteSource } from '@/client/components/workspace/editor/viewers/bytes';
 import { useByteUrl } from '@/client/components/workspace/editor/viewers/use-byte-url';
 import { ViewerError } from '@/client/components/workspace/editor/viewers/ViewerError';
+import { pdfViewerFallbackNeeded } from '@/client/components/workspace/editor/viewers/pdf-support';
+
+const PdfJsView = lazy(() =>
+  import('@/client/components/workspace/editor/viewers/PdfJsView').then((m) => ({ default: m.PdfJsView })),
+);
 
 interface PdfViewProps {
   source: ByteSource;
@@ -32,7 +37,7 @@ interface PdfViewProps {
   revision?: number;
 }
 
-export function PdfView({ source, name, revision = 0 }: PdfViewProps) {
+function NativePdfView({ source, name, revision = 0 }: PdfViewProps) {
   const { url, loading, error } = useByteUrl(source, revision);
 
   if (error) return <ViewerError name={name} message={error} />;
@@ -53,4 +58,22 @@ export function PdfView({ source, name, revision = 0 }: PdfViewProps) {
       className="h-full w-full flex-1 border-0 bg-paper"
     />
   );
+}
+
+export function PdfView(props: PdfViewProps) {
+  if (pdfViewerFallbackNeeded()) {
+    return (
+      <Suspense
+        fallback={(
+          <div className="flex flex-1 items-center justify-center gap-2 text-xs text-ink/40">
+            <Loader2 size={14} className="animate-spin" />
+            <span>Loading PDF…</span>
+          </div>
+        )}
+      >
+        <PdfJsView source={props.source} name={props.name} revision={props.revision} />
+      </Suspense>
+    );
+  }
+  return <NativePdfView {...props} />;
 }

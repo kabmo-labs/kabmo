@@ -94,6 +94,7 @@
     "marked-footnote": "^1.4.0",
     "marked-linkify-it": "^4.0.2",
     "mermaid": "^12.0.0",
+    "pdfjs-dist": "4.10.38",
     "postcss": "^8.5.16",
     "preact": "^11.3.0",
     "qrcode-generator": "^2.0.4",
