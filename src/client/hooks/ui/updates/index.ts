@@ -277,6 +277,8 @@ export function useUpdates(options: UseUpdatesOptions = {}): UseUpdatesResult {
    * one the mount check used to strand.
    */
   useEffect(() => {
+    const win = globalThis.window;
+    const doc = globalThis.document;
     const recheck = () => {
       if (document.visibilityState === 'hidden') return;
       if (Date.now() - lastCheckAtRef.current < UPDATE_RECHECK_MIN_GAP_MS) return;
@@ -291,9 +293,9 @@ export function useUpdates(options: UseUpdatesOptions = {}): UseUpdatesResult {
     const timer = window.setInterval(recheck, UPDATE_RECHECK_INTERVAL_MS);
 
     return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('focus', recheck);
-      window.clearInterval(timer);
+      doc.removeEventListener('visibilitychange', onVisibilityChange);
+      win.removeEventListener('focus', recheck);
+      win.clearInterval(timer);
     };
   }, [check]);
 

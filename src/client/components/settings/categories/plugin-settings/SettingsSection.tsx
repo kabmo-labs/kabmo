@@ -199,7 +199,11 @@ function SettingInput({
 
   return (
     <input
-      type={spec.type === 'number' ? 'number' : spec.secret ? 'password' : 'text'}
+      {...(spec.type === 'number'
+        ? { type: 'number' as const }
+        : spec.secret
+          ? { type: 'password' as const }
+          : { type: 'text' as const })}
       value={value}
       disabled={disabled}
       spellcheck={false}

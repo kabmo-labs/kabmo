@@ -71,7 +71,7 @@ export function Group(props: {
   orientation: GroupOrientation;
   id?: string;
   /** The group's own element, for measuring the area its panels share. */
-  groupRef?: RefObject<HTMLDivElement>;
+  groupRef?: RefObject<HTMLDivElement | null>;
   onLayoutChanged?: LayoutChangedHandler;
   className?: string;
   children: ComponentChildren;
@@ -151,8 +151,9 @@ export function Panel(props: {
   // first paint is already the width the user will see.
   const [transitionReady, setTransitionReady] = useState(false);
   useEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     const frame = requestAnimationFrame(() => setTransitionReady(true));
-    return () => cancelAnimationFrame(frame);
+    return () => cancelFrame?.(frame);
   }, []);
 
   const { durationMs, settling } = usePanelMotion(collapsed, defaultSize, transitionMs, filler);
@@ -245,24 +246,24 @@ export function Panel(props: {
         flex: collapsed ? '0 0 0%' : '1 1 0%',
         // The filler keeps its floor on the group's axis (and none across it,
         // where it is sized by the container): see the group model note above.
-        minWidth: orientation === 'horizontal' ? (collapsed ? 0 : minPx) : 0,
-        minHeight: orientation === 'horizontal' ? 0 : collapsed ? 0 : minPx,
+        minWidth: orientation === 'horizontal' ? (collapsed ? '0px' : `${minPx}px`) : '0px',
+        minHeight: orientation === 'horizontal' ? '0px' : collapsed ? '0px' : `${minPx}px`,
         overflow: 'hidden',
         position: 'relative',
       }
     : {
         flex: '0 1 auto',
-        width: orientation === 'horizontal' ? (collapsed ? 0 : sizePx ?? undefined) : undefined,
-        height: orientation === 'horizontal' ? undefined : collapsed ? 0 : sizePx ?? undefined,
+        width: orientation === 'horizontal' ? (collapsed ? '0px' : sizePx != null ? `${sizePx}px` : undefined) : undefined,
+        height: orientation === 'horizontal' ? undefined : collapsed ? '0px' : sizePx != null ? `${sizePx}px` : undefined,
         // The view's floor is a real CSS floor while OPEN (it is what pushes a
         // shrinking window into the panel instead of collapsing the filler).
         // During a toggle it must not beat the width it is animating, so it is
         // interpolated with the same duration and easing as the width.
-        minWidth: orientation === 'horizontal' ? (collapsed ? 0 : minPx) : undefined,
-        minHeight: orientation === 'horizontal' ? undefined : collapsed ? 0 : minPx,
+        minWidth: orientation === 'horizontal' ? (collapsed ? '0px' : `${minPx}px`) : undefined,
+        minHeight: orientation === 'horizontal' ? undefined : collapsed ? '0px' : `${minPx}px`,
         // A max clamps DOWN. Keeping the open max through the toggle is what
         // lets the width travel; it is re-applied once the motion settles.
-        maxWidth: maxSize != null && !settling ? maxPx : undefined,
+        maxWidth: maxSize != null && !settling ? `${maxPx}px` : undefined,
         // A drag re-applies the real width at most every RESIZE_FOLLOW_INTERVAL_MS
         // (see useSeparatorDrag), and this transition is what makes those steps
         // read as one movement. It also carries a panel to its remembered width

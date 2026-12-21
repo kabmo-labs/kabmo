@@ -101,8 +101,8 @@ export function VisibilityMenu({
         role="menu"
         aria-label={`${title} visibility`}
         style={{
-          top: pos?.top ?? anchor.bottom + 4,
-          left: pos?.left ?? anchor.left,
+          top: `${pos?.top ?? anchor.bottom + 4}px`,
+          left: `${pos?.left ?? anchor.left}px`,
           // Hidden for the single pre-measure render; `useLayoutEffect` settles
           // the position before the browser paints, so this never flashes.
           visibility: pos ? 'visible' : 'hidden',

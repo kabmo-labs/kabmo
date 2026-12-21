@@ -47,7 +47,7 @@ code imports, and this is the only form that does so without breaking the instal
 
 ```json
 {
-  "dependencies": { "preact": "^10.29.8" },
+  "dependencies": { "preact": "^11.3.0" },
   "peerDependencies": { "@kabmo-labs/kabmo-sdk": "*", "@kabmo-labs/kabmo-ui": "*" },
   "peerDependenciesMeta": {
     "@kabmo-labs/kabmo-sdk": { "optional": true },
@@ -399,7 +399,7 @@ their positions are decided by the registrations the bundle makes when it loads.
     "capabilities": ["panel"]
   },
   "devDependencies": {
-    "preact": "^10.29.8",
+    "preact": "^11.3.0",
     "@kabmo-labs/kabmo-sdk": "*",
     "@kabmo-labs/kabmo-ui": "*"
   }

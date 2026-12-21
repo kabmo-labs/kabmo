@@ -49,6 +49,7 @@ export function ReviewPopover({ block, verdict, note, anchor, onSave, onRemove, 
   }, []);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       // `stopPropagation`, not `preventDefault`: Escape is also the panel's own
@@ -58,7 +59,7 @@ export function ReviewPopover({ block, verdict, note, anchor, onSave, onRemove, 
     };
     // Capture, so the panel's own keydown handler cannot consume it first.
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => win.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
   const submit = (chosen: BlockVerdict) => onSave(chosen, field.current?.value ?? note);

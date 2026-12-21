@@ -78,6 +78,7 @@ export function ControlsBar({
    * because a fixed element no longer occupies it.
    */
   useLayoutEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     const bar = barRef.current;
     if (!bar || !pinned) return;
     const view = bar.ownerDocument.defaultView;
@@ -115,7 +116,7 @@ export function ControlsBar({
       });
     }
     return () => {
-      cancelAnimationFrame(frame);
+      cancelFrame?.(frame);
       bar.style.position = '';
       bar.style.left = '';
       bar.style.top = '';

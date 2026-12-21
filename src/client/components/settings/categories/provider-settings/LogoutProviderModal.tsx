@@ -50,13 +50,14 @@ export function LogoutProviderModal({ isOpen, provider, onClose, onSignedOut }: 
   }, [isOpen, provider]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || busyId !== null) return;
       e.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, busyId]);
 
   if (!isOpen || !provider) return null;

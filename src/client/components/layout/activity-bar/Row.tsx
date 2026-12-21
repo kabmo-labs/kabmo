@@ -89,7 +89,7 @@ export function RailRow({
             <span
               aria-hidden="true"
               data-panel-rail-cap="top"
-              style={{ top: -1 }}
+              style={{ top: '-1px' }}
               className="pointer-events-none absolute inset-x-0 h-px bg-ink/10"
             />
           ) : null}

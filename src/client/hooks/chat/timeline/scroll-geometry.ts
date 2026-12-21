@@ -76,6 +76,7 @@ export function useTimelineGeometryPin({
   syncFollowBottom,
 }: TimelineGeometryPinDeps): void {
   useEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     syncFollowBottom();
     if (typeof ResizeObserver === 'undefined') return;
     const container = scrollNode;
@@ -112,7 +113,7 @@ export function useTimelineGeometryPin({
     if (contentNode) observer.observe(contentNode);
     return () => {
       observer.disconnect();
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) cancelFrame?.(frame);
     };
   }, [contentNode, scrollNode, followRef, readerActiveRef, jumpActiveRef, skipTailPinRef, pinToBottom, syncFollowBottom]);
 }

@@ -51,7 +51,7 @@ export interface RightPanelGeometryArgs {
 
 export interface RightPanelGeometry {
   /** The measured group, for the resizer's own `onLayoutChanged`. */
-  groupRef: RefObject<HTMLDivElement>;
+  groupRef: RefObject<HTMLDivElement | null>;
   available: number | null;
   /** The area is moving, so a panel follows instantly instead of animating. */
   snapResize: boolean;

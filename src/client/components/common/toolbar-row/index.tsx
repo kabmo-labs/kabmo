@@ -198,6 +198,7 @@ function OverflowMenu({ actions }: { actions: ToolbarOverflowAction[] }) {
   // a menu row would read as "outside", close the menu, and the `click` would
   // never reach the button. That is the same dead menu in a new shape.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onPointerDown = (event: globalThis.MouseEvent | globalThis.TouchEvent) => {
       const target = event.target as Node;
@@ -207,18 +208,19 @@ function OverflowMenu({ actions }: { actions: ToolbarOverflowAction[] }) {
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('touchstart', onPointerDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('touchstart', onPointerDown);
+      doc.removeEventListener('mousedown', onPointerDown);
+      doc.removeEventListener('touchstart', onPointerDown);
     };
   }, [open]);
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   // Measured before paint, and re-measured when the row's own size changes: the
@@ -262,8 +264,8 @@ function OverflowMenu({ actions }: { actions: ToolbarOverflowAction[] }) {
             ref={menuRef}
             role="menu"
             style={{
-              top: position?.top ?? 0,
-              left: position?.left ?? 0,
+              top: `${position?.top ?? 0}px`,
+              left: `${position?.left ?? 0}px`,
               // Hidden for the single pre-measure render; the layout effect
               // settles the position before the browser paints.
               visibility: position ? 'visible' : 'hidden',

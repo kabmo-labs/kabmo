@@ -60,9 +60,10 @@ export function NotificationPermissionDialog() {
   // The fix happens in the system settings; re-read when the user comes back
   // rather than making them reload the console.
   useEffect(() => {
+    const win = globalThis.window;
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => win.removeEventListener('focus', onFocus);
   }, [refresh]);
 
   if (dismissed || (grant !== 'denied' && grant !== 'notDetermined') || !systemNotificationsActive()) {

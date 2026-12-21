@@ -146,8 +146,9 @@ function useContentScripts(): void {
   // Window teardown: nothing else runs a disposer on an unload, and a script
   // holding listeners past it leaks them into whatever replaces the document.
   useEffect(() => {
+    const win = globalThis.window;
     const onUnload = () => void unmountAllContentScripts();
     window.addEventListener('pagehide', onUnload);
-    return () => window.removeEventListener('pagehide', onUnload);
+    return () => win.removeEventListener('pagehide', onUnload);
   }, []);
 }

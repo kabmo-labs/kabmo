@@ -19,7 +19,7 @@ import type { FileCreate } from '@/client/hooks/workspace/file-create';
 
 export interface RootOverlaysProps {
   menu: { x: number; y: number } | null;
-  menuRef: RefObject<HTMLDivElement>;
+  menuRef: RefObject<HTMLDivElement | null>;
   /** The clipboard label the root's Paste row shows, or null when it cannot land. */
   pasteLabel: string | null;
   busy: boolean;

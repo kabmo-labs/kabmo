@@ -282,7 +282,7 @@ export function ActivityBar({
         className={`flex-shrink-0 bg-canvas/60 flex flex-col items-center z-10 ${
           dropActive ? 'ring-1 ring-inset ring-ink/40 bg-ink/5' : ''
         }`}
-        style={{ width: ACTIVITY_BAR_WIDTH_PX }}
+        style={{ width: `${ACTIVITY_BAR_WIDTH_PX}px` }}
       >
         <div className="flex flex-col items-center w-full">
           {drawn.map((panel, index) => {

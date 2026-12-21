@@ -18,9 +18,10 @@ import { useRpc } from '@kabmo-labs/kabmo-ui';
 function useDocumentVisible(): boolean {
   const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
   useEffect(() => {
+    const doc = globalThis.document;
     const onChange = () => setVisible(document.visibilityState !== 'hidden');
     document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
+    return () => doc.removeEventListener('visibilitychange', onChange);
   }, []);
   return visible;
 }
@@ -32,6 +33,7 @@ export function useStatsWatch(active: boolean): ReturnType<typeof useRpc>['error
   const armed = active && visible;
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!armed) return;
     let released = false;
     const release = () => {
@@ -52,8 +54,8 @@ export function useStatsWatch(active: boolean): ReturnType<typeof useRpc>['error
     window.addEventListener('pageshow', onPageShow);
     void watch.call(undefined);
     return () => {
-      window.removeEventListener('pagehide', onPageHide);
-      window.removeEventListener('pageshow', onPageShow);
+      win.removeEventListener('pagehide', onPageHide);
+      win.removeEventListener('pageshow', onPageShow);
       release();
     };
     // `call` is stable per method+plugin; the effect keys on what it means.

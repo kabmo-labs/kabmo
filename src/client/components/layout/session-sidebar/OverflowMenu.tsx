@@ -63,12 +63,13 @@ export function ToolbarOverflowMenu({
 
   // Escape closes the menu from anywhere, including while a row has focus.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   const run = (action: OverflowAction) => {

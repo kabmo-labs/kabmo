@@ -26,7 +26,7 @@ import { popoverMetrics, type PopoverSize } from '@/client/components/workspace/
  *   trigger the card grows upward from, and that trigger's nearest
  *   `[data-composer-style]` is the PANEL the card must stay inside.
  */
-export function usePopoverSize(panelRef: RefObject<HTMLElement>): PopoverSize {
+export function usePopoverSize(panelRef: RefObject<HTMLElement | null>): PopoverSize {
   // The FIRST frame's size, before the layout effect measures anything. Taken
   // from `popoverMetrics` rather than written out again, so the caps are stated
   // once and a stale pair here cannot flash a card the rule would not allow.
@@ -39,6 +39,7 @@ export function usePopoverSize(panelRef: RefObject<HTMLElement>): PopoverSize {
   }));
 
   useLayoutEffect(() => {
+    const win = globalThis.window;
     // The TRIGGER's box, not the card's: the card grows upward from the trigger,
     // so measuring the card would feed its own height back into the cap.
     const anchorEl = panelRef.current?.closest('[data-model-dropdown-root]') ?? null;
@@ -78,9 +79,9 @@ export function usePopoverSize(panelRef: RefObject<HTMLElement>): PopoverSize {
     if (containerEl) observer?.observe(containerEl);
 
     return () => {
-      window.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('scroll', measure);
+      win.removeEventListener('resize', measure);
+      win.visualViewport?.removeEventListener('resize', measure);
+      win.visualViewport?.removeEventListener('scroll', measure);
       observer?.disconnect();
     };
   }, [panelRef]);

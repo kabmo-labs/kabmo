@@ -82,7 +82,7 @@ export function HarnessGlyph({ harness, size = 12, className = '', inherit = fal
         data-harness={descriptor.id}
         role={decorative ? undefined : 'img'}
         aria-hidden={decorative ? 'true' : undefined}
-        style={{ width: size, height: size, fontSize: Math.max(7, Math.round(size * 0.62)) }}
+        style={{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.max(7, Math.round(size * 0.62))}px` }}
       >
         {descriptor.initial}
       </span>
@@ -96,7 +96,7 @@ export function HarnessGlyph({ harness, size = 12, className = '', inherit = fal
       data-harness={descriptor.id}
       role={decorative ? undefined : 'img'}
       aria-hidden={decorative ? 'true' : undefined}
-      style={{ width: size, height: size }}
+      style={{ width: `${size}px`, height: `${size}px` }}
     >
       {/* Cropped to the INK, not to the source box. Every mark is drawn at the
           same `size`, and a viewport is not a mark: omp fills 62.5% of its 64x64

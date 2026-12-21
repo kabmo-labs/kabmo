@@ -136,12 +136,14 @@ export function useVerifiedInlineFiles(references: readonly InlineFileReference[
   // exists. Retry once the message stops changing, and again when the reader
   // comes back to the window (a file created by another tool or process).
   useEffect(() => {
+    const win = globalThis.window;
+    const doc = globalThis.document;
     const onAttention = () => reprobeMissing();
     window.addEventListener('focus', onAttention);
     document.addEventListener('visibilitychange', onAttention);
     return () => {
-      window.removeEventListener('focus', onAttention);
-      document.removeEventListener('visibilitychange', onAttention);
+      win.removeEventListener('focus', onAttention);
+      doc.removeEventListener('visibilitychange', onAttention);
     };
   }, []);
   useEffect(() => {

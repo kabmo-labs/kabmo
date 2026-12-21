@@ -60,12 +60,13 @@ export function useEditorTheme(): EditorThemeState {
   const [id, setId] = useState<string>(currentEditorThemeId);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<string>).detail;
       setId(detail || currentEditorThemeId());
     };
     window.addEventListener(EDITOR_THEME_CHANGED_EVENT, onChange);
-    return () => window.removeEventListener(EDITOR_THEME_CHANGED_EVENT, onChange);
+    return () => win.removeEventListener(EDITOR_THEME_CHANGED_EVENT, onChange);
   }, []);
 
   // Fetch the module the first time this theme is live, so the tokenizer can

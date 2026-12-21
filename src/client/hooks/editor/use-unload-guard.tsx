@@ -38,6 +38,7 @@ import { Modal } from '@/client/components/common/Modal';
 /** Arms `beforeunload` while any tab holds unsaved edits. */
 export function useUnloadGuard(): void {
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (event: BeforeUnloadEvent) => {
       if (!hasDirtyTabs()) return;
       // Both are required: Chrome reads `returnValue`, Firefox reads
@@ -47,7 +48,7 @@ export function useUnloadGuard(): void {
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
+    return () => win.removeEventListener('beforeunload', handler);
   }, []);
 }
 

@@ -21,7 +21,7 @@ export interface InlineRename {
   isEditing: boolean;
   draft: string;
   setDraft: (value: string) => void;
-  inputRef: RefObject<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
   startRename: () => void;
   commitRename: () => void;
   cancelRename: () => void;

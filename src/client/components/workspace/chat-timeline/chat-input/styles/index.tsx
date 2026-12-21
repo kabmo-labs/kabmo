@@ -42,7 +42,7 @@ export interface ComposerFrameProps {
   /** Extra classes from the caller (`ChatInput.className`). */
   className?: string;
   /** The card element: the compact hook, the keyboard inset and focus read it. */
-  cardRef: RefObject<HTMLDivElement>;
+  cardRef: RefObject<HTMLDivElement | null>;
   /**
    * The card is stretched. Written as an attribute because a style's radius is
    * plain CSS and would otherwise beat the expansion frame's `rounded-none` —

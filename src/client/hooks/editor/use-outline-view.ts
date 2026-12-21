@@ -90,6 +90,7 @@ export function useOutlineView({ content, language, state, note, path }: Outline
   const pathRef = useRef(path);
 
   useEffect(() => {
+    const win = globalThis.window;
     const documentChanged = path !== pathRef.current;
     pathRef.current = path;
     // A document past the ceiling is never scanned, so there is nothing to
@@ -110,7 +111,7 @@ export function useOutlineView({ content, language, state, note, path }: Outline
         prev.content === content && prev.language === language ? prev : { content, language, path },
       );
     }, OUTLINE_SCAN_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    return () => win.clearTimeout(timer);
   }, [path, content, language]);
 
   const symbols = useMemo(() => {

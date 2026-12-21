@@ -32,7 +32,7 @@ export function WorkspaceMark({
         src={folder.customIconUrl}
         alt=""
         className="shrink-0 rounded-xs object-contain"
-        style={{ width: size, height: size }}
+        style={{ width: `${size}px`, height: `${size}px` }}
         referrerPolicy="no-referrer"
       />
     );

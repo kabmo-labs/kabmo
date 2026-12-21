@@ -167,7 +167,7 @@ export function useScrollRestore({
   const readerIntentRef = useRef(false);
   /** The last offset the READER produced, persisted on the way out. */
   const lastTopRef = useRef<number | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /** Re-apply a pending restore against the element's CURRENT height. */
   const applyPending = useCallback(() => {
@@ -261,6 +261,7 @@ export function useScrollRestore({
   // the element AND the window, because a keydown goes to the focused editor
   // while a wheel over the gutter goes to the window's capture phase.
   useEffect(() => {
+    const win = globalThis.window;
     const element = providedElement ?? elementRef.current;
     if (!element) return;
     const note = () => {
@@ -271,7 +272,7 @@ export function useScrollRestore({
     window.addEventListener('keydown', note, { passive: true });
     return () => {
       for (const type of types) element.removeEventListener(type, note);
-      window.removeEventListener('keydown', note);
+      win.removeEventListener('keydown', note);
     };
   }, [providedElement]);
 
@@ -314,7 +315,7 @@ export function useScrollRestore({
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = undefined;
       // Deliberately NOT `element.scrollTop`: by the time this cleanup runs the
-      // DOM already holds the next tab's document, so reading the element here
+      // DOM already holds the next tab's doc, so reading the element here
       // would store the NEW file's offset under the OLD tab's key. Only what the
       // reader scrolled is ours to write.
       const top = lastTopRef.current;

@@ -91,6 +91,8 @@ export function useEdgeReveal({
   latest.current = { view, peek };
 
   useEffect(() => {
+    const win = globalThis.window;
+    const doc = globalThis.document;
     if (!enabled || touch || view === null) return;
 
     let inside = false;
@@ -166,10 +168,10 @@ export function useEdgeReveal({
     window.addEventListener('blur', cancel);
     window.addEventListener('pointerleave', cancel);
     return () => {
-      document.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerdown', cancel);
-      window.removeEventListener('blur', cancel);
-      window.removeEventListener('pointerleave', cancel);
+      doc.removeEventListener('pointermove', onMove);
+      doc.removeEventListener('pointerdown', cancel);
+      win.removeEventListener('blur', cancel);
+      win.removeEventListener('pointerleave', cancel);
     };
   }, [cardSelector, enabled, ignoreSelector, side, touch, view, widthPx]);
 }

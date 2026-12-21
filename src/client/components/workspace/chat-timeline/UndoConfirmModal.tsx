@@ -22,6 +22,7 @@ interface UndoConfirmModalProps {
  */
 export function UndoConfirmModal({ content, isOmpSession, undoing, error, onClose, onConfirm }: UndoConfirmModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     // No dismissing mid-rewind: the modal resolves itself on success, and an
     // early close would let the user queue another undo against a stale view.
     const handler = (e: globalThis.KeyboardEvent) => {
@@ -30,7 +31,7 @@ export function UndoConfirmModal({ content, isOmpSession, undoing, error, onClos
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, undoing]);
 
   return (

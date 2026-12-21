@@ -5,7 +5,7 @@ import { PickerSearch } from '@/client/components/common/picker-search';
 import { matchesPickerQuery } from '@/shared/lib/ui/picker-filter';
 
 interface GitBranchToolbarProps {
-  branchRef: RefObject<HTMLDivElement>;
+  branchRef: RefObject<HTMLDivElement | null>;
   showBranchMenu: boolean;
   setShowBranchMenu: (show: boolean) => void;
   branch: string;
@@ -17,7 +17,7 @@ interface GitBranchToolbarProps {
   onOpenBranchPrompt: () => void;
   /** Open the branch management modal. */
   onManageBranches: () => void;
-  optionsRef: RefObject<HTMLDivElement>;
+  optionsRef: RefObject<HTMLDivElement | null>;
   showOptions: boolean;
   setShowOptions: (show: boolean) => void;
   onHistory: () => void;

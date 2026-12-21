@@ -101,8 +101,8 @@ export function PluginMark({ name, iconUrl, color, size = 16, tile = false }: Pl
           className="inline-block flex-shrink-0"
           style={{
             ...hue,
-            width: size,
-            height: size,
+            width: `${size}px`,
+            height: `${size}px`,
             // The ink the mask is cut out of — or the plugin's own colour, which
             // `[data-icon-style="color"]` supplies through `--plugin-color`.
             backgroundColor: 'var(--plugin-color, currentColor)',
@@ -125,7 +125,7 @@ export function PluginMark({ name, iconUrl, color, size = 16, tile = false }: Pl
         src={iconUrl}
         alt=""
         aria-hidden="true"
-        style={{ width: size, height: size }}
+        style={{ width: `${size}px`, height: `${size}px` }}
         className="flex-shrink-0 object-contain"
       />
     );
@@ -147,10 +147,10 @@ export function PluginMark({ name, iconUrl, color, size = 16, tile = false }: Pl
         // 45% of the palette ink is what `text-ink/45` meant; stated as a value
         // so the colour mode can replace it without a second class.
         color: 'var(--plugin-color, color-mix(in srgb, var(--theme-ink) 45%, transparent))',
-        height: size,
-        minWidth: size,
-        paddingInline: Math.max(1, Math.round(size * 0.12)),
-        fontSize: Math.round(size * (tile ? 1.2 : 0.85)),
+        height: `${size}px`,
+        minWidth: `${size}px`,
+        paddingInline: `${Math.max(1, Math.round(size * 0.12))}px`,
+        fontSize: `${Math.round(size * (tile ? 1.2 : 0.85))}px`,
       }}
     >
       {providerInitials(name)}

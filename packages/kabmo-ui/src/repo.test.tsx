@@ -209,7 +209,7 @@ describe('useRepoScope', () => {
     await settle();
     expect(listeners).toHaveLength(1);
 
-    render(null, container);
+    await act(async () => render(null, container));
     await settle();
 
     // A leaked listener would re-render a torn-down panel on every host write.

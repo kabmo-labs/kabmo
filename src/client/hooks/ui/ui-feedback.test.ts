@@ -129,7 +129,9 @@ describe('useCopyFlag', () => {
     mount(h(CopyProbe, { resetMs: 100, seen }));
     act(() => seen.current!.flagCopied());
 
-    render(null, container as HTMLElement);
+    act(() => {
+      render(null, container as HTMLElement);
+    });
     // The timer was cleared, so nothing is left queued to fire.
     expect(jest.getTimerCount()).toBe(0);
   });

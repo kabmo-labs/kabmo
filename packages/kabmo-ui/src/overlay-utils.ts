@@ -8,6 +8,7 @@ import { useEffect } from 'preact/hooks';
 
 export function useEscape(open: boolean, close: () => void): void {
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -15,7 +16,7 @@ export function useEscape(open: boolean, close: () => void): void {
       close();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [open, close]);
 }
 
@@ -32,11 +33,12 @@ export function useOutsideClick(
   close: () => void,
 ): void {
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) close();
     };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    return () => doc.removeEventListener('pointerdown', onPointerDown);
   }, [open, close, ref]);
 }

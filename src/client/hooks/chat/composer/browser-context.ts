@@ -53,12 +53,13 @@ export function useBrowserPageContextInsert(setInputValue: DraftSetter): void {
   setterRef.current = setInputValue;
 
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (event: Event): void => {
       const detail = event instanceof CustomEvent ? readPageContextDetail(event.detail) : null;
       if (!detail) return;
       setterRef.current((prev) => appendPageContext(prev, detail));
     };
     window.addEventListener(BROWSER_INCLUDE_PAGE_EVENT, handler);
-    return () => window.removeEventListener(BROWSER_INCLUDE_PAGE_EVENT, handler);
+    return () => win.removeEventListener(BROWSER_INCLUDE_PAGE_EVENT, handler);
   }, []);
 }

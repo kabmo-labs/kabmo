@@ -91,9 +91,10 @@ export function installCommandDispatcher(): () => void {
     }
   };
 
-  window.addEventListener('keydown', onKeyDown);
+  const win = window;
+  win.addEventListener('keydown', onKeyDown);
   return () => {
-    window.removeEventListener('keydown', onKeyDown);
+    win.removeEventListener('keydown', onKeyDown);
     current.installed = false;
     current.pending = null;
     publishPending();

@@ -85,8 +85,11 @@ export function useRealtimeTopic<T>(
     }, REFRESH_PULSE_MS);
   }, []);
 
-  useEffect(() => () => {
-    window.clearTimeout(pulseTimer.current);
+  useEffect(() => {
+    const win = globalThis.window;
+    return () => {
+      win.clearTimeout(pulseTimer.current);
+    };
   }, []);
 
   useEffect(() => {

@@ -68,6 +68,7 @@ export function useStuckHeader(ref: RefObject<HTMLElement | null>): boolean {
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
+    const win = globalThis.window;
     const element = ref.current;
     if (!element) return;
     const container = scrollParent(element);
@@ -113,8 +114,8 @@ export function useStuckHeader(ref: RefObject<HTMLElement | null>): boolean {
     return () => {
       pending = false;
       resize?.disconnect();
-      (container ?? window).removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      (container ?? win).removeEventListener('scroll', schedule);
+      win.removeEventListener('resize', schedule);
     };
   }, [ref]);
 

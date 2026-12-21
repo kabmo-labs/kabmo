@@ -215,13 +215,14 @@ export function SessionActionsMenu({
   });
 
   useEffect(() => {
+    const win = globalThis.window;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
   // Every item closes the menu first: Rename opens an inline editor in the row,
@@ -246,8 +247,8 @@ export function SessionActionsMenu({
         role="menu"
         aria-label="Session actions"
         style={{
-          top: pos?.top ?? anchor.bottom + 4,
-          left: pos?.left ?? anchor.left,
+          top: `${pos?.top ?? anchor.bottom + 4}px`,
+          left: `${pos?.left ?? anchor.left}px`,
           ...(pos ? { maxHeight: `${pos.maxHeight}px` } : {}),
           // Hidden for the single pre-measure render; `useLayoutEffect` settles
           // the position before the browser paints, so this never flashes.

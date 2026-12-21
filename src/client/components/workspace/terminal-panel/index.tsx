@@ -213,7 +213,7 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
       // visible area keeps the bar — and the shell's own grid, which the fit
       // observer re-measures — above the keyboard, and lifts nothing at all
       // when the container already ends above it.
-      style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}
+      style={keyboardInset > 0 ? { paddingBottom: `${keyboardInset}px` } : undefined}
     >
       {showHeader && (
         <TerminalHeader

@@ -28,9 +28,10 @@ function isImageAttachment(att: AttachmentChip): boolean {
 function ImageLightbox({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
+    const win = globalThis.window;
     const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return createPortal(
@@ -54,7 +55,7 @@ function ImageLightbox({ src, name, onClose }: { src: string; name: string; onCl
           src={src}
           alt={name}
           onClick={() => setZoomed(z => !z)}
-          title={zoomed ? 'Zoom out' : 'Zoom in (click image)'}
+          {...({ title: zoomed ? 'Zoom out' : 'Zoom in (click image)' } as Record<string, string>)}
           className={`max-w-[90vw] max-h-[85vh] object-contain rounded-md shadow-2xl bg-canvas/5 cursor-zoom-in transition-transform ${
             zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
           }`}

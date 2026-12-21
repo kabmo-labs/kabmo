@@ -215,12 +215,13 @@ export function FileExplorer({ className = '', enabled = true, active = true, ro
   const selectionCount = selection.count;
   const clearSelection = selection.clear;
   useEffect(() => {
+    const win = globalThis.window;
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && selectionCount > 0) clearSelection();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [active, selectionCount, clearSelection]);
 
   if (!enabled) {

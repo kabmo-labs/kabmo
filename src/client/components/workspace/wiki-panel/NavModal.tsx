@@ -56,12 +56,13 @@ export function WikiNavModal({ open, sections, selected, onSelect, onClose }: Wi
   // A dialog this small is dismissed with Escape in every other surface; the
   // shared `Modal` shell does not bind it, so the owner of the open flag does.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
   if (!open) return null;

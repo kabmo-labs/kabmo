@@ -190,12 +190,13 @@ export function ChatInput({
   // Escape only while it is OPEN, and a stretched composer with a closed popup
   // would otherwise have no keyboard way out.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!expanded) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setExpanded(false);
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => doc.removeEventListener('keydown', onKey);
   }, [expanded]);
 
   // A pasted FILE is attached AND its filename written into the draft; the

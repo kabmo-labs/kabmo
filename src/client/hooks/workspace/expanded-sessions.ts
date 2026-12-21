@@ -62,6 +62,7 @@ export function useExpandedSessions(): ExpandedSessionsHandle {
   }, [urlSubagentId, urlSessionId]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onExpand = (event: Event) => {
       const id = (event as CustomEvent<{ sessionId?: string }>).detail?.sessionId;
       if (!id) return;
@@ -74,7 +75,7 @@ export function useExpandedSessions(): ExpandedSessionsHandle {
       });
     };
     window.addEventListener(EXPAND_SESSION_EVENT, onExpand);
-    return () => window.removeEventListener(EXPAND_SESSION_EVENT, onExpand);
+    return () => win.removeEventListener(EXPAND_SESSION_EVENT, onExpand);
   }, []);
 
   const toggleSession = useCallback((sessionId: string) => {

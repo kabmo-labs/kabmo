@@ -50,10 +50,11 @@ export function MarkdownReview({ content, file, active, onExit }: MarkdownReview
   // A scroll moves the block out from under a fixed panel, so closing is the
   // honest answer — see `ReviewPopover`.
   useEffect(() => {
+    const win = globalThis.window;
     if (!review.selected) return;
     const onScroll = () => review.close();
     window.addEventListener('scroll', onScroll, true);
-    return () => window.removeEventListener('scroll', onScroll, true);
+    return () => win.removeEventListener('scroll', onScroll, true);
   }, [review.selected]);
 
   // The mode was switched off (toolbar, or another tab of the same file): the

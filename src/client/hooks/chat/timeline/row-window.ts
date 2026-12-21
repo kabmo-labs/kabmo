@@ -63,7 +63,7 @@ export interface UseTimelineRowWindowDeps {
   /** Every row id, in order — the whole session, not the mounted slice. */
   ids: readonly string[];
   /** The timeline's scroll container. */
-  scrollRef: RefObject<HTMLDivElement>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   /**
    * The scroll container as STATE, not only as a ref (see
    * `useChatTimelineScroll`). Every effect below SUBSCRIBES to the node, so it
@@ -170,6 +170,7 @@ export function useTimelineRowWindow({
   // Track the viewport's geometry. A rAF-coalesced read: scroll fires far more
   // often than a window can change.
   useEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     if (!enabled) return;
     const el = element;
     if (!el) return;
@@ -193,7 +194,7 @@ export function useTimelineRowWindow({
     return () => {
       el.removeEventListener('scroll', onScroll);
       observer?.disconnect();
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) cancelFrame?.(frame);
     };
   }, [enabled, element]);
 
@@ -208,6 +209,7 @@ export function useTimelineRowWindow({
   // same reason: `changedFiles` lands in one a second after the turn, and its
   // growth belongs to the row's slot (see `row-measure.ts`).
   useLayoutEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     if (!enabled) return;
     const el = element;
     if (!el) return;
@@ -294,7 +296,7 @@ export function useTimelineRowWindow({
     for (const node of el.querySelectorAll('[data-row-id], [data-row-footer-for]')) observer.observe(node);
     return () => {
       observer.disconnect();
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) cancelFrame?.(frame);
     };
   }, [enabled, ids, layout, element, range.start, range.end]);
 

@@ -15,7 +15,7 @@ export interface MobileSessionToolbarProps {
   sortOption: SessionSortOption;
   optionsOpen: boolean;
   showArchived: boolean;
-  optionsRef: RefObject<HTMLDivElement>;
+  optionsRef: RefObject<HTMLDivElement | null>;
   onNewSession: () => void;
   onNewWorkspace: () => void;
   onScheduler: () => void;

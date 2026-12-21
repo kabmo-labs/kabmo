@@ -66,7 +66,7 @@ export interface UseSessionLoadDeps {
   metaRefreshedRef: { current: string | null };
   /** Scroll container of the timeline: lets loadOlder preserve the viewport
    *  position when older rows are prepended above it. */
-  scrollRef?: RefObject<HTMLDivElement>;
+  scrollRef?: RefObject<HTMLDivElement | null>;
   /** Scroll hook's bottom-jump guard and counter, forwarded to the pagination
    *  hook: a jump to the tail outranks an in-flight older window. */
   jumpActiveRef?: RefObject<boolean>;

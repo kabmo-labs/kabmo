@@ -122,7 +122,7 @@ export function Coachmark({ open, title, children, onDismiss }: CoachmarkProps) 
 
   return createPortal(
     <aside
-      role="dialog"
+      {...({ role: 'dialog' } as Record<string, string>)}
       aria-label={title}
       class="fixed bottom-4 right-4 z-[70] flex w-72 flex-col gap-2 rounded-lg border border-ink/15 bg-paper p-3 text-ink shadow-2xl"
     >

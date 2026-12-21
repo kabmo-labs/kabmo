@@ -51,7 +51,7 @@ export function ConfirmActionModal({ modal, onClose, onConfirm }: { modal: { typ
   );
 }
 
-export function BranchPromptModal({ isOpen, branchName, inputRef, onChange, onClose, onCreate }: { isOpen: boolean; branchName: string; inputRef: RefObject<HTMLInputElement>; onChange: (v: string) => void; onClose: () => void; onCreate: () => void }) {
+export function BranchPromptModal({ isOpen, branchName, inputRef, onChange, onClose, onCreate }: { isOpen: boolean; branchName: string; inputRef: RefObject<HTMLInputElement | null>; onChange: (v: string) => void; onClose: () => void; onCreate: () => void }) {
   if (!isOpen) return null;
 
   const submit = useCallback(() => {

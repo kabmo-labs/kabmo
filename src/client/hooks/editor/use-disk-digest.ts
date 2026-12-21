@@ -116,6 +116,8 @@ export function useDiskDigest({
   changedRef.current = onChanged;
 
   useEffect(() => {
+    const win = globalThis.window;
+    const doc = globalThis.document;
     // No baseline means no comparison: an inline attachment, a handle-backed
     // tab, a byte viewer or a file the read refused all land here.
     if (!path || baseHash === null) return;
@@ -156,9 +158,9 @@ export function useDiskDigest({
 
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
+      win.clearInterval(timer);
+      win.removeEventListener('focus', onFocus);
+      doc.removeEventListener('visibilitychange', onVisibility);
     };
   }, [path, root, repo, baseHash, revision]);
 }

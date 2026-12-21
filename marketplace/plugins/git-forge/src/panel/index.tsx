@@ -142,6 +142,7 @@ export function ForgePanel(_props: ForgePanelProps) {
   // and skipped while a text field has focus: Escape in the comment box must not
   // throw away the draft by closing the item.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!active || !selected) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -152,7 +153,7 @@ export function ForgePanel(_props: ForgePanelProps) {
       setPick(null);
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [active, selected, setPick]);
 
   const openSection = (next: ForgeSection) => {

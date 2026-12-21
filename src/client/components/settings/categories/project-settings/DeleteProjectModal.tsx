@@ -33,13 +33,14 @@ export function DeleteProjectModal({
   onConfirm,
 }: DeleteProjectModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || isDeleting) return;
       e.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, isDeleting]);
 
   if (!project) return null;

@@ -54,7 +54,7 @@ interface MobileEditorSurfaceProps {
   fileKey: string;
   revealMarks: readonly { start: number; end: number }[] | undefined;
   currentMark: number;
-  surfaceRef: RefObject<CodeSurfaceHandle>;
+  surfaceRef: RefObject<CodeSurfaceHandle | null>;
   setCodeScroller: (element: HTMLElement | null) => void;
   previewRef: (element: HTMLElement | null) => void;
   scroll: ScrollRestoreBinding;

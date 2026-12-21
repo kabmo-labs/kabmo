@@ -50,7 +50,7 @@ const JUMP_DEADLINE_MS = 2000;
 
 export interface JumpLandingDeps {
   /** The timeline's scroll container, read at call time. */
-  scrollRef: RefObject<HTMLDivElement>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   /** The guard this watch owns. `true` while a landing is in flight. */
   jumpActiveRef: RefObject<boolean>;
   /** Re-aim at the tail, keeping the animation continuous. */

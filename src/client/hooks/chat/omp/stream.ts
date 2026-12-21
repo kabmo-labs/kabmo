@@ -41,7 +41,7 @@ interface AgentTopicSnapshot {
 
 export interface OmpStreamRefs {
   toolResultsRef: RefObject<Map<string, ToolResultRecord>>;
-  lastToolMessageRef: RefObject<ChatMessageData>;
+  lastToolMessageRef: RefObject<ChatMessageData | null>;
   /** Last activity phrase published to the indicator (repeat suppression). */
   activityRef: RefObject<string>;
   /** Live thinking level (last `thinking_level_changed` frame). */

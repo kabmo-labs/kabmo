@@ -158,6 +158,7 @@ export function RepoPicker({
   // outside a menu (a click listener misses a drag that ends elsewhere). The
   // list is portaled, so it is not inside the trigger's box and both are tested.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onDown = (event: globalThis.MouseEvent) => {
       const target = event.target as Node;
@@ -165,25 +166,27 @@ export function RepoPicker({
       setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
+    return () => doc.removeEventListener('pointerdown', onDown);
   }, [open]);
 
   // The list is `position: fixed`, so it does not move with the trigger: every
   // scroll (the panel's own included) and resize re-measures it. Capture phase
   // because a panel's scroll listener runs on the panel, not the window.
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const reposition = () => setAnchor(anchorFor(triggerRef.current));
     reposition();
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     return () => {
-      window.removeEventListener('resize', reposition);
-      window.removeEventListener('scroll', reposition, true);
+      win.removeEventListener('resize', reposition);
+      win.removeEventListener('scroll', reposition, true);
     };
   }, [open]);
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -192,7 +195,7 @@ export function RepoPicker({
       triggerRef.current?.focus();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => doc.removeEventListener('keydown', onKey);
   }, [open]);
 
   // `'.'` always leads, so the root is the first row whatever order discovery

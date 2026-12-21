@@ -59,7 +59,7 @@ export function ProviderIconPlate({ provider, size, radius, className = '' }: Pr
     <span
       aria-hidden="true"
       className={`inline-flex flex-shrink-0 items-center justify-center overflow-hidden border border-ink/10 bg-ink/5 text-ink/80 ${className}`}
-      style={{ width: size, height: size, borderRadius: radius ?? Math.round(size * 0.28) }}
+      style={{ width: `${size}px`, height: `${size}px`, borderRadius: `${radius ?? Math.round(size * 0.28)}px` }}
     >
       {showWebIcon ? (
         <img

@@ -218,7 +218,9 @@ describe('useAvailableWidth', () => {
   test('disconnects the observer on unmount', async () => {
     await mount(h(WidthProbe, {}));
     const observer = FakeResizeObserver.instances.at(-1);
-    render(null, container as HTMLElement);
+    await act(async () => {
+      render(null, container as HTMLElement);
+    });
     expect(observer?.disconnected).toBe(true);
   });
 });

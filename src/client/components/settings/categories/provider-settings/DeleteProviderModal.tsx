@@ -36,6 +36,7 @@ export function DeleteProviderModal({
   onConfirm,
 }: DeleteProviderModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     // No dismissing mid-delete: the modal resolves itself on success, and an
     // early close would let a second delete be queued against a stale list.
     const handler = (e: globalThis.KeyboardEvent) => {
@@ -44,7 +45,7 @@ export function DeleteProviderModal({
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, isDeleting]);
 
   if (!isOpen || !provider) return null;

@@ -42,7 +42,7 @@ import type { Attachment } from '@/shared/types';
 
 export interface ComposerCompactInput {
   /** The composer's card — the element the tap handler is bound to. */
-  cardRef: RefObject<HTMLDivElement>;
+  cardRef: RefObject<HTMLDivElement | null>;
   /** The card is stretched; a big composer is never taken back by a scroll. */
   expanded: boolean;
   /** The timeline says the reader is back through the transcript. */
@@ -96,6 +96,7 @@ export function useComposerCompact({
   }, [reopenRequested, cardRef]);
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!reopenRequested) return;
     const onOutside = (event: Event) => {
       if (cardRef.current?.contains(event.target as Node)) return;
@@ -103,7 +104,7 @@ export function useComposerCompact({
       setComposerFocused(false);
     };
     document.addEventListener('pointerdown', onOutside);
-    return () => document.removeEventListener('pointerdown', onOutside);
+    return () => doc.removeEventListener('pointerdown', onOutside);
   }, [reopenRequested, cardRef, setComposerFocused]);
 
   const onCardPointerDown = (event: PointerEvent) => {

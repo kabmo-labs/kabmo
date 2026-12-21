@@ -84,6 +84,7 @@ export function SessionTreePanel({ sessionId, open, onClose, onMoved }: SessionT
   }, [open]);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || labelTarget) return;
@@ -91,7 +92,7 @@ export function SessionTreePanel({ sessionId, open, onClose, onMoved }: SessionT
       onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [open, onClose, labelTarget]);
 
   const filtered = useMemo(() => {

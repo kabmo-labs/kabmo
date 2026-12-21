@@ -33,6 +33,7 @@ export function useViewportWidth(): number {
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth));
 
   useEffect(() => {
+    const win = globalThis.window;
     const update = () => setWidth(window.innerWidth);
     // Read once on the way in: a window resized between the first render and
     // this effect would otherwise keep the stale value until the next resize.
@@ -40,8 +41,8 @@ export function useViewportWidth(): number {
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
     return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
+      win.removeEventListener('resize', update);
+      win.removeEventListener('orientationchange', update);
     };
   }, []);
 

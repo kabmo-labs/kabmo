@@ -38,7 +38,7 @@ import { LOCAL_IMAGE_ATTR, sessionImageUrl } from '@/shared/lib/chat/timeline/lo
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Replace `math-pending` placeholders for real KaTeX markup, when there are any. */
-export function useMathHydration(container: RefObject<HTMLElement>, html: string, active: boolean): void {
+export function useMathHydration(container: RefObject<HTMLElement | null>, html: string, active: boolean): void {
   useEffect(() => {
     if (!active || typeof window === 'undefined') return;
     const element = container.current;
@@ -72,7 +72,7 @@ const MERMAID_RETRY_MS = 400;
 type MermaidHydrator = typeof hydrateMermaidBlocks;
 
 export interface MermaidHydrationOptions {
-  container: RefObject<HTMLElement>;
+  container: RefObject<HTMLElement | null>;
   html: string;
   active: boolean;
   /** The block the open diagram viewer was read from, so a theme write can re-read it. */
@@ -186,7 +186,7 @@ export function useMermaidHydration({
  * remembered.
  */
 export function useLocalImageSources(
-  container: RefObject<HTMLElement>,
+  container: RefObject<HTMLElement | null>,
   html: string,
   sessionId: string | undefined,
 ): void {

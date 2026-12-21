@@ -45,13 +45,14 @@ function DialogFallback({
   // reached in a plugin's own test harness, so it carries the same contract.
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const win = globalThis.window;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
   useFocusTrap(true, box);
 

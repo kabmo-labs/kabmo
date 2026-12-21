@@ -49,6 +49,7 @@ export function AnnotateAnswer({ open, messages, onClose, onCompose }: AnnotateA
   }, [blocks.length, open]);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -56,7 +57,7 @@ export function AnnotateAnswer({ open, messages, onClose, onCompose }: AnnotateA
       onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
   if (!open) return null;

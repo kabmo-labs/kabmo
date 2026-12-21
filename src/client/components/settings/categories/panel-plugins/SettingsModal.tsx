@@ -224,7 +224,11 @@ function SettingField({
       ) : (
         <input
           id={`plugin-setting-${name}`}
-          type={definition.type === 'number' ? 'number' : definition.secret ? 'password' : 'text'}
+          {...(definition.type === 'number'
+            ? { type: 'number' as const }
+            : definition.secret
+              ? { type: 'password' as const }
+              : { type: 'text' as const })}
           value={typeof value === 'string' ? value : ''}
           spellcheck={false}
           autocomplete="off"

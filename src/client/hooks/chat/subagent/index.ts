@@ -148,6 +148,7 @@ export function useSubagentTranscript(
 
   // Escape closes the subagent view (the banner back button mirrors it).
   useEffect(() => {
+    const win = globalThis.window;
     if (!isActive) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -157,10 +158,11 @@ export function useSubagentTranscript(
       onBackRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [isActive]);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!sessionId || !subagentId) {
       setMessages([]);
       setStatus(null);
@@ -298,7 +300,7 @@ export function useSubagentTranscript(
       generationRef.current += 1;
       readyRef.current = false;
       if (flushTimerRef.current !== null) {
-        window.clearTimeout(flushTimerRef.current);
+        win.clearTimeout(flushTimerRef.current);
         flushTimerRef.current = null;
       }
       unsubscribeFrames?.();

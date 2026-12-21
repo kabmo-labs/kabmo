@@ -64,6 +64,7 @@ export function SchedulerModal({
   }, [isOpen]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || busy) return;
       e.preventDefault();
@@ -77,7 +78,7 @@ export function SchedulerModal({
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, busy, editor, creating]);
 
   if (!isOpen) return null;

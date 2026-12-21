@@ -259,9 +259,10 @@ export function useFileEditor(
   });
 
   useEffect(() => {
+    const win = globalThis.window;
     if (saveStatus !== 'saved') return;
     const timer = window.setTimeout(() => setSaveStatus('idle'), 1500);
-    return () => window.clearTimeout(timer);
+    return () => win.clearTimeout(timer);
   }, [saveStatus]);
 
   // The save status describes the file that was written, so it must not outlive

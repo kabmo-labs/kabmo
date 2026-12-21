@@ -141,6 +141,34 @@ describe('runtimeShimPlugin', () => {
     expect(loaded.contents).toContain('__kabmoPluginRuntime');
   });
 
+  test('a plugin importing preact/compat builds without a duplicate default export', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'kabmo-shim-compat-'));
+    try {
+      mkdirSync(join(root, 'src'), { recursive: true });
+      writeFileSync(
+        join(root, 'src/app.tsx'),
+        [
+          "import { createPortal } from 'preact/compat';",
+          'export default () => createPortal(null, document.body);',
+        ].join('\n'),
+      );
+      const result = await Bun.build({
+        entrypoints: [join(root, 'src/app.tsx')],
+        target: 'browser',
+        format: 'esm',
+        outdir: join(root, 'dist'),
+        plugins: [runtimeShimPlugin()],
+      });
+      expect(result.logs.map((log) => log.message).join(' ')).not.toContain('Multiple exports');
+      expect(result.success).toBe(true);
+      const bundle = readFileSync(join(root, 'dist/app.js'), 'utf8');
+      expect(bundle).toContain('createPortal');
+      expect(bundle).not.toContain('  default,');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('introspects the real exports, so the runtime list cannot drift', async () => {
     const plugin = runtimeShimPlugin();
     const loadHooks: ((args: { path: string; namespace: string }) => Promise<{ contents: string }>)[] = [];

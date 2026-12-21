@@ -230,11 +230,12 @@ export function useFileWrites({
   const cancelSaveMissing = useCallback(() => setSaveMissingConfirm(false), []);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!flushOnUnmount) return;
     return () => {
       const pending = pendingRef.current;
       if (!pending) return;
-      window.clearTimeout(pending.timer);
+      win.clearTimeout(pending.timer);
       pendingRef.current = null;
       // A file deleted under the tab must not be recreated by closing the
       // editor — the same unasked write the autosave refuses.

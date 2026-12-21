@@ -27,12 +27,13 @@ export function useReviewIncludeInsert(setInputValue: DraftSetter): void {
   setterRef.current = setInputValue;
 
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (event: Event): void => {
       const block = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : '';
       if (!block) return;
       setterRef.current((previous) => appendReviewBlock(previous, block));
     };
     window.addEventListener(REVIEW_INCLUDE_EVENT, handler);
-    return () => window.removeEventListener(REVIEW_INCLUDE_EVENT, handler);
+    return () => win.removeEventListener(REVIEW_INCLUDE_EVENT, handler);
   }, []);
 }

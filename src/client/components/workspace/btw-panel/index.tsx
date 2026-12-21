@@ -89,7 +89,7 @@ export function BtwForm({
           users type a follow-up into the new-question field. */}
       <div
         className="bg-paper border border-ink/15 rounded-2xl shadow-xl flex flex-col overflow-hidden"
-        style={{ maxHeight: ANSWERS_MAX_HEIGHT_PX }}
+        style={{ maxHeight: `${ANSWERS_MAX_HEIGHT_PX}px` }}
       >
         <BtwAskCard
           value={mode.askDraft}

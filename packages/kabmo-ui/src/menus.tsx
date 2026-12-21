@@ -147,11 +147,12 @@ export function ContextMenu({ items, children, label = 'Context menu' }: Context
   useEscape(at !== null, close);
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (at === null) return;
     const onPointerDown = () => close();
     document.addEventListener('pointerdown', onPointerDown);
     menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([disabled])')?.focus();
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    return () => doc.removeEventListener('pointerdown', onPointerDown);
   }, [at]);
 
   return (
@@ -253,7 +254,7 @@ export function Drawer({ open, title, onClose, children, footer, side = 'right',
       <aside
         ref={box}
         tabIndex={-1}
-        role="dialog"
+        {...({ role: 'dialog' } as Record<string, string>)}
         aria-modal="true"
         aria-label={title}
         class={`flex h-full max-w-full flex-col border-ink/10 bg-paper text-ink shadow-2xl outline-none ${widthClass} ${

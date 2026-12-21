@@ -42,6 +42,7 @@ export function SessionDeleteModal({
   onConfirm,
 }: SessionDeleteModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     // No dismissing mid-delete: the dialog resolves itself on success, and an
     // early close would let a second delete be queued against a stale row.
     const handler = (e: globalThis.KeyboardEvent) => {
@@ -50,7 +51,7 @@ export function SessionDeleteModal({
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, isDeleting]);
 
   if (!session) return null;

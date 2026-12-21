@@ -66,11 +66,12 @@ async function copyPairingLink(link: string): Promise<void> {
 
 export function PairDialog({ code, error, busy, secondsLeft, onClose, onRetry }: PairDialogProps) {
   useEffect(() => {
+    const win = globalThis.window;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const expired = code !== null && secondsLeft === 0;

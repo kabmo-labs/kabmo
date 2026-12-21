@@ -71,7 +71,7 @@ export function ModelFullscreen({ open, children }: ModelFullscreenProps) {
       <div
         className="flex min-h-0 flex-1 flex-col"
         style={{
-          paddingBottom: keyboardInset > 0 ? keyboardInset : SAFE_BOTTOM,
+          paddingBottom: keyboardInset > 0 ? `${keyboardInset}px` : SAFE_BOTTOM,
         }}
       >
         {children}

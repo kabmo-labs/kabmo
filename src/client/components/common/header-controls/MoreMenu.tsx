@@ -56,12 +56,13 @@ export function HeaderMoreMenu({
   openRef.current = open;
 
   useEffect(() => {
+    const doc = globalThis.document;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || !openRef.current) return;
       setOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, []);
 
   return (

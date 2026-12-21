@@ -55,12 +55,13 @@ export function useEditorBlame(): EditorBlameOptions {
   const [blame, setBlame] = useState<EditorBlameOptions>(currentEditorBlame);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<EditorBlameOptions>).detail;
       setBlame(detail ?? currentEditorBlame());
     };
     window.addEventListener(EDITOR_BLAME_CHANGED_EVENT, onChange);
-    return () => window.removeEventListener(EDITOR_BLAME_CHANGED_EVENT, onChange);
+    return () => win.removeEventListener(EDITOR_BLAME_CHANGED_EVENT, onChange);
   }, []);
 
   return blame;

@@ -29,7 +29,7 @@ interface FileDocumentProps {
   activeFile: { id: number | string; name: string; path: string; root?: string; repo?: string };
   editor: UseFileEditorResult;
   find: EditorFindState;
-  surfaceRef: RefObject<CodeSurfaceHandle>;
+  surfaceRef: RefObject<CodeSurfaceHandle | null>;
   /** Bumped when the user asks for "go to line"; a counter, so one bump is one open. */
   goToLineRequest: number;
   /** The file picker is open. */

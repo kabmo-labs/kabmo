@@ -48,11 +48,11 @@ export function BranchGuides({ ancestors, isLast, first, style }: BranchGuidesPr
   const stem = first
     ? isLast
       // From below the chevron to THIS row's centre.
-      ? { left: line, top: -STEM_GAP, height: `calc(50% + ${STEM_GAP}px)` }
-      : { left: line, top: -STEM_GAP, bottom: -GAP }
+      ? { left: `${line}px`, top: `${-STEM_GAP}px`, height: `calc(50% + ${STEM_GAP}px)` }
+      : { left: `${line}px`, top: `${-STEM_GAP}px`, bottom: `${-GAP}px` }
     : isLast
-      ? { left: line, top: 0, height: '50%' }
-      : { left: line, top: 0, bottom: -GAP };
+      ? { left: `${line}px`, top: '0px', height: '50%' }
+      : { left: `${line}px`, top: '0px', bottom: `${-GAP}px` };
 
   return (
     <>
@@ -63,12 +63,12 @@ export function BranchGuides({ ancestors, isLast, first, style }: BranchGuidesPr
           data-continues={ancestorIsLast ? undefined : 'true'}
           aria-hidden="true"
           className="relative shrink-0"
-          style={{ width: pitch }}
+          style={{ width: `${pitch}px` }}
         >
           {!ancestorIsLast && (
             <span
               className="absolute z-10 bg-ink/40"
-              style={{ left: line, top: 0, bottom: -GAP, width: STROKE }}
+              style={{ left: `${line}px`, top: '0px', bottom: `${-GAP}px`, width: `${STROKE}px` }}
             />
           )}
         </span>
@@ -79,13 +79,13 @@ export function BranchGuides({ ancestors, isLast, first, style }: BranchGuidesPr
         data-first={first ? 'true' : undefined}
         aria-hidden="true"
         className="relative shrink-0"
-        style={{ width: pitch }}
+        style={{ width: `${pitch}px` }}
       >
-        <span className="absolute z-10 bg-ink/40" style={{ width: STROKE, ...stem }} />
+        <span className="absolute z-10 bg-ink/40" style={{ width: `${STROKE}px`, ...stem }} />
         {/* Above the row's background: the arm crosses its inset padding. */}
         <span
           className="absolute z-10 bg-ink/40"
-          style={{ left: line, top: 'calc(50% - 1px)', width: arm + 1, height: STROKE }}
+          style={{ left: `${line}px`, top: 'calc(50% - 1px)', width: `${arm + 1}px`, height: `${STROKE}px` }}
         />
       </span>
     </>

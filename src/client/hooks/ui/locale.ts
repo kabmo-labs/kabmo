@@ -44,13 +44,14 @@ export function useLocale(): LocaleId {
     resolveLocale(readKabmoSetting('uiLocale')),
   );
   useEffect(() => {
+    const win = globalThis.window;
     const sync = (event?: Event) => {
       const detail = event && 'detail' in event ? (event as CustomEvent<unknown>).detail : undefined;
       setLocale(resolveLocale(detail ?? readKabmoSetting('uiLocale')));
     };
     sync();
     window.addEventListener(LOCALE_CHANGED_EVENT, sync);
-    return () => window.removeEventListener(LOCALE_CHANGED_EVENT, sync);
+    return () => win.removeEventListener(LOCALE_CHANGED_EVENT, sync);
   }, []);
   return locale;
 }

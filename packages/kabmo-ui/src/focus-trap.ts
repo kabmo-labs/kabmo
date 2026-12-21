@@ -21,6 +21,7 @@ const FOCUSABLE =
 
 export function useFocusTrap(open: boolean, container: { current: HTMLElement | null }): void {
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open || typeof document === 'undefined') return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const body = document.body;
@@ -56,7 +57,7 @@ export function useFocusTrap(open: boolean, container: { current: HTMLElement | 
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      doc.removeEventListener('keydown', onKeyDown);
       body.style.overflow = previousOverflow;
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };

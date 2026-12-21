@@ -80,6 +80,7 @@ export function useDialogBehaviour(panelRef: RefObject<HTMLElement | null>, opti
   closeRef.current = onClose;
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!open) return;
     const panel = panelRef.current;
     if (!panel) return;
@@ -131,8 +132,8 @@ export function useDialogBehaviour(panelRef: RefObject<HTMLElement | null>, opti
 
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
-      // Restore only when the opener is still in the document: a dialog that
+      doc.removeEventListener('keydown', onKeyDown, true);
+      // Restore only when the opener is still in the doc: a dialog that
       // closed because its opener was removed (a deleted row) has nothing to
       // return to, and focusing a detached node silently does nothing.
       const opener = openerRef.current;

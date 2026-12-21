@@ -38,12 +38,13 @@ export function EditorOverflowMenu({ actions }: { actions: EditorOverflowAction[
 
   // Escape closes, like every other menu in the app.
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [open]);
 
   return (

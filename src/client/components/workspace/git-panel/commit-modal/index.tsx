@@ -37,12 +37,13 @@ export function GitCommitModal({
   // listener lives on `document` because the card itself is not focusable and
   // the scrim click is mouse-only.
   useEffect(() => {
+    const doc = globalThis.document;
     if (!output) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [output, onClose]);
 
   const {
@@ -168,11 +169,12 @@ export function GitCommitModal({
    * painted in the same frame as the row that moved.
    */
   useLayoutEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     measurePositions();
     const rafId = requestAnimationFrame(() => {
       measurePositions();
     });
-    return () => cancelAnimationFrame(rafId);
+    return () => cancelFrame?.(rafId);
   }, [measurePositions, filteredCommits, fileDiffs, expandedFiles, isGraphMode, expandedHash]);
 
   /**

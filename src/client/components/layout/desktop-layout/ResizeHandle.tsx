@@ -30,7 +30,7 @@ export function ResizeHandle({ open = true }: { open?: boolean }) {
       hostRef={hostRef}
       className="relative overflow-hidden outline-none group flex justify-center cursor-col-resize z-10"
       style={{
-        width: open ? 3 : 0,
+        width: open ? '3px' : '0px',
         pointerEvents: open ? undefined : 'none',
         transition: duration > 0 ? `width ${duration}ms ${PANEL_EASING}` : 'none',
       }}

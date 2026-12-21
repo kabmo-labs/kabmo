@@ -74,8 +74,9 @@ export function Toast({ toast, onDismiss }: ToastProps) {
   // The enter frame and the exit deadline are independent of each other: one
   // runs once, the other once per pause/resume cycle.
   useEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     const frame = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(frame);
+    return () => cancelFrame?.(frame);
   }, []);
 
   useEffect(() => {

@@ -41,7 +41,7 @@ export interface ClassicDrawerProps {
   onHarnessFilterChange: (harness: string | null) => void;
   /** The harnesses the list holds, with row counts — the filter's menu. */
   harnessOptions: HarnessFilterOption[];
-  optionsRef: RefObject<HTMLDivElement>;
+  optionsRef: RefObject<HTMLDivElement | null>;
   scheduledCount: number;
   refreshing: boolean;
   selecting: boolean;

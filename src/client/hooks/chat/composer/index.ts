@@ -10,7 +10,7 @@ import { useHarnessModelPicker } from '@/client/hooks/chat/composer/harness-mode
 export interface UseComposerTriggerOptions {
   value: string;
   setValue: (value: string) => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   disabled?: boolean;
   /** Workspace root to scope `@` file mentions to (null → app root). */
   rootPath?: string | null;

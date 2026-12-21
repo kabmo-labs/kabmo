@@ -75,6 +75,7 @@ export function App({ initialIsMobile = false, production = false, appSettings =
   const manualOverrideRef = useRef(false);
 
   useEffect(() => {
+    const win = globalThis.window;
     // Comprehensive multi-factor device & screen check
     const checkIsMobileDevice = () => {
       const isNarrow = window.innerWidth < 768;
@@ -98,8 +99,8 @@ export function App({ initialIsMobile = false, production = false, appSettings =
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
     return () => {
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
+      win.removeEventListener('resize', handleResize);
+      win.removeEventListener('orientationchange', handleResize);
     };
   }, []);
 

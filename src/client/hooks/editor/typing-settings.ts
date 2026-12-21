@@ -53,12 +53,13 @@ export function useEditorTyping(): EditorTypingOptions {
   const [typing, setTyping] = useState<EditorTypingOptions>(currentEditorTyping);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<EditorTypingOptions>).detail;
       setTyping(detail ?? currentEditorTyping());
     };
     window.addEventListener(EDITOR_TYPING_CHANGED_EVENT, onChange);
-    return () => window.removeEventListener(EDITOR_TYPING_CHANGED_EVENT, onChange);
+    return () => win.removeEventListener(EDITOR_TYPING_CHANGED_EVENT, onChange);
   }, []);
 
   return typing;

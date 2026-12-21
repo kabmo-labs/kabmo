@@ -132,6 +132,7 @@ export function useTheme() {
   const isDark = resolveTheme(theme).variant === 'dark';
 
   useEffect(() => {
+    const win = globalThis.window;
     if (typeof document === 'undefined') return;
 
     const observer = new MutationObserver((mutations) => {
@@ -151,7 +152,7 @@ export function useTheme() {
 
     return () => {
       observer.disconnect();
-      window.removeEventListener(THEME_CHANGED_EVENT, handleCustomChange);
+      win.removeEventListener(THEME_CHANGED_EVENT, handleCustomChange);
     };
   }, []);
 

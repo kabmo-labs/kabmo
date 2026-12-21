@@ -18,6 +18,7 @@ export function usePWAInstall() {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
+    const win = globalThis.window;
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as NavigatorWithStandalone).standalone === true;
@@ -41,8 +42,8 @@ export function usePWAInstall() {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      win.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      win.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 

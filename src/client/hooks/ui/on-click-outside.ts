@@ -17,6 +17,7 @@ export function useOnClickOutside(
   enabled = true,
 ) {
   useEffect(() => {
+    const doc = globalThis.document;
     if (!enabled) return;
     const listener = (event: globalThis.MouseEvent | globalThis.TouchEvent) => {
       if (!ref.current || ref.current.contains(event.target as Node)) {
@@ -27,8 +28,8 @@ export function useOnClickOutside(
     document.addEventListener('mousedown', listener);
     document.addEventListener('touchstart', listener);
     return () => {
-      document.removeEventListener('mousedown', listener);
-      document.removeEventListener('touchstart', listener);
+      doc.removeEventListener('mousedown', listener);
+      doc.removeEventListener('touchstart', listener);
     };
   }, [ref, handler, enabled]);
 }

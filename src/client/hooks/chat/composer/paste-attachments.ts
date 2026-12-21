@@ -50,7 +50,7 @@ export interface UsePastedAttachmentsOptions {
   ) => void;
   removeAttachment: (id: string) => void;
   /** The draft element, so the caret lands after the inserted filenames. */
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
 export interface ComposerPastedAttachments {

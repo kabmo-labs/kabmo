@@ -7,7 +7,7 @@ interface ExtensionDialogSelectBodyProps {
   selectedOption: string | null;
   customValue: string;
   onCustomChange: (value: string) => void;
-  customInputRef: RefObject<HTMLInputElement>;
+  customInputRef: RefObject<HTMLInputElement | null>;
   onSelect: (option: string) => void;
   onConfirmOption: (option: string) => void;
   /**

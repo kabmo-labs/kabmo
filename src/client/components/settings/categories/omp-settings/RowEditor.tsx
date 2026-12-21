@@ -206,7 +206,7 @@ export function RowEditor({
         <input
           aria-label={entry.ui.label}
           aria-invalid={draftError ? true : undefined}
-          type={entry.credential && !revealed ? 'password' : 'text'}
+          {...(entry.credential && !revealed ? { type: 'password' as const } : { type: 'text' as const })}
           inputMode={entry.type === 'number' ? 'decimal' : undefined}
           value={raw}
           onChange={(event) => {

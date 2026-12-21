@@ -123,9 +123,10 @@ export function NotificationSettings({ settings, onUpdate }: NotificationSetting
   }, [refreshPermission]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onFocus = () => void refreshPermission();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => win.removeEventListener('focus', onFocus);
   }, [refreshPermission]);
 
   // A preference can be turned on in another tab, a browser, or before this

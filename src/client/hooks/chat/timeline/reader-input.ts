@@ -40,6 +40,7 @@ export function useReaderInputStamp(
   readerActiveRef: RefObject<boolean>,
 ): void {
   useEffect(() => {
+    const win = globalThis.window;
     if (!scrollNode) return;
     // Activity is a window, not a latch: the next chunk after the reader stops
     // moving catches the tail up. A latch would leave a stray pointer pass
@@ -82,8 +83,8 @@ export function useReaderInputStamp(
       for (const type of READER_INPUT_TYPES) scrollNode.removeEventListener(type, note);
       for (const type of READER_ACTIVITY_TYPES) scrollNode.removeEventListener(type, active);
       scrollNode.removeEventListener('pointerdown', press);
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
+      win.removeEventListener('pointerup', release);
+      win.removeEventListener('pointercancel', release);
       clearTimeout(idle);
       readerActiveRef.current = false;
     };

@@ -128,7 +128,7 @@ export function FooterHost({ mode, width, ...footerProps }: FooterHostProps) {
         aria-hidden="true"
         data-footer-dock-spacer=""
         className="shrink-0"
-        style={{ height: DOCK_HEIGHT_PX + inset }}
+        style={{ height: `${DOCK_HEIGHT_PX + inset}px` }}
       />
       <div
         data-float-card="footer"
@@ -143,14 +143,14 @@ export function FooterHost({ mode, width, ...footerProps }: FooterHostProps) {
         // 40 is the one band between the composer and a dialog.
         className="fixed z-40 overflow-hidden glass-chrome bg-paper"
         style={{
-          left: inset,
-          bottom: inset,
-          width: expanded ? unfoldedWidth : collapsedWidth,
+          left: `${inset}px`,
+          bottom: `${inset}px`,
+          width: `${expanded ? unfoldedWidth : collapsedWidth}px`,
           // The strip may wrap to a second row at a narrow width. An expanded
           // dock lets its content set the height; the collapsed face stays the
           // 40px rail card this spacer reserves.
-          height: expanded ? 'auto' : DOCK_HEIGHT_PX,
-          minHeight: DOCK_HEIGHT_PX,
+          height: expanded ? 'auto' : `${DOCK_HEIGHT_PX}px`,
+          minHeight: `${DOCK_HEIGHT_PX}px`,
           margin: 0,
           transition: 'width 160ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}

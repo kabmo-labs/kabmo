@@ -63,12 +63,13 @@ export function GoalModal({ open, goal, goalRecord, pending, defaultBudget = nul
   }, [open, defaultBudget]);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => win.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
   if (!open) return null;

@@ -55,6 +55,7 @@ export function TerminalView(props: TerminalViewProps) {
   const closeRpc = useRpc<{ sessionId: string }, { closed: boolean }>('terminal_close');
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!host.current) return;
     const terminal = new Terminal({
       fontFamily: 'var(--font-mono, ui-monospace, monospace)',
@@ -128,7 +129,7 @@ export function TerminalView(props: TerminalViewProps) {
     return () => {
       observer.disconnect();
       controller.abort();
-      window.removeEventListener('omp:theme-changed', onTheme);
+      win.removeEventListener('omp:theme-changed', onTheme);
       const id = session.current;
       session.current = null;
       if (id) void closeRpc.call({ sessionId: id });

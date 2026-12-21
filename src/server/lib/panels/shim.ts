@@ -100,12 +100,18 @@ export function shimModuleSource(specifier: string, slot: string, names: readonl
   ].join('\n');
 }
 
-/** `Object.keys` of the real module, sorted, so the output is deterministic. */
+/**
+ * Named exports of the real module, sorted, so the output is deterministic.
+ *
+ * `default` is excluded: the shim emits its own `export default`, and a module
+ * namespace can carry a `default` key (Bun's `preact/compat` does), which
+ * produced a duplicate default export and failed the plugin build.
+ */
 async function introspectExports(specifier: string): Promise<readonly string[]> {
   const source = INTROSPECT_AS[specifier] ?? specifier;
   try {
     const module = (await import(source)) as Record<string, unknown>;
-    return Object.keys(module).sort();
+    return Object.keys(module).filter((name) => name !== 'default').sort();
   } catch {
     return FALLBACK_EXPORTS[source] ?? [];
   }

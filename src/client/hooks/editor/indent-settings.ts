@@ -76,12 +76,13 @@ export function useEditorIndent(): EditorIndentSettings {
   const [settings, setSettings] = useState<EditorIndentSettings>(currentEditorIndent);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onChange = (event: Event) => {
       const detail = (event as CustomEvent<EditorIndentSettings>).detail;
       setSettings(detail ?? currentEditorIndent());
     };
     window.addEventListener(EDITOR_INDENT_CHANGED_EVENT, onChange);
-    return () => window.removeEventListener(EDITOR_INDENT_CHANGED_EVENT, onChange);
+    return () => win.removeEventListener(EDITOR_INDENT_CHANGED_EVENT, onChange);
   }, []);
 
   return settings;

@@ -119,6 +119,7 @@ function HeaderEntryControl({ entry, layout, sessionId, open, onToggle, onClose 
   useOnClickOutside(ref, onClose);
 
   useEffect(() => {
+    const win = globalThis.window;
     if (!open) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -126,7 +127,7 @@ function HeaderEntryControl({ entry, layout, sessionId, open, onToggle, onClose 
       onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
   const trigger = (

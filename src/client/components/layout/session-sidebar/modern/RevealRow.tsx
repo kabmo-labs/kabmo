@@ -57,12 +57,12 @@ export function WorkspaceRevealRow({
           {/* The row's leading geometry: inset (the button's own `px-1`), the
               status slot, then its 8px gap — so the mark below lands exactly
               where a row's harness mark does. */}
-          <span aria-hidden="true" className="shrink-0" style={{ width: slotWidth }} />
-          <span aria-hidden="true" className="shrink-0" style={{ width: markGap }} />
+          <span aria-hidden="true" className="shrink-0" style={{ width: `${slotWidth}px` }} />
+          <span aria-hidden="true" className="shrink-0" style={{ width: `${markGap}px` }} />
           <span
             aria-hidden="true"
             className="flex shrink-0 items-center justify-center"
-            style={{ width: glyph, height: glyph }}
+            style={{ width: `${glyph}px`, height: `${glyph}px` }}
           >
             <ChevronDown size={glyph} />
           </span>

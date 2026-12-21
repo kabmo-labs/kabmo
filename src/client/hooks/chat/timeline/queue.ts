@@ -138,6 +138,7 @@ export function useChatTimelineQueue(sessionId: string | null): ChatTimelineQueu
   }, [sessionId]);
 
   useEffect(() => {
+    const win = globalThis.window;
     cancelledRef.current = false;
     // One-time: drop the retired steering mirror so the stored blob stops
     // carrying it. Idempotent — `clearSessionKey` returns when the key is gone.
@@ -156,7 +157,7 @@ export function useChatTimelineQueue(sessionId: string | null): ChatTimelineQueu
     window.addEventListener('focus', onFocus);
     return () => {
       cancelledRef.current = true;
-      window.removeEventListener('focus', onFocus);
+      win.removeEventListener('focus', onFocus);
     };
   }, [refresh, nudgeDelivery]);
 

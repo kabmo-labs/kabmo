@@ -31,7 +31,7 @@ export interface UseSessionPaginationDeps {
   setLocalMessages: Dispatch<SetStateAction<ChatMessageData[]>>;
   /** Scroll container of the timeline: lets loadOlder preserve the viewport
    *  position when older rows are prepended above it. */
-  scrollRef?: RefObject<HTMLDivElement>;
+  scrollRef?: RefObject<HTMLDivElement | null>;
   /** Scroll hook's bottom-jump guard: history paging stands down while a jump
    *  to the tail is settling, so the jump does not race a window it never
    *  asked for (the jump starts at the top, where the trigger lives). */

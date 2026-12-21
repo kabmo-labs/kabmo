@@ -22,13 +22,14 @@ interface SaveDeletedFileModalProps {
  */
 export function SaveDeletedFileModal({ fileName, filePath, onClose, onConfirm }: SaveDeletedFileModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose]);
 
   return (

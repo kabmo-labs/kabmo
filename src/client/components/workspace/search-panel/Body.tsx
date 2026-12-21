@@ -28,7 +28,7 @@ interface SearchPanelBodyProps {
   setShowIncludeField: (value: boolean) => void;
   showMenu: boolean;
   setShowMenu: (value: boolean) => void;
-  menuRef: RefObject<HTMLDivElement>;
+  menuRef: RefObject<HTMLDivElement | null>;
   rootPath?: string;
   activeRepo: string;
   setActiveRepo: (repo: string) => void;

@@ -80,11 +80,12 @@ export function useDragPresence(): DragPresence {
   }, [set]);
 
   useEffect(() => {
+    const win = globalThis.window;
     window.addEventListener('drop', clear);
     window.addEventListener('dragend', clear);
     return () => {
-      window.removeEventListener('drop', clear);
-      window.removeEventListener('dragend', clear);
+      win.removeEventListener('drop', clear);
+      win.removeEventListener('dragend', clear);
     };
   }, [clear]);
 
@@ -93,13 +94,14 @@ export function useDragPresence(): DragPresence {
   // buttons held can only happen after the gesture is over. Guarded on `active`
   // so an idle page pays one boolean read per move and no re-render.
   useEffect(() => {
+    const win = globalThis.window;
     const onMove = (event: PointerEvent) => {
       if (!activeRef.current) return;
       if (event.buttons !== 0) return;
       set(false);
     };
     window.addEventListener('pointermove', onMove);
-    return () => window.removeEventListener('pointermove', onMove);
+    return () => win.removeEventListener('pointermove', onMove);
   }, [set]);
 
   // Memoised so a caller can depend on the object without rebuilding its own

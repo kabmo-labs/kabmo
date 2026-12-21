@@ -193,6 +193,7 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
   }, [view.scale, fitToView]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -215,7 +216,7 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [onClose, zoomBy, fitToView]);
 
   // Modal focus: the stage owns the keyboard so the shortcuts above (and Esc)
@@ -230,10 +231,11 @@ export function FullscreenViewer({ onClose, ariaLabel, measureKey, overlay, chil
   // The overlay is the only scroller-free surface on screen; leaving `body`
   // scrollable lets a wheel outside the stage scroll the timeline behind it.
   useEffect(() => {
+    const doc = globalThis.document;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previous;
+      doc.body.style.overflow = previous;
     };
   }, []);
 

@@ -31,7 +31,7 @@ export interface DialogShortcuts {
   /** Highlight a choice. */
   onSelectOption: (option: string) => void;
   /** The custom-answer field, when the dialog has one. */
-  customInputRef: RefObject<HTMLInputElement>;
+  customInputRef: RefObject<HTMLInputElement | null>;
   /** Answer the dialog (Enter, or ⌘↵ in an editor). */
   onSubmit: () => void;
   /** Dismiss the dialog (Escape). */
@@ -49,6 +49,7 @@ export function useDialogShortcuts({
   onCancel,
 }: DialogShortcuts) {
   useEffect(() => {
+    const win = globalThis.window;
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -112,7 +113,7 @@ export function useDialogShortcuts({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => win.removeEventListener('keydown', handleKeyDown);
   }, [onCancel, onSubmit, method, options, selectedOption, onSelectOption, customInputRef]);
 }
 

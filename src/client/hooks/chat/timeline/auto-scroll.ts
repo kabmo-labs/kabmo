@@ -31,7 +31,7 @@ export interface UseTimelineAutoScrollDeps {
   /** Committed timeline; its identity changes when history lands. */
   messages: ChatMessageData[];
   /** Scroll container owned by useChatTimelineScroll. */
-  scrollRef: RefObject<HTMLDivElement>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   /** Unconditional tail jump (bypasses follow mode, re-engages it). */
   jumpToBottom: (behavior?: ScrollBehavior) => void;
   /** Pending "new-…" sessions render the workspace picker, which owns its own

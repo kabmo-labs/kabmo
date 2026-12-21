@@ -22,7 +22,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { RefObject } from 'preact/compat';
 
 export interface ComposerGhostProps {
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   value: string;
   cursor: number;
   suffix: string;

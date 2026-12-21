@@ -110,12 +110,13 @@ export function AiMessageFooter({
   };
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!isMenuOpen) return;
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setIsMenuOpen(false);
     };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => doc.removeEventListener('keydown', handleKeyDown);
   }, [isMenuOpen]);
 
   const formattedDuration = formatDuration(durationMs ?? 0);

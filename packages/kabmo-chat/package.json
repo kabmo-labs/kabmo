@@ -44,6 +44,6 @@
     "@kabmo-labs/kabmo-format": "workspace:*",
     "@kabmo-labs/kabmo-guards": "workspace:*",
     "@kabmo-labs/kabmo-omp": "workspace:*",
-    "preact": "^10.29.8"
+    "preact": "^11.3.0"
   }
 }

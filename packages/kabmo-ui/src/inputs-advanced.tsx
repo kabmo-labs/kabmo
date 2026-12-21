@@ -45,12 +45,13 @@ export function Combobox({ value, options, onChange, placeholder, ariaLabel, dis
   // Pointerdown (not click) is what a click outside is delivered as when the
   // press starts elsewhere and the pointer is released over the list.
   useEffect(() => {
+    const doc = globalThis.document;
     if (query === null) return;
     const onDown = (event: PointerEvent) => {
       if (!box.current?.contains(event.target as Node)) setQuery(null);
     };
     document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
+    return () => doc.removeEventListener('pointerdown', onDown);
   }, [query]);
 
   return (

@@ -13,7 +13,7 @@ interface GitPanelModalsProps {
 
   branchPrompt: boolean;
   newBranchName: string;
-  newBranchInputRef: RefObject<HTMLInputElement>;
+  newBranchInputRef: RefObject<HTMLInputElement | null>;
   onNewBranchNameChange: (value: string) => void;
   onCloseBranchPrompt: () => void;
   onCreateBranch: () => void;

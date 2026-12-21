@@ -137,7 +137,7 @@ export function SearchResults({
       className="flex-1 scrollbar-overlay-container px-3 text-[11px]"
       style={{ overflowAnchor: 'none' }}
     >
-      <div style={{ height: PAD_TOP + (layout.offsets[start] ?? 0) }} aria-hidden="true" />
+      <div style={{ height: `${PAD_TOP + (layout.offsets[start] ?? 0)}px` }} aria-hidden="true" />
       <div ref={listRef}>
         {visible.map((entry, offset) => {
           const index = start + offset;
@@ -182,7 +182,7 @@ export function SearchResults({
           );
         })}
       </div>
-      <div style={{ height: PAD_BOTTOM + below }} aria-hidden="true" />
+      <div style={{ height: `${PAD_BOTTOM + below}px` }} aria-hidden="true" />
     </div>
   );
 }

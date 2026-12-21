@@ -97,9 +97,9 @@ export function ProviderIcon({
           aria-hidden="true"
           className={`inline-flex flex-shrink-0 items-center justify-center overflow-hidden font-semibold lowercase leading-none ${className}`}
           style={{
-            width: size,
-            height: size,
-            fontSize: Math.round(size * (initials.length >= 3 ? 0.64 : 0.82)),
+            width: `${size}px`,
+            height: `${size}px`,
+            fontSize: `${Math.round(size * (initials.length >= 3 ? 0.64 : 0.82))}px`,
             letterSpacing: '-0.02em',
           }}
         >
@@ -111,7 +111,7 @@ export function ProviderIcon({
       <span
         aria-hidden="true"
         className={`inline-flex flex-shrink-0 items-center justify-center font-semibold lowercase leading-none ${className}`}
-        style={{ height: size, minWidth: size, paddingInline: Math.max(1, Math.round(size * 0.12)), fontSize: Math.round(size * 1.2) }}
+        style={{ height: `${size}px`, minWidth: `${size}px`, paddingInline: `${Math.max(1, Math.round(size * 0.12))}px`, fontSize: `${Math.round(size * 1.2)}px` }}
       >
         {initials}
       </span>

@@ -62,7 +62,7 @@ export interface ComposerTextareaProps {
    * so this is an ADDITIONAL handle — a modal uses it to size the box to its
    * content (`useAutoGrow`).
    */
-  textareaRef?: RefObject<HTMLTextAreaElement>;
+  textareaRef?: RefObject<HTMLTextAreaElement | null>;
   /**
    * The composer's own element, for a caller that must WRITE into the draft
    * (a plugin's `useComposer().insert`, which places at the caret).

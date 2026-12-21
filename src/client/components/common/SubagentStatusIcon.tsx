@@ -21,7 +21,7 @@ export function SubagentStatusIcon({ status, live, size = 12 }: SubagentStatusIc
     <span
       aria-hidden
       className="inline-block shrink-0 animate-pulse rounded-full bg-success"
-      style={{ width: dot, height: dot }}
+      style={{ width: `${dot}px`, height: `${dot}px` }}
     />
   );
 }

@@ -93,7 +93,7 @@ export interface ChatTimelineScrollOptions {
 }
 
 export interface ChatTimelineScrollResult {
-  scrollRef: RefObject<HTMLDivElement>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   /**
    * The scroller node as STATE. A consumer that must SUBSCRIBE to it (a
    * `scroll` listener, a ResizeObserver) keys its effect on this, never on

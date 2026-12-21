@@ -51,13 +51,14 @@ export function BatchDeleteModal({
   onConfirm,
 }: BatchDeleteModalProps) {
   useEffect(() => {
+    const win = globalThis.window;
     const handler = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || isDeleting) return;
       event.preventDefault();
       onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => win.removeEventListener('keydown', handler);
   }, [onClose, isDeleting]);
 
   if (count === 0) return null;

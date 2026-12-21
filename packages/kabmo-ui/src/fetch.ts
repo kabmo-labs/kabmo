@@ -121,6 +121,7 @@ export function useKabmoFetch<T>(url: string | null, options: KabmoFetchOptions 
   }, [url, active, load]);
 
   useEffect(() => {
+    const doc = globalThis.document;
     if (!active || pollMs <= 0) return;
     let visible = typeof document === 'undefined' || document.visibilityState === 'visible';
     let inFlight = false;
@@ -140,12 +141,13 @@ export function useKabmoFetch<T>(url: string | null, options: KabmoFetchOptions 
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearInterval(id);
-      document.removeEventListener('visibilitychange', onVisibility);
+      doc.removeEventListener('visibilitychange', onVisibility);
     };
   }, [active, pollMs, load]);
 
   const throttleRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    const win = globalThis.window;
     if (!active || !events || events.length === 0) return;
     const schedule = () => {
       window.clearTimeout(throttleRef.current);
@@ -153,12 +155,15 @@ export function useKabmoFetch<T>(url: string | null, options: KabmoFetchOptions 
     };
     for (const name of events) window.addEventListener(name, schedule);
     return () => {
-      for (const name of events) window.removeEventListener(name, schedule);
-      window.clearTimeout(throttleRef.current);
+      for (const name of events) win.removeEventListener(name, schedule);
+      win.clearTimeout(throttleRef.current);
     };
   }, [active, events, eventThrottleMs, load]);
 
-  useEffect(() => () => window.clearTimeout(throttleRef.current), []);
+  useEffect(() => {
+    const win = globalThis.window;
+    return () => win.clearTimeout(throttleRef.current);
+  }, []);
 
   return { data, isLoading, error, reload: load };
 }

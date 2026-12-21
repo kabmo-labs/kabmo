@@ -45,12 +45,13 @@ export function SubagentView({ sessionId, subagent, onBack, provider, providerNa
 
   // Auto-scroll to the newest row as the transcript grows (main timeline parity).
   useEffect(() => {
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     const el = scrollRef.current;
     if (!el) return;
     const frame = requestAnimationFrame(() => {
       el.scrollTop = el.scrollHeight;
     });
-    return () => cancelAnimationFrame(frame);
+    return () => cancelFrame?.(frame);
   }, [messages.length, isRunning]);
 
   // Boundary footers: a run's footer renders after its last row, so trailing

@@ -46,6 +46,7 @@ export function BtwTopicMenu({ topics, activeTopicId, onSelectTopic, onDeleteTop
   // underlying target reacts; the header toggle is exempt — it owns its own
   // open state and would otherwise re-open what this handler just closed.
   useEffect(() => {
+    const doc = globalThis.document;
     const onPointerDown = (event: globalThis.PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (menuRef.current?.contains(target)) return;
@@ -53,15 +54,16 @@ export function BtwTopicMenu({ topics, activeTopicId, onSelectTopic, onDeleteTop
       onCloseMenu();
     };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    return () => doc.removeEventListener('pointerdown', onPointerDown);
   }, [onCloseMenu]);
 
   useEffect(() => {
+    const doc = globalThis.document;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') onCloseMenu();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => doc.removeEventListener('keydown', onKeyDown);
   }, [onCloseMenu]);
 
   return (

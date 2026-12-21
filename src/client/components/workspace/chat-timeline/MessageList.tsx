@@ -147,7 +147,7 @@ export const MessageList = memo(function MessageList({
       {/* The rows above the window, as one spacer: the scrollbar and every
           geometry read in `scroll.ts` still see the whole session's height,
           while only the rows around the viewport are DOM. */}
-      {start > 0 && <div data-timeline-spacer="top" aria-hidden="true" style={{ height: rowWindow?.padTop ?? 0 }} />}
+      {start > 0 && <div data-timeline-spacer="top" aria-hidden="true" style={{ height: `${rowWindow?.padTop ?? 0}px` }} />}
       {groups.map((group) => {
         // The run footer belongs to the run but NOT to its trace: it is a model
         // and duration stamp, not a step. Left inside the rail container it drew
@@ -254,7 +254,7 @@ export const MessageList = memo(function MessageList({
         </Fragment>
         );
       })}
-      {end < messages.length && <div data-timeline-spacer="bottom" aria-hidden="true" style={{ height: rowWindow?.padBottom ?? 0 }} />}
+      {end < messages.length && <div data-timeline-spacer="bottom" aria-hidden="true" style={{ height: `${rowWindow?.padBottom ?? 0}px` }} />}
     </>
   );
 });

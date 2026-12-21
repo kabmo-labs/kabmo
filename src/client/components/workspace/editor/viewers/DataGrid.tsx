@@ -136,13 +136,14 @@ export function DataGrid({
   // under it, which is not necessarily a cell.
   const { dragging, endDrag } = selection;
   useEffect(() => {
+    const win = globalThis.window;
     if (!dragging) return;
     const end = () => endDrag();
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     return () => {
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
+      win.removeEventListener('pointerup', end);
+      win.removeEventListener('pointercancel', end);
     };
   }, [dragging, endDrag]);
 

@@ -242,7 +242,7 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
                 </div>
                 <input
                   ref={inputRef}
-                  type={request.secret === true ? 'password' : 'text'}
+                  {...(request.secret === true ? { type: 'password' as const } : { type: 'text' as const })}
                   value={value}
                   placeholder={request.placeholder || 'Type your response...'}
                   onChange={(e) => setValue(e.currentTarget.value)}

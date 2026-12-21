@@ -37,6 +37,7 @@ export function useSubagentView(
   // Roster clicks open the transcript; when the row belongs to another
   // session, the same update navigates there — a click must never be a no-op.
   useEffect(() => {
+    const win = globalThis.window;
     const handleViewSubagentEvent = (e: Event) => {
       const detail = (e as CustomEvent<{ sessionId?: string; subagent?: SubagentInfo }>).detail;
       const subagent = detail?.subagent;
@@ -51,7 +52,7 @@ export function useSubagentView(
       }, { replace: false });
     };
     window.addEventListener('omp:view-subagent', handleViewSubagentEvent);
-    return () => window.removeEventListener('omp:view-subagent', handleViewSubagentEvent);
+    return () => win.removeEventListener('omp:view-subagent', handleViewSubagentEvent);
   }, [setSearchParams]);
 
   // The ?subagent param drives the view: absent → main timeline (covers

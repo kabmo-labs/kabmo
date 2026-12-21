@@ -11,7 +11,7 @@
     "src"
   ],
   "dependencies": {
-    "preact": "^10.29.8",
+    "preact": "^11.3.0",
     "@kabmo-labs/kabmo-sdk": "workspace:*"
   },
   "license": "MIT",

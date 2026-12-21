@@ -22,7 +22,7 @@ would make `bun install` fetch a copy the plugin must not use.
   "peerDependencies": {
     "@kabmo-labs/kabmo-sdk": "*",
     "@kabmo-labs/kabmo-ui": "*",
-    "preact": "^10.29.8"
+    "preact": "^11.3.0"
   },
   "peerDependenciesMeta": {
     "@kabmo-labs/kabmo-sdk": { "optional": true },

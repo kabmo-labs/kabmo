@@ -84,7 +84,7 @@ export function FrameControl({ frame, multi, selected, onAnswer, onToggle, onRes
         ) : (
           <input
             autoFocus
-            type={frame.secret === true ? 'password' : 'text'}
+            {...(frame.secret === true ? { type: 'password' as const } : { type: 'text' as const })}
             value={text}
             placeholder={frame.placeholder || 'Type your answer…'}
             onInput={(event) => setText(event.currentTarget.value)}

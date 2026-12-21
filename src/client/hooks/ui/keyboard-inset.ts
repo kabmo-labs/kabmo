@@ -56,6 +56,8 @@ export function useKeyboardInset(ref: PanelRef, enabled = true): number {
   const [inset, setInset] = useState(0);
 
   useEffect(() => {
+    const win = globalThis.window;
+    const cancelFrame = globalThis.cancelAnimationFrame?.bind(globalThis);
     const element = ref.current;
     if (!enabled || !element) {
       // Disabled (or the panel is not mounted yet): report no keyboard rather
@@ -107,12 +109,12 @@ export function useKeyboardInset(ref: PanelRef, enabled = true): number {
     schedule();
 
     return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) cancelFrame?.(frame);
       observer.disconnect();
       viewport?.removeEventListener('resize', schedule);
       viewport?.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('orientationchange', schedule);
+      win.removeEventListener('resize', schedule);
+      win.removeEventListener('orientationchange', schedule);
     };
   }, [ref, enabled]);
 

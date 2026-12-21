@@ -27,7 +27,7 @@ interface GridInteractionOptions {
   width: number;
   selection: GridSelection;
   editor: CellEditor;
-  scrollerRef: RefObject<HTMLDivElement>;
+  scrollerRef: RefObject<HTMLDivElement | null>;
   startEdit: (section: CellSection, row: number, col: number, initial?: string) => void;
   onEditCell?: (row: number, col: number, value: string) => void;
   setCopyState: (state: CopyState) => void;

@@ -92,14 +92,15 @@ export function useFileDrop({ onFiles, disabled = false }: UseFileDropOptions): 
   // composer's own drop handler (the event bubbles up to window), by which point
   // that handler has already read the data store it needed.
   useEffect(() => {
+    const win = globalThis.window;
     const guard = (e: DragEvent) => {
       if (hasDraggedFiles(e.dataTransfer)) e.preventDefault();
     };
     window.addEventListener('dragover', guard);
     window.addEventListener('drop', guard);
     return () => {
-      window.removeEventListener('dragover', guard);
-      window.removeEventListener('drop', guard);
+      win.removeEventListener('dragover', guard);
+      win.removeEventListener('drop', guard);
     };
   }, []);
 

@@ -48,6 +48,7 @@ export const LoginScreen: FunctionComponent = () => {
   // would keep asking on behalf of a screen nobody is looking at. A `false` and
   // an unanswerable check both leave the form alone.
   useEffect(() => {
+    const doc = globalThis.document;
     const leaveIfSignedIn = () => {
       void probeSession().then((signedIn) => {
         if (signedIn) window.location.replace('/');
@@ -63,7 +64,7 @@ export const LoginScreen: FunctionComponent = () => {
       if (!document.hidden) leaveIfSignedIn();
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
+    return () => doc.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
   const submit = async (event: Event) => {
@@ -120,7 +121,7 @@ export const LoginScreen: FunctionComponent = () => {
 
         <div className="relative">
           <input
-            type={showPassword ? 'text' : 'password'}
+            {...(showPassword ? { type: 'text' as const } : { type: 'password' as const })}
             autoComplete="current-password"
             autoFocus
             value={password}

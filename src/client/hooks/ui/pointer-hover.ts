@@ -32,6 +32,7 @@ export function usePointerHover(ref: RefObject<HTMLElement | null>): boolean {
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
+    const doc = globalThis.document;
     const element = ref.current;
     if (!element) return;
 
@@ -54,7 +55,7 @@ export function usePointerHover(ref: RefObject<HTMLElement | null>): boolean {
     return () => {
       element.removeEventListener('pointerenter', enter);
       element.removeEventListener('pointerleave', leave);
-      document.removeEventListener('pointermove', syncToPointer, true);
+      doc.removeEventListener('pointermove', syncToPointer, true);
     };
   }, [ref]);
 

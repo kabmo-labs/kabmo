@@ -14,7 +14,7 @@ interface EditorBodyProps {
   activeFile: OpenedFile | undefined;
   editor: UseFileEditorResult;
   find: EditorFindState;
-  surfaceRef: RefObject<CodeSurfaceHandle>;
+  surfaceRef: RefObject<CodeSurfaceHandle | null>;
   pluginFileView: ResolvedPluginFileView | null;
   wordWrap: boolean;
   setWordWrap: (next: boolean) => void;

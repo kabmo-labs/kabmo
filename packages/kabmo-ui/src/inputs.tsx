@@ -241,7 +241,13 @@ export function TextField({ label, value, onInput, placeholder, hint, disabled, 
       </label>
       <input
         id={id}
-        type={type}
+        {...(type === 'email'
+          ? { type: 'email' as const }
+          : type === 'url'
+            ? { type: 'url' as const }
+            : type === 'password'
+              ? { type: 'password' as const }
+              : { type: 'text' as const })}
         value={value}
         placeholder={placeholder}
         disabled={disabled}

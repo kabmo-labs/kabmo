@@ -142,7 +142,9 @@ describe('useTouchDevice', () => {
     });
     expect(seen.current).toBe(true);
 
-    render(null, container as HTMLElement);
+    await act(async () => {
+      render(null, container as HTMLElement);
+    });
     expect(queryListeners.get(COARSE)!.size).toBe(0);
     expect(queryListeners.get(NO_HOVER)!.size).toBe(0);
   });
@@ -317,7 +319,9 @@ describe('useWindowEvent', () => {
     });
     expect(hits).toEqual(['one']);
 
-    render(null, container as HTMLElement);
+    await act(async () => {
+      render(null, container as HTMLElement);
+    });
     await act(async () => {
       press(window, () => new (win.Event as unknown as typeof Event)('resize'));
     });

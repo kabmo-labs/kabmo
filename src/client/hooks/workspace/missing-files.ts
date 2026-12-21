@@ -151,14 +151,16 @@ export function useMissingFiles(tabs: readonly ProbeableTab[], refreshKey: numbe
   }, [signature, refreshKey, nonce]);
 
   useEffect(() => {
+    const win = globalThis.window;
+    const doc = globalThis.document;
     // Coming back to the tab is when an external deletion (a Finder delete, a
     // terminal `rm`) is most likely to be waiting to be noticed.
     const reprobe = () => setNonce((n) => n + 1);
     window.addEventListener('focus', reprobe);
     document.addEventListener('visibilitychange', reprobe);
     return () => {
-      window.removeEventListener('focus', reprobe);
-      document.removeEventListener('visibilitychange', reprobe);
+      win.removeEventListener('focus', reprobe);
+      doc.removeEventListener('visibilitychange', reprobe);
     };
   }, []);
 

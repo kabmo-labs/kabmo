@@ -22,7 +22,7 @@ interface FilePaneProps {
   activeFile: OpenedFile;
   editor: UseFileEditorResult;
   find: EditorFindState;
-  surfaceRef: RefObject<CodeSurfaceHandle>;
+  surfaceRef: RefObject<CodeSurfaceHandle | null>;
   /** The plugin view for this file, or null when none claims it. */
   pluginFileView: ResolvedPluginFileView | null;
   wordWrap: boolean;

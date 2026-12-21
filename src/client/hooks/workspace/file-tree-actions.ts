@@ -82,7 +82,7 @@ export interface FileActionDeps {
 
 export interface FileActions {
   contextMenu: { x: number; y: number } | null;
-  contextMenuRef: RefObject<HTMLDivElement>;
+  contextMenuRef: RefObject<HTMLDivElement | null>;
   openContextMenu: (x: number, y: number) => void;
   closeContextMenu: () => void;
   showRenameModal: boolean;

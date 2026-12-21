@@ -196,6 +196,7 @@ export function ZoomPanStage({
   }, [view.scale, fitToView]);
 
   useEffect(() => {
+    const win = globalThis.window;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== '+' && event.key !== '=' && event.key !== '-' && event.key !== '_' && event.key !== '0') return;
       // The stage owns these keys only while it has focus; a window-level
@@ -208,7 +209,7 @@ export function ZoomPanStage({
       else zoomBy(1 / ZOOM_STEP);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
   }, [zoomBy, fitToView]);
 
   const percent = Math.round(view.scale * 100);

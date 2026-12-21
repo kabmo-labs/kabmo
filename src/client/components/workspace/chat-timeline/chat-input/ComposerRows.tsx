@@ -62,7 +62,7 @@ export interface ComposerRowsInput {
   placeholder?: string;
   onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
   variant: 'desktop' | 'mobile';
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   onTextareaReady: (element: HTMLTextAreaElement | null) => void;
 
   voiceStatus: Parameters<typeof VoiceNotice>[0]['status'];

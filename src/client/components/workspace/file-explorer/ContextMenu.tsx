@@ -49,7 +49,7 @@ interface ContextMenuProps {
   /** True when the target row is an archive the Extract flow understands. */
   isArchive: boolean;
   onAction: (actionType: string) => void;
-  menuRef?: RefObject<HTMLDivElement>;
+  menuRef?: RefObject<HTMLDivElement | null>;
 }
 
 /** One drawable menu entry: a row, or the divider between two groups. */
@@ -154,7 +154,7 @@ export function FileContextMenu({ x, y, isFolder, hasGitStatus, pasteLabel, chai
       <div
         ref={menuRef}
         className="glass-popover fixed z-50 bg-paper border border-ink/15 shadow-2xl rounded-lg py-1 min-w-[185px] text-xs text-ink font-sans"
-        style={{ top: posY, left: posX }}
+        style={{ top: `${posY}px`, left: `${posX}px` }}
         onClick={e => e.stopPropagation()}
       >
         {entries.map((entry, index) => entry.kind === 'separator' ? (

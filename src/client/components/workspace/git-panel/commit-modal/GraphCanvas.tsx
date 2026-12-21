@@ -75,12 +75,12 @@ export function GraphCanvas({
   return (
     <div
       className="absolute top-0 left-0 pointer-events-none z-10"
-      style={{ width: canvasWidth, height: totalHeight }}
+      style={{ width: `${canvasWidth}px`, height: `${totalHeight}px` }}
       aria-hidden="true"
     >
       <svg
         className="w-full h-full overflow-visible"
-        style={{ width: canvasWidth, height: totalHeight }}
+        style={{ width: `${canvasWidth}px`, height: `${totalHeight}px` }}
       >
         {/* 1. Continuous Connecting Lines */}
         {links.map((link) => {
