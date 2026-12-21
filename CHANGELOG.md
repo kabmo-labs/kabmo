@@ -4,6 +4,17 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.77.2](https://github.com/kabmo-labs/kabmo/compare/v0.77.1...v0.77.2) — 2026-12-21
+
+### Changed
+
+* **composer:** window the model picker list to visible rows ([9ad44c2](https://github.com/kabmo-labs/kabmo/commit/9ad44c2e4088c0169faf3c78f6300c8aac6e296f)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** force the goal tool into the next request with modeSwitch ([599ceaf](https://github.com/kabmo-labs/kabmo/commit/599ceaff9a112378ff61ab6c33041c117688baef)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **shells:** settle the launch splash on load generation instead of URL ([281e951](https://github.com/kabmo-labs/kabmo/commit/281e951d904f128a9db65806308ff2769508a46d)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.77.1](https://github.com/kabmo-labs/kabmo/compare/v0.77.0...v0.77.1) — 2026-12-20
 
 ### Changed
