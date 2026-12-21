@@ -45,7 +45,7 @@ export interface ModeSession {
     onBudgetMutated(budget: number | undefined): Promise<unknown>;
   };
   getEnabledToolNames?(): string[];
-  setActiveToolsByName?(names: string[]): Promise<void>;
+  setActiveToolsByName?(names: string[], options?: { modeSwitch?: boolean }): Promise<void>;
   compact?(instructions?: string, options?: unknown): Promise<unknown>;
   prompt?(text: string, options?: Record<string, unknown>): Promise<unknown>;
   sessionManager?: {
@@ -147,14 +147,23 @@ export function modeCapabilities(session: ModeSession | undefined): { plan: bool
  * `goal` is a HIDDEN tool: it lives in omp's `HIDDEN_TOOLS`, is excluded from
  * `BUILTIN_TOOL_NAMES`, and `isToolAllowed` refuses it unless goal mode is
  * already active — so `--tools goal` cannot force it and neither can a settings
- * write. `setActiveTools` is the only lever, and omp registers the tool lazily
- * on demand (`ensureGoalRegistered`).
+ * write. `setActiveToolsByName` / `setActiveTools` is the only lever, and omp
+ * registers the tool lazily on demand (`ensureGoalRegistered`).
  */
 export async function ensureGoalTool(api: ModeApi, session: ModeSession): Promise<boolean> {
   const current = session.getEnabledToolNames?.() ?? api.getActiveTools?.() ?? [];
   if (current.includes('goal')) return true;
+  const next = [...new Set([...current, 'goal'])];
+  // omp 19.8.5's `modeSwitch` forces a head fold even while the prompt cache is
+  // warm, so the next request declares the goal tool mid-conversation. The
+  // extension API's `setActiveTools` drops the option; use the session method
+  // when this child has it and fall back for older builds.
+  if (typeof session.setActiveToolsByName === 'function') {
+    await session.setActiveToolsByName(next, { modeSwitch: true });
+    return true;
+  }
   if (typeof api.setActiveTools !== 'function') return false;
-  await api.setActiveTools([...current, 'goal']);
+  await api.setActiveTools(next);
   return true;
 }
 

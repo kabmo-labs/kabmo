@@ -220,6 +220,32 @@ describe('plan/goal mutual exclusion', () => {
     expect(planStateOf(h)).toEqual([true]);
   });
 
+  test('goal create activates the goal tool with modeSwitch so a warm cache folds', async () => {
+    const h = harness();
+    const calls: Array<{ names: string[]; modeSwitch?: boolean }> = [];
+    const apiCalls: string[][] = [];
+    h.session.setActiveToolsByName = async (names, options) => {
+      calls.push({ names, modeSwitch: options?.modeSwitch });
+    };
+    h.api.setActiveTools = async (names) => {
+      apiCalls.push(names);
+    };
+    await dispatchGoal(h.api, h.session, h.ctx, 'create', '{"objective":"do a thing"}');
+    expect(calls).toEqual([{ names: ['read', 'goal'], modeSwitch: true }]);
+    expect(apiCalls).toEqual([]);
+  });
+
+  test('goal tool activation falls back to api.setActiveTools when the session lacks the method', async () => {
+    const h = harness();
+    const apiCalls: string[][] = [];
+    delete h.session.setActiveToolsByName;
+    h.api.setActiveTools = async (names) => {
+      apiCalls.push(names);
+    };
+    await dispatchGoal(h.api, h.session, h.ctx, 'create', '{"objective":"do a thing"}');
+    expect(apiCalls).toEqual([['read', 'goal']]);
+  });
+
   test('goal create is refused while plan mode is active', async () => {
     const h = harness();
     h.setPlan(true);
