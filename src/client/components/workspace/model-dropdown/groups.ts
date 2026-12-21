@@ -21,12 +21,22 @@ export interface PickerRow {
   model: AIModelOption;
 }
 
+/** One rendered section: a rail or one provider's rows, in render order. */
+export interface PickerSection {
+  id: string;
+  title: string;
+  iconType: 'star' | 'recent' | 'provider';
+  models: AIModelOption[];
+}
+
 export interface ModelPickerGroups {
   filtered: AIModelOption[];
   favorites: AIModelOption[];
   recent: AIModelOption[];
   /** Provider display name (upper-cased) → its models, in catalog order. */
   byProvider: Record<string, AIModelOption[]>;
+  /** Every section in render order, collapsed or not. */
+  sections: PickerSection[];
   /**
    * Lower-cased model names served by MORE THAN ONE provider, over the whole
    * catalog. Rows in a rail carry their provider tag only for these: an
@@ -149,16 +159,23 @@ export function buildPickerGroups(
     (byProvider[provider] ??= []).push(model);
   }
 
+  const sections: PickerSection[] = [
+    { id: 'favorites', title: 'FAVORITES', iconType: 'star', models: favorites },
+    { id: 'recent', title: 'RECENT', iconType: 'recent', models: recent },
+    ...Object.entries(byProvider).map(([provider, groupModels]) => ({
+      id: provider,
+      title: provider,
+      iconType: 'provider' as const,
+      models: groupModels,
+    })),
+  ];
+
   const visibleFlatList: PickerRow[] = [];
-  const push = (section: string, sectionModels: AIModelOption[]) => {
-    for (const model of sectionModels) {
-      visibleFlatList.push({ rowId: rowIdFor(section, model), model });
+  for (const section of sections) {
+    if (collapsedSections[section.id]) continue;
+    for (const model of section.models) {
+      visibleFlatList.push({ rowId: rowIdFor(section.id, model), model });
     }
-  };
-  if (!collapsedSections['favorites']) push('favorites', favorites);
-  if (!collapsedSections['recent']) push('recent', recent);
-  for (const [provider, groupModels] of Object.entries(byProvider)) {
-    if (!collapsedSections[provider]) push(provider, groupModels);
   }
 
   const index: Record<string, number> = {};
@@ -171,6 +188,7 @@ export function buildPickerGroups(
     favorites,
     recent,
     byProvider,
+    sections,
     ambiguousNames: findAmbiguousNames(models),
     visibleFlatList,
     index,

@@ -137,9 +137,7 @@ export function ModelDropdown({
 
   const {
     filtered: filteredModels,
-    favorites: favoriteModels,
-    recent: recentModels,
-    byProvider: providerGroups,
+    sections,
     ambiguousNames,
     visibleFlatList,
     index: modelIndex,
@@ -261,9 +259,7 @@ export function ModelDropdown({
           onAddProvider={handleAddProviderClick}
           isLoading={isLoading && visibleModels.length === 0}
           filteredModels={filteredModels}
-          favoriteModels={favoriteModels}
-          recentModels={recentModels}
-          providerGroups={providerGroups}
+          sections={sections}
           ambiguousNames={ambiguousNames}
           collapsedSections={collapsedSections}
           onToggleCollapse={toggleSection}

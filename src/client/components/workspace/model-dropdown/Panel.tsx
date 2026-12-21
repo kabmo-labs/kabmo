@@ -3,11 +3,11 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AIModelOption } from '@/shared/types';
 import { ModelDropdownHeader } from '@/client/components/workspace/model-dropdown/Header';
 import { ModelThinkingLevels } from '@/client/components/workspace/model-dropdown/ThinkingLevels';
-import { ModelDropdownSection } from '@/client/components/workspace/model-dropdown/Section';
+import { ModelDropdownList } from '@/client/components/workspace/model-dropdown/List';
 import { ModelDropdownFooter } from '@/client/components/workspace/model-dropdown/Footer';
 import { ModelDropdownSkeleton } from '@/client/components/workspace/model-dropdown/Skeleton';
 import { ModelSpecsTooltip } from '@/client/components/workspace/model-dropdown/SpecsTooltip';
-import type { PickerRow } from '@/client/components/workspace/model-dropdown/groups';
+import type { PickerRow, PickerSection } from '@/client/components/workspace/model-dropdown/groups';
 import { HarnessTabs } from '@/client/components/workspace/model-dropdown/HarnessTabs';
 import { usePopoverSize } from '@/client/components/workspace/model-dropdown/use-popover-size';
 import { ModelFullscreen } from '@/client/components/workspace/model-dropdown/Fullscreen';
@@ -21,9 +21,8 @@ interface ModelDropdownPanelProps {
   /** First `/api/models` fetch still in flight — render placeholder rows. */
   isLoading: boolean;
   filteredModels: AIModelOption[];
-  favoriteModels: AIModelOption[];
-  recentModels: AIModelOption[];
-  providerGroups: Record<string, AIModelOption[]>;
+  /** Every section in render order (favorites, recent, one per provider). */
+  sections: PickerSection[];
   /** Lower-cased model names served by more than one provider. */
   ambiguousNames: ReadonlySet<string>;
   collapsedSections: Record<string, boolean>;
@@ -80,9 +79,7 @@ export function ModelDropdownPanel({
   onAddProvider,
   isLoading,
   filteredModels,
-  favoriteModels,
-  recentModels,
-  providerGroups,
+  sections,
   ambiguousNames,
   collapsedSections,
   onToggleCollapse,
@@ -206,26 +203,16 @@ export function ModelDropdownPanel({
           />
         )}
 
-        {/* Scrollable Model Lists. Deliberately no top padding: Chrome's
-            sticky view rectangle is the scrollport's CONTENT box, so a
-            `sticky top-0` heading inside a padded list pins below the padding
-            and leaves that strip showing rows sliding above it (measured: a
-            `p-1.5` list pinned its heading 6px down and `elementFromPoint` at
-            2px returned a row). The first heading sits flush instead. */}
-        <div
-          className="flex-1 min-h-0 scrollbar-overlay-container px-1.5 pb-1.5 space-y-2"
-          onMouseLeave={onMouseLeave}
-          // The row under a resting pointer moves when the list scrolls; the
-          // card follows it instead of staying where the hover started.
-          onScroll={alignCardToRow}
-        >
-          {isLoading ? (
+        {isLoading ? (
+          <div className="flex-1 min-h-0 scrollbar-overlay-container px-1.5 pb-1.5 space-y-2">
             <ModelDropdownSkeleton />
-          ) : filteredModels.length === 0 ? (
-            // Four empty states, and they mean different things. "No models"
-            // for an agent that never answered would be a lie about its
-            // catalog: an unprobed tab says so and offers the check, a blocked
-            // tab quotes the agent, and only omp's own tab talks about providers.
+          </div>
+        ) : filteredModels.length === 0 ? (
+          // Four empty states, and they mean different things. "No models"
+          // for an agent that never answered would be a lie about its
+          // catalog: an unprobed tab says so and offers the check, a blocked
+          // tab quotes the agent, and only omp's own tab talks about providers.
+          <div className="flex-1 min-h-0 scrollbar-overlay-container px-1.5 pb-1.5">
             <div className="px-3 py-6 text-center text-ink/40">
               {search ? (
                 <span className="italic">No models found matching &quot;{search}&quot;</span>
@@ -242,67 +229,26 @@ export function ModelDropdownPanel({
                 <span className="italic">No models available for this harness.</span>
               )}
             </div>
-          ) : (
-            <>
-              <ModelDropdownSection
-                id="favorites"
-                title="FAVORITES"
-                iconType="star"
-                models={favoriteModels}
-                isCollapsed={!!collapsedSections['favorites']}
-                onToggleCollapse={onToggleCollapse}
-                selectedModelKey={selectedModelKey}
-                modelIndex={modelIndex}
-                ambiguousNames={ambiguousNames}
-                focusedIndex={focusedIndex}
-                onSelect={onSelect}
-                onToggleFavorite={onToggleFavorite}
-                onCycleThinking={onCycleThinking}
-                onHoverItem={onHoverItem}
-                harnessOfModel={activeHarness ?? undefined}
-              />
-
-              <ModelDropdownSection
-                id="recent"
-                title="RECENT"
-                iconType="recent"
-                models={recentModels}
-                isCollapsed={!!collapsedSections['recent']}
-                onToggleCollapse={onToggleCollapse}
-                selectedModelKey={selectedModelKey}
-                modelIndex={modelIndex}
-                ambiguousNames={ambiguousNames}
-                focusedIndex={focusedIndex}
-                onSelect={onSelect}
-                onToggleFavorite={onToggleFavorite}
-                onCycleThinking={onCycleThinking}
-                onHoverItem={onHoverItem}
-                harnessOfModel={activeHarness ?? undefined}
-              />
-
-              {Object.entries(providerGroups).map(([provider, pModels]) => (
-                <ModelDropdownSection
-                  key={provider}
-                  id={provider}
-                  title={provider}
-                  iconType="provider"
-                  models={pModels}
-                  isCollapsed={!!collapsedSections[provider]}
-                  onToggleCollapse={onToggleCollapse}
-                  selectedModelKey={selectedModelKey}
-                  modelIndex={modelIndex}
-                  ambiguousNames={ambiguousNames}
-                  focusedIndex={focusedIndex}
-                  onSelect={onSelect}
-                  onToggleFavorite={onToggleFavorite}
-                  onCycleThinking={onCycleThinking}
-                  onHoverItem={onHoverItem}
-                  harnessOfModel={activeHarness ?? undefined}
-                />
-              ))}
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <ModelDropdownList
+            sections={sections}
+            collapsedSections={collapsedSections}
+            onToggleCollapse={onToggleCollapse}
+            selectedModelKey={selectedModelKey}
+            modelIndex={modelIndex}
+            ambiguousNames={ambiguousNames}
+            focusedIndex={focusedIndex}
+            focusedRowId={hoveredRow?.rowId ?? null}
+            onSelect={onSelect}
+            onToggleFavorite={onToggleFavorite}
+            onCycleThinking={onCycleThinking}
+            onHoverItem={onHoverItem}
+            onMouseLeave={onMouseLeave}
+            onScroll={alignCardToRow}
+            harnessOfModel={activeHarness ?? undefined}
+          />
+        )}
 
         {/* The footer is keyboard HINTS (`↑ ↓ navigate`, `Tab switch agent`,
             `← → thinking`). A phone has no keyboard, so in the full-screen
