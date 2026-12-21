@@ -421,15 +421,25 @@ impl Shell {
                     // document while the bundle is re-fetched, and leaving the
                     // splash hidden there made the header's button look like it did
                     // nothing.
+                    //
+                    // A new document load also invalidates any readiness probe
+                    // still in flight; a same-document history update never
+                    // reaches this event.
                     let started = view.uri().map(|uri| uri.to_string());
                     let shown = shown_uri.borrow().clone();
-                    if Progress::is_document_reload(
+                    let reload = Progress::is_document_reload(
                         started.as_deref(),
                         shown.as_deref(),
                         progress.borrow().phase,
-                    ) {
-                        *progress.borrow_mut() = Progress::connecting();
-                        splash.show_progress(*progress.borrow());
+                    );
+                    let next = if reload {
+                        progress.borrow().begin_load()
+                    } else {
+                        progress.borrow().invalidate_probes()
+                    };
+                    *progress.borrow_mut() = next;
+                    if reload {
+                        splash.show_progress(next);
                     }
                 }
                 webkit2gtk::LoadEvent::Committed => {
@@ -457,7 +467,6 @@ impl Shell {
                         &store_for_palette,
                         &splash_for_palette,
                         &progress,
-                        &shown_uri,
                     );
                     // A page can take the files the OS handed over only once it
                     // exists. The launch batch was queued before the window was
@@ -467,6 +476,20 @@ impl Shell {
                     flush_queued_paths(&view_for_flush, &opened_for_flush, &page_ready_for_open);
                 }
                 _ => {}
+            }
+        });
+
+        // Same-document URL updates (`history.pushState` / `replaceState`) move
+        // the view's URI without starting a load, so `Finished` never fires.
+        // Keep the reload latch on the address actually on screen; `is_loading`
+        // is true for a real navigation's URI change and false for these.
+        let shown_for_uri = self.shown_uri.clone();
+        self.view.connect_uri_notify(move |view| {
+            if view.is_loading() {
+                return;
+            }
+            if let Some(uri) = view.uri() {
+                *shown_for_uri.borrow_mut() = Some(uri.to_string());
             }
         });
 
@@ -488,7 +511,8 @@ impl Shell {
         let progress_for_retry = self.progress.clone();
         let splash_for_retry = self.splash.clone();
         self.splash.on_retry(move || {
-            *progress_for_retry.borrow_mut() = Progress::connecting();
+            let next = progress_for_retry.borrow().begin_load();
+            *progress_for_retry.borrow_mut() = next;
             splash_for_retry.show_progress(*progress_for_retry.borrow());
             let url = url_for_retry.borrow().clone();
             if url.is_empty() {
@@ -706,8 +730,9 @@ fn begin_load(
 ) {
     *current_url.borrow_mut() = url.to_string();
     *shown_uri.borrow_mut() = None;
-    *progress.borrow_mut() = Progress::connecting();
-    splash.show_progress(*progress.borrow());
+    let next = progress.borrow().begin_load();
+    *progress.borrow_mut() = next;
+    splash.show_progress(next);
     view.load_uri(url);
 }
 
@@ -964,35 +989,35 @@ fn start_server(
 /// JSON string for a JS string — so it is unwrapped here rather than in the
 /// parser.
 ///
-/// The shown URI is captured before the round trip: a navigation that replaced
-/// the document while the answer was in flight must not settle the new load's
-/// splash with the old document's verdict. The comparison is the view's CURRENT
-/// URI, not the latched one: a navigation that started already points the view
-/// at the new document, while the latch only moves on `Finished`.
+/// The probe is guarded by the load GENERATION, not by comparing the view's
+/// URI: the console is an SPA and its cold-start session restore calls
+/// `history.replaceState` with `?sessionId=` while the answer is in flight, so a
+/// URI comparison discarded the live page's answer and left the splash at 100%
+/// until a manual reload. A real document load bumps the generation; a
+/// same-document history update does not start one.
 fn read_palette(
     view: &WebView,
     store: &Rc<RefCell<ServerStore<SystemDeps>>>,
     splash: &Rc<Splash>,
     progress: &Rc<RefCell<Progress>>,
-    shown_uri: &Rc<RefCell<Option<String>>>,
 ) {
     let store = store.clone();
     let splash = splash.clone();
     let progress = progress.clone();
-    let view_for_probe = view.clone();
-    let settled_uri = shown_uri.borrow().clone();
+    let probe = progress.borrow().probe();
     view.run_javascript(
         "window.__kabmoPalette ? window.__kabmoPalette() : null",
         None::<&gtk::gio::Cancellable>,
         move |result| {
+            // A newer document load invalidates the probe; a same-document
+            // history update does not start one and must not discard it.
+            if !progress.borrow().is_current(probe) {
+                return;
+            }
             let settle = |alive: bool| {
-                if view_for_probe.uri().map(|uri| uri.to_string()).as_deref()
-                    == settled_uri.as_deref()
-                {
-                    let next = progress.borrow().page_settled(alive);
-                    *progress.borrow_mut() = next;
-                    splash.show_progress(next);
-                }
+                let next = progress.borrow().page_settled(alive);
+                *progress.borrow_mut() = next;
+                splash.show_progress(next);
             };
             // `run_javascript` answers ONE argument — `Result<JavascriptResult,
             // glib::Error>` — not `(view, result)`. Measured against

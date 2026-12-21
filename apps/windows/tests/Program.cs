@@ -545,6 +545,14 @@ Check("a load that has not finished is never a reload",
 Check("a missing address is not a reload",
     !SplashState.IsDocumentReload(null, null, SplashState.SplashPhase.Done));
 
+Group("SplashState.LoadGeneration");
+var loads = new SplashState.LoadGeneration();
+var firstProbe = loads.Probe();
+Check("a probe is current until a new load begins", loads.IsCurrent(firstProbe));
+loads.BeginLoad();
+Check("a new document load invalidates a probe already in flight", !loads.IsCurrent(firstProbe));
+Check("a probe taken after the load is current", loads.IsCurrent(loads.Probe()));
+
 Group("Wordmark");
 
 // `Wordmark.cs` is GENERATED from `public/kabmo-wordmark.svg` by

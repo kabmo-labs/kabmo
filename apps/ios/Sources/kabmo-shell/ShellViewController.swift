@@ -32,6 +32,14 @@ final class ShellViewController: UIViewController {
   private let overlay = LoadingOverlay()
   private let navigation = ShellNavigationDelegate()
   private var loading = LoadingState.done
+  /// Which main-frame load last began, so a readiness probe can reject an
+  /// answer meant for a document that has since been replaced.
+  ///
+  /// Not a URL comparison: the console's cold-start session restore calls
+  /// `history.replaceState` with `?sessionId=` while `readPalette`'s round trip
+  /// is in flight, which moved `webView.url` and made the stale guard discard
+  /// the live page's answer — the overlay stayed at 100% until a manual reload.
+  private var loads = LoadingState.LoadGeneration()
   private var loadedURL: String?
   /// A pairing link the settings screen accepted; loaded on the next appearance.
   private var pendingPairLink: String?
@@ -300,8 +308,10 @@ final class ShellViewController: UIViewController {
     navigation.serverURL = settings.url
     navigation.installedVersion = version
     navigation.downloads = downloads
+    navigation.attach(to: webView)
     navigation.onLoadStarted = { [weak self] started, shown in
       guard let self else { return }
+      self.loads.beginLoad()
       // Only `startLoad` and a RELOAD re-open the overlay. A later in-app
       // navigation (the login submit is one) must NOT flash it: the state machine
       // ignores progress once it has finished, so a navigation after the console
@@ -438,6 +448,7 @@ final class ShellViewController: UIViewController {
     // a load was actually started for — an address the URL parser refused must
     // not look like the window is already on it.
     loadedURL = url
+    loads.beginLoad()
     applyLoading(.connecting)
     webView.load(URLRequest(url: target))
   }
@@ -464,19 +475,15 @@ final class ShellViewController: UIViewController {
   /// answers `undefined`, the parse returns nil, and the stored palette is left
   /// exactly as it was rather than replaced with a colour no theme chose.
   private func readPalette() {
-    // The URL the load finished on. The probe's answer only settles the overlay
-    // if the web view is STILL showing that document when the callback runs: a
-    // slow answer from a load the user has since navigated away from must not
-    // hide a failure on the current one.
-    let shownURL = webView.url?.absoluteString
+    // A newer provisional load invalidates the probe; a same-document URL
+    // update (`replaceState`) does not start one and must not discard it.
+    let probe = loads.probe()
     webView.evaluateJavaScript("window.__kabmoPalette ? window.__kabmoPalette() : null") { [weak self] result, _ in
-      guard let self else { return }
+      guard let self, self.loads.isCurrent(probe) else { return }
       let wire = result as? String
       // A non-empty string means the client bundle ran, so the page is alive.
       // The palette read below reuses the SAME evaluation.
-      if self.webView.url?.absoluteString == shownURL {
-        self.applyLoading(self.loading.pageSettled(alive: !(wire?.isEmpty ?? true)))
-      }
+      self.applyLoading(self.loading.pageSettled(alive: !(wire?.isEmpty ?? true)))
       guard let wire, let next = ShellPalette.parse(wire) else { return }
       self.settings.write(palette: next)
       Palette.active = next

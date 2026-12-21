@@ -140,6 +140,18 @@ enum LoadingStateTests {
       !LoadingState.isDocumentReload(startedURL: nil, shownURL: shown, phase: .done)
     )
 
+    Harness.group("LoadingState — the readiness probe's load generation")
+
+    var loads = LoadingState.LoadGeneration()
+    let firstProbe = loads.probe()
+    Harness.check("a probe is current until a new load begins", loads.isCurrent(firstProbe))
+    loads.beginLoad()
+    Harness.check(
+      "a new document load invalidates a probe already in flight",
+      !loads.isCurrent(firstProbe)
+    )
+    Harness.check("a probe taken after the load is current", loads.isCurrent(loads.probe()))
+
     Harness.group("LoadingState — error codes")
 
     Harness.equal("host lookup", LoadingState.failure(for: .cannotFindHost), .hostLookup)

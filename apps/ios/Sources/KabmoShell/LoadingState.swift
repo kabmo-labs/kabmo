@@ -141,6 +141,33 @@ public struct LoadingState: Equatable {
     return startedURL == shownURL
   }
 
+  /// The main-frame load a readiness probe belongs to.
+  ///
+  /// The console is an SPA: `history.replaceState` (the cold-start session
+  /// restore adds `?sessionId=`) moves `webView.url` without loading a document.
+  /// A URL comparison in `readPalette` therefore discards the live page's
+  /// answer and leaves the overlay at 100% until a manual reload (measured on
+  /// macOS 27; the same ordering exists here). A generation bumps on every
+  /// provisional navigation — a real document replacement — and never on a
+  /// history API update, which starts no navigation.
+  public struct LoadGeneration: Equatable {
+    private var value: Int = 0
+
+    public init() {}
+
+    /// A main-frame load began; any probe already in flight is now stale.
+    public mutating func beginLoad() { value += 1 }
+
+    /// Capture before asking the page, and check the answer against it.
+    public func probe() -> Probe { Probe(value: value) }
+
+    public func isCurrent(_ probe: Probe) -> Bool { probe.value == value }
+
+    public struct Probe: Equatable {
+      fileprivate let value: Int
+    }
+  }
+
   /// `URLError.Code`, as one of our own reasons.
   ///
   /// `URLError` is Foundation rather than UIKit, so this stays testable on a plain

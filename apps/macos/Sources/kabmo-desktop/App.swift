@@ -107,6 +107,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
   /// cannot answer "was this the same page?" — that answer has to be recorded
   /// when a load completes, before the next one starts.
   private var shownURL: String?
+  /// Which main-frame load last began, so a readiness probe can reject an
+  /// answer meant for a document that has since been replaced.
+  ///
+  /// Not a URL comparison: the console is an SPA, and `history.replaceState`
+  /// (the cold-start session restore adds `?sessionId=`) moves `webView.url`
+  /// without loading a document — measured on macOS 27, `didFinish` read `/`,
+  /// the URL moved one turn later, and a URL guard discarded the live page's
+  /// answer, leaving the splash at 100% until a manual reload.
+  private var loads = SplashState.LoadGeneration()
+  /// Same-document `webView.url` updates (`pushState`/`replaceState`), so
+  /// `shownURL` stays the address of the document actually on screen.
+  ///
+  /// `didFinish` can latch the pre-history address: the module script's
+  /// `replaceState` runs before the load event, but the view's URL propagates
+  /// one turn later. Without this the console's own Reload compared its
+  /// current address against the stale latch and never re-showed the splash.
+  private var urlObservation: NSKeyValueObservation?
   /// The progress observation feeding the bar. `estimatedProgress` is KVO-only:
   /// `WKNavigationDelegate` reports started, finished and failed, and NOTHING in
   /// between — a delegate-only shell draws a bar that jumps from indeterminate to
@@ -362,6 +379,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
       self.applyLoading(self.loading.progressed(fraction: fraction))
     }
 
+    // `isLoading` is true for the URL change of a real navigation and false
+    // for a history API update (measured: the KVO for a navigation arrives
+    // before `didStartProvisionalNavigation`, while a `replaceState` arrives
+    // after `didFinish`). Updating only the latter keeps `shownURL` on the
+    // document being shown rather than the destination being loaded.
+    urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+      guard let self, !self.webView.isLoading, let url = self.webView.url else { return }
+      self.shownURL = url.absoluteString
+    }
+
     let container = NSView(frame: rect)
     container.autoresizingMask = [.width, .height]
     container.addSubview(webView)
@@ -460,6 +487,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
   /// `didStartProvisionalNavigation` on the same tick: arming afterwards would let
   /// the first estimate of a real load be ignored as "already finished".
   private func startLoad(_ url: URL) {
+    loads.beginLoad()
     applyLoading(.connecting)
     webView.load(URLRequest(url: url))
   }
@@ -555,6 +583,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    loads.beginLoad()
     // Only `startLoad` and a RELOAD re-open the splash. A later in-app navigation
     // (the login submit is one) must NOT flash it: the state machine ignores
     // progress once it has finished, so a navigation after the console is up
@@ -658,12 +687,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
    with the old document's verdict.
    */
   private func readPalette() {
-    let address = shownURL
+    let probe = loads.probe()
     webView.evaluateJavaScript("window.__kabmoPalette ? window.__kabmoPalette() : null") { [weak self] value, _ in
-      // The CURRENT address, not the latched one: a navigation that started
-      // while the answer was in flight already points `webView.url` at the new
-      // document, and its verdict must not settle the new load's splash.
-      guard let self, self.webView.url?.absoluteString == address else { return }
+      // A newer provisional load invalidates the probe; a same-document URL
+      // update (`replaceState`) does not start one and must not discard it.
+      guard let self, self.loads.isCurrent(probe) else { return }
       let wire = value as? String
       self.applyLoading(self.loading.pageSettled(alive: wire != nil))
       guard let wire, let next = ShellPalette.parse(wire) else { return }
@@ -692,6 +720,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Shel
    */
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     NSLog("[Kabmo] web content process terminated — reloading")
+    loads.beginLoad()
     applyLoading(.connecting)
     guard let address = WebProcessRecovery.address(shown: shownURL, current: pendingBootURL),
           let url = URL(string: address)

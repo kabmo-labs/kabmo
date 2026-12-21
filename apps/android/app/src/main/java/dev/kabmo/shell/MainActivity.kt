@@ -58,8 +58,13 @@ class MainActivity : Activity() {
     private var fallbackAttempted = false
     private var loading = LoadingState.done()
     private var loadedUrl: String? = null
-    /** The address the WebView is showing, latched at `onLoadFinished`; see [readPalette]. */
-    private var shownUrl: String? = null
+    /**
+     * Which main-frame load last began, so a readiness probe can reject an answer
+     * meant for a document that has since been replaced. Not a URL comparison:
+     * the console's cold-start session restore calls `history.replaceState`
+     * while `readPalette`'s round trip is in flight.
+     */
+    private val loads = LoadingState.LoadGeneration()
     /**
      * The window's bottom system-bar inset in physical px, or -1 before the
      * first dispatch. The page receives it as `--kabmo-inset-bottom`; see
@@ -433,6 +438,7 @@ class MainActivity : Activity() {
         // then failed left `onResume` believing the window was already there and
         // it never retried.
         loadedUrl = url
+        loads.beginLoad()
         loading = LoadingState.connecting()
         overlay.render(loading)
         webView.loadUrl(url)
@@ -502,17 +508,18 @@ class MainActivity : Activity() {
      * inside a string: the answer is a value we need back, and it is returned as
      * JSON — a quoted string — which is what `fromJavascript` unwraps.
      *
-     * The address is captured before the round trip: a navigation that replaced
-     * the document while the answer was in flight must not settle the new load's
-     * overlay with the old document's verdict. The CURRENT `webView.url` is the
-     * comparison, not the latched `shownUrl`: a navigation that started already
-     * points the view at the new document, while `shownUrl` only moves on
-     * `onPageFinished`.
+     * The probe is guarded by a LOAD GENERATION, not by comparing `webView.url`:
+     * the console is an SPA and the cold-start session restore calls
+     * `history.replaceState` with `?sessionId=` while the probe is in flight,
+     * which made a URL guard discard the live page's answer and left the overlay
+     * at 100% until a manual reload.
      */
     private fun readPalette() {
-        val address = shownUrl
+        val probe = loads.probe()
         webView.evaluateJavascript("window.__kabmoPalette ? window.__kabmoPalette() : null") { result ->
-            if (webView.url != address) return@evaluateJavascript
+            // A newer document load invalidates the probe; a same-document URL
+            // update (`replaceState`) does not start one and must not discard it.
+            if (!loads.isCurrent(probe)) return@evaluateJavascript
             // The page ran only if the property answered a non-empty JSON string;
             // a null/"null"/empty answer means the client bundle never executed.
             val alive = result != null && result != "null" && result.trim().isNotEmpty()
@@ -717,6 +724,7 @@ class MainActivity : Activity() {
             // bundle is re-fetched, and leaving the overlay hidden there made
             // the header's button look like it did nothing.
             onLoadStarted = { startedUrl, shownUrl ->
+                loads.beginLoad()
                 if (LoadingState.isDocumentReload(startedUrl, shownUrl, loading.phase)) {
                     applyLoading(LoadingState.connecting())
                 }
@@ -727,11 +735,6 @@ class MainActivity : Activity() {
             onPageCommitVisible = { publishBottomInset() },
             onLoadFinished = {
                 fallbackAttempted = false
-                // Latched HERE, not read from `webView.url` later: by the time
-                // the palette probe answers, a navigation may have replaced the
-                // document, and the probe must not settle that new load with
-                // this one's verdict.
-                shownUrl = webView.url
                 // A document that arrived before the console did — a cold start
                 // by "Open with" — has been waiting since `onCreate`, and this
                 // is the first moment a page can take it.

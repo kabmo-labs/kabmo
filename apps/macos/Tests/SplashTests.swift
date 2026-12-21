@@ -113,6 +113,15 @@ func splashCases() {
   check("a missing address is not a reload",
         !SplashState.isDocumentReload(started: nil, shown: nil, phase: .done))
 
+  group("SplashState.LoadGeneration")
+  var loads = SplashState.LoadGeneration()
+  let firstProbe = loads.probe()
+  check("a probe is current until a new load begins", loads.isCurrent(firstProbe))
+  loads.beginLoad()
+  check("a new document load invalidates a probe already in flight",
+        !loads.isCurrent(firstProbe))
+  check("a probe taken after the load is current", loads.isCurrent(loads.probe()))
+
   group("SplashState.failure(for:)")
   let host = URLError(.cannotFindHost)
   check("host lookup", SplashState.failure(for: host) == .hostLookup)

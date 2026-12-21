@@ -307,7 +307,19 @@ vanish exactly when the page fails to load.
   arrives as an ordinary navigation with the same address; `SplashState.isDocumentReload`
   compares it against the one on screen, and only from a finished document so a cold
   start does not restart its own arm. (WebView2 exposes this as a flag, which is why
-  the Windows shell does not compare addresses.)
+  the Windows shell does not compare addresses.) `shownURL` also follows same-document
+  URL updates (`pushState`/`replaceState`, KVO with `isLoading == false`): `didFinish`
+  latches the pre-history address when the module script's `replaceState` propagates
+  one turn later, and a stale latch made the console's own Reload compare against the
+  wrong address and never re-arm the splash.
+- **The readiness probe is guarded by a LOAD GENERATION, never by the URL.** The
+  console's cold-start session restore runs `history.replaceState` with `?sessionId=`
+  while `readPalette`'s round trip is in flight. Comparing `webView.url` against the
+  address latched in `didFinish` discarded the live page's answer and left the splash
+  at 100% until a manual reload (measured on macOS 27: `didFinish` latched `/`, the
+  URL moved one turn later, the guard returned early). `SplashState.LoadGeneration`
+  bumps on every `didStartProvisionalNavigation` — a real document replacement — and
+  not on a history API update, which starts no navigation.
 
 `TestsWindow` renders the splash in a real window and asserts the assembled view —
 the mark present and in the artwork's aspect, the bar determinate only once a real

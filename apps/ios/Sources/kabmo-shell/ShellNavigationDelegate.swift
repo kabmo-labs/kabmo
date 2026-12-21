@@ -26,6 +26,14 @@ final class ShellNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelegat
   /// cannot answer "was this the same page?" — that answer has to be recorded when
   /// a load completes, before the next one starts.
   private var shownURL: String?
+  /// Same-document `webView.url` updates (`pushState`/`replaceState`), so
+  /// `shownURL` stays the address of the document actually on screen.
+  ///
+  /// `didFinish` can latch the pre-history address: the module script's
+  /// `replaceState` runs before the load event, but the view's URL propagates
+  /// one turn later. Without this the console's own Reload compared its
+  /// current address against the stale latch and never re-showed the overlay.
+  private var urlObservation: NSKeyValueObservation?
 
   /// The saved server origin, for the "is this ours" test.
   var serverURL: String?
@@ -36,6 +44,15 @@ final class ShellNavigationDelegate: NSObject, WKNavigationDelegate, WKUIDelegat
   /// The download policy. Held here because the decision arrives in this delegate and
   /// the transfer itself is a `WKDownload` this class has to hand over.
   var downloads: ShellDownloads?
+
+  /// Observe same-document URL updates on `webView`; `isLoading` is true for a
+  /// real navigation and false for a history API update.
+  func attach(to webView: WKWebView) {
+    urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+      guard let self, !webView.isLoading, let url = webView.url else { return }
+      self.shownURL = url.absoluteString
+    }
+  }
 
   var onLoadStarted: ((String?, String?) -> Void)?
   var onLoadFinished: (() -> Void)?

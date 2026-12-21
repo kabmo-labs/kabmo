@@ -66,6 +66,8 @@ pub struct Progress {
     pub fraction: Option<f64>,
     pub phase: Phase,
     pub failure: Option<Failure>,
+    /// Which main-frame load is current; see [`Progress::probe`].
+    generation: u64,
 }
 
 impl Default for Progress {
@@ -80,6 +82,7 @@ impl Progress {
             fraction: None,
             phase: Phase::Connecting,
             failure: None,
+            generation: 0,
         }
     }
 
@@ -125,6 +128,7 @@ impl Progress {
             fraction: Some(fraction),
             phase: Phase::Loading,
             failure: self.failure,
+            generation: self.generation,
         }
     }
 
@@ -140,6 +144,7 @@ impl Progress {
             fraction: Some(1.0),
             phase: Phase::Finished,
             failure: None,
+            generation: self.generation,
         }
     }
 
@@ -175,6 +180,7 @@ impl Progress {
             fraction: self.fraction,
             phase: Phase::Failed,
             failure: Some(failure),
+            generation: self.generation,
         }
     }
 
@@ -197,6 +203,49 @@ impl Progress {
         match (started, shown) {
             (Some(started), Some(shown)) => !started.is_empty() && started == shown,
             _ => false,
+        }
+    }
+
+    /// A readiness probe's identity, so an answer may only settle the document
+    /// that was asked.
+    ///
+    /// The console is an SPA: `history.replaceState` (the cold-start session
+    /// restore adds `?sessionId=`) moves the view's URI without loading a
+    /// document, and a URI comparison in `read_palette` therefore discards the
+    /// live page's answer — the splash stayed at 100% until a manual reload
+    /// (measured on macOS 27; the same ordering exists here). Bumped on every
+    /// load start — a real document replacement — and never on a history API
+    /// update, which starts no navigation.
+    pub fn probe(&self) -> u64 {
+        self.generation
+    }
+
+    pub fn is_current(&self, probe: u64) -> bool {
+        self.generation == probe
+    }
+
+    /// The state of a NEW load: connecting, with the probe generation advanced
+    /// so any probe already in flight becomes stale.
+    pub fn begin_load(self) -> Self {
+        self.invalidate_probes().restart()
+    }
+
+    /// Advance the probe generation without touching the visible phase: a real
+    /// document navigation after the console is up must not flash the splash,
+    /// but a probe from the document being left is still stale.
+    pub fn invalidate_probes(self) -> Self {
+        Self {
+            generation: self.generation.wrapping_add(1),
+            ..self
+        }
+    }
+
+    fn restart(self) -> Self {
+        Self {
+            fraction: None,
+            phase: Phase::Connecting,
+            failure: None,
+            generation: self.generation,
         }
     }
 

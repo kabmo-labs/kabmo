@@ -142,6 +142,30 @@ public sealed class SplashState : IEquatable<SplashState>
     public static bool IsDocumentReload(string? started, string? shown, SplashPhase phase) =>
         phase == SplashPhase.Done && !string.IsNullOrEmpty(started) && started == shown;
 
+    /// <summary>
+    /// The main-frame load a readiness probe belongs to.
+    ///
+    /// The console is an SPA: <c>history.replaceState</c> (the cold-start session
+    /// restore adds <c>?sessionId=</c>) moves <c>Source</c> without loading a
+    /// document. A URL comparison in <c>ReadPaletteAsync</c> therefore discards the
+    /// live page's answer and leaves the splash at 100% until a manual reload
+    /// (measured on macOS 27; the same ordering exists here). A generation bumps
+    /// on every navigation start — a real document replacement — and never on a
+    /// history API update, which starts no navigation.
+    /// </summary>
+    public struct LoadGeneration
+    {
+        private int _value;
+
+        /// <summary>A main-frame load began; any probe already in flight is now stale.</summary>
+        public void BeginLoad() => _value++;
+
+        /// <summary>Capture before asking the page, and check the answer against it.</summary>
+        public readonly int Probe() => _value;
+
+        public readonly bool IsCurrent(int probe) => probe == _value;
+    }
+
     /// <summary>The one line of prose for a state, stated here so it is testable.</summary>
     public string Sentence() => Phase switch
     {

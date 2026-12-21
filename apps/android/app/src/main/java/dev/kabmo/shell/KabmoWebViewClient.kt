@@ -121,6 +121,16 @@ class KabmoWebViewClient(
     }
 
     /**
+     * Keep `shownUrl` on the address actually on screen when the page changes
+     * it through the history API (`pushState`/`replaceState`), which starts no
+     * load and so never reaches `onPageStarted`/`onPageFinished`.
+     */
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+        super.doUpdateVisitedHistory(view, url, isReload)
+        if (!url.isNullOrEmpty()) shownUrl = url
+    }
+
+    /**
      * A failed load keeps the overlay up with a reason, and the main-frame test
      * is what makes it usable: a page that loads but cannot reach one of its
      * assets (a favicon, a CDN font) reports an error here too, and treating

@@ -32,8 +32,13 @@ public sealed class ShellHost
     private bool _shuttingDown;
     /// <summary>Set once the shutdown pass is done, so its own Close() passes.</summary>
     private bool _allowClose;
-    /// <summary>The address the webview has FINISHED on, latched on completion.</summary>
-    private string? _shownUrl;
+    /// <summary>
+    /// Which main-frame navigation last began, so a readiness probe can reject an
+    /// answer meant for a document that has since been replaced. Not a URL
+    /// comparison: the console's cold-start session restore calls
+    /// <c>history.replaceState</c> while the palette probe is in flight.
+    /// </summary>
+    private SplashState.LoadGeneration _loads;
     /// <summary>
     /// The address the window is TRYING to load — what Retry repeats and what the
     /// server settings dialog prefills, before the view has finished anything.
@@ -278,7 +283,6 @@ public sealed class ShellHost
     public void Navigate(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed)) return;
-        _shownUrl = null;
         _pendingUrl = parsed.ToString();
         StartLoad(parsed.ToString());
     }
@@ -293,6 +297,7 @@ public sealed class ShellHost
     private void StartLoad(string url)
     {
         RenderSplash(SplashState.Connecting);
+        _loads.BeginLoad();
         _window.WebView.CoreWebView2?.Navigate(url);
     }
 
@@ -356,6 +361,7 @@ public sealed class ShellHost
             return;
         }
 
+        _loads.BeginLoad();
         if (args.NavigationKind == CoreWebView2NavigationKind.Reload)
         {
             RenderSplash(SplashState.Connecting);
@@ -488,10 +494,6 @@ public sealed class ShellHost
             _splash.SetDetail(DescribeFailure(args.WebErrorStatus));
             return;
         }
-        // Latched for the next reload decision, and for the palette probe's stale
-        // guard: the splash settles only when the probe confirms the client bundle
-        // actually ran, which the navigation completing alone cannot prove.
-        _shownUrl = _window.WebView.CoreWebView2?.Source;
         // A page can take the files the OS handed over only once it exists. The
         // launch batch was queued in the constructor, from the command line, and
         // this is the first moment there is a document to hand it to.
@@ -543,25 +545,21 @@ public sealed class ShellHost
     {
         var core = _window.WebView.CoreWebView2;
         if (core is null || _store is null) return;
-        // Latched before the await so a navigation that started while the script
-        // ran cannot settle the splash for a different page. The CURRENT source,
-        // not `_shownUrl`: a navigation that started already points `Source` at
-        // the new document, while `_shownUrl` only moves on completion.
-        var settledUrl = CurrentSource(core);
-        if (settledUrl is null) return;
+        // Captured before the await: a navigation that starts while the script
+        // runs invalidates the probe. A same-document history update does not
+        // start one and must not discard the live page's answer.
+        var probe = _loads.Probe();
         try
         {
             var result = await core.ExecuteScriptAsync("window.__kabmoPalette ? window.__kabmoPalette() : null");
+            if (!_loads.IsCurrent(probe)) return;
             // WebView2 answers a JS string as JSON — a quoted string — so it is
             // unwrapped here rather than in the parser.
             var wire = System.Text.Json.JsonSerializer.Deserialize<string?>(result);
-            if (CurrentSource(core) == settledUrl)
-            {
-                // The page ran only if the property answered with a string; a null
-                // answer means the client bundle never executed, so the splash must
-                // say so instead of closing over a blank window.
-                RenderSplash(_splashState.PageSettled(alive: wire is not null));
-            }
+            // The page ran only if the property answered with a string; a null
+            // answer means the client bundle never executed, so the splash must
+            // say so instead of closing over a blank window.
+            RenderSplash(_splashState.PageSettled(alive: wire is not null));
             var next = ShellPalette.Parse(wire);
             if (next is null) return;
             await _store.SetPaletteAsync(wire);
@@ -572,29 +570,10 @@ public sealed class ShellHost
             // A page that navigated away mid-script, or a webview that went away:
             // the stored palette is still the previous one, which is correct. A
             // failed evaluation is still a dead page, so it settles as not alive.
-            if (CurrentSource(core) == settledUrl)
+            if (_loads.IsCurrent(probe))
             {
                 RenderSplash(_splashState.PageSettled(alive: false));
             }
-        }
-    }
-
-    /// <summary>
-    /// The webview's current address, or null when it is already gone.
-    ///
-    /// `CoreWebView2.Source` throws once the control is disposed, and the catch
-    /// above is exactly the path where that is likely — a second throw there
-    /// would escape the method instead of settling the splash.
-    /// </summary>
-    private static string? CurrentSource(CoreWebView2? core)
-    {
-        try
-        {
-            return core?.Source;
-        }
-        catch (Exception)
-        {
-            return null;
         }
     }
 

@@ -149,6 +149,36 @@ public struct SplashState: Equatable {
     return started == shown
   }
 
+  /// The main-frame load a readiness probe belongs to.
+  ///
+  /// The shell asks the page whether its bundle ran, and the answer may only
+  /// settle the splash of the document that was asked — never a newer load.
+  /// A URL comparison cannot tell those apart: the console is an SPA whose
+  /// `history.replaceState`/`pushState` change `webView.url` without loading a
+  /// document, and the cold-start session restore adds `?sessionId=` exactly
+  /// while the probe is in flight. Measured on macOS 27: `didFinish` latched
+  /// `/`, the URL moved one turn later, the answer was discarded as stale, and
+  /// the splash stayed at 100% until a manual reload. A generation bumps on
+  /// every provisional navigation (a real document replacement) and never on a
+  /// history API change, which does not start a navigation at all.
+  public struct LoadGeneration: Equatable {
+    private var value: Int = 0
+
+    public init() {}
+
+    /// A main-frame load began; any probe already in flight is now stale.
+    public mutating func beginLoad() { value += 1 }
+
+    /// Capture before asking the page, and check the answer against it.
+    public func probe() -> Probe { Probe(value: value) }
+
+    public func isCurrent(_ probe: Probe) -> Bool { probe.value == value }
+
+    public struct Probe: Equatable {
+      fileprivate let value: Int
+    }
+  }
+
   /// The one line of prose for a state. Stated here rather than in the view so
   /// the wording is testable and cannot drift between the phases.
   public func sentence() -> String {

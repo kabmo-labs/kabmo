@@ -26,6 +26,31 @@ data class LoadingState(
     /** Why a load failed. The overlay maps each to one sentence. */
     enum class Failure { HOST_LOOKUP, CONNECT, TIMEOUT, SSL, NOT_CONSOLE, OTHER }
 
+    /**
+     * The main-frame load a readiness probe belongs to.
+     *
+     * The console is an SPA: `history.replaceState` (the cold-start session
+     * restore adds `?sessionId=`) moves `webView.url` without loading a
+     * document. A URL comparison in `readPalette` therefore discards the live
+     * page's answer and leaves the overlay at 100% until a manual reload
+     * (measured on macOS 27; the same ordering exists here). A generation
+     * bumps on every document load start — a real replacement — and never on
+     * a history API update, which does not reach `onPageStarted`.
+     */
+    class LoadGeneration {
+        private var value = 0L
+
+        /** A main-frame load began; any probe already in flight is stale. */
+        fun beginLoad() {
+            value += 1
+        }
+
+        /** Capture before asking the page, and check the answer against it. */
+        fun probe(): Long = value
+
+        fun isCurrent(probe: Long): Boolean = probe == value
+    }
+
     /** `DONE` is the only state that draws nothing. */
     val visible: Boolean get() = phase != Phase.DONE
 

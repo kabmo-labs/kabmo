@@ -69,6 +69,18 @@ pub fn cases(r: &mut Runner) {
         connect_failed.page_settled(true).phase == Phase::Failed
             && connect_failed.page_settled(true).failure == Some(Failure::Connect),
     );
+    // A probe's answer may only settle the document it was asked about: a
+    // same-document history update must not invalidate it, a real load must.
+    let loads = Progress::connecting();
+    let probe = loads.probe();
+    r.check("a probe is current until a new load begins", loads.is_current(probe));
+    let loads = loads.begin_load();
+    r.check(
+        "a new document load invalidates a probe already in flight",
+        !loads.is_current(probe),
+    );
+    r.check("a probe taken after the load is current", loads.is_current(loads.probe()));
+
     r.check(
         "the stale-build sentence is the shared wording",
         sentence_for(Failure::NotConsole)

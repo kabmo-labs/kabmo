@@ -168,6 +168,19 @@ class LoadingStateTest {
     }
 
     @Test
+    fun aNewDocumentLoadInvalidatesAnInFlightProbe() {
+        // The cold-start session restore calls history.replaceState while the
+        // palette probe is in flight. That is a same-document update and must not
+        // invalidate the probe; a real document load must.
+        val loads = LoadingState.LoadGeneration()
+        val probe = loads.probe()
+        assertTrue(loads.isCurrent(probe))
+        loads.beginLoad()
+        assertFalse(loads.isCurrent(probe))
+        assertTrue(loads.isCurrent(loads.probe()))
+    }
+
+    @Test
     fun theSamePathOnAnotherOriginIsNotAReload() {
         // A saved-URL change is a different server; `startLoad` arms the overlay
         // for it, and the comparison must not decide that on its behalf.
