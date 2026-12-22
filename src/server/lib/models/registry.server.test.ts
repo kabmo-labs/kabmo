@@ -199,6 +199,8 @@ describe('loadModels', () => {
         models: [
           { id: 'plain', provider: 'deepseek' },
           { id: 'thinker', provider: 'anthropic', reasoning: true, thinking: { efforts: ['low', 'high'] } },
+          { id: 'effort-only', provider: 'anthropic', reasoning: true, thinking: { efforts: ['low', 'high'], requiresEffort: true } },
+          { id: 'suppress-off', provider: 'anthropic', reasoning: true, thinking: { efforts: ['low'], requiresEffort: true, suppressWhenOff: true } },
         ],
       },
     });
@@ -206,6 +208,8 @@ describe('loadModels', () => {
     const data = await loadModelsWithCache();
     expect(data.thinkingLevels['deepseek:plain']).toEqual(['off']);
     expect(data.thinkingLevels['anthropic:thinker']).toEqual(['off', 'low', 'high']);
+    expect(data.thinkingLevels['anthropic:effort-only']).toEqual(['low', 'high']);
+    expect(data.thinkingLevels['anthropic:suppress-off']).toEqual(['off', 'low']);
     expect(data.modelList.find((model) => model.id === 'thinker')?.supportsFastMode).toBe(true);
     expect(data.modelList.find((model) => model.id === 'plain')?.supportsFastMode).toBe(false);
   });

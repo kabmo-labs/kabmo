@@ -64,6 +64,17 @@ describe('thinkingLevelsForMeta', () => {
   test('a reasoning model with no declared ladder still offers off', () => {
     expect(thinkingLevelsForMeta({ provider: 'p', modelId: 'm', reasoning: true })).toEqual(['off']);
   });
+
+  test('a model that requires an effort omits off unless suppressWhenOff is set (omp 19.8.8)', () => {
+    expect(thinkingLevelsForMeta({
+      provider: 'p', modelId: 'm', reasoning: true,
+      thinking: { efforts: ['low', 'high'], requiresEffort: true },
+    })).toEqual(['low', 'high']);
+    expect(thinkingLevelsForMeta({
+      provider: 'p', modelId: 'm', reasoning: true,
+      thinking: { efforts: ['low', 'high'], requiresEffort: true, suppressWhenOff: true },
+    })).toEqual(['off', 'low', 'high']);
+  });
 });
 
 describe('normalizeThinkingLevel', () => {

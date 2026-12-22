@@ -34,10 +34,22 @@ export function selectableThinkingLevels(available: readonly string[] | null | u
   return [...ordered, ...remaining];
 }
 
-/** "off" is always a valid selector; concrete efforts come from the model. */
-export function thinkingLevelsForMeta(meta: ThinkingModelMeta): string[] {
+/**
+ * The model's selector ladder: `off` when it can turn thinking off, then its
+ * declared efforts. omp 19.8.8 omits `off` for a model that requires an effort
+ * (`requiresEffort` without `suppressWhenOff`), because choosing Off runs its
+ * lowest effort instead of disabling thinking.
+ */
+export function thinkingLevelsForCapabilities(meta: Pick<ThinkingModelMeta, 'reasoning' | 'thinking'>): string[] {
   if (!meta.reasoning) return ['off'];
-  return ['off', ...(meta.thinking?.efforts ?? [])];
+  const thinking = meta.thinking;
+  const canTurnOff = !thinking?.requiresEffort || thinking.suppressWhenOff === true;
+  return [...(canTurnOff ? ['off'] : []), ...(thinking?.efforts ?? [])];
+}
+
+/** "off" is a valid selector only where the model can turn thinking off. */
+export function thinkingLevelsForMeta(meta: ThinkingModelMeta): string[] {
+  return thinkingLevelsForCapabilities(meta);
 }
 
 /**

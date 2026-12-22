@@ -86,18 +86,13 @@ function handleMessageEnd(host: SessionFrameHost, event: AgentEvent): void {
  * `agent_end`. Emitting here lets the publish pipeline's own coalescing (120ms
  * per topic, identical-payload dedupe) collapse a burst of tool calls into one
  * re-read; only SUBSCRIBED topics are resolved, so a tab with no git/files panel
- * pays nothing. The session's data topics (todos, telemetry, queue) stay
- * turn-boundary-only on purpose: their resolvers are the expensive ones
- * (whole-transcript parses/scans).
+ * pays nothing.
  *
  * The SIDEBAR's activity stamp moved too, and it is published on its own topic.
- * It used to republish the whole structure here — every folder and session —
- * and that is what made a phone's stream feel slow: measured 216 KB over 731
- * sessions per tool call, against 87 bytes for the activity payload. Nothing
- * about the LIST changes on a transcript append, so nothing about the list is
- * republished: a new session's file is the watcher's `rename` event, a rename is
- * `session_info_update`, and the turn boundary is `settleTerminalRun` — each
- * already publishes the structure for its own reason.
+ * It used to republish the whole structure here — measured 216 KB over 731
+ * sessions per tool call, against 87 bytes for the activity payload. A
+ * transcript append changes nothing about the LIST, so only
+ * `session_info_update` and the turn boundary republish the structure.
  */
 function handleToolExecutionEnd(host: SessionFrameHost): void {
   emitRealtimeSignal('workspace-dirty');
@@ -218,6 +213,8 @@ export function foldSessionFrame(host: SessionFrameHost, event: AgentEvent): Fra
     case 'tool_execution_end':
       handleToolExecutionEnd(host);
       break;
+    // omp 19.8.7: `/todo`, `set_todos` and eval-cell commits emit this; republish the todos topic.
+    case 'todo_updated': if (host.sessionId) emitRealtimeSignal('session-data-dirty', host.sessionId); break;
     // `turn_end` is deliberately NOT handled here: a multi-turn run emits it for
     // EVERY turn (verified against omp 18.2.8: agent_start → turn_start →
     // turn_end('toolUse') → turn_start → turn_end('stop') → agent_end) and the

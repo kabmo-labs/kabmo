@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection, planCommandPrompt } from './request';
+import { goalCommandPrompt, modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection, planCommandPrompt } from './request';
 
 describe('parseModeRequest', () => {
   test('accepts a well-formed request', () => {
@@ -70,6 +70,31 @@ describe('planCommandPrompt', () => {
     expect(planCommandPrompt('/planning')).toBeNull();
     expect(planCommandPrompt('/plan-review')).toBeNull();
     expect(planCommandPrompt('/kabmo-mode plan on')).toBeNull();
+  });
+});
+
+describe('goalCommandPrompt', () => {
+  test('rewrites a typed /goal to the Kabmo mode channel', () => {
+    expect(goalCommandPrompt('/goal')).toBe('/kabmo-mode goal state');
+    expect(goalCommandPrompt('  /GOAL show')).toBe('/kabmo-mode goal state');
+    expect(goalCommandPrompt('/goal pause')).toBe('/kabmo-mode goal pause');
+    expect(goalCommandPrompt('/goal resume')).toBe('/kabmo-mode goal resume');
+    expect(goalCommandPrompt('/goal drop')).toBe('/kabmo-mode goal drop');
+    expect(goalCommandPrompt('/goal budget 5000')).toBe('/kabmo-mode goal budget 5000');
+    expect(goalCommandPrompt('/goal budget off')).toBe('/kabmo-mode goal budget off');
+    expect(goalCommandPrompt('/goal set fix the build')).toBe(
+      '/kabmo-mode goal create {"objective":"fix the build"}',
+    );
+    expect(goalCommandPrompt('/goal Migrate the importer')).toBe(
+      '/kabmo-mode goal create {"objective":"Migrate the importer"}',
+    );
+  });
+
+  test('leaves every other prompt alone', () => {
+    expect(goalCommandPrompt('the goal is to ship')).toBeNull();
+    expect(goalCommandPrompt('/goals')).toBeNull();
+    expect(goalCommandPrompt('/goal-review')).toBeNull();
+    expect(goalCommandPrompt('/kabmo-mode goal state')).toBeNull();
   });
 });
 

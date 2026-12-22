@@ -51,6 +51,8 @@ export interface OmpModel {
     efforts?: string[];
     defaultLevel?: string;
     effortMap?: Record<string, string>;
+    suppressWhenOff?: boolean;
+    requiresEffort?: boolean;
   };
   input?: string[];
   contextWindow?: number | null;

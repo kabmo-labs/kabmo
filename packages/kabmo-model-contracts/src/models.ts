@@ -84,7 +84,7 @@ export interface ThinkingModelMeta {
   modelId: string;
   name?: string;
   reasoning?: boolean;
-  thinking?: { efforts?: string[] };
+  thinking?: { efforts?: string[]; suppressWhenOff?: boolean; requiresEffort?: boolean };
 }
 
 /**

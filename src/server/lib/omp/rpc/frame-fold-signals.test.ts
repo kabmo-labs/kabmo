@@ -86,3 +86,19 @@ describe('tool_execution_end publishes activity, never the structure', () => {
     expect(globalThis.__kabmoSidebarDataCache?.expiresAt).toBe(0);
   });
 });
+
+describe('todo_updated republishes the session data topics', () => {
+  test('raises session-data-dirty without the workspace or sidebar signals', () => {
+    const seen: string[] = [];
+    const off = onRealtimeSignal((event) => seen.push(event.signal));
+    try {
+      foldSessionFrame(makeHost({ sessionId: 's1' }), { type: 'todo_updated', phases: [] });
+    } finally {
+      off();
+    }
+
+    expect(seen).toContain('session-data-dirty');
+    expect(seen).not.toContain('sidebar-structure');
+    expect(seen).not.toContain('workspace-dirty');
+  });
+});

@@ -57,7 +57,7 @@ describe('foldTransportFrame', () => {
 
   test('frames with no chamber-side effect are consumed, not leaked', () => {
     const { host, notices } = makeHost();
-    for (const type of ['cache_warming_start', 'retry_fallback_applied', 'ttsr_triggered', 'todo_reminder', 'irc_message']) {
+    for (const type of ['cache_warming_start', 'retry_fallback_applied', 'ttsr_triggered', 'todo_reminder', 'todo_updated', 'loop_updated', 'dictation_levels', 'irc_message']) {
       expect(foldTransportFrame({ type }, host)).toBe(true);
     }
     expect(notices).toEqual([]);

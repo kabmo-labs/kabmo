@@ -255,6 +255,23 @@ describe('prompt', () => {
     expect(h.calls).toEqual([{ type: 'abort_and_prompt', message: '/kabmo-mode plan off' }]);
   });
 
+  test('a typed /goal is rewritten to the Kabmo mode channel on both prompt paths', async () => {
+    // omp 19.8.7 gave `/goal` a text-mode handle that the RPC prompt path
+    // dispatches before the extension's goal alias; the rewrite keeps a typed
+    // `/goal` on Kabmo's goal loop and continuation record.
+    const h = makeHarness();
+    h.respond(() => ({ agentInvoked: false }));
+    await dispatchSessionCommand(h.host, { type: 'prompt', message: '/goal pause' });
+    await dispatchSessionCommand(h.host, { type: 'prompt', message: '/goal ship the importer' });
+    h.respond(() => ({}));
+    await dispatchSessionCommand(h.host, { type: 'abort_and_prompt', message: '/goal budget 5000' });
+    expect(h.calls).toEqual([
+      { type: 'prompt', message: '/kabmo-mode goal pause' },
+      { type: 'prompt', message: '/kabmo-mode goal create {"objective":"ship the importer"}' },
+      { type: 'abort_and_prompt', message: '/kabmo-mode goal budget 5000' },
+    ]);
+  });
+
   test('a TUI-only slash command is refused locally and answered like a real command', async () => {
     const h = makeHarness({ promptRunning: true });
     expect(await dispatchSessionCommand(h.host, { type: 'prompt', message: '/hotkeys' })).toBeNull();

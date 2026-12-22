@@ -72,7 +72,13 @@ export function buildWebState(host: WebStateHost, state: RpcSessionState): WebSe
           provider: state.model.provider,
           name: state.model.name,
           reasoning: state.model.reasoning,
-          thinking: state.model.thinking ? { efforts: state.model.thinking.efforts } : undefined,
+          thinking: state.model.thinking
+            ? {
+                efforts: state.model.thinking.efforts,
+                suppressWhenOff: state.model.thinking.suppressWhenOff,
+                requiresEffort: state.model.thinking.requiresEffort,
+              }
+            : undefined,
         }
       : undefined,
     messageCount: state.messageCount,

@@ -64,15 +64,18 @@ export function foldTransportFrame(data: OmpAgentEvent, host: TransportFrameHost
       return true;
 
     // `cache_warming_*`, `retry_fallback_*`, `config_warnings_changed`,
-    // `ttsr_triggered`, `todo_reminder`, `todo_auto_clear`, `irc_message`,
-    // `tool_stream_update` and the newer surfaces carry no Kabmo-side effect,
-    // and are listed here so the omission is a decision rather than an
-    // oversight: warming and fallback are already named by `auto_retry_*` /
-    // `model_changed`, the todo frames describe a list the Todo panel reads from
-    // its own topic, IRC is not a Kabmo surface, and `tool_stream_update` is a
-    // tool's own projection of a call whose arguments the card already reads
-    // from `toolcall_delta`. The advisor / live-voice / `queue_update` /
-    // `config_update` frames (omp 18.9+) are the same kind of no-op here.
+    // `ttsr_triggered`, `todo_reminder`, `todo_auto_clear`, `todo_updated`,
+    // `loop_updated`, `dictation_levels`, `irc_message`, `tool_stream_update`
+    // and the newer surfaces carry no Kabmo-side effect, and are listed here so
+    // the omission is a decision rather than an oversight: warming and fallback
+    // are already named by `auto_retry_*` / `model_changed`, the todo frames
+    // describe a list the Todo panel reads from its own topic (the server
+    // republishes it on `todo_updated`), IRC is not a Kabmo surface, loop state
+    // has no Kabmo UI, Kabmo's own dictation never drives omp's microphone
+    // meter, and `tool_stream_update` is a tool's own projection of a call
+    // whose arguments the card already reads from `toolcall_delta`. The advisor
+    // / live-voice / `queue_update` / `config_update` frames (omp 18.9+) are
+    // the same kind of no-op here.
     case 'cache_warming_start':
     case 'cache_warming_end':
     case 'retry_fallback_applied':
@@ -81,6 +84,9 @@ export function foldTransportFrame(data: OmpAgentEvent, host: TransportFrameHost
     case 'ttsr_triggered':
     case 'todo_reminder':
     case 'todo_auto_clear':
+    case 'todo_updated':
+    case 'loop_updated':
+    case 'dictation_levels':
     case 'irc_message':
     case 'tool_stream_update':
     case 'advisor_yielded':

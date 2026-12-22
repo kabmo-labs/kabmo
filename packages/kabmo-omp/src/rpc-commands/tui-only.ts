@@ -30,12 +30,13 @@
  * `plan` and `goal` are absent because Kabmo owns them: the composer's mode
  * toggles send `/kabmo-mode …` to a Kabmo-owned extension inside the child,
  * which reaches the live `AgentSession` the TUI drives. omp 19.8.3 added a
- * text-mode `/plan` handle, but the RPC dispatcher rewrites a typed `/plan` to
- * `/kabmo-mode` before omp sees it, so omp's RpcPlanController cannot bypass
- * Kabmo's review surface; `/goal` stays `handleTui`-only. The extension still
- * registers both real command names as aliases, so the docs' syntax works on
- * paths without the rewrite. `plan-review` and `guided-goal` stay listed:
- * neither has a counterpart the extension can honour from a prompt.
+ * text-mode `/plan` handle and 19.8.7 added one for `/goal`, but the RPC
+ * dispatcher rewrites typed `/plan` and `/goal` to `/kabmo-mode` before omp
+ * sees them, so omp's own controllers cannot bypass Kabmo's plan review or
+ * goal continuation. The extension still registers both real command names as
+ * aliases, so the docs' syntax works on paths without the rewrite.
+ * `guided-goal` and `loop` moved to text mode in 19.8.7 and are no longer
+ * guarded; `plan-review` stays listed (no RPC counterpart).
  *
  * `btw` is listed because omp's entry is TUI-only — Kabmo's own `/btw`
  * is intercepted before this predicate is consulted (see `dispatchBtwCommand`),
@@ -73,8 +74,6 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   providers: true,
   'plan-review': true,
   vibe: true,
-  'guided-goal': true,
-  loop: true,
   queue: true,
   collab: true,
   join: true,

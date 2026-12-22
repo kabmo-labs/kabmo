@@ -99,6 +99,46 @@ export function planCommandPrompt(text: string): string | null {
   return modeCommandPrompt({ scope: 'plan', action: 'on', payload: { objective: args } });
 }
 
+/**
+ * Rewrite a typed `/goal …` prompt to the extension's mode command, or `null`
+ * when the text is not `/goal`.
+ *
+ * omp 19.8.7 gave `/goal` a text-mode handle that the RPC prompt path
+ * dispatches BEFORE the extension's goal alias. Kabmo owns the goal loop and
+ * its continuation record, so a typed `/goal` is rewritten here (same reason
+ * as `/plan`): the grammar matches the extension's `/goal` alias — bare,
+ * `show`/`state`, `pause`, `resume`, `drop`, `budget <N|off>`, `set <objective>`
+ * and `<objective>`.
+ */
+export function goalCommandPrompt(text: string): string | null {
+  const match = /^\s*\/goal(?=$|[\s:])([\s\S]*)$/i.exec(text);
+  if (!match) return null;
+  const args = (match[1] ?? '').replace(/^[\s:]+/, '').trim();
+  if (!args) return modeCommandPrompt({ scope: 'goal', action: 'state' });
+  const head = /^(\S+)(?:\s+([\s\S]*))?$/.exec(args);
+  const sub = (head?.[1] ?? '').toLowerCase();
+  const rest = (head?.[2] ?? '').trim();
+  switch (sub) {
+    case 'show':
+    case 'state':
+      return modeCommandPrompt({ scope: 'goal', action: 'state' });
+    case 'pause':
+      return modeCommandPrompt({ scope: 'goal', action: 'pause' });
+    case 'resume':
+      return modeCommandPrompt({ scope: 'goal', action: 'resume' });
+    case 'drop':
+      return modeCommandPrompt({ scope: 'goal', action: 'drop' });
+    case 'budget':
+      // The extension reads the budget from the raw rest (a number or `off`).
+      return `/${KABMO_MODE_COMMAND} goal budget${rest ? ` ${rest}` : ''}`;
+    case 'set':
+      if (!rest) return modeCommandPrompt({ scope: 'goal', action: 'state' });
+      return modeCommandPrompt({ scope: 'goal', action: 'create', payload: { objective: rest } });
+    default:
+      return modeCommandPrompt({ scope: 'goal', action: 'create', payload: { objective: args } });
+  }
+}
+
 /** A selection parsed from a client request body. Absent flags mean "off", so
  *  a partial body can never silently leave a mode on. */
 export function parseModeSelection(body: Record<string, unknown>): KabmoModeSelection {

@@ -15,7 +15,7 @@ import { selectableThinkingLevels } from '@kabmo-labs/kabmo-model-contracts/thin
 
 /**
  * Level reported while none is known. A catalog ladder's first entry is NOT a
- * fact about the session — every model's ladder starts at `off` — and the send
+ * fact about the session — not every model's ladder starts at `off` — and the send
  * path pushes any non-`auto` value onto the live session (queue replay), so an
  * unresolved level must stay indistinguishable from "leave omp alone".
  */
@@ -37,6 +37,9 @@ export function resolveThinkingLevel(
 ): string {
   const selectable = selectableThinkingLevels(ladder ?? []);
   if (sessionLevel && (selectable.length === 0 || selectable.includes(sessionLevel))) return sessionLevel;
+  // omp 19.8.8: a model that cannot turn thinking off runs its lowest effort
+  // when Off is selected, so a ladder without `off` names that effort.
+  if (sessionLevel === 'off' && selectable.length > 0) return selectable[0] ?? currentLevel ?? UNKNOWN_THINKING_LEVEL;
   return currentLevel ?? UNKNOWN_THINKING_LEVEL;
 }
 

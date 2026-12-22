@@ -17,6 +17,7 @@ import { PROVIDERS_SETTINGS_KEY } from '@/server/lib/models/provider-registry.se
 import { readSettingsJson } from '@kabmo-labs/kabmo-settings/store';
 import { readDisabledProviders } from '@kabmo-labs/kabmo-omp/config-providers/disabled-providers';
 import { runUtilityCommand, type OmpModel } from '@kabmo-labs/kabmo-omp/rpc-process/utility';
+import { thinkingLevelsForCapabilities } from '@kabmo-labs/kabmo-model-contracts/thinking-levels';
 import { readProviderIconUrls } from '@/server/lib/models/provider-icon.server';
 import { invalidateModelsCaches } from '@/shared/lib/models/server-cache';
 import type { ModelsData, ProviderItem } from '@/shared/types';
@@ -30,13 +31,6 @@ function compareModelEntries(a: { id: string; name: string; provider: string }, 
   return modelNameCollator.compare(a.name || a.id, b.name || b.id)
     || modelNameCollator.compare(a.provider, b.provider)
     || modelNameCollator.compare(a.id, b.id);
-}
-
-// "off" is always a valid selector; the concrete efforts come from the model's
-// baked thinking metadata (omp: getSupportedEfforts = reasoning ? efforts : []).
-function thinkingLevelsFor(model: OmpModel): string[] {
-  if (!model.reasoning) return ['off'];
-  return ['off', ...(model.thinking?.efforts ?? [])];
 }
 
 function supportsFastMode(model: OmpModel): boolean {
@@ -152,7 +146,7 @@ async function loadModels(): Promise<ModelsData> {
       ...(providerIconUrls.get(m.provider.trim().toLowerCase())
         ? { providerIconUrl: providerIconUrls.get(m.provider.trim().toLowerCase()) }
         : {}),
-      thinkingLevels: thinkingLevelsFor(m),
+      thinkingLevels: thinkingLevelsForCapabilities(m),
       supportsFastMode: supportsFastMode(m),
       contextWindow: m.contextWindow ?? undefined,
       maxTokens: m.maxTokens ?? undefined,
@@ -173,7 +167,7 @@ async function loadModels(): Promise<ModelsData> {
   for (const m of available) {
     const key = `${m.provider}:${m.id}`;
     nameMap[key] = m.name;
-    thinkingLevels[key] = thinkingLevelsFor(m);
+    thinkingLevels[key] = thinkingLevelsForCapabilities(m);
   }
 
   let defaultModel: { provider: string; modelId: string } | null = null;

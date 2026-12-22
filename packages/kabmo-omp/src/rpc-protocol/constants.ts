@@ -30,7 +30,7 @@ export interface RpcSessionState {
   interruptMode: 'immediate' | 'wait';
   steeringMode: 'all' | 'one-at-a-time';
   followUpMode: 'all' | 'one-at-a-time';
-  model?: { id: string; provider: string; name?: string; reasoning?: boolean; thinking?: { efforts?: string[] } };
+  model?: { id: string; provider: string; name?: string; reasoning?: boolean; thinking?: { efforts?: string[]; suppressWhenOff?: boolean; requiresEffort?: boolean } };
   messageCount: number;
   queuedMessageCount: number;
   contextUsage?: { tokens: number; contextWindow: number; percent: number } | null;
@@ -45,6 +45,8 @@ export interface RpcSessionState {
   planModeEnabled?: boolean;
   /** omp 19.8.3 additive `get_state` flags; ignored by Kabmo's UI. */
   extendedContextEnabled?: boolean;
+  /** omp 19.8.7 loop mode state reported by `get_state`; ignored by Kabmo's UI. */
+  loop?: { state: 'waiting' | 'running' | 'paused' } | null;
   computerActive?: boolean;
   dictationAvailable?: boolean;
   advisorEnabled?: boolean;
@@ -70,7 +72,7 @@ export interface WebSessionState {
   interruptMode: 'immediate' | 'wait';
   steeringMode: 'all' | 'one-at-a-time';
   followUpMode: 'all' | 'one-at-a-time';
-  model?: { id: string; provider: string; name?: string; reasoning?: boolean; thinking?: { efforts?: string[] } };
+  model?: { id: string; provider: string; name?: string; reasoning?: boolean; thinking?: { efforts?: string[]; suppressWhenOff?: boolean; requiresEffort?: boolean } };
   messageCount: number;
   queuedMessageCount: number;
   contextUsage: { tokens: number; contextWindow: number; percent: number } | null;
