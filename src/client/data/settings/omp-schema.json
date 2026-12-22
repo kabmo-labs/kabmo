@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 717 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 721 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -185,23 +185,29 @@
       "default": "global",
       "values": [
         "global",
-        "project"
+        "project",
+        "session"
       ],
       "ui": {
         "tab": "model",
         "group": "Prompt",
         "label": "Model Role Storage",
-        "description": "Where model selector role assignments are saved",
+        "description": "Where model role edits apply and whether preset switches change the startup preset",
         "options": [
           {
             "value": "global",
             "label": "Global",
-            "description": "Save role models in the active profile config (current behavior)"
+            "description": "Save role models and the startup preset in the active profile config"
           },
           {
             "value": "project",
             "label": "Per-project",
-            "description": "Save project role models in .omp/config.yml; missing project roles use global defaults"
+            "description": "Choose project or global roles; save the startup preset globally"
+          },
+          {
+            "value": "session",
+            "label": "Session only",
+            "description": "Keep role edits and preset switches in this session without changing config"
           }
         ]
       }
@@ -655,13 +661,13 @@
       "ui": {
         "tab": "appearance",
         "group": "Images",
-        "label": "Image Eviction Step",
-        "description": "When a conversation holds more images (or image bytes) than the provider accepts, drop the oldest ones in steps of this percent of the limit. Larger steps drop more at once but rewrite the cached prompt less often; 0 drops exactly what is over, which breaks the prompt cache on every new image past the limit.",
+        "label": "Image and Audio Eviction Step",
+        "description": "When a conversation holds more images, image bytes or decoded audio than the provider accepts, drop the oldest ones in steps of this percent of the limit. Larger steps drop more at once but rewrite the cached prompt less often; 0 drops exactly what is over, which breaks the prompt cache on every new image or recording past the limit.",
         "options": [
           {
             "value": "0",
             "label": "0%",
-            "description": "Drop exactly what is over; a cache break per new image"
+            "description": "Drop exactly what is over; a cache break per new image or recording"
           },
           {
             "value": "10",
@@ -2671,6 +2677,16 @@
         "description": "Show the short progress notes a model writes between tool calls instead of thinking summaries (Claude Fable 5, Mythos 5.1+, Opus 5.5, Sonnet 5.5)"
       }
     },
+    "thinkingTitles": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "model",
+        "group": "Thinking",
+        "label": "Thinking titles instead of summaries",
+        "description": "Show short live titles of what the model is working on instead of thinking summaries (Claude 4 and later on the Anthropic API; beta, rejected for HIPAA-enabled organizations)"
+      }
+    },
     "externalThinking": {
       "type": "boolean",
       "default": false,
@@ -3688,7 +3704,7 @@
         "tab": "providers",
         "group": "Fireworks",
         "label": "Fireworks Tier",
-        "description": "Serving path for Fireworks requests. Priority sends `service_tier: \"priority\"` for higher reliability during peak traffic at a higher price; Standard omits it. Fast (`-fast`) models ignore this — Fast is its own serving path.",
+        "description": "Serving path for Fireworks and Fireworks Nexus requests. Priority sends `service_tier: \"priority\"` for higher reliability during peak traffic at a higher price; Standard omits it. Fast (`-fast`), Ultrafast, Flex, and router models without a Priority lane ignore this.",
         "options": [
           {
             "value": "standard",
@@ -4398,6 +4414,32 @@
         ]
       }
     },
+    "live.model": {
+      "type": "enum",
+      "default": "openai/gpt-live-1.1",
+      "values": [
+        "openai/gpt-live-1.1",
+        "xai/grok-voice-3.0"
+      ],
+      "ui": {
+        "tab": "providers",
+        "group": "Services",
+        "label": "Live Model",
+        "description": "Voice model of live calls on Stencil Cloud; Codex and a custom live endpoint use their own",
+        "options": [
+          {
+            "value": "openai/gpt-live-1.1",
+            "label": "GPT-Live 1.1",
+            "description": "Speaks and listens at once"
+          },
+          {
+            "value": "xai/grok-voice-3.0",
+            "label": "Grok Voice 3.0",
+            "description": "Takes turns; uses this machine's microphone and speaker, never a remote viewer's"
+          }
+        ]
+      }
+    },
     "live.voice": {
       "type": "string",
       "default": "",
@@ -4405,7 +4447,7 @@
         "tab": "providers",
         "group": "Services",
         "label": "Live Voice",
-        "description": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin). Stencil Cloud and a custom live endpoint take other names (set in config)",
+        "description": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin, Grok Voice: eve). Stencil Cloud and a custom live endpoint take other names (set in config); Grok Voice speaks as eve under a name it lacks",
         "options": [
           {
             "value": "fathom",
@@ -8078,6 +8120,32 @@
         "description": "Maximum screenshot height in pixels"
       }
     },
+    "tools.agentCursorStyle": {
+      "type": "enum",
+      "default": "raster",
+      "values": [
+        "raster",
+        "umbra"
+      ],
+      "ui": {
+        "tab": "tools",
+        "group": "Computer",
+        "label": "Agent Cursor Style",
+        "description": "Arrow style for computer use and the Chrome relay, independent of the terminal theme",
+        "options": [
+          {
+            "value": "raster",
+            "label": "Raster",
+            "description": "Light arrow with a dark outline"
+          },
+          {
+            "value": "umbra",
+            "label": "Umbra",
+            "description": "Dark arrow with a light tip and a bright inner edge"
+          }
+        ]
+      }
+    },
     "computer.agentCursor": {
       "type": "boolean",
       "default": true,
@@ -9547,6 +9615,16 @@
             "description": "Maximum reasoning the model supports"
           }
         ]
+      }
+    },
+    "task.capEffortAtParent": {
+      "type": "boolean",
+      "default": true,
+      "ui": {
+        "tab": "tasks",
+        "group": "Subagents",
+        "label": "Cap Subagent Effort at Parent",
+        "description": "Keep subagents from thinking harder than the session that spawned them: the parent's thinking level caps the child's own level, `effort` hints and later effort changes, also after a revive, and a parent thinking `off` spawns its subagents with thinking off. Disable to let each subagent think at its own configured level. A user's `^model:level` tag is never capped."
       }
     },
     "task.promptCacheFanout": {

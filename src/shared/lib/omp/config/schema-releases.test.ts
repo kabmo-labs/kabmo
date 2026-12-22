@@ -53,9 +53,9 @@ const absent = (keys: readonly string[]): void => {
 
 describe('OMP_SCHEMA release rows', () => {
   test('pins the current schema counts', () => {
-    // 19.8.6: 717 settings, 544 panel entries (`omp config list --json`).
-    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 717 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(544);
+    // 19.8.10: 721 settings, 548 panel entries (`omp config list --json`).
+    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 721 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(548);
   });
 
   test('18.x rows, defaults and retired keys', () => {
@@ -150,12 +150,9 @@ describe('OMP_SCHEMA release rows', () => {
       ['compaction.handoffTimeoutSeconds', 'number', 'context', 'Compaction', 0],
     ]);
 
-    absent([
-      'tools.xdev', 'tools.xdevDocs', 'tools.xdevInlineDevices', 'tools.xdevNotices', 'tui.completeScrollback',
+    absent(['tools.xdev', 'tools.xdevDocs', 'tools.xdevInlineDevices', 'tools.xdevNotices', 'tui.completeScrollback',
       'computer.backgroundFallback', 'bash.reapBackground', 'display.hideToolActivity', 'commands.enableClaudeUser',
-      'commands.enableOpencodeUser', 'providers.antigravityEndpoint', 'tools.speculativeExecution.enabled',
-      'tools.speculativeExecution.maxInFlight',
-    ]);
+      'commands.enableOpencodeUser', 'providers.antigravityEndpoint', 'tools.speculativeExecution.enabled', 'tools.speculativeExecution.maxInFlight']);
     expect(OMP_SCHEMA.entries['edit.mode']?.values).toEqual(expect.arrayContaining(['none', 'magic']));
     expect(OMP_SCHEMA.entries['todo.backend']?.ui.options).toBe('runtime');
     expect(OMP_SCHEMA.entries['eval.tools.enabled']?.default).toBe(false);
@@ -263,21 +260,18 @@ describe('OMP_SCHEMA release rows', () => {
     expect(usageItems?.ui.condition).toBe('usageLinesShown');
     const usageOptions = usageItems?.ui.options;
     expect(usageOptions && Array.isArray(usageOptions) ? usageOptions.map((option) => option.value) : []).toEqual([
-      'turn.time', 'turn.tokens', 'turn.cost', 'request.stamp', 'request.delta', 'request.duration', 'request.input',
-      'request.output', 'request.cache', 'request.ttft', 'request.rate', 'request.cost',
+      'turn.time', 'turn.tokens', 'turn.cost', 'request.stamp', 'request.delta', 'request.duration', 'request.input', 'request.output', 'request.cache', 'request.ttft', 'request.rate', 'request.cost',
     ]);
     const thinking = OMP_SCHEMA.entries.defaultThinkingLevel;
     expect(thinking?.values).toContain('persistent');
-    const persistent = thinking?.ui.options && Array.isArray(thinking.ui.options)
-      ? thinking.ui.options.find((option) => option.value === 'persistent')
-      : undefined;
+    const persistent = Array.isArray(thinking?.ui.options) ? thinking.ui.options.find((option) => option.value === 'persistent') : undefined;
     expect(persistent).toMatchObject({ label: 'persistent' });
     expect(persistent?.description).toContain('long-running');
     expect(OMP_SCHEMA.entries['task.maxEffort']?.ui.description).toContain('excludes persistent');
     expect(OMP_SCHEMA.entries['extensionHandlers.modeControl']?.ui.description).toContain('precise');
   });
 
-  test('19.7–19.8.6 rows, labels and conditions', () => {
+  test('19.7–19.8.10 rows, labels and conditions', () => {
     checkRows([
       // 19.7.0
       ['live.inputDevice', 'string', 'providers', 'Services', SKIP],
@@ -310,8 +304,14 @@ describe('OMP_SCHEMA release rows', () => {
       ['live.idleStopMinutes', 'number', 'providers', 'Services', 10,
         { label: 'Live Idle Stop', options: ['0', '2', '5', '10', '15', '30', '60'] }],
       ['task.promptCacheFanout', 'boolean', 'tasks', 'Subagents', false, { label: 'Share Subagent Prompt Cache Head' }],
+      // 19.8.7–19.8.9
+      ['tools.agentCursorStyle', 'enum', 'tools', 'Computer', 'raster', { values: ['raster', 'umbra'], label: 'Agent Cursor Style' }],
+      ['task.capEffortAtParent', 'boolean', 'tasks', 'Subagents', true, { label: 'Cap Subagent Effort at Parent' }],
+      ['live.model', 'enum', 'providers', 'Services', 'openai/gpt-live-1.1', {
+        values: ['openai/gpt-live-1.1', 'xai/grok-voice-3.0'], label: 'Live Model',
+      }],
+      ['thinkingTitles', 'boolean', 'model', 'Thinking', false, { label: 'Thinking titles instead of summaries' }],
     ]);
-
     absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep']);
     expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();
     for (const key of ['live.inputDevice', 'live.outputDevice']) {
@@ -329,16 +329,17 @@ describe('OMP_SCHEMA release rows', () => {
     const barValues = Array.isArray(barOptions) ? barOptions.map((option) => option.value) : [];
     expect(barValues).toHaveLength(21);
     expect(barValues).toEqual(expect.arrayContaining(['cache_hit', 'session']));
+    expect(OMP_SCHEMA.entries.modelRoleStorage?.values).toEqual(['global', 'project', 'session']);
+    expect(OMP_SCHEMA.entries['images.evictionStep']?.ui.label).toBe('Image and Audio Eviction Step');
+    expect(OMP_SCHEMA.entries['providers.fireworksTier']?.ui.description).toContain('Fireworks Nexus');
     expect(OMP_SCHEMA.entries['paste.largeMenuThreshold']?.ui.description).toContain('paste.autoFileThreshold');
     expect(OMP_SCHEMA.entries['speech.cloud']?.ui.description).toContain('xiaomi-tts');
     expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).toContain('/reload');
     expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).not.toContain('/refresh');
     const unpaused = OMP_SCHEMA.entries['auth.unpausedProviders']?.ui.options;
-    expect(Array.isArray(unpaused) ? unpaused : []).toContainEqual({
-      value: 'yolo-auto',
-      label: 'Yolo-Auto',
-      description: 'Yolo-Auto shut down on 2026-12-18.',
-    });
+    expect(Array.isArray(unpaused) ? unpaused : []).toContainEqual(
+      { value: 'yolo-auto', label: 'Yolo-Auto', description: 'Yolo-Auto shut down on 2026-12-18.' },
+    );
     expect(OMP_SCHEMA.entries['compaction.spotlightTargetTokens']?.ui.condition).toBe('spotlightEnabled');
     for (const key of ['compaction.methodOrder', 'compaction.idleMethodOrder']) {
       const options = OMP_SCHEMA.entries[key]?.ui.options;

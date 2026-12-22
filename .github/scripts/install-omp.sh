@@ -1972,8 +1972,91 @@ fi
 # LSP rename document opening, Tern ask links/plan-review scroll, streaming
 # output multi-byte edges and the `!`/`$` command tail fix for `/restart` are
 # host-side, TUI or model-facing.
+#
+# 19.8.7–19.8.9 (2026-12-22): the schema's `source` line moves 717 -> 721
+# settings and the panel 544 -> 548 entries. Four panel rows arrive:
+# `tools.agentCursorStyle` (enum raster/umbra, default raster, tools / Computer),
+# `task.capEffortAtParent` (boolean, default true, tasks / Subagents),
+# `live.model` (enum openai/gpt-live-1.1 | xai/grok-voice-3.0, default
+# openai/gpt-live-1.1, providers / Services) and `thinkingTitles` (boolean,
+# default false, model / Thinking). `modelRoleStorage` gains `session` and its
+# descriptions move; `images.evictionStep` is relabelled "Image and Audio
+# Eviction Step" and its description now covers decoded audio; `live.voice`'s
+# description names Grok Voice. Measured on 19.8.9: `omp config list --json`
+# answers 721 keys.
+#
+# `rpc-wire.schema.json` keeps 78 commands and grows 319 -> 327 definitions,
+# every one ADDITIVE: `LoopIterationsLimit`, `LoopDurationLimit`, `LoopLimit`,
+# `LoopCondition`, `LoopState`, `TodoUpdatedEvent`, `DictationLevelsEvent` and
+# `LoopUpdatedEvent`; `get_state` gains `loop`, `RpcAgentEvent` gains
+# `todo_updated`, `RpcNotification` gains `dictation_levels` and `loop_updated`.
+# `builtin-names.ts`, `model-roles.ts`, the slash registry's names and the
+# provider/auth rule set keep their previous names; `/plan`, `/goal`,
+# `/guided-goal` and `/loop` gain `hostFeature` (`plan` / `goal` / `loop`) and
+# `/goal`, `/guided-goal`, `/loop` gain text-mode `handle`s.
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - omp 19.8.7's text-mode `/goal` would reach its RpcGoalController before
+#     the extension's goal alias; the RPC dispatcher now rewrites typed `/goal`
+#     (prompt and abort_and_prompt) onto `/kabmo-mode goal …`, keeping Kabmo's
+#     goal loop, continuation record and plan/goal exclusion.
+#   - `/guided-goal` and `/loop` now have text-mode handles, so they leave the
+#     TUI-only guard and are forwarded to omp's own RPC controllers.
+#   - `todo_updated` (a commit outside the `todo` tool result path: `/todo`,
+#     `set_todos`, an eval cell or Cursor sync) raises `session-data-dirty` in
+#     the server frame fold so the Todo panel topic republishes; the client
+#     lists it, plus `loop_updated` and `dictation_levels`, as explicit no-ops
+#     (loop has no Kabmo UI; Kabmo's dictation never drives omp's microphone
+#     meter). `get_state.loop` is ignored.
+#   - 19.8.8 omits `off` from the thinking selector for a model whose
+#     `requiresEffort` is true without `suppressWhenOff`: the shared model
+#     ladder helper (`thinkingLevelsForCapabilities`) mirrors it for `/api/models`
+#     and live meta, and the composer maps an inherited `off` to the lowest
+#     offered effort.
+#   - 19.8.7 adds `sarvam` and 19.8.9 adds `neuralwatt` as shipped model
+#     providers, so both join `VENDOR_PROVIDER_IDS`; neuralwatt's usage adapter
+#     adds the `kwh` unit to omp's `UsageUnit`, mirrored in Kabmo's usage
+#     contract, parser and formatter.
+#
+# Checked and needing no code: the `/usage` debt wording is CLI prose (Kabmo
+# reads `omp usage --json`); `write`'s reformat/drift note is prose with the
+# same `WriteToolDetails`; `after_provider_response`'s signing credential id is
+# extension API; `encryptedReasoningTrace` is an unknown `compat` key Kabmo
+# ignores; `modelRoleStorage: session` is omp's own `/models` role storage
+# (Kabmo writes config.yml through its own role writer); `generate_image`'s
+# Stencil fallback, thinking titles, Grok Voice live calls, ACP custom-message
+# replay and `todo_updated` plan updates, model-instructions files, shared MCP
+# processes, Spotlight/eval/LSP/shell fixes and the host/TUI repairs are
+# host-side or model-facing.
+#
+# Not adopted, deliberately: `/loop` as a Kabmo control, omp's RpcGoalController
+# for typed `/goal`, `thinkingTitles` display, Grok Voice selection beyond the
+# settings row, and the computer-use cursor style beyond its settings row.
+#
+# 19.8.10 (2026-12-22): the schema keeps 721 settings / 548 panel entries; the
+# only generated change is `providers.fireworksTier`'s description (it now
+# covers Fireworks Nexus and names Fast/Ultrafast/Flex/router exclusions).
+# `rpc-wire.schema.json` is byte-identical (78 commands, 327 definitions).
+# `models-config-schema-bundle.ts` adds `ollama-systemone` to `ApiSchema`
+# (Ollama's judge wire), mirrored in `OmpProviderApi` and `PROVIDER_APIS`.
+# `fireworks-nexus` joins the shipped provider ids, folding to the Fireworks
+# glyph. omp 19.8.10's `omp usage reset` names each saved reset's id and
+# accepts `<provider>/<credential id>:<credit id>`; an account whose resets
+# clear different limits now REFUSES a bare target, so Kabmo's Saved Resets
+# section offers per-credit Spend actions with that exact target, and the
+# parser aligns the credit fields with omp's schema (ISO grantedAt/expiresAt,
+# blocking string[], usedFractions record, ISO soonestExpiry -> epoch ms).
+# `omp usage` now exits 1 when the auth broker fails; Kabmo already treats a
+# non-JSON/non-zero usage probe as an empty snapshot (the panel keeps local
+# burn), so no code change there. Also checked and not adopted: the `advisor`
+# role's own model chain (Kabmo renders omp's role resolution), Fireworks
+# Nexus `modelRouter`/service-tier wire behavior, Ollama judge discovery,
+# `/usage reset` picker/CLI prose, `--resume-prefix`, Tern aside/btw/Tab
+# changes, ACP terminal display cards (Kabmo advertises no terminal/_meta
+# capability, so omp sends plain text), ACP remote-filesystem probe, and the
+# compaction/spotlight/eval/web-search/PPTX fixes.
 
-OMP_VERSION="${OMP_VERSION:-19.8.6}"
+OMP_VERSION="${OMP_VERSION:-19.8.10}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 
