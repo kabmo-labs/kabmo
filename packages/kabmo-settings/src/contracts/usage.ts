@@ -297,16 +297,20 @@ export interface UsageResetCredit {
   requiresLimit?: boolean;
   /** Windows this credit clears, e.g. `["anthropic:5h"]`. */
   clears?: string[];
-  blocking?: boolean;
-  usedFractions?: number[];
-  grantedAt?: number;
-  expiresAt?: number;
+  /** Normalized limit ids currently preventing redemption. */
+  blocking?: string[];
+  /** Used fractions for covered limits, keyed by normalized limit id. */
+  usedFractions?: Record<string, number>;
+  /** ISO timestamp when the credit was granted. */
+  grantedAt?: string;
+  /** ISO timestamp when the credit expires and can no longer be redeemed. */
+  expiresAt?: string;
 }
 
 /**
- * One account holding saved resets. `provider` + `credentialId` is exactly the
- * target grammar `omp usage reset <provider>/<credential id>` takes, which is
- * why a row without either is dropped rather than rendered.
+ * One account holding saved resets. `provider` + `credentialId` is the base
+ * target grammar `omp usage reset <provider>/<credential id>`; omp 19.8.10
+ * adds `:<credit id>` when an account holds resets that clear different limits.
  */
 export interface UsageResetAccount {
   provider: string;

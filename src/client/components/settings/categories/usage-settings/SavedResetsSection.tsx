@@ -3,16 +3,21 @@ import { AlertCircle, RefreshCw } from 'lucide-preact';
 import type { UsageResetAccount } from '@/shared/types';
 import { formatDateTime } from '@/client/components/settings/categories/usage-settings/format';
 import { useUsageResets } from '@/client/hooks/settings/useUsageResets';
+import {
+  resetCreditChoice,
+  resetCreditTarget,
+  resetCreditUsable,
+} from '@/shared/lib/usage/reset-choice';
 
 /** One account's row: what it holds, why not, and the spend button. */
 function AccountRow({
   account,
   onSpend,
-  spending,
+  spendingTarget,
 }: {
   account: UsageResetAccount;
   onSpend: (target: string) => void;
-  spending: boolean;
+  spendingTarget: string | null;
 }) {
   const target = `${account.provider}/${account.credentialId}`;
   const identity = account.email ?? account.accountId ?? account.credentialId;
@@ -22,6 +27,10 @@ function AccountRow({
   // zero here is a real answer ("nothing to spend right now"), not an error.
   const redeemable = account.redeemableCount ?? 0;
   const reason = account.error ?? account.unavailableReason;
+  const choice = resetCreditChoice(account);
+  const choiceIds = new Set(choice?.map((credit) => credit.id));
+  const choiceRequired = choice !== undefined;
+  const spending = spendingTarget === target;
 
   return (
     <div className="bg-paper border border-ink/15 rounded-lg p-3 shadow-xs space-y-2">
@@ -46,19 +55,36 @@ function AccountRow({
 
       {account.credits.length > 0 && (
         <div className="space-y-1">
-          {account.credits.map((credit) => (
-            <div key={credit.id} className="flex items-center justify-between gap-2 text-[10px] text-ink/70">
-              <span className="truncate">{credit.title ?? credit.program ?? credit.id}</span>
-              <span className="flex items-center gap-1.5 flex-shrink-0">
-                {credit.clears && credit.clears.length > 0 && (
-                  <span className="font-mono text-ink/50">{credit.clears.join(', ')}</span>
-                )}
-                {credit.usable === false && (
-                  <span className="font-mono uppercase px-1.5 py-0.5 rounded bg-ink/10 text-ink/60">blocked</span>
-                )}
-              </span>
-            </div>
-          ))}
+          {account.credits.map((credit) => {
+            const perCredit = choiceRequired && choiceIds.has(credit.id);
+            const creditTarget = resetCreditTarget(account, credit);
+            const creditUsable = perCredit && resetCreditUsable(account, credit);
+            const spendingCredit = spendingTarget === creditTarget;
+            return (
+              <div key={credit.id} className="flex items-center justify-between gap-2 text-[10px] text-ink/70">
+                <span className="truncate">{credit.title ?? credit.program ?? credit.id}</span>
+                <span className="flex items-center gap-1.5 flex-shrink-0">
+                  {credit.clears && credit.clears.length > 0 && (
+                    <span className="font-mono text-ink/50">{credit.clears.join(', ')}</span>
+                  )}
+                  {credit.usable === false && (
+                    <span className="font-mono uppercase px-1.5 py-0.5 rounded bg-ink/10 text-ink/60">blocked</span>
+                  )}
+                  {perCredit && (
+                    <button
+                      type="button"
+                      onClick={() => onSpend(creditTarget)}
+                      disabled={spendingTarget !== null || !creditUsable}
+                      title={creditUsable ? `Spend ${credit.title ?? credit.id}` : 'This reset is not usable right now.'}
+                      className="rounded border border-ink/15 px-1.5 py-0.5 text-[10px] font-medium text-ink/80 hover:bg-ink/5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {spendingCredit ? 'Spending…' : 'Spend'}
+                    </button>
+                  )}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -70,8 +96,14 @@ function AccountRow({
       <button
         type="button"
         onClick={() => onSpend(target)}
-        disabled={spending || redeemable === 0}
-        title={redeemable === 0 ? reason ?? 'Nothing to spend on this account right now.' : `Spend a saved reset on ${target}`}
+        disabled={spendingTarget !== null || redeemable === 0 || choiceRequired}
+        title={
+          choiceRequired
+            ? 'This account holds resets that clear different limits; choose a reset above.'
+            : redeemable === 0
+              ? reason ?? 'Nothing to spend on this account right now.'
+              : `Spend a saved reset on ${target}`
+        }
         className="w-full rounded-md border border-ink/15 px-2 py-1 text-[11px] font-medium text-ink/80 hover:bg-ink/5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {spending ? 'Spending…' : 'Spend saved reset'}
@@ -138,7 +170,7 @@ export function SavedResetsSection() {
           key={`${account.provider}/${account.credentialId}`}
           account={account}
           onSpend={handleSpend}
-          spending={spendingTarget === `${account.provider}/${account.credentialId}`}
+          spendingTarget={spendingTarget}
         />
       ))}
 

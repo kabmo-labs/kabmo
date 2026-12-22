@@ -50,6 +50,7 @@ describe('dialect vocabulary', () => {
       'workers-ai-systemone',
       'liquid-systemone',
       'nace-systemone',
+      'ollama-systemone',
       'subq-systemone',
       'stencil-systemone',
       'typesafe',

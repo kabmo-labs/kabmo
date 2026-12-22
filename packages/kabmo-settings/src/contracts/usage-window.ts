@@ -15,7 +15,7 @@
  * `idr` for the Rupiah wallets Kabmo reads itself — an IDR amount formatted as
  * USD would misstate the balance by four orders of magnitude).
  */
-export type UsageUnit = 'percent' | 'tokens' | 'requests' | 'credits' | 'usd' | 'idr' | 'minutes' | 'bytes' | 'unknown';
+export type UsageUnit = 'percent' | 'tokens' | 'requests' | 'credits' | 'usd' | 'idr' | 'kwh' | 'minutes' | 'bytes' | 'unknown';
 
 /** Coarse state of one quota window. */
 export type UsageWindowStatus = 'ok' | 'warning' | 'exhausted' | 'unknown';

@@ -30,11 +30,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 /**
  * POST /api/settings/usage/reset — spend one saved reset.
  *
- * The target is `<provider>/<credentialId>`, the grammar `omp usage reset`
- * itself parses. It is validated here as a single slash-separated pair so a
- * malformed body cannot reach a spawn, and omp's own sentence is returned
- * either way — a refusal (`already_redeemed`, `nothing_to_reset`) is a normal
- * outcome, not an error, so the status stays 200 with `ok: false`.
+ * The target is `<provider>/<credentialId>` or `<provider>/<credentialId>:<creditId>`,
+ * the grammar `omp usage reset` itself parses. It is validated here as a single
+ * slash-separated pair so a malformed body cannot reach a spawn, and omp's own
+ * sentence is returned either way — a refusal (`already_redeemed`,
+ * `nothing_to_reset`) is a normal outcome, not an error, so the status stays 200
+ * with `ok: false`.
  */
 export async function action({ request, params }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
@@ -46,7 +47,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const parts = target.split('/');
     if (parts.length !== 2 || !parts[0] || !parts[1]) {
       return json(
-        { ok: false, message: 'A target must be `<provider>/<credential id>`, as the list reports it.' },
+        { ok: false, message: 'A target must be `<provider>/<credential id>[:<credit id>]`, as the list reports it.' },
         { status: 400, headers: NO_STORE_HEADERS },
       );
     }

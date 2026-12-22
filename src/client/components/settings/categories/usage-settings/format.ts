@@ -122,6 +122,8 @@ export function formatUsageAmount(value: number, unit: string): string {
     case 'tokens':
     case 'bytes':
       return formatCompactTokens(value);
+    case 'kwh':
+      return `${formatNumber(value)} kWh`;
     default:
       return formatNumber(value);
   }

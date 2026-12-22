@@ -129,6 +129,29 @@ describe('parseUsageResetList', () => {
     expect(account?.provider).toBe('stencil');
     expect(account?.credits[0]?.clears).toEqual(['stencil:5h', 'stencil:7d']);
     expect(account?.credits[0]?.title).toBeUndefined();
+    expect(account?.credits[0]?.grantedAt).toBe('2026-12-01T00:00:00.000Z');
+    expect(account?.credits[0]?.expiresAt).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  test('keeps blocking limits, used fractions and ISO expiry (omp 19.8.10)', () => {
+    const list = parseUsageResetList({
+      accounts: [{
+        provider: 'anthropic',
+        credentialId: 'c',
+        soonestExpiry: '2026-12-30T00:00:00.000Z',
+        credits: [{
+          id: 'credit-1',
+          blocking: ['anthropic:5h'],
+          usedFractions: { 'anthropic:5h': 0.25 },
+          expiresAt: '2026-12-30T00:00:00.000Z',
+        }],
+      }],
+    });
+    const account = list.accounts[0];
+    expect(account?.soonestExpiry).toBe(Date.parse('2026-12-30T00:00:00.000Z'));
+    expect(account?.credits[0]?.blocking).toEqual(['anthropic:5h']);
+    expect(account?.credits[0]?.usedFractions).toEqual({ 'anthropic:5h': 0.25 });
+    expect(account?.credits[0]?.expiresAt).toBe('2026-12-30T00:00:00.000Z');
   });
 
   test('drops an account with no credential id — its button could never work', () => {

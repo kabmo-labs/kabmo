@@ -135,6 +135,7 @@ describe('usage number formatting', () => {
     expect(formatUsageAmount(61950, 'tokens')).toBe('61,95K');
     expect(formatUsageAmount(61950, 'bytes')).toBe('61,95K');
     expect(formatUsageAmount(61950, 'requests')).toBe('61.950');
+    expect(formatUsageAmount(12.5, 'kwh')).toBe('12,5 kWh');
     expect(formatUsageAmount(Number.NaN, 'tokens')).toBe('—');
   });
 
@@ -315,6 +316,7 @@ describe('resolveThinkingLevel', () => {
 
   test('a known ladder that excludes the session level falls back to the current one', () => {
     expect(resolveThinkingLevel(['off', 'low'], 'max', 'low')).toBe('low');
+    expect(resolveThinkingLevel(['low', 'high'], 'off', 'auto')).toBe('low');
   });
 
   test('with nothing to go on the level stays "auto"', () => {

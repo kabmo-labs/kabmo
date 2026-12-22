@@ -35,7 +35,7 @@ const CACHE_TTL_MS = 60_000;
 const MAX_BUFFER_BYTES = 8 * 1024 * 1024;
 
 const UNITS: readonly UsageUnit[] = [
-  'percent', 'tokens', 'requests', 'credits', 'usd', 'minutes', 'bytes', 'unknown',
+  'percent', 'tokens', 'requests', 'credits', 'usd', 'kwh', 'minutes', 'bytes', 'unknown',
 ];
 const STATUSES: readonly UsageWindowStatus[] = ['ok', 'warning', 'exhausted', 'unknown'];
 

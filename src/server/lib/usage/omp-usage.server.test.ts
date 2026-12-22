@@ -241,4 +241,27 @@ describe('parseOmpUsageSnapshot', () => {
     expect(limits[0].unit).toBe('unknown');
     expect(limits[0].status).toBe('unknown');
   });
+
+  test('keeps the neuralwatt energy unit (omp 19.8.9)', () => {
+    const snapshot = parseOmpUsageSnapshot({
+      reports: [
+        {
+          provider: 'neuralwatt',
+          limits: [
+            {
+              id: 'neuralwatt:daily-free',
+              label: 'Daily free',
+              scope: { provider: 'neuralwatt' },
+              amount: { used: 1, limit: 5, remaining: 4, usedFraction: 0.2, unit: 'kwh' },
+              status: 'ok',
+            },
+          ],
+        },
+      ],
+    });
+
+    const limit = snapshot.reports.get('neuralwatt')?.limits[0];
+    expect(limit?.unit).toBe('kwh');
+    expect(limit?.usedFraction).toBe(0.2);
+  });
 });

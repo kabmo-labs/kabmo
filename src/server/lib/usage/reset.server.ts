@@ -41,14 +41,28 @@ function toText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value : undefined;
 }
 
+function toEpochMs(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
+function toNumberRecord(value: unknown): Record<string, number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(([, item]) => typeof item === 'number');
+  return entries.length > 0 ? Object.fromEntries(entries) as Record<string, number> : undefined;
+}
+
 function parseCredit(raw: unknown): UsageResetCredit | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   const clears = Array.isArray(raw.clears)
     ? raw.clears.filter((item): item is string => typeof item === 'string')
     : undefined;
-  const usedFractions = Array.isArray(raw.usedFractions)
-    ? raw.usedFractions.filter((item): item is number => typeof item === 'number')
+  const blocking = Array.isArray(raw.blocking)
+    ? raw.blocking.filter((item): item is string => typeof item === 'string')
     : undefined;
+  const usedFractions = toNumberRecord(raw.usedFractions);
   return {
     id: raw.id,
     ...(toText(raw.title) ? { title: toText(raw.title) } : {}),
@@ -58,10 +72,10 @@ function parseCredit(raw: unknown): UsageResetCredit | null {
     ...(typeof raw.usable === 'boolean' ? { usable: raw.usable } : {}),
     ...(typeof raw.requiresLimit === 'boolean' ? { requiresLimit: raw.requiresLimit } : {}),
     ...(clears && clears.length > 0 ? { clears } : {}),
-    ...(typeof raw.blocking === 'boolean' ? { blocking: raw.blocking } : {}),
-    ...(usedFractions && usedFractions.length > 0 ? { usedFractions } : {}),
-    ...(toNumber(raw.grantedAt) !== undefined ? { grantedAt: toNumber(raw.grantedAt) } : {}),
-    ...(toNumber(raw.expiresAt) !== undefined ? { expiresAt: toNumber(raw.expiresAt) } : {}),
+    ...(blocking && blocking.length > 0 ? { blocking } : {}),
+    ...(usedFractions ? { usedFractions } : {}),
+    ...(toText(raw.grantedAt) ? { grantedAt: toText(raw.grantedAt) } : {}),
+    ...(toText(raw.expiresAt) ? { expiresAt: toText(raw.expiresAt) } : {}),
   };
 }
 
@@ -93,7 +107,7 @@ export function parseUsageResetList(payload: unknown): UsageResetList {
       ...(toNumber(raw.availableCount) !== undefined ? { availableCount: toNumber(raw.availableCount) } : {}),
       ...(toNumber(raw.redeemableCount) !== undefined ? { redeemableCount: toNumber(raw.redeemableCount) } : {}),
       ...(toText(raw.nextCreditId) ? { nextCreditId: toText(raw.nextCreditId) } : {}),
-      ...(toNumber(raw.soonestExpiry) !== undefined ? { soonestExpiry: toNumber(raw.soonestExpiry) } : {}),
+      ...(toEpochMs(raw.soonestExpiry) !== undefined ? { soonestExpiry: toEpochMs(raw.soonestExpiry) } : {}),
       ...(toText(raw.unavailableReason) ? { unavailableReason: toText(raw.unavailableReason) } : {}),
       ...(toText(raw.error) ? { error: toText(raw.error) } : {}),
       credits,
@@ -154,7 +168,8 @@ export async function listUsageResets(): Promise<UsageResetList> {
 }
 
 /**
- * Spend one saved reset on `<provider>/<credentialId>`.
+ * Spend one saved reset on `<provider>/<credentialId>` or, when the account
+ * holds resets that clear different limits, `<provider>/<credentialId>:<creditId>`.
  *
  * omp reports the outcome as a sentence on stdout on success and on stderr on
  * failure, so both are returned verbatim: the sentence IS the result, and a

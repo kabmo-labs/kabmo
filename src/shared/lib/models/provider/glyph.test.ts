@@ -27,7 +27,7 @@ const PROVIDER_IDS = [
   'anthropic', 'apple', 'arkanecloud', 'azure', 'baseten', 'bedrock-mantle', 'cerebras', 'charm-hyper',
   'cline-pass', 'cloudflare-ai-gateway', 'commandcode', 'coralbricks', 'coralbricks-subscription',
   'coreweave', 'cursor', 'deepinfra', 'deepseek',
-  'devin', 'firepass', 'fireworks', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
+  'devin', 'firepass', 'fireworks', 'fireworks-nexus', 'github-copilot', 'gitlab-duo', 'gitlab-duo-agent', 'gmi-cloud',
   'google', 'google-antigravity', 'google-gemini-cli', 'google-vertex', 'groq', 'huggingface', 'kilo',
   'kimi-code', 'kimi-code-global', 'litellm', 'llama.cpp', 'lm-studio', 'local', 'meta', 'minimax',
   'minimax-cn', 'minimax-code', 'minimax-code-cn', 'mistral', 'moonshot', 'muse-code', 'nanogpt', 'novita', 'nvidia',
@@ -42,6 +42,7 @@ const PROVIDER_IDS = [
   // /api/settings/providers response).
   'kenari', 'agentrouter', 'claude', 'gemini', 'opencode', 'custom',
   'zai-coding-plan', 'openai-codex-device', 'perplexity', 'tavily', 'kagi', 'exa', 'stencil', 'subq',
+  'neuralwatt', 'sarvam',
 ];
 
 describe('resolveProviderGlyph', () => {

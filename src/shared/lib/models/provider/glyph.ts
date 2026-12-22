@@ -69,6 +69,7 @@ export const PROVIDER_GLYPH_ALIASES: Readonly<Record<string, string>> = {
   ernie: 'baidu',
   firepass: 'fireworks',
   fireworks: 'fireworks',
+  fireworksnexus: 'fireworks',
   gemini: 'gemini',
   geminicli: 'geminicli',
   githubcopilot: 'githubcopilot',

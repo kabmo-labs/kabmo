@@ -31,6 +31,10 @@ describe('validateModelsDocument — dialect fields', () => {
     expect(validateModelsDocument({
       providers: { p: { api: 'subq-systemone', baseUrl: 'https://x/v1', apiKey: 'k' } },
     })).toEqual([]);
+    // 19.8.10 added Ollama's judge wire.
+    expect(validateModelsDocument({
+      providers: { p: { api: 'ollama-systemone', baseUrl: 'https://x/v1', apiKey: 'k' } },
+    })).toEqual([]);
     expect(validateModelsDocument({
       providers: { p: { api: 'google-gemini-cli', baseUrl: 'https://x/v1', apiKey: 'k' } },
     })[0]).toContain('unknown "api" value');
