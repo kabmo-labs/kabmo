@@ -213,12 +213,14 @@ describe('isConditionMet', () => {
     // list would be the bug. `omp config list --json` carries no provenance, so
     // the client cannot answer them — visible is the decision, not an oversight.
     // `perCallModelAllowNotProject` arrived with 18.15.0's `task.perCallModelAllow`;
-    // `unpausedProvidersNotProject` with 18.20.2's `auth.unpausedProviders`.
+    // `unpausedProvidersNotProject` with 18.20.2's `auth.unpausedProviders`;
+    // `textToolCallsNotProject` with 19.8.12's `tools.textToolCalls`.
     for (const condition of [
       'contextFilesExtraNotProject',
       'restrictedFoldersNotProject',
       'perCallModelAllowNotProject',
       'unpausedProvidersNotProject',
+      'textToolCallsNotProject',
     ]) {
       expect({ condition, met: isConditionMet(condition, {}) }).toEqual({ condition, met: true });
     }

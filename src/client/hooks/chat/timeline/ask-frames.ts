@@ -50,7 +50,7 @@ import { bucketAskFrames } from '@/client/hooks/chat/timeline/ask-frame-buckets'
 import type { AskFramesSplit } from '@/client/hooks/chat/timeline/ask-frames-context';
 import { collectAsks } from '@/client/hooks/chat/timeline/ask-frame-asks';
 import { claimFormFrame } from '@/client/hooks/chat/timeline/ask-form-frame';
-import { isApprovalGateFrame, isPlanApprovalFrame } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame, isTextToolCallConsentFrame } from '@/shared/lib/chat/omp/approval-gate';
 
 export function splitAskFrames(
   messages: ChatMessageData[],
@@ -207,8 +207,15 @@ export function splitAskFrames(
     // are the question's rows: the two parsers can disagree on a form shape
     // neither was written for, and the title is the only key that drifts. The
     // option list is the same list either way, so it is the fallback key — and
-    // an exact set match cannot steal an extension picker or a gate.
-    if (!owner && request.method === 'select' && !isApprovalGateFrame(request) && !isPlanApprovalFrame(request)) {
+    // an exact set match cannot steal an extension picker, a gate or omp's
+    // text-tool-call consent select.
+    if (
+      !owner &&
+      request.method === 'select' &&
+      !isApprovalGateFrame(request) &&
+      !isPlanApprovalFrame(request) &&
+      !isTextToolCallConsentFrame(request)
+    ) {
       for (let index = openAsks.length - 1; index >= 0; index -= 1) {
         const candidate = openAsks[index];
         const matched = askQuestionForOptions(candidate.questions, request.options);
@@ -221,7 +228,13 @@ export function splitAskFrames(
         break;
       }
     }
-    if (!owner && request.method !== 'confirm' && !isApprovalGateFrame(request) && !isPlanApprovalFrame(request)) {
+    if (
+      !owner &&
+      request.method !== 'confirm' &&
+      !isApprovalGateFrame(request) &&
+      !isPlanApprovalFrame(request) &&
+      !isTextToolCallConsentFrame(request)
+    ) {
       // The frame names a question of an ask this client knows, but that ask is
       // not a live owner (it failed, was aborted, or already has every answer).
       // It is still an ask dialog: show it inline and leave the modal to

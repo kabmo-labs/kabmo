@@ -21,44 +21,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ChatMessageData } from '@/shared/types';
 import type { ExtensionUiDialogRequest } from '@kabmo-labs/kabmo-chat/contracts/agent';
 import { splitAskFrames } from '@/client/hooks/chat/timeline/ask-frames';
-
-/** An assistant turn whose `ask` tool call asked `questions`, as the JSONL and
- *  the live stream both deliver it. */
-function askHistory(questions: string[]): ChatMessageData[] {
-  return [
-    {
-      id: 'msg-ask',
-      role: 'ai',
-      content: '',
-      toolCalls: [
-        {
-          id: 'call_ask',
-          type: 'ask',
-          name: 'ask',
-          title: 'ask',
-          input: { questions: questions.map((question) => ({ question, options: [{ label: 'A' }, { label: 'B' }] })) },
-        },
-      ],
-    },
-  ];
-}
-
-function selectFrame(id: string, title: string): ExtensionUiDialogRequest {
-  return { type: 'extension_ui_request', id, method: 'select', title, options: ['A (Recommended)', 'B', 'Other (type your own)'] };
-}
-
-/**
- * omp's TOOL-APPROVAL gate, exactly as it arrives over RPC: a `select` whose
- * title is omp's whole prompt and whose choices are "Approve" / "Deny"
- * (measured against 18.13.1).
- */
-function approvalGateFrame(id: string, title: string): ExtensionUiDialogRequest {
-  return { type: 'extension_ui_request', id, method: 'select', title, options: ['Approve', 'Deny'] };
-}
-
-function confirmFrame(id: string, title: string): ExtensionUiDialogRequest {
-  return { type: 'extension_ui_request', id, method: 'confirm', title };
-}
+import { approvalGateFrame, askHistory, confirmFrame, selectFrame } from '@/test-support/ask-frames.test-util';
 
 describe('splitAskFrames', () => {
   test('a question dialog is claimed by the ask card, not handed to the modal', () => {
@@ -161,6 +124,25 @@ describe('splitAskFrames', () => {
     expect(split.framesByTool.size).toBe(0);
     expect(split.orphanAsks).toEqual([frame]);
     expect(split.modalRequest).toBeNull();
+  });
+
+  test('the text-tool-call consent select stays in the modal after an ask spoke', () => {
+    // omp 19.8.12's consent is a `select` whose title names no ask question;
+    // without the exclusion the "last ask spoke" fallback handed it to the
+    // ask's card, drawing its two consent choices as answers to a question.
+    const question = selectFrame('f1', 'Which language?');
+    const consent: ExtensionUiDialogRequest = {
+      type: 'extension_ui_request',
+      id: 'c1',
+      method: 'select',
+      title: 'Dangerously enable in-band text tool calls?\n\nmodel tried to run this tool call by writing plain text. Nothing ran.',
+      options: ['Keep off (recommended)', 'Dangerously enable for this model (saved)'],
+    };
+    const split = splitAskFrames(askHistory(['Which language?']), [question, consent], true);
+
+    const held = split.framesByTool.get('call_ask')?.[0]?.map((frame) => frame.id) ?? [];
+    expect(held).toEqual(['f1']);
+    expect(split.modalRequest).toBe(consent);
   });
 
   test('an approval gate is not claimed by an open question\'s card', () => {

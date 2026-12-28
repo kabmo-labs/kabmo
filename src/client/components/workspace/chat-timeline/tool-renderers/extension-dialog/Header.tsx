@@ -1,6 +1,11 @@
 import type { ReactNode } from 'preact/compat';
 import { Sparkles, X } from 'lucide-preact';
-import { isApprovalGateFrame, isPlanApprovalFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
+import {
+  isApprovalGateFrame,
+  isPlanApprovalFrame,
+  isTextToolCallConsentFrame,
+  parseApprovalPrompt,
+} from '@/shared/lib/chat/omp/approval-gate';
 
 interface ExtensionDialogHeaderProps {
   title?: string;
@@ -38,13 +43,22 @@ export function ExtensionDialogHeader({
   // title, and that one is still a question.
   const gate = isApprovalGateFrame({ title, options, approval: approvalFlag, planFilePath });
   const plan = isPlanApprovalFrame({ approval: approvalFlag, planFilePath });
+  const consent = isTextToolCallConsentFrame({ title, options, approval: approvalFlag, planFilePath });
   const approval = gate ? parseApprovalPrompt(title) : null;
-  const heading = plan ? 'Plan approval' : approval ? `Allow ${approval.tool}` : title || methodLabel;
-  const subtitle = plan
-    ? 'Review the plan before implementation starts.'
-    : gate
-      ? 'The agent wants to run this. Review it before you allow.'
-      : 'Autonomous agent inquiry requiring user confirmation';
+  const heading = consent
+    ? 'Enable text tool calls?'
+    : plan
+      ? 'Plan approval'
+      : approval
+        ? `Allow ${approval.tool}`
+        : title || methodLabel;
+  const subtitle = consent
+    ? 'The model tried to call a tool by writing it as plain text. Nothing ran.'
+    : plan
+      ? 'Review the plan before implementation starts.'
+      : gate
+        ? 'The agent wants to run this. Review it before you allow.'
+        : 'Autonomous agent inquiry requiring user confirmation';
 
   return (
     <div className="flex items-center justify-between border-b border-ink/8 bg-canvas/40 px-5 py-3.5">

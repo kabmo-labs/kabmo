@@ -15,7 +15,12 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { isApprovalGateFrame, isPlanApprovalFrame, parseApprovalPrompt } from '@/shared/lib/chat/omp/approval-gate';
+import {
+  isApprovalGateFrame,
+  isPlanApprovalFrame,
+  isTextToolCallConsentFrame,
+  parseApprovalPrompt,
+} from '@/shared/lib/chat/omp/approval-gate';
 
 /** omp's gate for a restricted-folder read, as `requestApproval` builds it. */
 const RESTRICTED_READ = [
@@ -26,6 +31,19 @@ const RESTRICTED_READ = [
 
 /** omp's gate for a bash call under `always-ask`. */
 const BASH_GATE = ['Allow tool: bash', 'Command: ls -la /tmp/livetest'].join('\n');
+
+/** omp 19.8.12's in-band text-tool-call consent select, verbatim title shape. */
+const TEXT_TOOL_CONSENT_TITLE = [
+  'Dangerously enable in-band text tool calls?',
+  '',
+  'kenari-jatis/deepseek-v4.1-flash tried to run this tool call by writing plain text. Nothing ran.',
+  '  bash',
+  '    command: rm -rf /tmp/x',
+  '',
+  'Anything the model reads (a file, a web page, an image) can get it to write out a tool call, and omp cannot tell that from a call it meant to make. If enabled, such calls from this model run like any other, under your approval mode, in this and every later session.',
+].join('\n');
+
+const TEXT_TOOL_CONSENT_OPTIONS = ['Keep off (recommended)', 'Dangerously enable for this model (saved)'];
 
 describe('isApprovalGateFrame', () => {
   test('an approval prompt is a gate', () => {
@@ -75,6 +93,24 @@ describe('isApprovalGateFrame', () => {
     );
     // The flag is absent on an ask dialog, which stays a question.
     expect(isApprovalGateFrame({ title: 'Which language?', options: ['Python', 'Other (type your own)'] })).toBe(false);
+  });
+
+  test('19.8.12 text-tool-call consent is its own select, not a gate', () => {
+    const consent = { title: TEXT_TOOL_CONSENT_TITLE, options: TEXT_TOOL_CONSENT_OPTIONS };
+    expect(isTextToolCallConsentFrame(consent)).toBe(true);
+    expect(isApprovalGateFrame(consent)).toBe(false);
+    // A model-authored ask question that used the same title is still a
+    // question, answered through its card, not the consent body.
+    expect(
+      isTextToolCallConsentFrame({ title: TEXT_TOOL_CONSENT_TITLE, options: ['Yes', 'No'] }),
+    ).toBe(false);
+    expect(isTextToolCallConsentFrame({ title: 'Which language?', options: TEXT_TOOL_CONSENT_OPTIONS })).toBe(false);
+    expect(isTextToolCallConsentFrame({ title: TEXT_TOOL_CONSENT_TITLE })).toBe(false);
+    // A permission gate never shares the consent rendering even if its title
+    // were edited upstream.
+    expect(
+      isTextToolCallConsentFrame({ title: TEXT_TOOL_CONSENT_TITLE, options: TEXT_TOOL_CONSENT_OPTIONS, approval: true }),
+    ).toBe(false);
   });
 
   test('the CHOICES must be omp\'s approval choices', () => {

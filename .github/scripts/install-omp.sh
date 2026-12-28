@@ -2055,8 +2055,58 @@ fi
 # changes, ACP terminal display cards (Kabmo advertises no terminal/_meta
 # capability, so omp sends plain text), ACP remote-filesystem probe, and the
 # compaction/spotlight/eval/web-search/PPTX fixes.
+#
+# 19.8.11–19.8.15 (2026-12-23→2026-12-27): the schema's `source` line moves
+# 721 -> 728 settings and the panel 548 -> 549 entries. One panel row arrives:
+# `btw.ternActions` (boolean, interaction / Input, default true: Tern-only
+# `/btw` and aside opening actions). Changed rows: `btw.inject` default
+# false -> true and its description now names actionable requests;
+# `tools.textToolCalls` default true -> false, relabelled "Dangerously Enable
+# In-Band Text Tool Calls", gated on `textToolCallsNotProject` (always visible
+# in Kabmo: the user layer is the only layer `omp config set` writes) and its
+# description names `/text-tools`; `compaction.methodOrder`'s default now puts
+# `handoff` before `snapcompact`; `steeringTarget`'s description adds the
+# double-Enter steer and the image-question/worktree-copy rows are refreshed.
+# Measured on 19.8.15: `omp config list --json` answers 728 keys.
+#
+# `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.8.10 (78 commands, 327
+# definitions), as are `builtin-names.ts`, `model-roles.ts`, the shipped
+# provider ids (78) and the TUI-only slash-command set (45 names). `ApiSchema`
+# is unchanged; `models-config-schema-bundle.ts` adds `sideTurnCache?` to
+# provider and model entries (a per-model models.yml field Kabmo does not edit
+# and preserves on its own writes). The builtin slash registry gains `dose`
+# (19.8.13) and `text-tools` (19.8.12), both with a text-mode `handle`, so the
+# TUI-only guard needs no row and typed `/dose`, `/text-tools` and
+# `/extended-context` forward to omp.
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - omp 19.8.12 refuses tool calls a model writes as plain text by default
+#     and asks once per session through `ctx.ui.select`, whose title is the
+#     whole prompt (model, attempted calls, risk). Over RPC that is a `select`
+#     frame; `isTextToolCallConsentFrame` classifies it, the dialog body renders
+#     the full prompt instead of one truncated header line, the free-text
+#     "Other" field is hidden (any non-enable answer refuses), and ask-frame
+#     routing keeps it in the modal so an open ask's "last spoke" fallback
+#     cannot claim it.
+#
+# Checked and needing no code: `/text-tools` writes `tools.textToolCallModels`
+# (a record with no `ui` row upstream); the 19.8.13 changed-default notice runs
+# only in the setup wizard (`defaultChangesAllowed`, TTY-only, not RPC) and
+# `steeringTarget` stays default `steer` while Kabmo sends its own
+# `streamingBehavior` / `steer` commands; 19.8.15's audio/video `read` results
+# add `audio`/`video` content blocks that omp's own transcript card does not
+# render either (top-level image blocks only), so the card shows the text note
+# as before; `--untrusted-project`, `read recording:transcript`, `web_search`
+# local:// excerpt links, the tool-loop guard, `/reload` extension refresh,
+# session-scoped `/extended-context`, `/btw` aside search, the usage
+# reset/`omp usage --json` schemas, Cursor weekly pools and Devin ACU/usage
+# fields are CLI, host-side, model-facing or parsed generically.
+#
+# Not adopted, deliberately: audio/video attachment input in the composer,
+# `/dose` as a Kabmo control, Tern aside actions and the TUI setup/default
+# change prompts.
 
-OMP_VERSION="${OMP_VERSION:-19.8.10}"
+OMP_VERSION="${OMP_VERSION:-19.8.15}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

@@ -266,3 +266,67 @@ describe('a secret input dialog', () => {
     expect(container.querySelector('input')?.getAttribute('type')).toBe('text');
   });
 });
+
+/**
+ * omp 19.8.12 asks once per session before running tool calls a model wrote as
+ * plain text. Over RPC that is a `select` whose TITLE is the whole prompt —
+ * question, the model and its attempted calls, and the risk paragraph — so
+ * without a body the user saw only a one-line header and could not read what
+ * the model tried to do. That is the shape omp sends, verbatim.
+ */
+describe('omp 19.8.12 text-tool-call consent', () => {
+  const TITLE = [
+    'Dangerously enable in-band text tool calls?',
+    '',
+    'kenari-jatis/deepseek-v4.1-flash tried to run this tool call by writing plain text. Nothing ran.',
+    '  bash',
+    '    command: rm -rf /tmp/x',
+    '',
+    'Anything the model reads (a file, a web page, an image) can get it to write out a tool call, and omp cannot tell that from a call it meant to make. If enabled, such calls from this model run like any other, under your approval mode, in this and every later session.',
+  ].join('\n');
+  const CONSENT: ExtensionUiDialogRequest = {
+    type: 'extension_ui_request',
+    id: 'c1',
+    method: 'select',
+    title: TITLE,
+    options: ['Keep off (recommended)', 'Dangerously enable for this model (saved)'],
+    optionDetails: [
+      { description: 'Refuse such calls; do not ask again this session.' },
+      { description: 'Saved for every session; undo with /text-tools off.' },
+    ],
+  };
+
+  test('shows what the model tried to do and the risk, not only the first line', () => {
+    const text = draw(CONSENT);
+    expect(text).toContain('Enable text tool calls?');
+    expect(text).toContain('deepseek-v4.1-flash tried to run this tool call by writing plain text');
+    expect(text).toContain('command: rm -rf /tmp/x');
+    expect(text).toContain('Anything the model reads');
+  });
+
+  test('offers no free-text answer and no approve-all shortcut', () => {
+    draw(CONSENT);
+    expect(container.querySelector('input[type="text"]')).toBeNull();
+    expect(container.textContent).not.toContain('Approve all for this session');
+  });
+
+  test('the enable choice is what answers, verbatim', async () => {
+    const sent: unknown[] = [];
+    await act(async () => {
+      render(h(ExtensionDialog, { request: CONSENT, onRespond: (_request, response) => sent.push(response) }), container);
+    });
+    const choice = [...container.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Dangerously enable for this model (saved)'));
+    expect(choice).toBeDefined();
+    await act(async () => {
+      choice!.click();
+    });
+    const submit = [...container.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Select Option'));
+    expect(submit).toBeDefined();
+    await act(async () => {
+      submit!.click();
+    });
+    expect(sent).toEqual([{ value: 'Dangerously enable for this model (saved)' }]);
+  });
+});

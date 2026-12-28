@@ -99,6 +99,11 @@ export function isConditionMet(condition: string | undefined, entries: Record<st
     case 'lspLocalBinariesNotProject':
     case 'lspWorkspaceDiagnosticsNotProject':
       return true;
+    // omp 19.8.12 hides `tools.textToolCalls` when a PROJECT layer supplies it
+    // (project settings may not enable in-band text tool calls). Same reason as
+    // the lsp rows: Kabmo edits the user layer, so the row stays visible.
+    case 'textToolCallsNotProject':
+      return true;
     default:
       return true;
   }

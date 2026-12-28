@@ -76,6 +76,43 @@ export function isPlanApprovalFrame(frame: {
   return typeof frame.planFilePath === 'string' && frame.planFilePath.trim().length > 0;
 }
 
+/** omp's 19.8.12 text-tool-call consent prompt opens with this sentence. */
+const TEXT_TOOL_CONSENT_TITLE_PREFIX = 'dangerously enable in-band text tool calls?';
+
+/** The two choices omp 19.8.12 offers in the consent select, lowercased. */
+const TEXT_TOOL_CONSENT_CHOICES = [
+  'keep off (recommended)',
+  'dangerously enable for this model (saved)',
+];
+
+/**
+ * True for omp 19.8.12's IN-BAND TEXT-TOOL-CALL consent select.
+ *
+ * When a model writes a tool call as plain text (and `tools.textToolCalls` is
+ * off), omp asks once per session through `ctx.ui.select`. Over RPC that is a
+ * `select` frame whose title is the WHOLE prompt — question, the calls the
+ * model wrote, and the risk paragraph — newline-separated, and whose options
+ * are the two consent labels. Like a tool gate it is not an `ask` dialog: an
+ * open ask's "last spoke" fallback must never hand it to a question's card.
+ */
+export function isTextToolCallConsentFrame(frame: {
+  title?: string | null;
+  options?: readonly string[];
+  /** omp 19.5.1's marker; a permission gate is not a consent select. */
+  approval?: boolean;
+  /** omp 19.8.3's plan-approval discriminator. */
+  planFilePath?: string | null;
+}): boolean {
+  if (isPlanApprovalFrame(frame)) return false;
+  if (frame.approval === true) return false;
+  const title = typeof frame.title === 'string' ? frame.title.trim().toLowerCase() : '';
+  if (!title.startsWith(TEXT_TOOL_CONSENT_TITLE_PREFIX)) return false;
+  const options = frame.options;
+  if (!options || options.length !== TEXT_TOOL_CONSENT_CHOICES.length) return false;
+  const labels = options.map((option) => option.trim().toLowerCase());
+  return TEXT_TOOL_CONSENT_CHOICES.every((choice) => labels.includes(choice));
+}
+
 /**
  * True for a frame omp raised as a tool-approval gate.
  *

@@ -14,48 +14,13 @@
 import { describe, expect, test } from 'bun:test';
 
 import { OMP_SCHEMA } from '@/shared/lib/omp/config/schema';
-import type { SchemaEntry } from '@kabmo-labs/kabmo-omp/schema/schema-types';
-
-const SKIP = Symbol('skip-default');
-
-interface Extra {
-  condition?: string;
-  ordered?: boolean;
-  values?: readonly string[];
-  options?: readonly string[];
-  label?: string;
-}
-
-type Row = readonly [key: string, type: SchemaEntry['type'], tab: string, group: string, def: unknown, extra?: Extra];
-
-function checkRows(rows: readonly Row[]): void {
-  for (const [key, type, tab, group, def, extra = {}] of rows) {
-    const entry = OMP_SCHEMA.entries[key];
-    expect(entry, key).toBeDefined();
-    expect(entry?.type, key).toBe(type);
-    expect(entry?.ui.tab, key).toBe(tab);
-    expect(entry?.ui.group, key).toBe(group);
-    if (def !== SKIP) expect(entry?.default, key).toEqual(def);
-    if ('condition' in extra) expect(entry?.ui.condition, key).toBe(extra.condition);
-    if ('ordered' in extra) expect(entry?.ui.ordered, key).toBe(extra.ordered);
-    if (extra.label !== undefined) expect(entry?.ui.label, key).toBe(extra.label);
-    if (extra.values) expect(entry?.values, key).toEqual([...extra.values]);
-    if (extra.options) {
-      const options = entry?.ui.options;
-      expect(Array.isArray(options) ? options.map((option) => option.value) : options, key).toEqual([...extra.options]);
-    }
-  }
-}
-
-const absent = (keys: readonly string[]): void => {
-  for (const key of keys) expect(OMP_SCHEMA.entries[key], key).toBeUndefined();
-};
+import { absent, checkRows, SKIP } from '@/test-support/schema-rows.test-util';
 
 describe('OMP_SCHEMA release rows', () => {
   test('pins the current schema counts', () => {
-    // 19.8.10: 721 settings, 548 panel entries (`omp config list --json`).
-    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 721 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(548);
+    // 19.8.15: 728 settings, 549 panel entries (`omp config list --json`).
+    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 728 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(549);
   });
 
   test('18.x rows, defaults and retired keys', () => {
@@ -271,7 +236,7 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries['extensionHandlers.modeControl']?.ui.description).toContain('precise');
   });
 
-  test('19.7–19.8.10 rows, labels and conditions', () => {
+  test('19.7–19.8.15 rows, labels and conditions', () => {
     checkRows([
       // 19.7.0
       ['live.inputDevice', 'string', 'providers', 'Services', SKIP],
@@ -293,7 +258,9 @@ describe('OMP_SCHEMA release rows', () => {
       ['live.provider', 'enum', 'providers', 'Services', 'auto', { label: 'Live Provider' }],
       ['mcp.namespaceThreshold', 'number', 'tools', 'Discovery & MCP', 12, { label: 'MCP Namespace Threshold' }],
       ['steeringTarget', 'enum', 'interaction', 'Input', 'steer', { label: 'Steering Target' }],
-      ['tools.textToolCalls', 'boolean', 'context', 'Experimental', true, { label: 'Run Tool Calls Written As Text' }],
+      ['tools.textToolCalls', 'boolean', 'context', 'Experimental', false, {
+        label: 'Dangerously Enable In-Band Text Tool Calls', condition: 'textToolCallsNotProject',
+      }],
       // 19.8.4
       ['paste.autoFileThreshold', 'number', 'interaction', 'Input', 2000, {
         label: 'Auto-file Large Pastes', options: ['0', '500', '1000', '2000', '5000'],
@@ -311,8 +278,16 @@ describe('OMP_SCHEMA release rows', () => {
         values: ['openai/gpt-live-1.1', 'xai/grok-voice-3.0'], label: 'Live Model',
       }],
       ['thinkingTitles', 'boolean', 'model', 'Thinking', false, { label: 'Thinking titles instead of summaries' }],
+      // 19.8.11–19.8.15
+      ['btw.ternActions', 'boolean', 'interaction', 'Input', true, { label: '/btw and Aside Tern Actions' }],
     ]);
-    absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep']);
+    absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep',
+      'tools.textToolCallModels']);
+    expect(OMP_SCHEMA.entries['btw.inject']?.default).toBe(true);
+    expect(OMP_SCHEMA.entries['compaction.methodOrder']?.default).toEqual([
+      'remote', 'handoff', 'snapcompact', 'spotlight', 'shake', 'smolscan', 'soft',
+    ]);
+    expect(OMP_SCHEMA.entries['tools.textToolCalls']?.ui.description).toContain('/text-tools');
     expect(OMP_SCHEMA.entries['tools.intentTracing']).toBeDefined();
     for (const key of ['live.inputDevice', 'live.outputDevice']) {
       expect(OMP_SCHEMA.entries[key]?.ui.options, key).toBe('runtime');

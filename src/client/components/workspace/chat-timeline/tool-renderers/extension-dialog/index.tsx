@@ -7,7 +7,7 @@ import { ExtensionDialogSelectBody } from '@/client/components/workspace/chat-ti
 import { ExtensionDialogFooter } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/Footer';
 import { ApprovalBody } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/ApprovalBody';
 import { dialogMethodMeta, useDialogShortcuts } from '@/client/components/workspace/chat-timeline/tool-renderers/extension-dialog/shortcuts';
-import { isApprovalGateFrame, isPlanApprovalFrame } from '@/shared/lib/chat/omp/approval-gate';
+import { isApprovalGateFrame, isPlanApprovalFrame, isTextToolCallConsentFrame } from '@/shared/lib/chat/omp/approval-gate';
 import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 
 export type { ExtensionDialogResponse } from '@kabmo-labs/kabmo-chat/contracts/agent';
@@ -43,7 +43,11 @@ export function ExtensionDialog({ request, onRespond }: ExtensionDialogProps) {
   // `planFilePath`, not a tool gate: only one option approves, its custom
   // field is ignored, and "approve all for this session" must not cover it.
   const isPlanApproval = isPlanApprovalFrame(request);
-  const hideCustomAnswer = isApprovalGate || isPlanApproval;
+  // omp 19.8.12's text-tool-call consent is a one-of select too: any answer
+  // other than the enable label leaves the calls off, so a free-text field is
+  // only a way to refuse by typo.
+  const isTextToolConsent = isTextToolCallConsentFrame(request);
+  const hideCustomAnswer = isApprovalGate || isPlanApproval || isTextToolConsent;
 
   // Reset for a NEW dialog only. `request` is the identity to depend on —
   // `options`/`optionDetails` above are derived arrays, re-created on every
