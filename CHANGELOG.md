@@ -4,6 +4,18 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.78.0](https://github.com/kabmo-labs/kabmo/compare/v0.77.3...v0.78.0) — 2026-12-28
+
+### Added
+
+* **omp:** bump pinned omp to 19.8.15 and render text-tool-call consent ([9ad4cf3](https://github.com/kabmo-labs/kabmo/commit/9ad4cf357e8cc4708864bf33b35fb4de1341b4eb)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **omp:** support new providers and per-credit saved resets ([b6008f8](https://github.com/kabmo-labs/kabmo/commit/b6008f810a653169cc359bf3a330ece6a8a5ab9e)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **terminal:** add global custom quick commands with manage modal ([4e1a65c](https://github.com/kabmo-labs/kabmo/commit/4e1a65ce2d54740508586171911589b1949f2f05)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **omp:** preserve Kabmo flows and thinking semantics on 19.8.10 ([cd398ab](https://github.com/kabmo-labs/kabmo/commit/cd398ab78b80e688a962ce476b3c40a60ad05457)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.77.3](https://github.com/kabmo-labs/kabmo/compare/v0.77.2...v0.77.3) — 2026-12-21
 
 ### Fixed
