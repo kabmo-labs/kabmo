@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-settings/v1.4.0...kabmo-settings/v1.5.0) — 2026-12-28
+
+### Added
+
+* **omp:** support new providers and per-credit saved resets ([b6008f8](https://github.com/kabmo-labs/kabmo/commit/b6008f810a653169cc359bf3a330ece6a8a5ab9e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.4.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-settings/v1.3.0...kabmo-settings/v1.4.0) — 2026-12-18
 
 ### Added

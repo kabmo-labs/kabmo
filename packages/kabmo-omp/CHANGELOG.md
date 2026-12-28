@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.9.0...kabmo-omp/v1.10.0) — 2026-12-28
+
+### Added
+
+* **omp:** support new providers and per-credit saved resets ([b6008f8](https://github.com/kabmo-labs/kabmo/commit/b6008f810a653169cc359bf3a330ece6a8a5ab9e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **omp:** preserve Kabmo flows and thinking semantics on 19.8.10 ([cd398ab](https://github.com/kabmo-labs/kabmo/commit/cd398ab78b80e688a962ce476b3c40a60ad05457)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.9.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.8.2...kabmo-omp/v1.9.0) — 2026-12-18
 
 ### Added
