@@ -8,7 +8,9 @@ import { useTouchDevice } from '@/client/hooks/ui/touch-device';
 import { useKeyboardInset } from '@/client/hooks/ui/keyboard-inset';
 import { copyToClipboard, readClipboardText } from '@/client/hooks/ui/clipboard';
 import { TerminalHeader } from '@/client/components/workspace/terminal-panel/Header';
-import { TerminalQuickActions } from '@/client/components/workspace/terminal-panel/QuickActions';
+import { TerminalQuickActions, type QuickCommandsModalMode } from '@/client/components/workspace/terminal-panel/QuickActions';
+import { TerminalQuickCommandsModal } from '@/client/components/workspace/terminal-panel/QuickCommandsModal';
+import { useTerminalQuickCommands } from '@/client/hooks/workspace/terminal/quick-commands';
 import { TerminalKeyBar } from '@/client/components/workspace/terminal-panel/KeyBar';
 import { RealtimeTerminalView, type RealtimeTerminalHandle } from '@/client/components/workspace/terminal-panel/RealtimeTerminalView';
 import { releaseSoftKeyboard } from '@/client/lib/ui/soft-keyboard';
@@ -46,6 +48,8 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
   const rootRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(rootRef);
   const [modifiers, setModifiers] = useState<TerminalModifiers>(NO_MODIFIERS);
+  const [quickCommandsModal, setQuickCommandsModal] = useState<QuickCommandsModalMode | null>(null);
+  const quickCommands = useTerminalQuickCommands();
   const { activeRepo, setActiveRepo } = useRepoScope(rootPath);
   const { repos, scanning: reposScanning, rescan: rescanRepos } = useRepoList(rootPath, enabled);
   const gridRef = useRef<{ cols: number; rows: number } | null>(null);
@@ -186,6 +190,17 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
     terminalRef.current?.focus();
   }, [input]);
 
+  /**
+   * Running from the modal closes it first: the dialog's own cleanup restores
+   * focus to the opener, so the terminal focus has to be requested after that
+   * cleanup or the first keystroke lands on the Manage button instead.
+   */
+  const handleModalQuickAction = useCallback((command: string) => {
+    input(encoder.encode(`${command}\r`));
+    setQuickCommandsModal(null);
+    setTimeout(() => terminalRef.current?.focus(), 0);
+  }, [input]);
+
   const handleRestartClick = useCallback(() => {
     restart();
   }, [restart]);
@@ -243,8 +258,13 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
         onAdopt={terminalTabs.adoptTab}
       />
 
-      {/* Preset command shortcuts: typed into the live shell, not a new process */}
-      <TerminalQuickActions onSelectCommand={handleQuickAction} disabled={status !== 'running'} />
+      {/* Quick command shortcuts: typed into the live shell, not a new process */}
+      <TerminalQuickActions
+        commands={quickCommands.commands}
+        onSelectCommand={handleQuickAction}
+        onManage={setQuickCommandsModal}
+        disabled={status !== 'running'}
+      />
 
       {error && (
         <div className="px-3 py-1.5 border-b border-error/20 bg-error/5 text-[11px] font-mono text-error-text flex-shrink-0">
@@ -287,6 +307,18 @@ export function TerminalPanel({ className = '', enabled = true, rootPath, showHe
           disabled={status !== 'running'}
         />
       )}
+
+      <TerminalQuickCommandsModal
+        open={quickCommandsModal !== null}
+        mode={quickCommandsModal ?? 'list'}
+        commands={quickCommands.commands}
+        disabled={status !== 'running'}
+        onRun={handleModalQuickAction}
+        onAdd={quickCommands.add}
+        onUpdate={quickCommands.update}
+        onRemove={quickCommands.remove}
+        onClose={() => setQuickCommandsModal(null)}
+      />
     </div>
   );
 }
