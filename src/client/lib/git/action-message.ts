@@ -128,8 +128,11 @@ function phrasesFor(actionType: string, extra: Record<string, string> | undefine
       const mode = extra?.mode ?? 'mixed';
       return { done: hash ? `Reset to ${hash} (${mode})` : `Reset (${mode})` };
     }
-    case 'stash_push':
-      return { done: 'Stashed your changes' };
+    case 'stash_push': {
+      if (extra?.staged === '1') return { done: 'Stashed staged changes' };
+      if (extra?.untracked === '1') return { done: 'Stashed all changes and untracked files' };
+      return { done: 'Stashed all tracked changes' };
+    }
     case 'stash_apply':
       return {
         done: extra?.pop === '1' ? `Popped ${ref}` : `Applied ${ref}`,

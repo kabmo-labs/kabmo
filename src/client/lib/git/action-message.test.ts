@@ -57,6 +57,13 @@ describe('gitActionSuccessMessage', () => {
     expect(gitActionSuccessMessage({ actionType: 'stash_apply', extra: {} })).toBe('Applied stash@{0}');
   });
 
+  test('the stash toast names the scope the user chose', () => {
+    expect(gitActionSuccessMessage({ actionType: 'stash_push', extra: {} })).toBe('Stashed all tracked changes');
+    expect(gitActionSuccessMessage({ actionType: 'stash_push', extra: { staged: '1' } })).toBe('Stashed staged changes');
+    expect(gitActionSuccessMessage({ actionType: 'stash_push', extra: { untracked: '1' } }))
+      .toBe('Stashed all changes and untracked files');
+  });
+
   test('a stopped operation is reported as started, never as finished', () => {
     expect(gitActionSuccessMessage({ actionType: 'merge_branch', extra: { branch: 'feat' }, stopped: 'merge' }))
       .toBe('Merging feat — the merge stopped on a conflict; resolve it above');

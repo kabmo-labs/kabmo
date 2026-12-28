@@ -1,8 +1,8 @@
-import { CHECKBOX_CLASS } from '@/client/components/common/checkbox/style';
 import { useCallback, useEffect, useId, useState } from 'preact/hooks';
 import { Archive, Download, Plus, Trash2 } from 'lucide-preact';
 import type { GitStashEntry } from '@kabmo-labs/kabmo-app-contracts/git';
 import { useSessionState } from '@/client/hooks/workspace/session-state';
+import { GitStashModal } from '@/client/components/workspace/git-panel/StashModal';
 
 interface GitStashSectionProps {
   rootPath?: string;
@@ -37,10 +37,10 @@ interface GitStashSectionProps {
  * **Collapsed by default and its list is fetched only when opened.** The list
  * is one `git stash list` per open, not per panel refresh: the status read is
  * republished on every tool call, and a section nobody opened should cost
- * nothing. `Save` is the exception — it needs no list, so it stays available
- * while collapsed, which is where it is actually used (stash before switching
- * branches). The open flag persists per session (`git.stashExpanded`), beside
- * the change list's own section flags.
+ * nothing. `Save` is the exception — it opens the stash dialog, which needs
+ * no list, so it stays available while collapsed, which is where it is
+ * actually used (stash before switching branches). The open flag persists per
+ * session (`git.stashExpanded`), beside the change list's own section flags.
  *
  * `Pop` and `Apply` are both offered because the difference is not obvious from
  * the names and both are wanted: `pop` removes the entry after applying,
@@ -50,8 +50,7 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
   const [expanded, setExpanded] = useSessionState<boolean>('git.stashExpanded', false);
   const [stashes, setStashes] = useState<GitStashEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [untracked, setUntracked] = useState(false);
+  const [stashOpen, setStashOpen] = useState(false);
   const bodyId = useId();
 
   const load = useCallback(async () => {
@@ -76,15 +75,13 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
     if (expanded) void load();
   }, [expanded, load, isBusy]);
 
-  const run = (actionType: string, extra?: Record<string, string>) => {
-    onAction(actionType, extra);
-    if (actionType === 'stash_push') {
-      setMessage('');
-      setUntracked(false);
-    }
+  const stash = (extra: Record<string, string>) => {
+    onAction('stash_push', extra);
+    setStashOpen(false);
   };
 
   return (
+    <>
     <div className="border-t border-ink/10 bg-canvas/30 flex-shrink-0">
       {/* The toggle fills the row, so clicking anywhere on it toggles —
           including the empty span between the label and `Save`.
@@ -136,22 +133,19 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
 
         <button
           type="button"
-          onClick={() => run('stash_push', {
-            ...(message.trim() ? { message: message.trim() } : {}),
-            ...(untracked ? { untracked: '1' } : {}),
-          })}
+          onClick={() => setStashOpen(true)}
           disabled={isBusy}
-          title="Stash the working tree"
+          title="Stash changes — choose all, staged or untracked"
           className="mr-3 flex flex-shrink-0 items-center gap-1 px-2 py-0.5 text-[10px] font-mono rounded border border-ink/20 hover:bg-ink/5 text-ink/70 hover:text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={10} />
-          Save
+          Save…
         </button>
       </div>
 
       {/* Mounted in both states so the reveal has something to animate, and
-          `inert` while collapsed so a hidden input is not tabbable and its
-          controls are not announced.
+          `inert` while collapsed so hidden controls are not tabbable and are
+          not announced.
 
           The direct child carries NO padding: `overflow: hidden` clips the
           content box, never the padding box, so `pb-2` on the clamp element
@@ -160,29 +154,6 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
       <div className="section-reveal" data-expanded={expanded} id={bodyId} inert={!expanded}>
         <div>
           <div className="px-3 pb-2 flex flex-col gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={message}
-                onChange={(e) => setMessage(e.currentTarget.value)}
-                placeholder="Stash message (optional)"
-                aria-label="Stash message"
-                className="flex-1 min-w-0 bg-paper border border-ink/20 rounded px-2 py-1 text-[11px] text-ink placeholder-ink/40 focus:outline-none focus:border-ink/40 transition-colors font-mono"
-              />
-              <label
-                className="flex items-center gap-1 text-[10px] text-ink/60 cursor-pointer select-none flex-shrink-0"
-                title="Also stash untracked files (-u)"
-              >
-                <input
-                  type="checkbox"
-                  checked={untracked}
-                  onChange={(e) => setUntracked(e.currentTarget.checked)}
-                  className={`${CHECKBOX_CLASS} accent-ink cursor-pointer`}
-                />
-                -u
-              </label>
-            </div>
-
             {isLoading && stashes.length === 0 ? (
               <div className="text-[10px] text-ink/40 italic py-1">Loading…</div>
             ) : stashes.length === 0 ? (
@@ -206,7 +177,7 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
                     <div className="flex items-center justify-end gap-0.5 touch-visible opacity-0 group-hover/stash:opacity-100">
                       <button
                         type="button"
-                        onClick={() => run('stash_apply', { ref: entry.ref, pop: '1' })}
+                        onClick={() => onAction('stash_apply', { ref: entry.ref, pop: '1' })}
                         disabled={isBusy}
                         title="Pop: apply and remove the entry"
                         aria-label="Pop stash"
@@ -216,7 +187,7 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
                       </button>
                       <button
                         type="button"
-                        onClick={() => run('stash_apply', { ref: entry.ref })}
+                        onClick={() => onAction('stash_apply', { ref: entry.ref })}
                         disabled={isBusy}
                         title="Apply: keep the entry"
                         aria-label="Apply stash"
@@ -226,7 +197,7 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
                       </button>
                       <button
                         type="button"
-                        onClick={() => run('stash_drop', { ref: entry.ref })}
+                        onClick={() => onAction('stash_drop', { ref: entry.ref })}
                         disabled={isBusy}
                         title="Drop: discard the entry (the stash is not recoverable from the panel)"
                         aria-label="Drop stash"
@@ -243,5 +214,13 @@ export function GitStashSection({ rootPath, repo, isBusy, onAction }: GitStashSe
         </div>
       </div>
     </div>
+    {stashOpen && (
+      <GitStashModal
+        isBusy={isBusy}
+        onClose={() => setStashOpen(false)}
+        onStash={stash}
+      />
+    )}
+    </>
   );
 }

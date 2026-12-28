@@ -87,6 +87,8 @@ export interface StashPushOptions {
   message?: string;
   /** Also stash untracked files (`-u`). */
   includeUntracked?: boolean;
+  /** Stash only the index (`--staged`); unstaged changes stay behind. */
+  staged?: boolean;
 }
 
 /**
@@ -94,13 +96,26 @@ export interface StashPushOptions {
  *
  * `-u` is opt-in and never implied: it sweeps untracked files into the stash,
  * which is a different promise from "set my changes aside" and can take a build
- * directory with it.
+ * directory with it. `--staged` and `-u` cannot be combined.
  */
-export async function pushStash({ targetDir, message, includeUntracked }: StashPushOptions): Promise<void> {
+export async function pushStash({ targetDir, message, includeUntracked, staged }: StashPushOptions): Promise<void> {
+  if (staged && includeUntracked) {
+    throw new Error('Cannot stash staged changes and untracked files together.');
+  }
   const args = ['stash', 'push'];
   if (message?.trim()) args.push('-m', message.trim());
-  if (includeUntracked) args.push('-u');
-  const output = await expectOk(args, targetDir, 60_000);
+  if (staged) args.push('--staged');
+  else if (includeUntracked) args.push('-u');
+  let output: string;
+  try {
+    output = await expectOk(args, targetDir, 60_000);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (staged && /No staged changes/i.test(message)) {
+      throw new Error('Nothing to stash — no staged changes.');
+    }
+    throw err;
+  }
   // A clean tree answers "No local changes to save" with exit 0 — a success
   // that stashed nothing. Reported rather than swallowed, because the user
   // asked for a stash and did not get one.

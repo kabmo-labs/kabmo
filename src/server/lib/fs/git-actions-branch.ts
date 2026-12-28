@@ -157,6 +157,7 @@ export const GIT_BRANCH_ACTIONS: Record<string, GitActionHandler> = {
       targetDir,
       message: field(formData, 'message'),
       includeUntracked: flag(formData, 'untracked'),
+      staged: flag(formData, 'staged'),
     });
   },
 

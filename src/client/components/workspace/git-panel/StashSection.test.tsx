@@ -122,11 +122,55 @@ function toggle(): HTMLButtonElement {
   return el as HTMLButtonElement;
 }
 
-/** `Save` — the row's other button, a SIBLING of the toggle. */
+/** `Save…` — the row's other button, a SIBLING of the toggle. */
 function saveButton(): HTMLButtonElement {
-  const el = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save');
+  const el = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith('Save'));
   if (!el) throw new Error('no Save button rendered');
   return el as HTMLButtonElement;
+}
+
+function dialog(): HTMLElement | null {
+  return container.querySelector('[role="dialog"]');
+}
+
+function dialogButton(label: string): HTMLButtonElement {
+  const root = dialog();
+  if (!root) throw new Error('no stash dialog rendered');
+  const el = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+  if (!el) throw new Error(`no ${label} button in the stash dialog`);
+  return el as HTMLButtonElement;
+}
+
+async function openStashDialog(): Promise<void> {
+  await act(async () => {
+    saveButton().click();
+    await Promise.resolve();
+  });
+}
+
+async function chooseScope(label: string): Promise<void> {
+  const trigger = dialog()?.querySelector('button[role="combobox"]');
+  if (!trigger) throw new Error('no scope picker in the stash dialog');
+  await act(async () => {
+    (trigger as HTMLButtonElement).click();
+    await Promise.resolve();
+  });
+  const option = [...document.querySelectorAll('[role="option"]')]
+    .find((node) => node.textContent?.includes(label));
+  if (!option) throw new Error(`no scope option ${label}`);
+  await act(async () => {
+    (option as HTMLButtonElement).click();
+    await Promise.resolve();
+  });
+}
+
+async function typeMessage(value: string): Promise<void> {
+  const input = dialog()?.querySelector('input[aria-label="Stash message"]');
+  if (!input) throw new Error('no message field in the stash dialog');
+  await act(async () => {
+    (input as HTMLInputElement).value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
 /** The disclosure glyph — the same `▾`/`▸` the change list's sections use. */
@@ -226,18 +270,64 @@ describe('GitStashSection header row', () => {
     expect(span?.getAttribute('class') ?? '').toContain('font-mono');
   });
 
-  test('Save stashes without toggling the section', async () => {
+  test('Save opens the stash dialog without toggling the section', async () => {
     await mount();
     expect(glyph()).toBe('▸');
 
-    await act(async () => {
-      saveButton().click();
-    });
-    for (let i = 0; i < 5; i += 1) await act(async () => {});
+    await openStashDialog();
 
-    expect(actions).toEqual([{ actionType: 'stash_push', extra: {} }]);
+    expect(dialog()).not.toBeNull();
+    expect(actions).toEqual([]);
     // The disclosure state is untouched: stashing is not operating the section.
     expect(glyph()).toBe('▸');
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('GitStashModal scopes', () => {
+  test('the default scope sends all tracked changes with the message', async () => {
+    await mount();
+    await openStashDialog();
+    await typeMessage('wip');
+    await act(async () => {
+      dialogButton('Stash').click();
+    });
+
+    expect(actions).toEqual([{ actionType: 'stash_push', extra: { message: 'wip' } }]);
+    expect(dialog()).toBeNull();
+    expect(glyph()).toBe('▸');
+  });
+
+  test('staged only sends the staged flag', async () => {
+    await mount();
+    await openStashDialog();
+    await chooseScope('Staged only');
+    await act(async () => {
+      dialogButton('Stash').click();
+    });
+
+    expect(actions).toEqual([{ actionType: 'stash_push', extra: { staged: '1' } }]);
+  });
+
+  test('all + untracked sends the untracked flag', async () => {
+    await mount();
+    await openStashDialog();
+    await chooseScope('All + untracked');
+    await act(async () => {
+      dialogButton('Stash').click();
+    });
+
+    expect(actions).toEqual([{ actionType: 'stash_push', extra: { untracked: '1' } }]);
+  });
+
+  test('Cancel closes the dialog without dispatching', async () => {
+    await mount();
+    await openStashDialog();
+    await act(async () => {
+      dialogButton('Cancel').click();
+    });
+
+    expect(dialog()).toBeNull();
+    expect(actions).toEqual([]);
   });
 });

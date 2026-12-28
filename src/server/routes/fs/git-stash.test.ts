@@ -95,6 +95,47 @@ describe('stash_push', () => {
     expect(withFlag.body.success).toBe(true);
     expect(fs.existsSync(path.join(repo, 'new.txt'))).toBe(false);
   });
+
+  test('staged-only stashes the index and leaves unstaged changes behind', async () => {
+    const repo = makeRepo();
+    fs.writeFileSync(path.join(repo, 'other.txt'), 'base\n');
+    git(repo, 'add', 'other.txt');
+    git(repo, 'commit', '-qm', 'add other');
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'a\nstaged\n');
+    git(repo, 'add', 'f.txt');
+    fs.writeFileSync(path.join(repo, 'other.txt'), 'base\nunstaged\n');
+
+    const res = await post({ actionType: 'stash_push', repo: '.', root: repo, staged: '1', message: 'index only' });
+    expect(res.body.success).toBe(true);
+    expect(fs.readFileSync(path.join(repo, 'f.txt'), 'utf8')).toBe('a\n');
+    expect(fs.readFileSync(path.join(repo, 'other.txt'), 'utf8')).toBe('base\nunstaged\n');
+    const stashes = await listStashes(repo);
+    expect(stashes.length).toBe(1);
+    expect(stashes[0].subject).toContain('index only');
+  });
+
+  test('staged-only with nothing staged is REPORTED', async () => {
+    const repo = makeRepo();
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'a\nunstaged\n');
+
+    const res = await post({ actionType: 'stash_push', repo: '.', root: repo, staged: '1' });
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toContain('no staged changes');
+    expect(await listStashes(repo)).toEqual([]);
+    expect(fs.readFileSync(path.join(repo, 'f.txt'), 'utf8')).toBe('a\nunstaged\n');
+  });
+
+  test('staged and untracked scopes cannot be combined', async () => {
+    const repo = makeRepo();
+    fs.writeFileSync(path.join(repo, 'new.txt'), 'x\n');
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'a\nstaged\n');
+    git(repo, 'add', 'f.txt');
+
+    const res = await post({ actionType: 'stash_push', repo: '.', root: repo, staged: '1', untracked: '1' });
+    expect(res.body.success).toBe(false);
+    expect(res.body.error).toContain('Cannot stash staged changes and untracked files together');
+    expect(await listStashes(repo)).toEqual([]);
+  });
 });
 
 describe('stash_apply / stash_drop', () => {
