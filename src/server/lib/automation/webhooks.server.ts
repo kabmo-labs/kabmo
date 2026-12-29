@@ -10,6 +10,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { getDb } from '@/server/db.server';
 import { onNotificationEvent } from '@/server/lib/notifications/feed.server';
+import { isLocalHostname } from '@/shared/lib/net/local-hostname';
 import type { NotificationEvent } from '@/shared/lib/notifications/events';
 
 export const WEBHOOK_EVENTS = ['run.finish', 'run.error', 'ask', 'schedule.complete', 'budget.threshold', 'notification'] as const;
@@ -54,8 +55,11 @@ function toSubscription(row: SubscriptionRow): WebhookSubscription {
 
 /**
  * Refuse URLs that target loopback, link-local, private ranges or metadata.
- * The operator configures these URLs, but a compromised receiver redirecting
- * to metadata must not be followed; redirects are refused outright.
+ * The operator configures these URLs, but a subscription is also writable by
+ * an API token, and a receiver that could name the server's own `/api/*` or a
+ * cloud metadata address would turn a signed payload into a request from
+ * inside. Addresses are checked by their bytes (`isLocalHostname`); redirects
+ * are refused outright at delivery.
  */
 export function validateWebhookUrl(raw: string): { ok: true; url: URL } | { ok: false; error: string } {
   let url: URL;
@@ -67,13 +71,7 @@ export function validateWebhookUrl(raw: string): { ok: true; url: URL } | { ok: 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     return { ok: false, error: 'url must use http or https' };
   }
-  const host = url.hostname.toLowerCase();
-  if (
-    host === 'localhost' || host === '::1' || host === '[::1]' || host === '0.0.0.0' ||
-    host.endsWith('.local') || host.endsWith('.internal') ||
-    /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-  ) {
+  if (isLocalHostname(url.hostname)) {
     return { ok: false, error: 'url may not target loopback, private, link-local or internal hosts' };
   }
   return { ok: true, url };

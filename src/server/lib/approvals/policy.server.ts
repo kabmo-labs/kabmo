@@ -75,7 +75,10 @@ function ruleMatches(rule: ApprovalPolicy, request: ApprovalRequest): 'allow' | 
   if (rule.tool !== '*' && rule.tool.toLowerCase() !== tool) return null;
   if (rule.harness && rule.harness !== request.harness) return null;
   if (path.resolve(rule.workspaceRoot) !== path.resolve(request.workspaceRoot)) return null;
-  if (rule.repo && request.repo && !request.repo.startsWith(rule.repo)) return null;
+  // A rule scoped to one repo only answers for that repo. A request that names
+  // none used to skip the check and be approved by it — neither live caller
+  // passes `repo`, so every repo rule applied to the whole workspace.
+  if (rule.repo && (!request.repo || !request.repo.startsWith(rule.repo))) return null;
   if (rule.matchKind === 'any') return rule.decision === 'deny' ? 'deny' : rule.decision === 'allow' ? 'allow' : null;
   if (rule.matchKind === 'command') {
     if (request.kind !== 'command' && request.kind !== 'any') return null;
