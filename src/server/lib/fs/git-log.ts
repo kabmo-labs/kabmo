@@ -1,4 +1,3 @@
-import path from 'path';
 import type { GitCommit, GitCommitFile } from '@kabmo-labs/kabmo-app-contracts/git';
 import { COMMIT_PAGE_SIZE } from '@/shared/lib/fs/commit-page';
 import { SAMPLE_GIT_COMMITS } from '@/client/data/mock/git-commits';
@@ -291,7 +290,7 @@ export async function fetchFileDiff(
   fullContext: boolean = false,
 ): Promise<string> {
   let cleanFile = file.replace(/^\.\//, '').trim();
-  const ctx = fullContext ? ` -U${FULL_DIFF_CONTEXT}` : '';
+  const ctx = fullContext ? ['-U', String(FULL_DIFF_CONTEXT)] : [];
 
   // If the file in numstat was a rename (e.g. "path/{old.ts => new.ts}" or "old.ts => new.ts")
   if (cleanFile.includes(' => ')) {
@@ -302,46 +301,37 @@ export async function fetchFileDiff(
     }
   }
 
+  const opts = { cwd: targetDir, timeout: 10000 };
+
   // 1. Try standard git show with pretty format patch
-  const showPatch = await runShell(`git show --pretty=format:"" --patch${ctx} "${hash}" -- "${cleanFile}"`, { cwd: targetDir, timeout: 10000, env: GIT_ENV });
-  if (showPatch.stdout.trim()) return showPatch.stdout.trim();
+  const showPatch = await runGit(['show', '--pretty=format:', '--patch', ...ctx, hash, '--', cleanFile], opts);
+  if (showPatch.stdout.length > 0) return showPatch.stdout.replace(/\n$/, '');
 
   // 2. Try git diff-tree with root support
-  const diffTree = await runShell(`git diff-tree -r -p --root${ctx} "${hash}" -- "${cleanFile}"`, { cwd: targetDir, timeout: 10000, env: GIT_ENV });
-  if (diffTree.stdout.trim()) return diffTree.stdout.trim();
+  const diffTree = await runGit(['diff-tree', '-r', '-p', '--root', ...ctx, hash, '--', cleanFile], opts);
+  if (diffTree.stdout.length > 0) return diffTree.stdout.replace(/\n$/, '');
 
   // 3. If it is an added file or root commit, show file content directly from git blob
-  const showBlob = await runShell(`git show "${hash}:${cleanFile}"`, { cwd: targetDir, timeout: 10000, env: GIT_ENV });
-  if (showBlob.stdout.length > 0) {
+  const showBlob = await runGit(['show', `${hash}:${cleanFile}`], opts);
+  if (showBlob.exitCode === 0 && showBlob.stdout.trim().length > 0) {
     const lines = showBlob.stdout.split('\n');
-    const diffLines = lines.map((l) => `+${l}`).join('\n');
-    return `@@ -0,0 +1,${lines.length} @@\n${diffLines}`;
+    return `@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => `+${l}`).join('\n')}`;
   }
 
   // 4. Try previous parent blob for deleted file
-  const showParent = await runShell(`git show "${hash}^:${cleanFile}"`, { cwd: targetDir, timeout: 10000, env: GIT_ENV });
-  if (showParent.stdout.length > 0) {
+  const showParent = await runGit(['show', `${hash}^:${cleanFile}`], opts);
+  if (showParent.exitCode === 0 && showParent.stdout.trim().length > 0) {
     const lines = showParent.stdout.split('\n');
-    const diffLines = lines.map((l) => `-${l}`).join('\n');
-    return `@@ -1,${lines.length} +0,0 @@\n${diffLines}`;
+    return `@@ -1,${lines.length} +0,0 @@\n${lines.map((l) => `-${l}`).join('\n')}`;
   }
 
-  // 5. Try reading directly from target filesystem if available
-  try {
-    const diskFile = Bun.file(path.join(targetDir, cleanFile));
-    if ((await diskFile.exists()) && !(await diskFile.stat()).isDirectory()) {
-      const content = await diskFile.text();
-      const lines = content.split('\n');
-      const diffLines = lines.map((l) => `+${l}`).join('\n');
-      return `@@ -0,0 +1,${lines.length} @@\n${diffLines}`;
-    }
-  } catch {}
+  if (!isMockMode()) {
+    throw new Error(`No patch found for "${cleanFile}" in ${hash.slice(0, 8)}`);
+  }
 
-  // 6. Fall back to mock sample data if exists
+  // 5. Mock mode only: the preset repository's own diff, or a readable stub.
   const sample = SAMPLE_GIT_COMMITS.find(c => c.hash === hash || c.shortHash === hash || hash.startsWith(c.shortHash));
   const sampleFile = sample?.files?.find(f => f.file === file || f.file === cleanFile);
   if (sampleFile?.diff) return sampleFile.diff;
-
-  // 7. Generate readable sample diff
   return `@@ -0,0 +1,6 @@\n+// File: ${cleanFile}\n+// Commit: ${hash.slice(0, 8)}\n+// Changes recorded for this commit\n+export const status = "synced";\n+console.log("Commit updated: ${cleanFile}");`;
 }

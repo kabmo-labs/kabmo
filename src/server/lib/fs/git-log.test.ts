@@ -17,76 +17,22 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fetchFileDiff, fetchGitCommits, readHeadCommitMessage } from '@/server/lib/fs/git-log';
+import { fetchGitCommits, readHeadCommitMessage } from '@/server/lib/fs/git-log';
 import { SAMPLE_GIT_COMMITS } from '@/client/data/mock/git-commits';
-import { removeDir } from '@/test-support/remove-dir';
+import {
+  GIT_FIXTURE_TIMEOUT_MS as SEED_TIMEOUT_MS,
+  commitAll,
+  git,
+  gitTempDir as tempDir,
+  initGitRepo as initRepo,
+  removeGitFixtures,
+  withMock,
+  writeGitFile as write,
+} from '@/test-support/git-fixture';
 
-const tempDirs: string[] = [];
-
-/**
- * Budget for a hook that SEEDS a repository.
- *
- * Each one runs a dozen `git` spawns back to back (`init`, `add`, `commit`,
- * `rev-parse`, …), and on a Windows runner a single spawn costs an order of
- * magnitude more than on Linux — measured: the diff fixture crossed Bun's
- * default 5 s hook budget on `Gates / Checks (Windows)` and the suite failed
- * with "a beforeEach/afterEach hook timed out", which names the wrong thing and
- * hides the cause. The budget is the fixture's, not the code's: every assertion
- * still runs on its own default timeout.
- */
-const SEED_TIMEOUT_MS = 120_000;
-
-function tempDir(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kabmo-gitlog-'));
-  tempDirs.push(dir);
-  return dir;
-}
-
-/** Monotonic clock so commit dates — and therefore --date-order — are fixed. */
-let clock = 0;
-
-function git(cwd: string, ...args: string[]): string {
-  const stamp = new Date(Date.UTC(2024, 0, 1, 0, 0, clock++)).toISOString();
-  const result = Bun.spawnSync({
-    cmd: ['git', ...args],
-    cwd,
-    env: {
-      ...process.env,
-      GIT_AUTHOR_NAME: 'Test',
-      GIT_AUTHOR_EMAIL: 'test@example.invalid',
-      GIT_COMMITTER_NAME: 'Test',
-      GIT_COMMITTER_EMAIL: 'test@example.invalid',
-      GIT_AUTHOR_DATE: stamp,
-      GIT_COMMITTER_DATE: stamp,
-    },
-  });
-  if (result.exitCode !== 0) {
-    throw new Error(`git ${args.join(' ')} failed: ${result.stderr.toString()}`);
-  }
-  return result.stdout.toString();
-}
-
-function initRepo(dir: string): void {
-  git(dir, 'init', '-q', '-b', 'main');
-}
-
-function write(dir: string, rel: string, content: string): void {
-  const full = path.join(dir, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-}
-
-function commitAll(dir: string, message: string): void {
-  git(dir, 'add', '-A');
-  git(dir, 'commit', '-q', '-m', message);
-}
-
-afterAll(() => {
-  for (const dir of tempDirs) removeDir(dir);
-});
+afterAll(removeGitFixtures);
 
 describe('fetchGitCommits against a real repository', () => {
   const repo = tempDir();
@@ -255,69 +201,8 @@ describe('readHeadCommitMessage', () => {
   });
 });
 
-describe('fetchFileDiff commit patches', () => {
-  const repo = tempDir();
-  let addedHash = '';
-  let deletedHash = '';
-  let renameHash = '';
-
-  beforeAll(() => {
-    initRepo(repo);
-    write(repo, 'base.txt', 'base\n');
-    commitAll(repo, 'base');
-    write(repo, 'added.txt', 'added\n');
-    commitAll(repo, 'add');
-    addedHash = git(repo, 'rev-parse', 'HEAD').trim();
-    write(repo, 'gone.txt', 'g1\ng2\n');
-    commitAll(repo, 'add gone');
-    git(repo, 'rm', '-q', 'gone.txt');
-    commitAll(repo, 'remove gone');
-    deletedHash = git(repo, 'rev-parse', 'HEAD').trim();
-    write(repo, 'old.txt', 'renamed content\n');
-    commitAll(repo, 'add old');
-    git(repo, 'mv', 'old.txt', 'new.txt');
-    commitAll(repo, 'rename old');
-    renameHash = git(repo, 'rev-parse', 'HEAD').trim();
-  }, SEED_TIMEOUT_MS);
-
-  test('an added file yields its creation patch', async () => {
-    const diff = await fetchFileDiff(repo, addedHash, 'added.txt');
-    expect(diff).toContain('new file mode');
-    expect(diff).toContain('+added');
-  });
-
-  test('a deleted file yields its removal patch', async () => {
-    const diff = await fetchFileDiff(repo, deletedHash, 'gone.txt');
-    expect(diff).toContain('deleted file mode');
-    expect(diff).toContain('-g1');
-    expect(diff).toContain('-g2');
-  });
-
-  test('a numstat rename path is resolved to the new name', async () => {
-    const diff = await fetchFileDiff(repo, renameHash, 'old.txt => new.txt');
-    expect(diff).toContain('renamed content');
-  });
-
-  test('an unknown revision falls back to a readable stub, not a throw', async () => {
-    const diff = await fetchFileDiff(repo, 'deadbeefdeadbeef', 'nope.txt');
-    expect(diff).toContain('@@ -0,0 +1,6 @@');
-    expect(diff).toContain('// File: nope.txt');
-    expect(diff).toContain('// Commit: deadbeef');
-  });
-});
-
 describe('the sample fallback is reserved for MOCK mode', () => {
   const missing = path.join(os.tmpdir(), 'kabmo-gitlog-does-not-exist');
-
-  function withMock(value: string | undefined, fn: () => Promise<void>): Promise<void> {
-    const previous = Bun.env.MOCK;
-    if (value === undefined) delete Bun.env.MOCK;
-    else Bun.env.MOCK = value;
-    return fn().finally(() => {
-      if (previous === undefined) delete Bun.env.MOCK;
-      else Bun.env.MOCK = previous;
-    });
-  }
 
   test('a git failure in real mode answers empty, never sample rows', async () => {
     await withMock(undefined, async () => {
