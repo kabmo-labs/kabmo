@@ -186,4 +186,41 @@ describe('prepend anchor vs bottom jump', () => {
     expect(fetchCount).toBe(0);
     expect(geometry.height).toBe(5000);
   });
+
+  test('a jump whose page request fails releases the paging guard', async () => {
+    // `releaseJumpGuard` watches the viewport through rAF; a frame queue that
+    // runs its callbacks on a microtask is a still viewport with no clock.
+    let frame: FrameRequestCallback | null = null;
+    const raf = (callback: FrameRequestCallback) => {
+      frame = callback;
+      return 1;
+    };
+    (globalThis as Record<string, unknown>).requestAnimationFrame = raf;
+    // The target is older than the mounted window, so the walk must page.
+    (globalThis as Record<string, unknown>).fetch = async () => {
+      fetchCount += 1;
+      throw new Error('offline');
+    };
+    const reached = await pagination.jumpToTurn('old-1', 50);
+    await settle();
+    expect(reached).toBe(false);
+
+    // Five still frames settle the release. Each frame schedules the next, so
+    // they run one after another; no wall clock is involved.
+    let current = frame as FrameRequestCallback | null;
+    for (let i = 0; i < 5 && current; i++) {
+      frame = null;
+      current(0);
+      current = frame as FrameRequestCallback | null;
+    }
+    expect(jumpActiveRef.current).toBe(false);
+
+    // And so the reader can page again: the guard no longer blocks the trigger.
+    delete (globalThis as Record<string, unknown>).requestAnimationFrame;
+    stubWindowFetch();
+    const before = fetchCount;
+    await act(async () => { pagination.loadOlder(); });
+    await settle();
+    expect(fetchCount).toBe(before + 1);
+  });
 });

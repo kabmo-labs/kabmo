@@ -123,6 +123,10 @@ export async function walkToTurn(deps: WalkToTurnDeps): Promise<boolean> {
   let lastHasMore: unknown = undefined;
   let reached = false;
   let requests = 0;
+  // The guard is released on EVERY exit. The early returns inside (a page that
+  // never settles, a session switch mid-walk) used to skip it, and
+  // `loadOlder` refuses to run while it is set — so one failed jump left the
+  // session unable to page older messages until the tab was reloaded.
   try {
     while (!reached && cursor > index && requests < JUMP_MAX_REQUESTS) {
       requests += 1;
@@ -148,11 +152,11 @@ export async function walkToTurn(deps: WalkToTurnDeps): Promise<boolean> {
   } finally {
     loadingOlderRef.current = false;
     setLoadingOlder(false);
+    releaseJumpGuard();
   }
   applyWindow(lastHasMore, cursor);
   // Bump the prepend tick so the viewport-anchor effect re-runs for the rows
   // this walk prepended (same contract as `loadOlder`).
   if (requests > 0) bumpPrependTick();
-  releaseJumpGuard();
   return reached;
 }
