@@ -115,4 +115,35 @@ describe('mergeOmpAttachments text restoration', () => {
     expect(mergeOmpAttachments(jsonl, 'not json')).toBe(jsonl);
     expect(mergeOmpAttachments(jsonl, undefined)).toBe(jsonl);
   });
+
+  test('a stored attachment lands on the turn it belongs to, not on a shorter turn that prefixes it', () => {
+    const jsonl = [
+      userTurn({ id: 'u1', content: 'Continue' }),
+      { id: 'a1', role: 'ai', content: 'r1' },
+      userTurn({ id: 'u2', content: 'Continue with the tests' }),
+      { id: 'a2', role: 'ai', content: 'r2' },
+    ];
+    const stored = [userTurn({ id: 's2', content: 'Continue with the tests', attachments: [{ name: 'spec.pdf' }] })];
+
+    const merged = mergeOmpAttachments(jsonl, storedJson(stored));
+    expect(merged[0].attachments).toBeUndefined();
+    expect(merged[2].attachments?.map((a) => a.name)).toEqual(['spec.pdf']);
+  });
+
+  test('a stored notice lands under the turn whose text is the closest match, not the first prefix hit', () => {
+    const jsonl = [
+      userTurn({ id: 'u1', content: 'Continue' }),
+      { id: 'a1', role: 'ai', content: 'r1' },
+      userTurn({ id: 'u2', content: 'Continue with the tests' }),
+      { id: 'a2', role: 'ai', content: 'r2' },
+    ];
+    const stored = [
+      userTurn({ id: 's2', content: 'Continue with the tests' }),
+      { role: 'ai', content: '', notice: 'tokens used: 1234' },
+    ];
+
+    const merged = mergeOmpAttachments(jsonl, storedJson(stored));
+    const order = merged.map((m) => m.notice ?? m.id);
+    expect(order).toEqual(['u1', 'a1', 'u2', 'tokens used: 1234', 'a2']);
+  });
 });

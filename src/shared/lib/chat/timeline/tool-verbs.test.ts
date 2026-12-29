@@ -30,7 +30,8 @@ import {
   describeToolActivity,
   describeToolCall,
 } from '@/shared/lib/chat/timeline/tool-verbs';
-import { TURN_PREVIEW_CHARS, isRawComposerInput, userTurnsRelate } from '@/shared/lib/chat/timeline/turns';
+import { TURN_PREVIEW_CHARS } from '@/shared/lib/chat/timeline/turns';
+import { isRawComposerInput, userTurnsRelate } from '@kabmo-labs/kabmo-omp/session-runtime/merge-stored';
 
 describe('describeToolActivity', () => {
   test('names a known tool and its subject', () => {

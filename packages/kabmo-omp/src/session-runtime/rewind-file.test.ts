@@ -27,7 +27,7 @@ import {
   truncateSessionBody,
   userEntryText,
 } from './rewind-file';
-import { userTurnsRelate } from '@/shared/lib/chat/timeline/turns';
+import { userTurnsRelate } from '@kabmo-labs/kabmo-omp/session-runtime/merge-stored';
 
 /** One JSONL body from the given records. */
 const body = (...records: Record<string, unknown>[]) => `${records.map((r) => JSON.stringify(r)).join('\n')}\n`;

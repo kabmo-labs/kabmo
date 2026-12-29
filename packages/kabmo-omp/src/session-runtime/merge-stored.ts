@@ -71,18 +71,12 @@ export interface StoredMessage {
  * Every other row is a mirror of a JSONL entry: this module never reads one, and
  * rewriting the transcript on every `message_end` is what grew the overlay to
  * the size of the conversation it copies — measured at 165.6 MB of 167.9 MB of
- * `ai` rows that nothing consumes. A session with NO session file is a different
- * case and must stay whole — there the DB is the only copy — so callers gate on
- * the file, never on the id's shape.
+ * `ai` rows that nothing consumes. A session with NO session file must stay
+ * whole (the DB is its only copy), so callers gate on the file, never on the id.
  *
- * The merge depends on no mirror to place a turn either: a stored raw turn that
- * no JSONL user turn relates to is positioned by its own clock
- * (`anchorIndexFor`), not by scanning the stored array for a row the JSONL still
- * carries — which is what makes this narrowing self-sufficient rather than a
- * change that quietly moves a `/usage` or `/compact` bubble to the end of the
- * timeline. Verified against this install's own files: of 260 stored sessions
- * compared against their JSONLs, only the turns whose anchor the scan had been
- * supplying change position, and they change to the time they were sent.
+ * The merge needs no mirror to place a turn: a stored raw turn no JSONL user turn
+ * relates to is positioned by its own clock (`anchorIndexFor`). Verified against
+ * 260 stored sessions: only the turns that scan had anchored change position.
  */
 export function overlayRowsForOmpSession<T>(messages: T[]): T[] {
   return messages.filter((message) => {
@@ -95,13 +89,15 @@ export function overlayRowsForOmpSession<T>(messages: T[]): T[] {
   });
 }
 
-function isRawComposerInput(content: string): boolean {
+/** Whether a stored content string is raw composer input (slash command or
+ *  @mention) rather than the prompt omp actually delivered. */
+export function isRawComposerInput(content: string): boolean {
   return /^\s*\//.test(content) || /(^|\s)@[A-Za-z0-9_-]+/.test(content);
 }
 
 /** Whether a JSONL-derived user turn (a) and a stored one (b) are the same
  *  request despite omp rewriting the delivered prompt. */
-function userTurnsRelate(a: string, b: string): boolean {
+export function userTurnsRelate(a: string, b: string): boolean {
   if (a === b || a.startsWith(b) || b.startsWith(a)) return true;
   // `@agent` is delivered to omp as a task-tool delegation prompt.
   if (a.startsWith('Use the task tool to delegate this request') && /(^|\s)@[A-Za-z0-9_-]+/.test(b)) {
@@ -144,18 +140,53 @@ function mergeAttachmentLists(
 }
 
 /**
+ * Pair each JSONL user turn with the stored turn it belongs to: a map of JSONL
+ * index to stored index, holding only the pairs that were made.
+ *
+ * The relation is a PREFIX match (omp rewrites the delivered prompt), so the
+ * stored `Continue` and the stored `Continue with the tests` both relate to the
+ * JSONL row of the second. Matching per JSONL row took the first or longest
+ * stored hit and pinned the second turn's attachments onto the first (measured:
+ * two bubbles showing one `spec.pdf`). So the pairing is made from the STORED
+ * side, most specific first: a stored turn takes its exact JSONL row, else the
+ * longest relating row that is still free.
+ */
+function matchStoredTurns(messages: StoredMessage[], storedUsers: StoredMessage[]): Map<number, number> {
+  const target = storedUsers.map((stored, storedIndex) => {
+    let best = -1;
+    for (let index = 0; index < messages.length; index++) {
+      const message = messages[index];
+      if (message.role !== 'user' || !userTurnsRelate(message.content, stored.content)) continue;
+      if (message.content === stored.content) {
+        best = index;
+        break;
+      }
+      if (best === -1 || message.content.length > messages[best].content.length) best = index;
+    }
+    return { storedIndex, index: best };
+  });
+  target.sort((a, b) => {
+    if (a.index !== b.index && (a.index === -1 || b.index === -1)) return a.index === -1 ? 1 : -1;
+    return storedUsers[b.storedIndex].content.length - storedUsers[a.storedIndex].content.length;
+  });
+  const claimed = new Map<number, number>();
+  for (const { storedIndex, index } of target) {
+    if (index !== -1 && !claimed.has(index)) claimed.set(index, storedIndex);
+  }
+  return claimed;
+}
+
+/**
+ * Where an unmatched raw turn belongs in the merged timeline.
+/**
  * Where an unmatched raw turn belongs in the merged timeline.
  *
- * Its own clock decides: the turn was typed before the next row omp recorded
- * after it, so it is inserted ahead of the first merged row that carries a later
- * `startedAt`. This replaced a scan for "the next stored row the JSONL still
- * carries" — that scan worked only while the overlay also held the mirrored
- * rows, which are exactly the rows `overlayRowsForOmpSession` drops, so it sent
- * every such turn to the tail of the timeline of a narrowed session (measured:
- * a `/usage` or `/compact` turn, 7 of them in one install).
+ * Its own clock decides: it is inserted ahead of the first merged row carrying a
+ * later `startedAt`. The scan it replaced only worked while the overlay held
+ * the mirrored rows `overlayRowsForOmpSession` drops, so it sent every such turn
+ * to the tail of a narrowed session (measured: 7 `/usage` and `/compact` turns).
  *
- * The scan is kept for a row with no clock to read — a legacy stored turn —
- * where it still resolves against an un-narrowed overlay, and `merged.length`
+ * The scan is kept for a legacy stored turn with no clock, and `merged.length`
  * (append at the end) is the last resort rather than a silent drop.
  */
 function anchorIndexFor(
@@ -198,13 +229,11 @@ export function mergeOmpAttachments(
     if (m.id) jsonlIndex.set(m.id, index);
   });
 
-  const used = new Set<number>();
-  const merged = messages.map((m) => {
-    if (m.role !== 'user') return m;
-    const storedIndex = storedUsers.findIndex((s, i) => !used.has(i) && userTurnsRelate(m.content, s.content));
-    if (storedIndex === -1) return m;
-    used.add(storedIndex);
-    const storedMsg = storedUsers[storedIndex];
+  const claimed = matchStoredTurns(messages, storedUsers);
+  const used = new Set(claimed.values());
+  const merged = messages.map((m, index) => {
+    const storedMsg = storedUsers[claimed.get(index) ?? -1];
+    if (!storedMsg) return m;
     const content = storedMsg.content !== m.content && isRawComposerInput(storedMsg.content)
       ? storedMsg.content
       : m.content;
@@ -229,21 +258,20 @@ export function mergeOmpAttachments(
     if (group) merged.splice(anchor, 0, ...group);
   }
 
-  const byContent = new Map<string, StoredAttachment[]>();
-  for (const m of stored) {
-    if (m?.role === 'user' && Array.isArray(m.attachments) && m.attachments.length > 0) {
-      byContent.set(m.content, m.attachments);
-    }
-  }
+  // Only stored turns the first pass did NOT claim are left to offer their
+  // attachments here; letting a claimed one answer again pinned a later turn's
+  // attachments onto an earlier turn that merely prefixes it. The JSONL content
+  // may carry inlined text-file blocks appended to the original prompt, so the
+  // match is by relation rather than equality, and the closest text wins.
+  const unclaimed = storedUsers.filter((_, index) => !used.has(index));
   const merged2 = merged.map((m) => {
     if (m.role !== 'user' || m.attachments?.length) return m;
-    // The JSONL content may carry inlined text-file blocks appended to the
-    // original prompt, so match by prefix instead of exact equality.
-    const atts = byContent.get(m.content)
-      ?? [...byContent.entries()].find(([storedContent]) =>
-          m.content.startsWith(storedContent) || storedContent.startsWith(m.content)
-        )?.[1];
-    return atts ? { ...m, attachments: atts } : m;
+    let best: StoredMessage | undefined;
+    for (const candidate of unclaimed) {
+      if (!candidate.attachments?.length || !userTurnsRelate(m.content, candidate.content)) continue;
+      if (!best || candidate.content.length > best.content.length) best = candidate;
+    }
+    return best ? { ...m, attachments: best.attachments } : m;
   });
   return spliceStoredNotices(merged2, stored);
 }
@@ -275,9 +303,11 @@ function spliceStoredNotices(merged: StoredMessage[], stored: StoredMessage[]): 
   // matching on the text keeps the JSONL's own row authoritative.
   const present = new Set(merged.map((m) => (typeof m.notice === 'string' ? m.notice : '')).filter(Boolean));
 
-  const mergedUsers = merged
-    .map((message, index) => ({ message, index }))
-    .filter(({ message }) => message.role === 'user');
+  // The stored user turns, paired to their merged rows by the same rule the
+  // attachment merge uses (`matchStoredTurns`), keyed by stored index.
+  const storedUsers = stored.filter((message) => message?.role === 'user' && typeof message.content === 'string');
+  const paired = new Map<number, number>();
+  for (const [mergedIndex, storedIndex] of matchStoredTurns(merged, storedUsers)) paired.set(storedIndex, mergedIndex);
 
   const insertions = new Map<number, StoredMessage[]>();
   for (const { message, index } of storedNotices) {
@@ -286,11 +316,11 @@ function spliceStoredNotices(merged: StoredMessage[], stored: StoredMessage[]): 
     for (let i = index - 1; i >= 0; i -= 1) {
       const candidate = stored[i];
       if (candidate?.role !== 'user' || typeof candidate.content !== 'string') continue;
-      const hit = mergedUsers.find(({ message: user }) =>
-        user.id !== undefined && candidate.id !== undefined && user.id === candidate.id,
-      ) ?? mergedUsers.find(({ message: user }) => userTurnsRelate(user.content, candidate.content));
-      if (hit) {
-        anchor = hit.index + 1;
+      // An id match first: it is exact. The content pairing answers otherwise.
+      const byId = candidate.id === undefined ? -1 : merged.findIndex((user) => user.id === candidate.id);
+      const hit = byId !== -1 ? byId : paired.get(storedUsers.indexOf(candidate));
+      if (hit !== undefined && hit !== -1) {
+        anchor = hit + 1;
         break;
       }
     }
