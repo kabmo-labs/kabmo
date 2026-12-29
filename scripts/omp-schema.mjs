@@ -173,6 +173,26 @@ async function pinGenerationPlatform(pkgDir) {
   Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true });
 }
 
+/**
+ * Pin the clock for the same reason the platform is pinned: omp's panel
+ * metadata can be DATE-conditional, so a generation on one day produces a
+ * file the gate rejects the next. `PAUSED_PROVIDER_CHOICES` in
+ * `config/model-settings.ts` calls `providerDisabledReason()`, which compares
+ * each provider's `disabledFrom` with `Date.now()` at import time — measured
+ * at 19.8.15: generated 2026-12-28 it omitted `inception`; regenerated
+ * 2026-12-29 it added the option ("Inception shut down the Mercury API after
+ * 2026-12-28") on an otherwise untouched tree.
+ *
+ * The clock sits past every scheduled disable the pinned package declares
+ * (the latest at 19.8.15 is 2026-12-29), so all declared providers are in
+ * the options list on every machine and every day — the same SUPERSET choice
+ * made for the macOS platform view, since each option is one omp accepts.
+ */
+function pinGenerationTime() {
+  const pinned = 4_102_444_800_000; // 2100-01-01T00:00:00Z
+  Date.now = () => pinned;
+}
+
 /** One schema entry, in Kabmo's `SchemaEntry` shape. */
 function toEntry(definition) {
   const entry = { type: definition.type };
@@ -189,6 +209,7 @@ function toEntry(definition) {
 async function build() {
   const pkgDir = await findPackageDir();
   await pinGenerationPlatform(pkgDir);
+  pinGenerationTime();
   const [{ orderedSettings }, { order, meta }] = await Promise.all([
     import(join(pkgDir, 'src/config/all-settings.ts')),
     readTabs(pkgDir),

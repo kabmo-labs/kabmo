@@ -2069,6 +2069,14 @@ fi
 # double-Enter steer and the image-question/worktree-copy rows are refreshed.
 # Measured on 19.8.15: `omp config list --json` answers 728 keys.
 #
+# The `auth.unpausedProviders` OPTIONS are evaluated against the clock:
+# `providerDisabledReason()` compares each provider's `disabledFrom` with
+# `Date.now()` at import. `inception` (shut down after 2026-12-28) therefore
+# appears only from 2026-12-29, which is why a schema generated on 2026-12-28
+# failed the gate the next day. `scripts/omp-schema.mjs` now pins `Date.now`
+# past every scheduled disable so the committed artifact no longer depends on
+# the day it was generated.
+#
 # `rpc-wire.schema.json` is BYTE-IDENTICAL to 19.8.10 (78 commands, 327
 # definitions), as are `builtin-names.ts`, `model-roles.ts`, the shipped
 # provider ids (78) and the TUI-only slash-command set (45 names). `ApiSchema`

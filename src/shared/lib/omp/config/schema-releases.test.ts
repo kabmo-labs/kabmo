@@ -315,6 +315,13 @@ describe('OMP_SCHEMA release rows', () => {
     expect(Array.isArray(unpaused) ? unpaused : []).toContainEqual(
       { value: 'yolo-auto', label: 'Yolo-Auto', description: 'Yolo-Auto shut down on 2026-12-18.' },
     );
+    // Generated with the clock pinned past every scheduled disable, so a
+    // cutover date passing cannot change the committed schema.
+    expect(Array.isArray(unpaused) ? unpaused : []).toContainEqual({
+      value: 'inception',
+      label: 'Inception',
+      description: 'Inception shut down the Mercury API after 2026-12-28.',
+    });
     expect(OMP_SCHEMA.entries['compaction.spotlightTargetTokens']?.ui.condition).toBe('spotlightEnabled');
     for (const key of ['compaction.methodOrder', 'compaction.idleMethodOrder']) {
       const options = OMP_SCHEMA.entries[key]?.ui.options;
