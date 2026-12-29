@@ -4,6 +4,16 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.79.0](https://github.com/kabmo-labs/kabmo/compare/v0.78.0...v0.79.0) — 2026-12-29
+
+### Added
+
+* **git:** choose stash scope in a dialog, including staged-only ([16979e9](https://github.com/kabmo-labs/kabmo/commit/16979e9ade1e1905b46669147d45950d16889f1b)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **ci:** pin the settings schema generator clock so scheduled disables are date-independent ([a1868d9](https://github.com/kabmo-labs/kabmo/commit/a1868d9aa07aaff243f8ea19e3ba9a76a22c6b98)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.78.0](https://github.com/kabmo-labs/kabmo/compare/v0.77.3...v0.78.0) — 2026-12-28
 
 ### Added
