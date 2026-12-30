@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.10.0...kabmo-omp/v1.11.0) — 2026-12-30
+
+### Added
+
+* **omp:** bump pinned omp to 19.9.0 and surface its context reads in the context popover ([b43c22e](https://github.com/kabmo-labs/kabmo/commit/b43c22e2f3d25adefc73c180c9ebb472dd6cd21b)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** attach a stored overlay to the turn it belongs to, not the first prefix match ([0d6af95](https://github.com/kabmo-labs/kabmo/commit/0d6af95ca248f1f5b060969610153eafd2939239)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.10.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-omp/v1.9.0...kabmo-omp/v1.10.0) — 2026-12-28
 
 ### Added

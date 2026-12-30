@@ -120,7 +120,7 @@
     },
     "packages/kabmo-app-contracts": {
       "name": "@kabmo-labs/kabmo-app-contracts",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "dependencies": {
         "@kabmo-labs/kabmo-chat": "workspace:*",
         "@kabmo-labs/kabmo-harness": "workspace:*",
@@ -232,7 +232,7 @@
     },
     "packages/kabmo-omp": {
       "name": "@kabmo-labs/kabmo-omp",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "dependencies": {
         "@kabmo-labs/kabmo-app-contracts": "workspace:*",
         "@kabmo-labs/kabmo-chat": "workspace:*",
