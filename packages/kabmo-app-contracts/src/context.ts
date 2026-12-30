@@ -79,6 +79,9 @@ export interface ContextTokenTotals {
   cacheWrite: number;
   output: number;
   reasoning: number;
+  /** omp 19.9.0: at least one call omitted its cache-read count, so `cacheRead`
+   *  is a lower bound and must not be printed as a measured zero. */
+  cacheReadUnmeasured?: boolean;
 }
 
 export interface SessionContextTelemetry {

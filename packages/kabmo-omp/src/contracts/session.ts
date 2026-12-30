@@ -42,6 +42,9 @@ export interface OmpUsage {
   reasoningTokens?: number;
   /** Anchored prompt occupancy reported by the provider (never a per-turn total). */
   contextTokens?: number;
+  /** omp 19.9.0: the provider omitted the cache-read count, so `cacheRead: 0`
+   *  above is NOT an observed miss. Set only by the Codex Responses provider. */
+  cacheReadMissing?: boolean;
   cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number; total?: number };
 }
 

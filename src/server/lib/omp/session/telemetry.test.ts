@@ -180,6 +180,33 @@ describe('computeRealSessionTelemetry raw items', () => {
   // call. A raw item carries its whole entry as `rawPayload`, so reading 0 as
   // "unlimited" put the entire transcript on that topic — measured 690 KB of a
   // 691 KB snapshot on a 111-message session.
+  test('marks totals unmeasured when a call omitted its cache-read count', async () => {
+    // omp 19.9.0 sets `usage.cacheReadMissing` on a reply whose provider
+    // reported no cache-read count (Codex Responses). Its `cacheRead: 0` is
+    // "not reported": summed as a real zero it understates the session, and
+    // the popover would print a cold session over one that mostly hit cache.
+    const file = await writeSession([
+      header,
+      userMessage('u1', 'first turn'),
+      assistantMessage('a1', { usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cacheReadMissing: true } }),
+      userMessage('u2', 'second turn'),
+      assistantMessage('a2', { usage: { input: 20, output: 5, cacheRead: 500 } }),
+    ]);
+    const telemetry = await computeRealSessionTelemetry(file, 'ses_telemetry');
+    expect(telemetry.totals).toMatchObject({ cacheRead: 500, cacheReadUnmeasured: true });
+  });
+
+  test('leaves totals unmarked when every call reported its cache-read count', async () => {
+    const file = await writeSession([
+      header,
+      userMessage('u1', 'first turn'),
+      assistantMessage('a1', { usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 } }),
+    ]);
+    const telemetry = await computeRealSessionTelemetry(file, 'ses_telemetry');
+    expect(telemetry.totals).toBeDefined();
+    expect(telemetry.totals).not.toHaveProperty('cacheReadUnmeasured');
+  });
+
   test('materializes no raw items by default', async () => {
     const file = await writeSession([
       header,

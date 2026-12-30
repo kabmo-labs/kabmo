@@ -197,6 +197,14 @@ function sessionState(overrides: Partial<RpcSessionState> = {}): RpcSessionState
 }
 
 describe('buildWebState', () => {
+  test('carries omp 19.9.0 compaction boundaries through, and adds no field on an older build', () => {
+    const boundaries = { thresholdPercent: 69, speculationPercent: 40 };
+    expect(buildWebState(webStateHost(), sessionState({ compactionBoundaries: boundaries })).compactionBoundaries).toEqual(boundaries);
+    // `null` is omp's "no automatic compaction would run": kept, not dropped.
+    expect(buildWebState(webStateHost(), sessionState({ compactionBoundaries: null })).compactionBoundaries).toBeNull();
+    expect(buildWebState(webStateHost(), sessionState())).not.toHaveProperty('compactionBoundaries');
+  });
+
   test('mirrors the payload and adopts the identity omp reported', () => {
     let adopted: RpcSessionState | undefined;
     const host = webStateHost({ adoptSessionIdentity: (state) => (adopted = state) });

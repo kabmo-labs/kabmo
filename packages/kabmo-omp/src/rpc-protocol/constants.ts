@@ -57,6 +57,13 @@ export interface RpcSessionState {
   slowModeScope?: 'session' | 'global';
   tokensPerSecond?: number | null;
   todoPhases?: unknown[];
+  /** omp 19.9.0: where automatic compaction runs, in percent of the context
+   *  window. `null` when none would run or the window is unknown; absent on
+   *  older builds. */
+  compactionBoundaries?: CompactionBoundaries | null;
+  /** omp 19.9.0: saved `modelPresets.<name>` entries and the session's active
+   *  one. Read by nothing in Kabmo — its presets are its own table. */
+  modelPresets?: { names: string[]; active: string | null };
 }
 
 export interface WebSessionState {
@@ -85,6 +92,32 @@ export interface WebSessionState {
   slowModeScope?: 'session' | 'global';
   tokensPerSecond: number | null;
   todoPhases: unknown[];
+  compactionBoundaries?: CompactionBoundaries | null;
+}
+
+export interface CompactionBoundaries {
+  thresholdPercent: number;
+  /** Where omp starts preparing the summary in the background; `null` when it prepares none. */
+  speculationPercent: number | null;
+}
+
+export interface ContextCategoryUsage {
+  id: string;
+  label: string;
+  tokens: number;
+}
+
+/** omp 19.9.0 `get_context_breakdown`: what fills the context window, by the
+ *  categories of omp's `/context` panel. Counts every message. */
+export interface ContextCategoryBreakdown {
+  contextWindow: number;
+  usedTokens: number;
+  /** Tokens kept free above the compaction threshold. */
+  autoCompactBufferTokens: number;
+  /** What is left of the window after the used tokens and the buffer. */
+  freeTokens: number;
+  thresholdTokens: number;
+  categories: readonly ContextCategoryUsage[];
 }
 
 /** Quiet window before an unused child is reclaimed. Long enough that a session
@@ -182,6 +215,7 @@ export const PASSTHROUGH_COMMANDS = new Set([
   'set_interrupt_mode',
   'get_messages',
   'get_messages_page',
+  'get_context_breakdown',
   'get_subagents',
   'get_subagent_messages',
   'cancel_subagent',
@@ -198,7 +232,7 @@ export const PASSTHROUGH_COMMANDS = new Set([
 // session in the list, so an unconditional probe started a process per finished
 // session merely looked at (measured: the omp process count grew on a session
 // whose liveness probe had just reported `running: false`).
-export const OBSERVER_ONLY_COMMANDS = new Set(['get_subagents', 'get_subagent_messages']);
+export const OBSERVER_ONLY_COMMANDS = new Set(['get_subagents', 'get_subagent_messages', 'get_context_breakdown']);
 
 /**
  * Commands that control a run IN THIS PROCESS — they name no work, only the

@@ -35,6 +35,7 @@ import type { TargetedMouseEvent } from 'preact';
 import { AnchoredMenu } from '@/client/components/common/anchored-menu';
 import { anchorRectOf, type AnchorRect } from '@/shared/lib/ui/menu-anchor';
 import { useSessionContextTelemetry } from '@/client/hooks/chat/context/telemetry';
+import { useContextBreakdown } from '@/client/hooks/chat/context/breakdown';
 import { useModelNames } from '@/client/hooks/models/use-model-names';
 import { useProviderNames } from '@/client/hooks/models/use-provider-names';
 import { providerLabel } from '@/shared/lib/models/provider/label';
@@ -44,6 +45,7 @@ import { ContextRing } from '@/client/components/common/context-usage-button/Rin
 import { McpSection } from '@/client/components/common/context-usage-button/McpSection';
 import { SessionStats } from '@/client/components/common/context-usage-button/SessionStats';
 import { TokenTotals } from '@/client/components/common/context-usage-button/TokenTotals';
+import { BreakdownSection } from '@/client/components/common/context-usage-button/BreakdownSection';
 import { CONTROL_BOX, CONTROL_GLYPH_PX } from '@/client/lib/ui/control-plate';
 
 interface ContextUsageButtonProps {
@@ -55,6 +57,9 @@ interface ContextUsageButtonProps {
 export function ContextUsageButton({ sessionId, layout = 'desktop' }: ContextUsageButtonProps) {
   const { telemetry, percent } = useSessionContextTelemetry(sessionId);
   const [open, setOpen] = useState(false);
+  // Read from the live child only while the popover is open: omp counts every
+  // message to answer, and the numbers are looked at only here.
+  const breakdown = useContextBreakdown(sessionId, open);
   // Captured at the click, from the button that was pressed: the panel hangs
   // under it on both layouts. The phone used to pin it to the title bar's
   // inset, which put it over the header and at the far side of the screen from
@@ -160,6 +165,11 @@ export function ContextUsageButton({ sessionId, layout = 'desktop' }: ContextUsa
                   </div>
                 )}
               </div>
+              <BreakdownSection
+                breakdown={breakdown.breakdown}
+                compaction={breakdown.compaction}
+                error={breakdown.error}
+              />
               {telemetry.totals && <TokenTotals totals={telemetry.totals} />}
               <SessionStats
                 turns={telemetry.userCount}

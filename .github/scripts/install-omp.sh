@@ -2113,8 +2113,61 @@ fi
 # Not adopted, deliberately: audio/video attachment input in the composer,
 # `/dose` as a Kabmo control, Tern aside actions and the TUI setup/default
 # change prompts.
+#
+# 19.9.0 (2026-12-29), carrying 19.8.16: the schema's `source` line moves
+# 728 -> 731 settings and the panel 549 -> 552 entries. Three rows arrive
+# (`compaction.snapcompactReminder`, `features.yieldToAsk`, `media.enabled`),
+# two are RETIRED and replaced by the third (`generate_image.enabled` and
+# `speechgen.enabled` -> `media.enabled`, default true: the `generate_image`
+# and `tts` tools are gone upstream and their jobs are eval `media.*`
+# actions), and two config-only rows arrive (`dev.perfPush.endpoint`,
+# `dev.perfPush.token`, a credential). Changed rows: `paste.autoFileThreshold`
+# is relabelled "Prefer File for Large Pastes" (the large-paste menu now
+# lists "Attach as local file" first instead of writing the file without
+# confirmation); `paste.largeMenuThreshold`, `task.capEffortAtParent`,
+# `task.maxEffort`, `terminal.programStatus`, `tui.titleState` and
+# `tts.localSpeed` (now names `media.speech.speak`) are description refreshes.
+# Measured on 19.9.0: `omp config list --json` answers 731 keys, and every
+# one of the 552 panel keys is among them (179 keys are config-only).
+#
+# `rpc-wire.schema.json` moves for the first time since 19.8.10: 78 -> 79
+# commands and 327 -> 332 definitions. Added: `get_context_breakdown` (token
+# usage by the categories of the `/context` panel), `SessionState.modelPresets`
+# (omp's own `modelPresets.<name>` presets and the active one) and
+# `SessionState.compactionBoundaries`, the same field on
+# `SubagentProgressPayload`/`SubagentSnapshot`, and `Usage.cacheReadMissing`
+# (the provider omitted the cache-read count; zero is not an observed miss).
+# Every change is an ADDITION, so `get_state` readers keep their shape.
+# `model-roles.ts`, `models-config-schema-bundle.ts` and the TUI-only
+# slash-command set (45 names, matching `tui-only.ts` row for row) are
+# unchanged; the shipped provider ids grow 92 -> 95 (`stepfun-cn`,
+# `stepfun-plan`, `stepfun-plan-cn`, from 19.8.16).
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - The context popover draws omp's per-category breakdown (`BreakdownSection`)
+#     and the compaction position for a session with a LIVE child. Both are
+#     observer-only reads through `POST /api/agent/:id` (`OBSERVER_ONLY_COMMANDS`
+#     refuses them with 409 rather than booting a child), fetched when the
+#     popover opens (`useContextBreakdown`); a 409 draws nothing, any other
+#     refusal prints omp's sentence.
+#   - `usage.cacheReadMissing` (set by the Codex Responses provider when the
+#     response omits `cached_tokens`) reaches the transcript inside the
+#     assistant message. `computeRealSessionTelemetry` folds it into
+#     `totals.cacheReadUnmeasured`, and `TokenTotals` prints the cache row as
+#     `≥ N (partly unmeasured)` instead of a `0` that reads as a cold session.
+#
+# Checked and needing no code: Kabmo names neither retired key and reads no
+# `media`/`image` tool; its voice panel edits `tts.*` (omp's speech SETTINGS,
+# untouched) and is unrelated to the retired `tts` TOOL. `modelPresets` on
+# `get_state` is omp's config.yml-driven preset state, which Kabmo does not
+# own (its presets are its own table, see `model_role_presets`), so the field
+# is read by nothing here. The perf digest, `yieldToAsk`, the snapcompact
+# recovery archive, the OSC 7501 program status and the Stencil Gemini 4
+# output raise are TUI, CLI, host-side or model-facing.
+#
+# Not adopted, deliberately: `modelPresets` from `get_state`.
 
-OMP_VERSION="${OMP_VERSION:-19.8.15}"
+OMP_VERSION="${OMP_VERSION:-19.9.0}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

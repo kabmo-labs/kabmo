@@ -93,5 +93,6 @@ export function buildWebState(host: WebStateHost, state: RpcSessionState): WebSe
     slowModeScope: state.slowModeScope,
     tokensPerSecond: state.tokensPerSecond ?? null,
     todoPhases: state.todoPhases ?? [],
+    ...(state.compactionBoundaries !== undefined ? { compactionBoundaries: state.compactionBoundaries } : {}),
   };
 }

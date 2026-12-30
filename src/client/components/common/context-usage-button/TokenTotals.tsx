@@ -12,6 +12,10 @@
  * generated. `total` is the provider's own processed count, so it is not
  * re-derived here — a second sum would drift from the usage panel.
  *
+ * The cache row prints `≥ … (partly unmeasured)` when a call omitted its
+ * cache-read count (omp 19.9.0 `usage.cacheReadMissing`): the sum is then a
+ * lower bound, and a bare zero would read as a session that never hit cache.
+ *
  * Rendered only when the telemetry carries `totals`: an ACP chat reports no
  * per-call usage, and printing zeros there would state a measurement the
  * source never made.
@@ -40,7 +44,13 @@ export function TokenTotals({ totals }: TokenTotalsProps) {
       </div>
       <div className={ROW}>
         <span className={LABEL}>Cache:</span>
-        <span>{formatCompactTokens(totals.cacheRead + totals.cacheWrite) ?? '0'}</span>
+        {/* A provider that omits the cache-read count leaves `cacheRead` at
+            zero; that is "not reported", and a bare 0 reads as a cold session. */}
+        <span>
+          {totals.cacheReadUnmeasured ? '≥ ' : ''}
+          {formatCompactTokens(totals.cacheRead + totals.cacheWrite) ?? '0'}
+          {totals.cacheReadUnmeasured ? ' (partly unmeasured)' : ''}
+        </span>
       </div>
       <div className={ROW}>
         <span className={LABEL}>Output:</span>

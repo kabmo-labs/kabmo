@@ -119,11 +119,17 @@ async function mount(snapshot: SessionContextTelemetry): Promise<void> {
   // answers the same snapshot so a case never depends on which source won.
   (globalThis as unknown as Record<string, unknown>).fetch = async (input: unknown) => {
     const url = String(input);
-    const json = (body: unknown) => new Response(JSON.stringify(body), {
-      status: 200,
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+      status,
       headers: { 'content-type': 'application/json' },
     });
     if (url.includes('/api/telemetry/context')) return json({ telemetry });
+    // The live reads (breakdown, compaction position) go to the agent route,
+    // which answers 409 for a session Kabmo holds no child for — the state of
+    // every case here.
+    if (url.includes('/api/agent/')) {
+      return json({ error: 'Session is not managed by Kabmo', code: 'session_not_running' }, 409);
+    }
     // The catalog resolves the display names the popover prints; a raw slug is
     // the fallback, so a stub with no list would still pass a slug assertion.
     if (url.includes('/api/models')) {

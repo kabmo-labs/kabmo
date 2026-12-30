@@ -60,6 +60,10 @@ export async function computeRealSessionTelemetry(
   // zero cache tokens (cold request) is excluded, not just the very first one.
   let cacheAvgInput = 0;
   let cacheAvgCacheRead = 0;
+  // omp 19.9.0 marks a reply whose provider omitted the cache-read count
+  // (`usage.cacheReadMissing`, Codex Responses): its `cacheRead: 0` is "not
+  // reported", and summing it as a real zero understates the session's cache.
+  let cacheReadUnmeasured = false;
   let costInput = 0;
   let costOutput = 0;
   let costCacheRead = 0;
@@ -157,6 +161,7 @@ export async function computeRealSessionTelemetry(
       sumCacheWrite += tokens.cacheWrite;
       sumTotal += tokens.total;
       sumReasoning += tokens.reasoning;
+      if (msg.usage.cacheReadMissing === true) cacheReadUnmeasured = true;
       if (msg.role === 'assistant' && tokens.cacheRead > 0) {
         cacheAvgInput += tokens.input;
         cacheAvgCacheRead += tokens.cacheRead;
@@ -277,6 +282,7 @@ export async function computeRealSessionTelemetry(
             cacheWrite: sumCacheWrite,
             output: sumOutput,
             reasoning: sumReasoning,
+            ...(cacheReadUnmeasured ? { cacheReadUnmeasured: true } : {}),
           },
         }
       : {}),

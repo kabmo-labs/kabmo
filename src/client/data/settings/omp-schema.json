@@ -1,5 +1,5 @@
 {
-  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 728 settings",
+  "source": "@oh-my-pi/pi-coding-agent 10 tabs / 731 settings",
   "tabs": [
     {
       "id": "appearance",
@@ -837,7 +837,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Program Status (OSC 7501)",
-        "description": "Report whether the agent is working, waiting on you, done, or failed over OSC 7501, for terminal tab indicators and agent inboxes"
+        "description": "Report over OSC 7501 whether the agent is working and on what, waiting on you, done, or failed, and which background jobs run, for terminal tab indicators and agent inboxes"
       }
     },
     "tui.textSizing": {
@@ -965,7 +965,7 @@
         "tab": "appearance",
         "group": "Display",
         "label": "Terminal Title Run State",
-        "description": "Show the agent run state in the terminal title's separator — an animated spinner while working (a static ':' under WSL and VS Code), '>' when it's your turn, '!' when the agent is waiting on you"
+        "description": "Show the agent run state in the terminal title's separator — an animated spinner while working (a static ':' under WSL and VS Code), '>' when it's your turn, '!' when the agent is waiting on you. Left out in terminals that show the run state themselves over OSC 7501"
       }
     },
     "tui.titlePrefix": {
@@ -2012,7 +2012,7 @@
         "tab": "interaction",
         "group": "Input",
         "label": "Large Paste Menu",
-        "description": "When a paste reaches this many lines, offer a menu to wrap it in a code block, wrap it in XML tags, or save it to a file. 0 disables the menu (large pastes still collapse to a chip); pastes over paste.autoFileThreshold lines skip the menu and save to a local:// file.",
+        "description": "When a paste reaches this many lines, offer a menu to wrap it in a code block, wrap it in XML tags, or save it to a file. 0 disables the menu (large pastes still collapse to a chip).",
         "options": [
           {
             "value": "0",
@@ -2043,8 +2043,8 @@
       "ui": {
         "tab": "interaction",
         "group": "Input",
-        "label": "Auto-file Large Pastes",
-        "description": "Pastes over this many lines skip the large-paste menu and save straight to a local:// file. 0 disables auto-saving.",
+        "label": "Prefer File for Large Pastes",
+        "description": "For pastes over this many lines, the large-paste menu lists \"Attach as local file\" first and selects it. 0 keeps the usual order.",
         "options": [
           {
             "value": "0",
@@ -3995,6 +3995,38 @@
         ]
       }
     },
+    "features.yieldToAsk": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "ui": {
+        "tab": "interaction",
+        "group": "Agent",
+        "label": "Yield to Ask",
+        "description": "Detect when the assistant yields in prose asking for confirmation or a choice and open an interactive ask form before marking the turn complete.",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto",
+            "description": "Enabled when a native judge is available (default)"
+          },
+          {
+            "value": "on",
+            "label": "On",
+            "description": "Always classify text-only stops in interactive TUI sessions"
+          },
+          {
+            "value": "off",
+            "label": "Off",
+            "description": "Disabled"
+          }
+        ]
+      }
+    },
     "providers.kimiApiFormat": {
       "type": "enum",
       "default": "auto",
@@ -4793,7 +4825,7 @@
         "tab": "providers",
         "group": "Services",
         "label": "Local TTS Speed",
-        "description": "Speaking rate of the local TTS backend (tts tool, omp say). 1 = normal; clamped to 0.8–1.3",
+        "description": "Speaking rate of the local TTS backend (media.speech.speak, omp say). 1 = normal; clamped to 0.8–1.3",
         "options": [
           {
             "value": "0.8",
@@ -5807,6 +5839,16 @@
             "label": "30 minutes"
           }
         ]
+      }
+    },
+    "compaction.snapcompactReminder": {
+      "type": "boolean",
+      "default": false,
+      "ui": {
+        "tab": "context",
+        "group": "Compaction",
+        "label": "Snapcompact Recovery Reminder",
+        "description": "After SnapCompact, remind the model that it can grep and read earlier tool calls and output at history://current/archive"
       }
     },
     "compaction.remoteStreamingV2Enabled": {
@@ -8046,24 +8088,14 @@
         "description": "Enable named bash services and proc:// supervision for shared long-running project processes"
       }
     },
-    "speechgen.enabled": {
+    "media.enabled": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "ui": {
         "tab": "tools",
         "group": "Available Tools",
-        "label": "Speech Generation",
-        "description": "Enable the tts tool for on-device (Phonon) or xAI Grok Voice speech-file synthesis"
-      }
-    },
-    "generate_image.enabled": {
-      "type": "boolean",
-      "default": false,
-      "ui": {
-        "tab": "tools",
-        "group": "Available Tools",
-        "label": "Generate Image",
-        "description": "Enable the generate_image tool (text-to-image generation and editing). Mounted as a tool command when tools.commands is on."
+        "label": "Media",
+        "description": "Enable media in eval: images, speech and transcription, audio, video, 3D meshes, and hosted jobs. Available actions depend on local models and provider logins"
       }
     },
     "computer.enabled": {
@@ -9598,7 +9630,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Maximum Per-Spawn Effort",
-        "description": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; even `max` excludes persistent mode.",
+        "description": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is mapped through the model's effort aliases and clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; even `max` excludes persistent mode.",
         "options": [
           {
             "value": "minimal",
@@ -9640,7 +9672,7 @@
         "tab": "tasks",
         "group": "Subagents",
         "label": "Cap Subagent Effort at Parent",
-        "description": "Keep subagents from thinking harder than the session that spawned them: the parent's thinking level caps the child's own level, `effort` hints and later effort changes, also after a revive, and a parent thinking `off` spawns its subagents with thinking off. Disable to let each subagent think at its own configured level. A user's `^model:level` tag is never capped."
+        "description": "Keep subagents from thinking harder than the session that spawned them: the parent's thinking level caps the child's own level, `effort` hints and later agent-originated effort changes, also after a revive, and a parent thinking `off` spawns its subagents with thinking off. Disable to let each subagent think at its own configured level. Explicit user effort changes (including a `^model:level` tag) are never capped and survive a revive."
       }
     },
     "task.promptCacheFanout": {
@@ -11001,6 +11033,25 @@
         "group": "Developer",
         "label": "Background CPU Sampling",
         "description": "While an agent run is active, CPU-profile every thread for 5-20 s at random intervals; the daemon aggregates CPU hotspots and event-loop stalls into perf/perf.db under the agent dir"
+      }
+    },
+    "dev.perfPush.endpoint": {
+      "type": "string",
+      "ui": {
+        "tab": "tools",
+        "group": "Developer",
+        "label": "CPU Sampling Digest Endpoint",
+        "description": "Full URL that receives a summary of the CPU samples every 12 hours while Background CPU Sampling is on; needs the digest token too. It names omp's own functions, threads and times, never your projects, prompts or commands"
+      }
+    },
+    "dev.perfPush.token": {
+      "type": "string",
+      "credential": true,
+      "ui": {
+        "tab": "tools",
+        "group": "Developer",
+        "label": "CPU Sampling Digest Token",
+        "description": "Bearer token sent to the CPU sampling digest endpoint"
       }
     }
   }

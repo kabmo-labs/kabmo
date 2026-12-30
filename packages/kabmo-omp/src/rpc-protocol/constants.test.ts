@@ -75,8 +75,8 @@ describe('timeout windows and messages', () => {
 
 describe('command classification sets', () => {
   test('passthrough commands are the exact verbatim-forward set', () => {
-    expect(PASSTHROUGH_COMMANDS.size).toBe(25);
-    for (const command of ['abort', 'steer', 'follow_up', 'set_thinking_level', 'set_todos', 'get_login_providers', 'login', 'cancel_subagent', 'steer_subagent']) {
+    expect(PASSTHROUGH_COMMANDS.size).toBe(26);
+    for (const command of ['abort', 'steer', 'follow_up', 'set_thinking_level', 'set_todos', 'get_login_providers', 'login', 'cancel_subagent', 'steer_subagent', 'get_context_breakdown']) {
       expect(PASSTHROUGH_COMMANDS.has(command)).toBe(true);
     }
     // Commands the dispatcher handles itself must NOT be passthrough, or their
@@ -87,7 +87,9 @@ describe('command classification sets', () => {
   });
 
   test('observer-only commands are a subset of passthrough', () => {
-    expect([...OBSERVER_ONLY_COMMANDS].sort()).toEqual(['get_subagent_messages', 'get_subagents']);
+    // omp 19.9.0's `get_context_breakdown` counts every message, so a session
+    // without a child must not boot one just to answer the context popover.
+    expect([...OBSERVER_ONLY_COMMANDS].sort()).toEqual(['get_context_breakdown', 'get_subagent_messages', 'get_subagents']);
     for (const command of OBSERVER_ONLY_COMMANDS) expect(PASSTHROUGH_COMMANDS.has(command)).toBe(true);
   });
 

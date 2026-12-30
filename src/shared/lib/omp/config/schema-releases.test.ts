@@ -18,9 +18,9 @@ import { absent, checkRows, SKIP } from '@/test-support/schema-rows.test-util';
 
 describe('OMP_SCHEMA release rows', () => {
   test('pins the current schema counts', () => {
-    // 19.8.15: 728 settings, 549 panel entries (`omp config list --json`).
-    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 728 settings');
-    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(549);
+    // 19.9.0: 731 settings, 552 panel entries (`omp config list --json`).
+    expect(OMP_SCHEMA.source).toBe('@oh-my-pi/pi-coding-agent 10 tabs / 731 settings');
+    expect(Object.keys(OMP_SCHEMA.entries)).toHaveLength(552);
   });
 
   test('18.x rows, defaults and retired keys', () => {
@@ -84,7 +84,8 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries['worktree.onExit']?.values).toEqual(['keep', 'ask', 'remove', 'force']);
     expect(OMP_SCHEMA.entries['live.voice']?.type).toBe('string');
     expect(OMP_SCHEMA.entries['live.voice']?.ui.options).toHaveLength(26);
-    for (const key of ['live.apiKey', 'mnemopi.embeddingApiKey', 'mnemopi.llmApiKey', 'hindsight.apiToken']) {
+    for (const key of ['live.apiKey', 'mnemopi.embeddingApiKey', 'mnemopi.llmApiKey', 'hindsight.apiToken',
+      'dev.perfPush.token']) {
       expect(OMP_SCHEMA.entries[key]?.credential, key).toBe(true);
     }
   });
@@ -236,7 +237,7 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries['extensionHandlers.modeControl']?.ui.description).toContain('precise');
   });
 
-  test('19.7–19.8.15 rows, labels and conditions', () => {
+  test('19.7–19.9.0 rows, labels and conditions', () => {
     checkRows([
       // 19.7.0
       ['live.inputDevice', 'string', 'providers', 'Services', SKIP],
@@ -263,7 +264,7 @@ describe('OMP_SCHEMA release rows', () => {
       }],
       // 19.8.4
       ['paste.autoFileThreshold', 'number', 'interaction', 'Input', 2000, {
-        label: 'Auto-file Large Pastes', options: ['0', '500', '1000', '2000', '5000'],
+        label: 'Prefer File for Large Pastes', options: ['0', '500', '1000', '2000', '5000'],
       }],
       // 19.8.5–19.8.6
       ['display.requestStatusDelaySeconds', 'number', 'appearance', 'Display', 60,
@@ -280,9 +281,17 @@ describe('OMP_SCHEMA release rows', () => {
       ['thinkingTitles', 'boolean', 'model', 'Thinking', false, { label: 'Thinking titles instead of summaries' }],
       // 19.8.11–19.8.15
       ['btw.ternActions', 'boolean', 'interaction', 'Input', true, { label: '/btw and Aside Tern Actions' }],
-    ]);
+      // 19.9.0
+      ['compaction.snapcompactReminder', 'boolean', 'context', 'Compaction', false,
+        { label: 'Snapcompact Recovery Reminder' }],
+      ['features.yieldToAsk', 'enum', 'interaction', 'Agent', 'auto',
+        { label: 'Yield to Ask', values: ['auto', 'on', 'off'] }],
+      ['media.enabled', 'boolean', 'tools', 'Available Tools', true, { label: 'Media' }],
+    ])
     absent(['provider.appendOnlyContext', 'providers.stencilDeltaTunnel', 'providers.antigravity-cli.conversationSweep',
-      'tools.textToolCallModels']);
+      'tools.textToolCallModels', 'generate_image.enabled', 'speechgen.enabled']);
+    expect(OMP_SCHEMA.entries['tts.localSpeed']?.ui.description).toContain('media.speech.speak');
+    expect(OMP_SCHEMA.entries['paste.autoFileThreshold']?.ui.description).toContain('Attach as local file');
     expect(OMP_SCHEMA.entries['btw.inject']?.default).toBe(true);
     expect(OMP_SCHEMA.entries['compaction.methodOrder']?.default).toEqual([
       'remote', 'handoff', 'snapcompact', 'spotlight', 'shake', 'smolscan', 'soft',
@@ -307,7 +316,9 @@ describe('OMP_SCHEMA release rows', () => {
     expect(OMP_SCHEMA.entries.modelRoleStorage?.values).toEqual(['global', 'project', 'session']);
     expect(OMP_SCHEMA.entries['images.evictionStep']?.ui.label).toBe('Image and Audio Eviction Step');
     expect(OMP_SCHEMA.entries['providers.fireworksTier']?.ui.description).toContain('Fireworks Nexus');
-    expect(OMP_SCHEMA.entries['paste.largeMenuThreshold']?.ui.description).toContain('paste.autoFileThreshold');
+    // 19.9.0 dropped the cross-reference: the auto-file threshold now only RE-ORDERS
+    // the menu this row opens, so upstream no longer describes it as a second path.
+    expect(OMP_SCHEMA.entries['paste.largeMenuThreshold']?.ui.description).not.toContain('paste.autoFileThreshold');
     expect(OMP_SCHEMA.entries['speech.cloud']?.ui.description).toContain('xiaomi-tts');
     expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).toContain('/reload');
     expect(OMP_SCHEMA.entries['context.applyToolChangesImmediately']?.ui.description).not.toContain('/refresh');
