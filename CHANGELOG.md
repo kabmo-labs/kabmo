@@ -4,6 +4,19 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.80.0](https://github.com/kabmo-labs/kabmo/compare/v0.79.0...v0.80.0) — 2026-12-30
+
+### Added
+
+* **omp:** bump pinned omp to 19.9.0 and surface its context reads in the context popover ([b43c22e](https://github.com/kabmo-labs/kabmo/commit/b43c22e2f3d25adefc73c180c9ebb472dd6cd21b)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** attach a stored overlay to the turn it belongs to, not the first prefix match ([0d6af95](https://github.com/kabmo-labs/kabmo/commit/0d6af95ca248f1f5b060969610153eafd2939239)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **chat:** release the paging guard when a rail jump fails, so older messages can still load ([fb6ca6c](https://github.com/kabmo-labs/kabmo/commit/fb6ca6c915a91381052e012e71c71e33bbb293b3)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **fs:** pass git operands as argv so file names cannot run as shell commands ([3e82fbf](https://github.com/kabmo-labs/kabmo/commit/3e82fbfc4b376c1510670f5644378eb21cc98790)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **security:** refuse private addresses by their bytes in webhook URLs and honour a repo-scoped approval rule ([0977ea6](https://github.com/kabmo-labs/kabmo/commit/0977ea6543f5331dfd462b5315e45d880ec018fd)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.79.0](https://github.com/kabmo-labs/kabmo/compare/v0.78.0...v0.79.0) — 2026-12-29
 
 ### Added
