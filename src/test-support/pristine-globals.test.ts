@@ -50,4 +50,18 @@ describe('installDomGlobals', () => {
       new EventTarget().dispatchEvent(new Event('probe'));
     }).not.toThrow();
   });
+
+  // A suite that stubbed `fetch` and only called `restoreDomGlobals` left its
+  // stub on the global for every later file: on the Ubuntu gate
+  // `top-bars.test.tsx`'s JSON-200 stub answered `peer-relay.server.test.ts`'s
+  // ownership fetch, which reported `ownerCalls: []` while its own probe still
+  // returned 200.
+  test('restores the runner fetch after a suite stubbed it', () => {
+    installDomGlobals(new Window({ url: 'http://localhost' }));
+    globalThis.fetch = (async () => new Response('stub')) as unknown as typeof fetch;
+
+    restoreDomGlobals();
+
+    expect(globalThis.fetch).toBe(Bun.fetch);
+  });
 });

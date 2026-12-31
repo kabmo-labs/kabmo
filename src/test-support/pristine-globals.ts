@@ -137,7 +137,14 @@ export function installDomGlobals(win: unknown): void {
 }
 
 /** Put the runner's own DOM globals back. Never deletes: a deleted global is
- *  what breaks the next suite, and an absent one is restored as absent. */
+ *  what breaks the next suite, and an absent one is restored as absent.
+ *
+ *  `fetch` is restored from `Bun.fetch` instead of `DOM_TEST_GLOBALS`: adding it
+ *  to the list would install happy-dom's window.fetch on every `installDomGlobals`,
+ *  changing what suites exercise. Without this restore a suite that stubs fetch
+ *  and only calls `restoreDomGlobals` leaks the stub into every later file —
+ *  measured on the Ubuntu gate: `top-bars.test.tsx`'s JSON-200 stub answered
+ *  `peer-relay.server.test.ts`'s ownership fetch, so the relay saw `ownerCalls: []`. */
 export function restoreDomGlobals(): void {
   const target = globalThis as unknown as Record<string, unknown>;
   for (const key of DOM_TEST_GLOBALS) {
@@ -145,4 +152,5 @@ export function restoreDomGlobals(): void {
     if (value === undefined) delete target[key];
     else target[key] = value;
   }
+  target.fetch = Bun.fetch;
 }

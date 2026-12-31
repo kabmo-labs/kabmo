@@ -103,9 +103,21 @@ export async function flush(): Promise<void> {
 
 let counter = 0;
 
+/**
+ * Run-unique tag for the session ids below. `beginQueueTest` is called from two
+ * test files that run in one process sharing `globalThis`; the delivery timers
+ * live on `globalThis.__ompQueueDeliveryTimers`, keyed by session id, and a
+ * fake-timer suite leaves an armed entry behind (`a busy session` re-arms a
+ * retry timer). A bare `queue-test-0` then collided across files: the second
+ * file's `scheduleQueueDelivery` found the first file's unexpired entry and
+ * early-returned, so its dispatch sent nothing — measured on the Ubuntu gate as
+ * two dispatch tests receiving `sent: []`.
+ */
+const RUN = Math.random().toString(36).slice(2, 10);
+
 /** Per-test setup: an empty queue, fake timers, and a session id of its own. */
 export function beginQueueTest(): string {
-  const sessionId = `queue-test-${counter++}`;
+  const sessionId = `queue-test-${RUN}-${counter++}`;
   queue.clear();
   jest.useFakeTimers();
   return sessionId;

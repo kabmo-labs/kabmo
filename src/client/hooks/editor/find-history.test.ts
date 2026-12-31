@@ -35,6 +35,9 @@ for (const key of DOM_GLOBALS) {
 afterAll(() => {
   const target = globalThis as unknown as Record<string, unknown>;
   for (const key of DOM_GLOBALS) target[key] = native[key];
+  // `mount()` stubs fetch; `fetch` is not in DOM_GLOBALS, so hand the runner's
+  // own back explicitly or the stub answers every later suite's requests.
+  target.fetch = Bun.fetch;
 });
 
 afterEach(() => {
