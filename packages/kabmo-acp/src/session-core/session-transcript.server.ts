@@ -14,15 +14,17 @@
  *
  * The store is `acp_transcripts`, NOT `chat_sessions`: a tab that IS open keeps
  * writing the richer row (attachment chips, notice rows) and must not be
- * overwritten by this fallback. The loader prefers `chat_sessions` and reads
- * this table only when that row is empty.
+ * overwritten by this fallback. The loader MERGES the two (`mergeTranscripts`):
+ * the client's rows survive, and a recorder row replaces the client's when it
+ * is further along — the finished answer over the mid-stream snapshot a tab
+ * persisted mid-turn, which is the reported "last message cut off" bug.
  *
  * The fold is deliberately the same one the reload path uses
  * (`chatMessageFromEvent`), so a recorded row and a replayed row agree.
  */
 
 import { getDb } from '@kabmo-labs/kabmo-db/lifecycle';
-import { chatMessageFromEvent } from '@kabmo-labs/kabmo-acp/session-core/replay-transcript';
+import { chatMessageFromEvent, mergeTranscripts } from '@kabmo-labs/kabmo-acp/session-core/replay-transcript';
 import { hasAssistantRow } from '@kabmo-labs/kabmo-chat/rows/transcript-rows';
 import {
   pairToolOutputs,
@@ -55,20 +57,6 @@ function imageAttachments(images: unknown): ChatMessageData['attachments'] {
   return rows.length > 0 ? rows : undefined;
 }
 
-/** The newest row's clock, for deciding which copy is ahead. */
-function lastRowTime(rows: readonly ChatMessageData[]): number {
-  let newest = 0;
-  for (const row of rows) {
-    const time = typeof row.startedAt === 'number'
-      ? row.startedAt
-      : row.date
-        ? Date.parse(row.date)
-        : 0;
-    if (Number.isFinite(time) && time > newest) newest = time;
-  }
-  return newest;
-}
-
 /** The client-written row, when it exists. */
 async function loadStoredMessages(sessionId: string): Promise<ChatMessageData[]> {
   const db = await getDb();
@@ -85,37 +73,11 @@ async function loadStoredMessages(sessionId: string): Promise<ChatMessageData[]>
   }
 }
 
-/**
- * The recorded rows over the client's row, keeping what only the client has.
- *
- * A tab's copy carries attachment chips and notice rows this fold does not
- * build; replacing it wholesale would drop them. Rows are matched by message
- * id, and a user turn by its text (the composer's optimistic id is local to the
- * tab, so the same prompt has two ids).
- */
-function mergeTranscripts(
-  recorded: readonly ChatMessageData[],
-  stored: readonly ChatMessageData[],
-): ChatMessageData[] {
-  if (stored.length === 0) return [...recorded];
-  const merged = [...stored];
-  const indexById = new Map(merged.map((row, index) => [row.id, index]));
-  const userIdByText = new Map<string, string>();
-  for (const row of merged) {
-    if (row.role === 'user' && row.content.trim()) userIdByText.set(row.content.trim(), row.id);
-  }
-  for (const row of recorded) {
-    const existing = indexById.get(row.id);
-    if (existing !== undefined) {
-      merged[existing] = row;
-      continue;
-    }
-    if (row.role === 'user' && userIdByText.has(row.content.trim())) continue;
-    indexById.set(row.id, merged.length);
-    merged.push(row);
-    if (row.role === 'user' && row.content.trim()) userIdByText.set(row.content.trim(), row.id);
-  }
-  return merged;
+/** True when `merged` carries anything `stored` does not (new row or a
+ *  further-along copy). `mergeTranscripts` reuses stored row objects it keeps,
+ *  so reference identity answers this without re-serializing the transcript. */
+function transcriptAhead(merged: readonly ChatMessageData[], stored: readonly ChatMessageData[]): boolean {
+  return merged.length !== stored.length || merged.some((row, index) => row !== stored[index]);
 }
 
 /**
@@ -152,10 +114,10 @@ export class AcpTranscriptRecorder {
     const recorded = await loadAcpTranscript(this.sessionId());
     const stored = await loadStoredMessages(this.sessionId());
     // The client's row is richer (attachment chips, notices); the recorder's
-    // may be ahead (a turn no tab wrote). Take whichever is newer, so the
-    // recorder's next flush is a superset of both.
-    const base = lastRowTime(stored) > lastRowTime(recorded) ? stored : recorded;
-    for (const row of base) this.upsert(row);
+    // may be ahead (a turn no tab wrote, or the finished copy of a row the tab
+    // snapshotted mid-stream). Merge both so the recorder's next flush is a
+    // superset of the two.
+    for (const row of mergeTranscripts(recorded, stored)) this.upsert(row);
     this.dirty = false;
   }
 
@@ -270,7 +232,7 @@ export class AcpTranscriptRecorder {
       // A turn no tab wrote would otherwise be invisible: the loader prefers
       // `chat_sessions` when it holds an answer. Write it only when this copy is
       // AHEAD, so an open tab's newer (and richer) row is never replaced.
-      if (!hasAssistantRow(stored) || lastRowTime(rows) > lastRowTime(stored)) {
+      if (!hasAssistantRow(stored) || transcriptAhead(rows, stored)) {
         const titleRow = await db.get<{ title: string }>(
           'SELECT title FROM chat_sessions WHERE session_id = ?',
           [sessionId],

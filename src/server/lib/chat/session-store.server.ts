@@ -15,7 +15,8 @@ import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
 import { getSessionData } from '@/client/data/mock/chat';
 import { findSessionFileById } from '@kabmo-labs/kabmo-omp/session-locator';
 import { loadAcpTranscript } from '@kabmo-labs/kabmo-acp/session-core/session-transcript.server';
-import { hasAssistantRow } from '@kabmo-labs/kabmo-chat/rows/transcript-rows';
+import { mergeTranscripts } from '@kabmo-labs/kabmo-acp/session-core/replay-transcript';
+import type { ChatMessageData } from '@kabmo-labs/kabmo-chat/contracts/chat';
 
 export interface JsonlSessionSource {
   kind: 'jsonl';
@@ -60,19 +61,16 @@ export async function loadSessionSource(sessionId: string | null): Promise<Sessi
   }
 
   // An ACP chat's server-side recorder writes `acp_transcripts`; `chat_sessions`
-  // is the client's copy and can hold only the prompt a closed tab wrote. The
-  // chat loader already prefers the recorder when the client copy has no
-  // answer, so the telemetry endpoints must read the same source or the raw
-  // panel shows a different conversation from the timeline.
-  if (!hasAssistantRow(parsedMessages)) {
-    const recorded = await loadAcpTranscript(sessionId).catch(() => []);
-    if (recorded.length > 0) {
-      return {
-        kind: 'messages',
-        title: existing?.title || `Session ${sessionId}`,
-        messages: recorded,
-      };
-    }
+  // is the client's copy. Merge the two the way the chat loader does, so the
+  // raw panel agrees with the timeline and a mid-stream `chat_sessions` row
+  // never hides the recorder's finished copy.
+  const recorded = await loadAcpTranscript(sessionId).catch(() => []);
+  if (recorded.length > 0) {
+    return {
+      kind: 'messages',
+      title: existing?.title || `Session ${sessionId}`,
+      messages: mergeTranscripts(recorded, parsedMessages as ChatMessageData[]),
+    };
   }
 
   if (existing) {

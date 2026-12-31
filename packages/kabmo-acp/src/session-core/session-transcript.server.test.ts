@@ -146,6 +146,72 @@ describe('AcpTranscriptRecorder', () => {
     expect(rows.filter((row) => row.role === 'user')).toHaveLength(2);
   });
 
+  test('a finished row replaces the mid-stream snapshot persisted in chat_sessions', async () => {
+    // The reported truncation: the last assistant row was streaming when a
+    // flush wrote it to `chat_sessions` (a mid-turn message_end of the row
+    // before it), and the final message_end carried the same row id and the
+    // same startedAt — so the old "ahead" check (startedAt only) never let
+    // the finished copy in, and the reopened chat showed the message cut off.
+    const recorder = new AcpTranscriptRecorder(() => SESSION);
+    recorder.recordPrompt('explain');
+    recorder.record({
+      type: 'message_update',
+      message: assistantMessage('a1', [{ type: 'text', text: 'Penyebab lam' }]),
+    });
+    await recorder.flush();
+
+    recorder.record({
+      type: 'message_end',
+      message: {
+        ...assistantMessage('a1', [{ type: 'text', text: 'Penyebab lambat adalah N+1 query.' }]),
+        completedAt: 3,
+        duration: 2,
+      },
+    });
+    await recorder.flush();
+
+    const db = await getDb();
+    const row = await db.get<{ messages: string }>(
+      'SELECT messages FROM chat_sessions WHERE session_id = ?',
+      [SESSION],
+    );
+    const stored = JSON.parse(row?.messages ?? '[]') as Array<{ role: string; content: string }>;
+    expect(stored.filter((entry) => entry.role === 'ai').map((entry) => entry.content)).toEqual([
+      'Penyebab lambat adalah N+1 query.',
+    ]);
+  });
+
+  test('hydrate prefers the recorder’s finished row over a stale stored snapshot', async () => {
+    const db = await getDb();
+    const stale = [
+      { id: 'u1', role: 'user', content: 'explain', startedAt: 1 },
+      { id: 'a1', role: 'ai', content: 'partial', startedAt: 2 },
+    ];
+    await db.run(
+      'INSERT INTO chat_sessions (session_id, title, messages, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)',
+      [SESSION, 'Session', JSON.stringify(stale)],
+    );
+    await db.run(
+      'INSERT INTO acp_transcripts (session_id, messages, updated_at) VALUES (?, ?, ?)',
+      [
+        SESSION,
+        JSON.stringify([
+          { id: 'u1', role: 'user', content: 'explain', startedAt: 1 },
+          { id: 'a1', role: 'ai', content: 'the complete answer', startedAt: 2, completedAt: 5, durationMs: 3 },
+        ]),
+        Date.now(),
+      ],
+    );
+
+    const recorder = new AcpTranscriptRecorder(() => SESSION);
+    await recorder.hydrate();
+    recorder.recordPrompt('next');
+    await recorder.flush();
+
+    const rows = await loadAcpTranscript(SESSION);
+    expect(rows.find((row) => row.id === 'a1')?.content).toBe('the complete answer');
+  });
+
   test('a session with no recorded rows answers empty', async () => {
     expect(await loadAcpTranscript('never-ran')).toEqual([]);
   });

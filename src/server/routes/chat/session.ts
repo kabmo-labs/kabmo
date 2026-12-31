@@ -12,6 +12,7 @@ import { mergeOmpAttachments, overlayRowsForOmpSession } from '@kabmo-labs/kabmo
 import { formatNewSessionTitle } from '@kabmo-labs/kabmo-omp/session-core/default-title';
 import { importedChat } from '@/server/routes/chat/imported';
 import { loadAcpTranscript } from '@kabmo-labs/kabmo-acp/session-core/session-transcript.server';
+import { mergeTranscripts } from '@kabmo-labs/kabmo-acp/session-core/replay-transcript';
 import { getSessionRelation } from '@kabmo-labs/kabmo-session/relations/relations.server';
 import { windowMessages } from '@/server/routes/chat/window';
 import { resolveActiveLeaf } from '@/server/routes/chat/active-leaf';
@@ -205,19 +206,19 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       const firstUserContent = Array.isArray(parsedMessages)
         ? parsedMessages.find((m: { role?: string; content?: string }) => m?.role === 'user')?.content
         : undefined;
-      // The server-side recorder is the fallback for a chat no tab ever wrote:
-      // an orchestration worker, a CLI child. `chat_sessions` still wins when
-      // it holds an ANSWER, because an open tab's copy carries the attachment
-      // chips and notice rows this fold does not build. A user-only row is a
-      // prompt the client wrote before its tab closed, not a transcript.
+      // Merge the recorder's rows over the tab's: the client keeps its
+      // attachment chips and notice rows, while a further-along recorder row
+      // (a finished answer over a mid-stream snapshot) replaces the client's.
+      // A turn no tab ever wrote still arrives through the recorded copy.
       const localHasAnswer = hasAssistantRow(parsedMessages);
-      const recordedMessages = localHasAnswer ? [] : await loadAcpTranscript(sessionId);
+      const recordedMessages = await loadAcpTranscript(sessionId);
+      const base = recordedMessages.length > 0
+        ? mergeTranscripts(recordedMessages, parsedMessages)
+        : (localHasAnswer ? parsedMessages : (codexMessages.length > 0 ? codexMessages : parsedMessages));
       // A row stored before the `render` contract has no family, and the parser
       // copies it verbatim — so an older build's chat drew the JSON fallback
       // forever. Same idempotent pass the JSONL, replay and recorder reads run.
-      const messages = normalizeTranscriptRows(localHasAnswer
-        ? parsedMessages
-        : (recordedMessages.length > 0 ? recordedMessages : (codexMessages.length > 0 ? codexMessages : parsedMessages)));
+      const messages = normalizeTranscriptRows(base);
       const localTitle = hasDefaultTitle && firstUserContent ? firstUserContent.slice(0, 120) : existing.title;
       // The imported row's name is in `harness_sessions`; the empty local row
       // an earlier open created carries the UUID stamp instead, which put a
