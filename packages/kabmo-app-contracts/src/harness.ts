@@ -205,6 +205,7 @@ export const UNKNOWN_CAPABILITIES: HarnessCapabilities = {
   deleteSession: false,
   resumeSession: false,
   closeSession: false,
+  titleSession: false,
   hasUsage: false,
   hasPlan: false,
   steerMode: null,

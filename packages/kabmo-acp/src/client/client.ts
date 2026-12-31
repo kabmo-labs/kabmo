@@ -248,6 +248,10 @@ export class AcpProcess {
     return verbs.deleteSession(this.call, sessionId, timeoutMs);
   }
 
+  setSessionTitle(sessionId: string, title: string, timeoutMs?: number) {
+    return verbs.setSessionTitle(this.call, sessionId, title, timeoutMs);
+  }
+
   /** The invoke seam `verbs.ts` binds to. Arrow so it survives being passed. */
   readonly call = <T,>(method: string, params: unknown, timeoutMs: number): Promise<T> =>
     this.request<T>(method, params, timeoutMs);

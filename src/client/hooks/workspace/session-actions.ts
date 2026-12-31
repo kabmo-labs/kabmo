@@ -47,8 +47,13 @@ export function useSessionActions(refresh: () => void, report?: ReportSessionOut
       const body = new FormData();
       body.set('name', name);
       const res = await fetch(`/api/sessions/${encodeURIComponent(String(session.id))}/rename`, { method: 'POST', body });
-      if (!res.ok) return;
-    } catch {
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        report?.(data.error || `Could not rename this session (HTTP ${res.status}).`, 'error');
+        return;
+      }
+    } catch (error) {
+      report?.(error instanceof Error ? error.message : String(error), 'error');
       return;
     }
     publishClientSignal('session-renamed', { sessionId: String(session.id), title: name });

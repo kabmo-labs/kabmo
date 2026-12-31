@@ -15,6 +15,7 @@
  */
 
 import type { AcpConfigOption, AcpSessionModeState, AcpSessionModels } from '@kabmo-labs/kabmo-acp/protocol/protocol';
+import * as verbs from '@kabmo-labs/kabmo-acp/protocol/verbs';
 import type { AcpConfigWriter } from '@kabmo-labs/kabmo-acp/session-config/session-config';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 
@@ -35,6 +36,22 @@ export interface AcpConfigProcess {
   setConfigOption(sessionId: string, configId: string, value: string | boolean): Promise<unknown>;
   setMode(sessionId: string, modeId: string): Promise<unknown>;
   setModel(sessionId: string, modelId: string): Promise<unknown>;
+}
+
+/** The process the config writer binds to; an `AcpProcess` satisfies it. */
+export interface AcpConfigProcessSource {
+  setConfigOption(sessionId: string, configId: string, value: string | boolean): Promise<unknown>;
+  setMode(sessionId: string, modeId: string): Promise<unknown>;
+  call: <T>(method: string, params: unknown, timeoutMs: number) => Promise<T>;
+}
+
+/** Bind the config writer to a process: the three verbs it calls, on one session. */
+export function acpConfigProcess(proc: AcpConfigProcessSource): AcpConfigProcess {
+  return {
+    setConfigOption: (session, id, value) => proc.setConfigOption(session, id, value),
+    setMode: (session, modeId) => proc.setMode(session, modeId),
+    setModel: (session, modelId) => verbs.setModel(proc.call, session, modelId),
+  };
 }
 
 /** The `AcpConfigWriter` a session exposes, bound to ITS own fields. */

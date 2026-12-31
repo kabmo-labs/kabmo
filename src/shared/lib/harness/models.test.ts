@@ -34,7 +34,7 @@ function probed(id: string, models: { value: string; name: string }[], blocked?:
       capabilities: {
         configModel: models.length, configThinking: thinking.length, configMode: 0, modeValues: [],
         loadSession: true, listSessions: true, forkSession: false, deleteSession: false,
-        resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+        resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
         ...(blocked ? { blocked } : {}),
       },
       models, thinking, modes: [], probedAt: Date.now(),

@@ -2166,8 +2166,39 @@ fi
 # output raise are TUI, CLI, host-side or model-facing.
 #
 # Not adopted, deliberately: `modelPresets` from `get_state`.
+#
+# 19.9.1 (2026-12-30): the settings schema is UNCHANGED — the pinned generator
+# still reports 731 settings / 552 panel entries with the same source, so
+# `omp-schema.json` needs no regeneration; `rpc-wire.schema.json` is byte-
+# identical too (79 commands, 332 definitions), and `builtin-names.ts` /
+# `model-roles.ts` / the shipped provider ids (95) are unchanged. `models.yml`
+# gains one additive compat key (`supportsObfuscationOptOut`) and the catalog
+# adds Fast-mode pricing multipliers for five Anthropic models — both are omp's
+# own config/usage math, and Kabmo mirrors no compat key or multiplier (omp's
+# `usage.cost` is the number Kabmo reads).
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - ACP `session/set_title` (`sessionCapabilities.title`): surfaced as
+#     `titleSession` on `HarnessCapabilities` (and the harness card's Rename
+#     row), the `session/set_title` verb / `AcpProcess.setSessionTitle`, and an
+#     ACP `set_session_name` command. `POST /api/sessions/:id/rename` forwards
+#     a live ACP chat's rename to its agent instead of answering 404 for the
+#     missing JSONL, and a recorded ACP chat with no file writes
+#     `harness_sessions.title` (the row the sidebar draws). The client reports
+#     a rename refusal instead of dropping it.
+#   - Automatic session titles and live `session_info_update` title changes
+#     arrive over ACP; Kabmo already adopts them through `noteAgentTitle`, so a
+#     moved or auto-named chat now arrives named. A cleared (`null`) title is
+#     ignored so a row never blanks.
+#
+# Checked and needing no code: ACP thread identity (`threadId` header and the
+# agent's one-entry-per-thread `session/list`) — Kabmo resumes and renames an
+# ACP chat by the thread handle it recorded, and its JSONL scan behaves as
+# before. The rest of 19.9.1 (served-tier cost accounting, the auth broker's
+# `adoptCredential`, gateway session memory, tool/UI fixes) is provider-, host-
+# or TUI-side.
 
-OMP_VERSION="${OMP_VERSION:-19.9.0}"
+OMP_VERSION="${OMP_VERSION:-19.9.1}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

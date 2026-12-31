@@ -222,3 +222,13 @@ export async function setModel(
 export async function deleteSession(invoke: AcpInvoke, sessionId: string, timeoutMs = 30_000): Promise<unknown> {
   return invoke('session/delete', { sessionId }, timeoutMs);
 }
+
+/** Rename a session in the agent's own store (`sessionCapabilities.title`). */
+export async function setSessionTitle(
+  invoke: AcpInvoke,
+  sessionId: string,
+  title: string,
+  timeoutMs = 30_000,
+): Promise<unknown> {
+  return invoke('session/set_title', { sessionId, title }, timeoutMs);
+}

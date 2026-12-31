@@ -18,6 +18,7 @@
 
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/contracts/events';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
+import type { HarnessCapabilities } from '@kabmo-labs/kabmo-harness/launch/capabilities';
 
 export interface HarnessEventSource {
   onEvent(listener: (event: AgentEvent) => void): () => void;
@@ -42,6 +43,9 @@ export interface HarnessSessionState {
 
 /** A live session: state, a control channel, and a frame stream. */
 export interface HarnessSession extends HarnessEventSource, HarnessSessionState {
+  /** What the agent advertised at handshake, when the transport reads it (ACP).
+   *  Optional: omp RPC reports its capabilities elsewhere. */
+  readonly capabilities?: HarnessCapabilities;
   isAlive(): boolean;
   isRunning(): boolean;
   /** Anything a forced reset would destroy (a turn, a dialog, a subagent). */

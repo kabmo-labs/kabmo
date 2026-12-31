@@ -4,7 +4,6 @@ import { methodNotAllowed } from '@/server/lib/route-adapter';
 import { getDb } from '@/server/db.server';
 import { markStreamSeen } from '@kabmo-labs/kabmo-session/stream-state';
 import { isMockMode } from '@kabmo-labs/kabmo-runtime-flags';
-import { getRpcSession } from '@/server/lib/omp/rpc/session-registry';
 import { clearSessionFileCaches } from '@kabmo-labs/kabmo-omp/session-scan/files';
 import { resolveSessionFileOr404 } from '@kabmo-labs/kabmo-omp/session-locator';
 import { setSessionTitle } from '@kabmo-labs/kabmo-omp/session-scan/title-slot';
@@ -12,8 +11,9 @@ import { renameSessionWithAi } from '@/server/lib/omp/session/rename-with-ai.ser
 import { isSinglePathSegment } from '@kabmo-labs/kabmo-paths/path-segment';
 import { loadPersistedModes } from '@kabmo-labs/kabmo-omp/session-runtime/modes';
 import { liveModeSelection } from '@/server/lib/omp/mode/live-selection';
-import { getLiveSession, harnessOfSession } from '@/server/lib/omp/rpc/session-registry';
+import { asOmpSession, getLiveSession, getRpcSession, harnessOfSession } from '@/server/lib/omp/rpc/session-registry';
 import { knownHarness, loadHarnessSession } from '@kabmo-labs/kabmo-harness/session/session-store.server';
+import { noteAgentTitle } from '@kabmo-labs/kabmo-harness/session/session-title.server';
 import { HARNESS_IDS } from '@kabmo-labs/kabmo-harness/catalog';
 import { loadAcpGoalState } from '@kabmo-labs/kabmo-acp/session-core/acp-goal-state.server';
 import { selectValues } from '@kabmo-labs/kabmo-harness/launch/launch';
@@ -262,8 +262,29 @@ export async function renameSession({ request, params }: ActionFunctionArgs) {
       }
     }
 
+    // A live ACP agent that advertises `session/set_title` (omp 19.9.1) owns
+    // the title in its own store; a harness without the verb keeps the file or
+    // record paths below instead of being told it renamed.
+    const live = getLiveSession(sessionId);
+    const harnessLive = live?.isAlive() && !asOmpSession(live) ? asHarnessSession(live) : undefined;
+    if (harnessLive?.capabilities?.titleSession) {
+      await harnessLive.send({ type: 'set_session_name', name });
+      await noteAgentTitle(sessionId, name);
+      return json({ success: true, sessionId, name });
+    }
+
     const resolved = await resolveSessionFileOr404(sessionId);
-    if ('response' in resolved) return resolved.response;
+    if ('response' in resolved) {
+      // A recorded ACP chat has no JSONL: `harness_sessions` IS the row the
+      // sidebar draws, so the rename lands there. An omp-rpc row with no file
+      // is genuinely missing.
+      const record = await loadHarnessSession(sessionId);
+      if (record && record.harness !== 'omp-rpc') {
+        await noteAgentTitle(sessionId, name);
+        return json({ success: true, sessionId, name });
+      }
+      return resolved.response;
+    }
     const { filePath } = resolved;
 
     await setSessionTitle(filePath, name, 'user');

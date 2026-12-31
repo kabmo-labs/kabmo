@@ -261,6 +261,16 @@ describe('ACP session facts', () => {
     expect(deletedSessions()).toEqual(['acp-1']);
   });
 
+  test('set_session_name renames through session/set_title only when advertised', async () => {
+    const { session, renamedTitles } = mountSession();
+    await expect(session.send({ type: 'set_session_name', name: '  New name  ' }))
+      .rejects.toThrow('opencode does not let Kabmo rename its sessions');
+    expect(renamedTitles()).toEqual([]);
+    session.capabilities = { ...session.capabilities, titleSession: true };
+    expect(await session.send({ type: 'set_session_name', name: '  New name  ' })).toEqual({ name: 'New name' });
+    expect(renamedTitles()).toEqual(['New name']);
+  });
+
   test('an image prompt is refused when the agent did not advertise image', () => {
     const { session } = mountSession();
     expect(() => session.startTurn('look', [{ data: 'AAAA', mimeType: 'image/png' }]))

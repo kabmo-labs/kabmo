@@ -52,7 +52,7 @@ const HARNESSES: HarnessSummary[] = [
       capabilities: {
         configModel: 1, configThinking: 0, configMode: 0, modeValues: [],
         loadSession: false, listSessions: false, forkSession: false, deleteSession: false,
-        resumeSession: false, closeSession: false, hasUsage: false, hasPlan: false, steerMode: null,
+        resumeSession: false, closeSession: false, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
       },
       models: [{ value: 'opencode/gpt-5', name: 'GPT-5' }],
       thinking: [], modes: [], probedAt: Date.now(),

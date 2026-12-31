@@ -42,6 +42,8 @@ export interface AcpCommandHost {
   readonly modes?: AcpSessionModeState | null;
   /** `session/set_mode`; present only when the session can speak it. */
   setMode?(modeId: string): Promise<unknown>;
+  /** `session/set_title`; present when the agent advertises `title`. */
+  setTitle?(title: string): Promise<unknown>;
   /** Dispatch one turn. Returns the ACK (`{agentInvoked:true}`), never the
    *  turn: the route's answer means "accepted", and the turn's end arrives as
    *  the session's `agent_end` frame. */
@@ -184,6 +186,16 @@ const defaultBlocks = async (message: string, images: unknown): Promise<unknown[
           throw new Error(`This harness exposes no mode selector (${host.harness})`);
         }
         return host.setConfig(selector.id, mode);
+      }
+
+      case 'set_session_name': {
+        const name = String(command.name ?? '').trim();
+        if (!name) throw new Error('Session name cannot be empty');
+        if (!host.capabilities.titleSession || !host.setTitle) {
+          throw new Error(`${host.harness} does not let Kabmo rename its sessions`);
+        }
+        await host.setTitle(name);
+        return { name };
       }
 
       case 'get_state':

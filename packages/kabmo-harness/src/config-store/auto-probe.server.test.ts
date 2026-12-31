@@ -35,7 +35,7 @@ function probe(id: HarnessId): HarnessProbe {
     capabilities: {
       configModel: 5, configThinking: 6, configMode: 5, modeValues: ['plan'],
       loadSession: true, listSessions: true, forkSession: true, deleteSession: false,
-      resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+      resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
       agentVersion: '1.0.0',
     },
     models: [], thinking: [], modes: [], probedAt: Date.now(),

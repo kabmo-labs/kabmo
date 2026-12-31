@@ -61,7 +61,7 @@ const probeBlocked = (reason: string) => ({
   capabilities: {
     configModel: 0, configThinking: 0, configMode: 0, modeValues: [],
     loadSession: false, listSessions: false, forkSession: false, deleteSession: false,
-    resumeSession: false, closeSession: false, hasUsage: false, hasPlan: false,
+    resumeSession: false, closeSession: false, titleSession: false, hasUsage: false, hasPlan: false,
     steerMode: null, blocked: reason,
   },
   models: [], thinking: [], modes: [], probedAt: Date.now(),

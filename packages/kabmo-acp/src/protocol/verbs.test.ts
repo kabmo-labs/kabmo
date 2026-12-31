@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { forkSession, listAllSessions, loadSession, newSession, resumeSession } from './verbs';
+import { forkSession, listAllSessions, loadSession, newSession, resumeSession, setSessionTitle } from './verbs';
 
 function recorder() {
   const calls: Array<{ method: string; params: unknown }> = [];
@@ -92,6 +92,16 @@ describe('MCP servers on the session verbs', () => {
     await forkSession(invoke, 'src', '/tmp/project', 1000, undefined, undefined, servers);
     expect(calls).toEqual([
       { method: 'session/fork', params: { sessionId: 'src', cwd: '/tmp/project', mcpServers: servers } },
+    ]);
+  });
+});
+
+describe('setSessionTitle', () => {
+  test('sends the session id and the title as session/set_title', async () => {
+    const { calls, invoke } = recorder();
+    await setSessionTitle(invoke, 'agent-1', 'Release train', 1000);
+    expect(calls).toEqual([
+      { method: 'session/set_title', params: { sessionId: 'agent-1', title: 'Release train' } },
     ]);
   });
 });

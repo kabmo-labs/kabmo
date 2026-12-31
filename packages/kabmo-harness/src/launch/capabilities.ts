@@ -25,6 +25,10 @@ export interface HarnessCapabilities {
   deleteSession: boolean;
   resumeSession: boolean;
   closeSession: boolean;
+  /** `sessionCapabilities.title`: the agent accepts `session/set_title`
+   *  (omp 19.9.1). Kabmo's rename forwards to it instead of only writing its
+   *  own `harness_sessions.title`, which the agent overwrites on resume. */
+  titleSession: boolean;
   /** `usage_update` was observed on this harness. Absent agents show
    *  "not reported" in the context and usage panels. */
   hasUsage: boolean;
@@ -60,6 +64,7 @@ export const UNPROBED_CAPABILITIES: HarnessCapabilities = {
   deleteSession: false,
   resumeSession: false,
   closeSession: false,
+  titleSession: false,
   hasUsage: false,
   hasPlan: false,
   steerMode: null,

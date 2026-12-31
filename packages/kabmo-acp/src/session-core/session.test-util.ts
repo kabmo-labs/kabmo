@@ -59,6 +59,8 @@ export interface MountedSession {
   permissionAnswers: () => { id: unknown; result: unknown }[];
   /** Session ids the session asked the agent to delete. */
   deletedSessions: () => string[];
+  /** Titles the session asked the agent to store (`session/set_title`). */
+  renamedTitles: () => string[];
   /** How many times a command or frame deferred the idle reclaim. */
   idleResets: () => number;
   /** Whether a destroy stopped the reclaim clock. */
@@ -134,6 +136,10 @@ export function mountSession(options: { busyWaitMs?: number } = {}): MountedSess
       deletes.push(sessionId);
       return {};
     },
+    setSessionTitle: async (_sessionId: string, title: string) => {
+      renamed.push(title);
+      return { title };
+    },
     respond: (id: string | number, result: unknown) => answers.push({ id, result }),
     dispose: async () => {},
     isAlive: true,
@@ -157,6 +163,7 @@ export function mountSession(options: { busyWaitMs?: number } = {}): MountedSess
   const markFailures: Array<string | null> = [];
   const answers: { id: unknown; result: unknown }[] = [];
   const deletes: string[] = [];
+  const renamed: string[] = [];
   const eventSink = new SessionListeners();
   eventSink.add((event) => events.push(event));
   let background: BackgroundProbeStub = {
@@ -223,6 +230,7 @@ export function mountSession(options: { busyWaitMs?: number } = {}): MountedSess
     streamMarkFailures: () => markFailures,
     permissionAnswers: () => answers,
     deletedSessions: () => deletes,
+    renamedTitles: () => renamed,
     idleResets: () => idleResets,
     idleStopped: () => idleStopped,
     setBackground: (probe) => {

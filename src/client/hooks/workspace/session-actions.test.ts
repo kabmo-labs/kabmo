@@ -111,6 +111,20 @@ function makeHarness(options: { fail?: boolean } = {}): Harness & { resolveNext:
   };
 }
 
+describe('handleRename', () => {
+  test("reports the server's refusal instead of dropping it", async () => {
+    const harness = makeHarness();
+    const run = harness.actions.handleRename(session, 'new name');
+    harness.resolveNext({ error: 'claude does not let Kabmo rename its sessions' }, 400);
+    await run;
+
+    expect(harness.requests).toEqual(['/api/sessions/s1/rename']);
+    expect(harness.reports).toEqual([
+      { message: 'claude does not let Kabmo rename its sessions', tone: 'error' },
+    ]);
+  });
+});
+
 describe('handleRenameWithAi', () => {
   test('marks the session while the request is in flight and clears it after', async () => {
     const harness = makeHarness();

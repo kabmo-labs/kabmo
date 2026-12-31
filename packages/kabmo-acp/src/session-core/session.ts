@@ -31,8 +31,7 @@ import { promptContent, startAcpPrompt } from '@kabmo-labs/kabmo-acp/session-con
 import { cancelAcpTurn, dropAcpSession, endAcpSessionTurn } from './session-stop';
 import { setAcpConfig, setAcpMode, type AcpConfigWriter } from '@kabmo-labs/kabmo-acp/session-config/session-config';
 import { ACP_CONFIG_EFFECTS } from '@kabmo-labs/kabmo-acp/session-core/config-effects';
-import { acpConfigView, type AcpConfigProcess } from '@kabmo-labs/kabmo-acp/session/session-config-view';
-import * as verbs from '@kabmo-labs/kabmo-acp/protocol/verbs';
+import { acpConfigProcess, acpConfigView } from '@kabmo-labs/kabmo-acp/session/session-config-view';
 import { acpPendingDialogs, answerAcpDialog } from '@kabmo-labs/kabmo-acp/session-core/session-approvals';
 import { answerAcpElicitation, PendingElicitations } from './session-elicitations';
 import { beginAcpTurn } from './session-turns';
@@ -61,15 +60,6 @@ import type { HarnessSession } from '@kabmo-labs/kabmo-harness/contract';
 import type { HarnessId } from '@kabmo-labs/kabmo-harness/catalog';
 import type { AgentEvent } from '@kabmo-labs/kabmo-omp/rpc-protocol/constants';
 import type { IdleReaper } from '@kabmo-labs/kabmo-idle-reaper';
-
-/** The process verbs the config view calls, bound to the CURRENT session id. */
-function configProcess(proc: AcpProcess): AcpConfigProcess {
-  return {
-    setConfigOption: (session, id, value) => proc.setConfigOption(session, id, value),
-    setMode: (session, modeId) => proc.setMode(session, modeId),
-    setModel: (session, modelId) => verbs.setModel(proc.call, session, modelId),
-  };
-}
 
 export class AcpSession implements HarnessSession, AcpCommandHost {
   readonly harness: HarnessId;
@@ -168,7 +158,7 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
     this.wantsReplay = options.replay === true;
     this.requested = { model: options.model ?? null, thinking: options.thinkingLevel ?? null, mode: options.mode ?? null };
     this.accessMode = isApprovalMode(options.accessMode) ? options.accessMode : DEFAULT_APPROVAL_MODE;
-    this.config = acpConfigView(this, configProcess(this.proc));
+    this.config = acpConfigView(this, acpConfigProcess(this.proc));
   }
 
   /** The selector view the config rules write through. */
@@ -271,6 +261,11 @@ export class AcpSession implements HarnessSession, AcpCommandHost {
   /** `session/set_mode`: the pre-config-options way to move a mode. */
   async setMode(modeId: string): Promise<unknown> {
     return setAcpMode(this.config, modeId);
+  }
+
+  /** `session/set_title`: rename this chat in the agent's own store. */
+  async setTitle(title: string): Promise<unknown> {
+    return this.proc.setSessionTitle(this.sessionId, title, 10_000);
   }
 
   /** Answer a pending approval — every exit answers the agent, or it hangs. */

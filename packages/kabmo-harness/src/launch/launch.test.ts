@@ -27,7 +27,7 @@ const ompInit: AcpInitializeResult = {
   agentInfo: { name: 'omp', version: '18.16.0' },
   agentCapabilities: {
     loadSession: true,
-    sessionCapabilities: { list: {}, fork: {}, resume: {}, close: {} },
+    sessionCapabilities: { list: {}, fork: {}, resume: {}, close: {}, title: {} },
     _meta: { steering: { supported: true } },
   },
   authMethods: [],
@@ -56,6 +56,7 @@ describe('capabilitiesFrom', () => {
       listSessions: true,
       forkSession: true,
       closeSession: true,
+      titleSession: true,
       steerMode: 'steer',
       hasUsage: true,
       agentName: 'omp',
@@ -69,6 +70,7 @@ describe('capabilitiesFrom', () => {
     expect(caps.deleteSession).toBe(false);
     expect(caps.listSessions).toBe(true);
     expect(caps.resumeSession).toBe(true);
+    expect(caps.titleSession).toBe(false);
     expect(caps.steerMode).toBeNull();
   });
 
@@ -85,12 +87,16 @@ describe('capabilitiesFrom', () => {
 
   test('a null session capability is ABSENT, not support', () => {
     const caps = capabilitiesFrom(
-      { protocolVersion: 1, agentCapabilities: { sessionCapabilities: { resume: null, list: {}, close: null } } },
+      {
+        protocolVersion: 1,
+        agentCapabilities: { sessionCapabilities: { resume: null, list: {}, close: null, title: null } },
+      },
       undefined,
       { usage: false, plan: false },
     );
     expect(caps.resumeSession).toBe(false);
     expect(caps.closeSession).toBe(false);
+    expect(caps.titleSession).toBe(false);
     expect(caps.listSessions).toBe(true);
   });
 

@@ -97,6 +97,7 @@ export function capabilitiesFrom(
     deleteSession: advertises('delete'),
     resumeSession: advertises('resume'),
     closeSession: advertises('close'),
+    titleSession: advertises('title'),
     hasUsage: observed.usage,
     hasPlan: observed.plan,
     steerMode: steeringSupported ? 'steer' : null,

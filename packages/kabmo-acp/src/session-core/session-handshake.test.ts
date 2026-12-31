@@ -32,6 +32,7 @@ function target(): AcpHandshakeTarget {
       deleteSession: false,
       resumeSession: false,
       closeSession: false,
+      titleSession: false,
       hasUsage: false,
       hasPlan: false,
       steerMode: null,

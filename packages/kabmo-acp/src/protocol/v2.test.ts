@@ -32,6 +32,7 @@ const v2Init = {
       mcp: { http: {} },
       delete: {},
       additionalDirectories: {},
+      title: {},
     },
     _meta: { steering: { supported: true } },
   },
@@ -56,6 +57,7 @@ describe('normalizeInitializeResult', () => {
         close: {},
         delete: {},
         additionalDirectories: {},
+        title: {},
       },
     });
     expect(init.authMethods).toEqual([{ id: 'login', type: 'agent', name: 'Login' }]);

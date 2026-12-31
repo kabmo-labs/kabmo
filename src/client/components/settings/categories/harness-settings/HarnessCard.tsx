@@ -240,6 +240,7 @@ export function HarnessCard({
             <Capability label="List sessions" value={caps ? caps.listSessions : null} />
             <Capability label="Fork" value={caps ? caps.forkSession : null} />
             <Capability label="Delete" value={caps ? caps.deleteSession : null} />
+            <Capability label="Rename" value={caps ? caps.titleSession : null} />
           </div>
           <div>
             <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink/40">Composer</div>

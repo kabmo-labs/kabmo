@@ -34,7 +34,7 @@ function host(): AcpCommandHost & { writes: [string, string | boolean][]; access
     capabilities: {
       configModel: 1, configThinking: 1, configMode: 1, modeValues: ['default', 'plan'],
       loadSession: false, listSessions: false, forkSession: false, deleteSession: false,
-      resumeSession: false, closeSession: false, hasUsage: false, hasPlan: false, steerMode: null,
+      resumeSession: false, closeSession: false, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
     },
     configOptions: [
       option('sel-model', 'model', ['p/m', 'p/n']),
@@ -109,5 +109,30 @@ describe('ACP dispatchCommand', () => {
   test('get_commands answers the agent’s own list', async () => {
     const stub = host();
     expect(await dispatchCommand(stub, { type: 'get_commands' })).toEqual({ commands: [{ name: 'clear' }] });
+  });
+
+  test('set_session_name writes the agent title when the harness advertises title', async () => {
+    const stub = host();
+    const titles: string[] = [];
+    Object.assign(stub, { capabilities: { ...stub.capabilities, titleSession: true } });
+    stub.setTitle = async (title) => {
+      titles.push(title);
+      return { title };
+    };
+    expect(await dispatchCommand(stub, { type: 'set_session_name', name: '  New title  ' })).toEqual({ name: 'New title' });
+    expect(titles).toEqual(['New title']);
+  });
+
+  test('set_session_name refuses when the agent advertises no title verb', async () => {
+    const stub = host();
+    await expect(dispatchCommand(stub, { type: 'set_session_name', name: 'New title' }))
+      .rejects.toThrow('claude does not let Kabmo rename its sessions');
+  });
+
+  test('set_session_name refuses an empty name', async () => {
+    const stub = host();
+    Object.assign(stub, { capabilities: { ...stub.capabilities, titleSession: true } });
+    await expect(dispatchCommand(stub, { type: 'set_session_name', name: '   ' }))
+      .rejects.toThrow('Session name cannot be empty');
   });
 });

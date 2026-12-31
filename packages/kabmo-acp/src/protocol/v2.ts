@@ -81,6 +81,7 @@ export function normalizeInitializeResult(raw: Record<string, unknown>): AcpInit
     if (advertised(session.delete)) sessionCapabilities.delete = {};
     if (advertised(session.additionalDirectories)) sessionCapabilities.additionalDirectories = {};
     if (advertised(session.fork)) sessionCapabilities.fork = {};
+    if (advertised(session.title)) sessionCapabilities.title = {};
   }
 
   return {

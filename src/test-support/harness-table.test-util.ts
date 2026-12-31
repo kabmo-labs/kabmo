@@ -70,7 +70,7 @@ export function probed(): HarnessSummary['probe'] {
     capabilities: {
       configModel: 5, configThinking: 0, configMode: 0, modeValues: [],
       loadSession: true, listSessions: true, forkSession: false, deleteSession: false,
-      resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+      resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
       agentVersion: '0.100.0',
     },
     models: [], thinking: [], modes: [], probedAt: Date.now(),

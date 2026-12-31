@@ -37,7 +37,7 @@ const PROBED = {
     capabilities: {
       configModel: 2, configThinking: 0, configMode: 0, modeValues: [],
       loadSession: true, listSessions: true, forkSession: true, deleteSession: true,
-      resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+      resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
     },
     models: [
       { value: 'minimax/MiniMax-M2', name: 'MiniMax M2' },

@@ -44,7 +44,7 @@ const OPENCODE_PROBED = {
   capabilities: {
     configModel: 96, configThinking: 6, configMode: 4, modeValues: ['build', 'plan'],
     loadSession: true, listSessions: true, forkSession: true, deleteSession: true,
-    resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+    resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
   },
   models: [{ value: 'command-code/deepseek/deepseek-v4-flash', name: 'DeepSeek V4 Flash' }],
   thinking: [],

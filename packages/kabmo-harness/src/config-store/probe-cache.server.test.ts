@@ -52,7 +52,7 @@ function probe(overrides: Partial<HarnessProbe> = {}): HarnessProbe {
     capabilities: {
       configModel: 5, configThinking: 6, configMode: 5, modeValues: ['plan'],
       loadSession: true, listSessions: true, forkSession: true, deleteSession: false,
-      resumeSession: true, closeSession: true, hasUsage: false, hasPlan: false, steerMode: null,
+      resumeSession: true, closeSession: true, titleSession: false, hasUsage: false, hasPlan: false, steerMode: null,
       agentVersion: '0.100.0',
     },
     models: [{ value: 'opus', name: 'Opus' }, { value: 'sonnet', name: 'Sonnet' }],
