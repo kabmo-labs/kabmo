@@ -5,6 +5,16 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.5.0...kabmo-acp/v1.6.0) — 2026-12-31
+
+### Added
+
+* **omp:** bump pinned omp to 19.9.1 and rename ACP sessions via session/set_title ([38d4b63](https://github.com/kabmo-labs/kabmo/commit/38d4b6347a72a48c7b18055229864097689deead)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** merge ACP recorder transcript so finished answers replace mid-stream snapshots ([8bb0c35](https://github.com/kabmo-labs/kabmo/commit/8bb0c3569a6906bdf75383a2f1c2422472f25472)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.5.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-acp/v1.4.0...kabmo-acp/v1.5.0) — 2026-12-17
 
 ### Added
