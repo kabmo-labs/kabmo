@@ -4,6 +4,17 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.81.0](https://github.com/kabmo-labs/kabmo/compare/v0.80.0...v0.81.0) — 2026-12-31
+
+### Added
+
+* **omp:** bump pinned omp to 19.9.1 and rename ACP sessions via session/set_title ([38d4b63](https://github.com/kabmo-labs/kabmo/commit/38d4b6347a72a48c7b18055229864097689deead)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **chat:** merge ACP recorder transcript so finished answers replace mid-stream snapshots ([8bb0c35](https://github.com/kabmo-labs/kabmo/commit/8bb0c3569a6906bdf75383a2f1c2422472f25472)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **test:** stop fetch and queue-timer leaks between test files ([4ab9f02](https://github.com/kabmo-labs/kabmo/commit/4ab9f02be309b13333defc4e1dc4ae3f7e69a252)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.80.0](https://github.com/kabmo-labs/kabmo/compare/v0.79.0...v0.80.0) — 2026-12-30
 
 ### Added
