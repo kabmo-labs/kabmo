@@ -4,6 +4,21 @@ All notable changes to Kabmo.
 
 Kabmo starts at `0.0.1`. The pre-rename history (OMPChamber 0.x-4.x) is kept in [CHANGELOG-legacy.md](./CHANGELOG-legacy.md).
 
+## [0.82.0](https://github.com/kabmo-labs/kabmo/compare/v0.81.0...v0.82.0) — 2027-01-02
+
+### Added
+
+* **omp:** adopt omp 19.9.2 pause, plan review and full-quality tool images ([04bd577](https://github.com/kabmo-labs/kabmo/commit/04bd5774ba95f9a5173c7f4e29a3d28880b965eb)) (thanks [@rajebdev](https://github.com/rajebdev))
+* **sshfs:** migrate terminal panel to ghostty-web ([6cc5abc](https://github.com/kabmo-labs/kabmo/commit/6cc5abc7b5770228d04757bc922ba6d44e61f9fa)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Changed
+
+* replace stale xterm renderer references ([b032833](https://github.com/kabmo-labs/kabmo/commit/b03283399f955d060b9df3ea05c02231e3a34e39)) (thanks [@rajebdev](https://github.com/rajebdev))
+
+### Fixed
+
+* **test:** remove wall-clock and mtime flakiness from CI-failing suites ([2bb532f](https://github.com/kabmo-labs/kabmo/commit/2bb532fcfcc06850ed0f5004769850da23a7090e)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [0.81.0](https://github.com/kabmo-labs/kabmo/compare/v0.80.0...v0.81.0) — 2026-12-31
 
 ### Added
