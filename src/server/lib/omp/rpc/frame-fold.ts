@@ -277,6 +277,8 @@ export function foldSessionFrame(host: SessionFrameHost, event: AgentEvent): Fra
     case 'auto_retry_end':
       noteRetryFrame(host, event);
       break;
+    // omp 19.9.2: mirror the pause gate for a busy reattach snapshot.
+    case 'paused_changed': host.paused = event.paused === true; break;
     case 'model_changed':
       // omp swapped the model under us: a retry under `retry.fallbackChains`
       // picks the next eligible model when the primary fails, and can do it

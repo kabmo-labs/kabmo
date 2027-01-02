@@ -2198,7 +2198,58 @@ fi
 # `adoptCredential`, gateway session memory, tool/UI fixes) is provider-, host-
 # or TUI-side.
 
-OMP_VERSION="${OMP_VERSION:-19.9.1}"
+# 19.9.2 (2027-01-01): the settings schema is UNCHANGED — the pinned generator
+# still reports 731 settings / 552 panel entries with the same source, so
+# `omp-schema.json` needs no regeneration. `rpc-wire.schema.json` moves 79 -> 84
+# commands and 332 -> 350 definitions: added `set_paused`,
+# `set_sleep_prevention`, `get_forge_items`, `get_local_files` and
+# `resolve_local_file`; `get_entries` gains `before`/`limit` (and its result
+# `hasMore`/`truncated`); `SessionState` gains `paused`, `sleepPrevention` and
+# `advisors[].reviewing`; `ImageContent` gains `original`; the event union gains
+# `paused_changed` and `advisor_reviewing_changed`. `builtin-names.ts`,
+# `model-roles.ts`, the shipped provider ids (95) and the models catalog are
+# unchanged. The slash registry moves `/tan` and `/plan-review` from `handleTui`
+# to text-mode `handle` with `hostFeature` `runTanCommand` / `reviewPlan`,
+# leaving 43 TUI-only names.
+#
+# Behavior that reaches a Kabmo surface, adopted here:
+#   - Pause/resume (`set_paused`): the dispatcher answers the new RPC verb, the
+#     wrapper mirrors `paused` from `get_state` and `paused_changed` so a busy
+#     reattach snapshot carries it, and the composer shows Pause/Resume beside
+#     Stop while an omp run is in flight or paused. The docked indicator reads
+#     "Paused" while the gate holds, and a `paused_changed` frame from another
+#     tab updates the same state.
+#   - `/tan` now has an RPC handler (`runTanCommand`), so it leaves the TUI-only
+#     guard and is forwarded to omp's background-agent controller. `/plan-review`
+#     also leaves the guard, but the RPC dispatcher rewrites it to
+#     `/kabmo-mode plan review`: omp's own handler requires plan mode entered by
+#     its `RpcPlanController`, while Kabmo owns plan mode through
+#     `extensions/kabmo-modes`. The extension's `review` action re-announces a
+#     parked proposal or opens the newest `local://<slug>-plan.md` on Kabmo's
+#     review panel.
+#   - Tool images (`read` and `eval`) now carry `ImageContent.original`, the
+#     full-quality blob ref behind a shrunk or re-encoded `data`. The tool-image
+#     extractor prefers it, keeping the inline shrunk copy as an on-error
+#     fallback so a pruned original blob still paints the picture.
+#
+# Checked and needing no code: `set_sleep_prevention` / `get_state.sleepPrevention`
+# (Kabmo's Settings panel already exposes `power.sleepPrevention` from omp's
+# schema; the runtime override is a host knob with no Kabmo surface);
+# `advisors[].reviewing` and `advisor_reviewing_changed` (Kabmo renders no
+# advisor roster); `get_forge_items` (Kabmo's git-forge plugin owns forge reads
+# and writes across GitHub/GitLab/Gitea/Bitbucket; omp's `gh`/`glab` subset
+# would duplicate it); `get_local_files` / `resolve_local_file` (Kabmo reads the
+# session's `local/` root directly for artifacts and plans); `get_entries`
+# paging (Kabmo reads sessions through its own JSONL pager); the extension
+# `tool_call_final.approvalId` (Kabmo's extension does not subscribe to that
+# hook). ACP's own `/loop`, `/goal` and `/guided-goal` precedence fix, and RPC's
+# `/reload` / disconnect-during-project-move exits, are host-side.
+#
+# Not adopted, deliberately: `set_sleep_prevention` as a session control,
+# `get_forge_items`, `get_local_files` / `resolve_local_file`, `get_entries`
+# paging and the advisor reviewing indicator.
+#
+OMP_VERSION="${OMP_VERSION:-19.9.2}"
 PACKAGE="@oh-my-pi/pi-coding-agent"
 WANTED="omp/${OMP_VERSION}"
 

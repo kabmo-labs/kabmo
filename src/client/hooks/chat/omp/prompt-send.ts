@@ -88,7 +88,14 @@ export function useOmpPromptSender(deps: OmpPromptSenderDeps): OmpPromptSender {
           ...(options?.accessMode ? { accessMode: options.accessMode } : {}),
         }),
       });
-      if (warmup.ok && isTargetOnScreen()) connect(sid);
+      if (warmup.ok && isTargetOnScreen()) {
+        const warmupBody = (await warmup.json().catch(() => null)) as { data?: { paused?: boolean } } | null;
+        connect(sid);
+        if (typeof warmupBody?.data?.paused === 'boolean') {
+          const paused = warmupBody.data.paused;
+          setState((prev) => (prev.paused === paused ? prev : { ...prev, paused }));
+        }
+      }
 
       const res = await fetch(`/api/agent/${encodeURIComponent(sid)}`, {
         method: 'POST',

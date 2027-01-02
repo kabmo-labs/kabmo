@@ -50,6 +50,8 @@
  *    open and the review is re-published to whichever client attaches.
  */
 
+import { readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
 import type { ExtensionCtx } from './session';
 
 export interface ParkedProposal {
@@ -128,12 +130,20 @@ async function localRootResolver(): Promise<((options: unknown) => string) | nul
   }
 }
 
+/** The session's `local://` root through omp's own mapping; the fallback only
+ *  covers a test host where the omp package is not importable. */
+async function localRootFor(ctx: ExtensionCtx): Promise<string | null> {
+  const resolveLocalRoot = await localRootResolver();
+  if (resolveLocalRoot) return resolveLocalRoot(ctx.localProtocolOptions);
+  const artifacts = ctx.localProtocolOptions?.getArtifactsDir?.();
+  return artifacts ? path.join(path.resolve(artifacts), 'local') : null;
+}
+
 /** Read a `local://` artifact through omp's own root mapping. */
 export async function readPlanFile(ctx: ExtensionCtx, planFilePath: string): Promise<string> {
   try {
-    const resolveLocalRoot = await localRootResolver();
-    if (!resolveLocalRoot) return '';
-    const root = resolveLocalRoot(ctx.localProtocolOptions);
+    const root = await localRootFor(ctx);
+    if (!root) return '';
     const relative = planFilePath.replace(/^local:\/+/i, '');
     const file = Bun.file(`${root}/${relative}`);
     if (!(await file.exists())) return '';
@@ -142,6 +152,26 @@ export async function readPlanFile(ctx: ExtensionCtx, planFilePath: string): Pro
     // A plan that cannot be read is reported as an empty body; the approval
     // itself still works, because omp re-reads the file its own way.
     return '';
+  }
+}
+
+/** Every `local://<slug>-plan.md` file, newest first, as `/plan-review` reads it. */
+export async function listPlanFiles(ctx: ExtensionCtx): Promise<string[]> {
+  try {
+    const root = await localRootFor(ctx);
+    if (!root) return [];
+    const entries = await readdir(root, { withFileTypes: true });
+    const plans = await Promise.all(
+      entries
+        .filter((entry) => entry.isFile() && /plan\.md$/i.test(entry.name))
+        .map(async (entry) => {
+          const info = await stat(path.join(root, entry.name)).catch(() => null);
+          return { url: `local://${entry.name}`, mtimeMs: info?.mtimeMs ?? 0 };
+        }),
+    );
+    return plans.sort((a, b) => b.mtimeMs - a.mtimeMs).map((plan) => plan.url);
+  } catch {
+    return [];
   }
 }
 

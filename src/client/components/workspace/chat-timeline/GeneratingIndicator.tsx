@@ -7,6 +7,8 @@ interface GeneratingIndicatorProps {
   generatingVerb?: string;
   provider?: string;
   providerNames?: Record<string, string>;
+  /** omp 19.9.2 pause gate: a held run reads Paused instead of rotating verbs. */
+  paused?: boolean;
   /**
    * The harness running this turn (`omp-rpc`, `opencode`, `claude`, …). The
    * mark answers "which agent is working", which is the question the row is
@@ -50,21 +52,23 @@ function Dots() {
   );
 }
 
-export function GeneratingIndicator({ modelName, generatingVerb, provider, providerNames, harness, id = 'generating-docked-indicator' }: GeneratingIndicatorProps) {
+export function GeneratingIndicator({ modelName, generatingVerb, provider, providerNames, paused = false, harness, id = 'generating-docked-indicator' }: GeneratingIndicatorProps) {
   const [activeVerbIndex, setActiveVerbIndex] = useState(0);
 
   // Rotate action verb every 2.8s
   useEffect(() => {
-    if (generatingVerb) return;
+    if (generatingVerb || paused) return;
     const interval = setInterval(() => {
       setActiveVerbIndex((prev) => (prev + 1) % COOL_VERBS.length);
     }, 2800);
     return () => clearInterval(interval);
-  }, [generatingVerb]);
+  }, [generatingVerb, paused]);
 
-  const displayVerb = generatingVerb 
-    ? (generatingVerb.charAt(0).toUpperCase() + generatingVerb.slice(1))
-    : COOL_VERBS[activeVerbIndex];
+  const displayVerb = paused
+    ? 'Paused'
+    : generatingVerb
+      ? (generatingVerb.charAt(0).toUpperCase() + generatingVerb.slice(1))
+      : COOL_VERBS[activeVerbIndex];
 
   const providerText = provider ? providerLabel(provider, providerNames) : '';
   // The identity half is genuinely unknown for the first seconds of a fresh
@@ -132,7 +136,7 @@ export function GeneratingIndicator({ modelName, generatingVerb, provider, provi
                 <span className="truncate min-w-0 transition-all duration-300" title={displayVerb}>
                   {displayVerb}
                 </span>
-                <Dots />
+                {!paused && <Dots />}
               </span>
             </>
           ) : (

@@ -34,6 +34,7 @@ import { PLAN_MODE_APPROVED_PROMPT, PLAN_MODE_COMPACT_INSTRUCTIONS_PROMPT, rende
 import { recordPlanState, type ExtensionCtx, type ModeApi, type ModeSession } from './session';
 import {
   awaitParkedProposal,
+  listPlanFiles,
   parkProposal,
   peekParkedProposal,
   readPlanFile,
@@ -133,6 +134,45 @@ export function republishParkedProposal(ctx: ExtensionCtx): boolean {
     'info',
   );
   return true;
+}
+
+/** The remarks `/plan-review` gives before anything is open, matching omp's RPC plan review. */
+const NO_PLAN = 'No plan to review yet. The agent writes it to a local://<slug>-plan.md file in plan mode.';
+const REVIEW_BUSY = 'The agent is working. Wait for it to finish, or stop it, before reviewing the plan.';
+
+/**
+ * omp 19.9.2's `/plan-review`, driven through Kabmo's own review surface.
+ *
+ * omp's RPC handler requires plan mode it entered through
+ * `RpcPlanController`; Kabmo enters plan mode through this extension, so the
+ * dispatcher rewrites `/plan-review` here. An already parked proposal is
+ * re-announced; otherwise the newest plan file under the session's `local://`
+ * root is put up for review with a resolution that settles nothing (there is
+ * no parked `propose` tool call to resume).
+ */
+export async function reviewLatestPlan(
+  session: ModeSession,
+  ctx: ExtensionCtx,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (republishParkedProposal(ctx)) return { ok: true };
+  if (session.getPlanModeState?.()?.enabled !== true) return { ok: false, error: 'Plan mode is not active.' };
+  if (session.isStreaming === true) return { ok: false, error: REVIEW_BUSY };
+  const [planFilePath] = await listPlanFiles(ctx);
+  if (!planFilePath) return { ok: false, error: NO_PLAN };
+  const planContent = await readPlanFile(ctx, planFilePath);
+  if (!planContent.trim()) return { ok: false, error: NO_PLAN };
+  const title = planFilePath.replace(/^local:\/\//i, '').replace(/-plan\.md$/i, '').replace(/[-_]+/g, ' ').trim() || 'Plan';
+  parkProposal({ title, planFilePath, planContent, resolve: () => {} });
+  ctx.ui?.notify?.(
+    `${KABMO_PLAN_PROPOSAL_MARKER}${JSON.stringify({
+      title,
+      planFilePath,
+      planContent,
+      details: { planFilePath, title, planExists: true },
+    })}`,
+    'info',
+  );
+  return { ok: true };
 }
 
 /**

@@ -82,7 +82,7 @@ export interface OmpAgentCallbacks {
 export interface OmpAgentState {
   isGenerating: boolean;
   connected: boolean;
-  error: string | null;
+  error: string | null; paused?: boolean;
 }
 
 /**
@@ -226,7 +226,7 @@ export interface OmpAgentHandle extends OmpAgentState {
    *  ack (`rpc_command_timeout`) means the message was QUEUED but the ack was
    *  held — it still runs, so the caller must not treat it as lost. */
   steerOmpRun: (message: string, images?: AgentImage[], sessionId?: string) => Promise<PromptDispatchResult>;
-  abort: () => Promise<void>;
+  abort: () => Promise<void>; setPaused: (paused: boolean) => Promise<{ ok: boolean; error?: string }>;
   /** `sessionId` pins the write to the session the composer was showing when
    *  the user made the pick (a send can outlive its switch). */
   setModel: (provider: string, modelId: string, sessionId?: string) => Promise<void>;

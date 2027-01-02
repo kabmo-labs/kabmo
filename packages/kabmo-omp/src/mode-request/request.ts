@@ -100,6 +100,21 @@ export function planCommandPrompt(text: string): string | null {
 }
 
 /**
+ * Rewrite a typed `/plan-review` prompt to the extension's review action, or
+ * `null` when the text is not `/plan-review`.
+ *
+ * omp 19.9.2 gave `/plan-review` an RPC handler, but it requires plan mode
+ * entered by omp's own `RpcPlanController`, while Kabmo enters plan mode
+ * through its mode extension. The extension's `review` action puts the newest
+ * plan file (or a parked proposal) on Kabmo's review surface.
+ */
+export function planReviewCommandPrompt(text: string): string | null {
+  return /^\s*\/plan-review(?=$|[\s:])/i.test(text)
+    ? modeCommandPrompt({ scope: 'plan', action: 'review' })
+    : null;
+}
+
+/**
  * Rewrite a typed `/goal …` prompt to the extension's mode command, or `null`
  * when the text is not `/goal`.
  *

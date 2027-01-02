@@ -46,10 +46,13 @@ describe('chamber-owned slash commands', () => {
   });
 
   test('the commands with no extension counterpart stay refused', () => {
-    expect(isTuiOnlySlashCommand('/plan-review')).toBe(true);
     expect(isTuiOnlySlashCommand('/clear')).toBe(true);
     // omp 19.8.7 gave `/guided-goal` a text-mode handle, so it is no longer
     // guarded; Kabmo forwards it to omp's own RPC goal controller.
     expect(isTuiOnlySlashCommand('/guided-goal make auth safer')).toBe(false);
+    // omp 19.9.2 gave `/tan` a text-mode RPC handler; it forwards now.
+    expect(isTuiOnlySlashCommand('/tan audit the queue')).toBe(false);
+    // `/plan-review` is rewritten to Kabmo's own extension review action.
+    expect(isTuiOnlySlashCommand('/plan-review')).toBe(false);
   });
 });

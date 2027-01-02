@@ -229,7 +229,7 @@ function busySessionPayload(session: AgentSessionWrapper) {
   return {
     running: true,
     busy: true,
-    state: { isStreaming: session.streaming, isPromptRunning: session.promptRunning },
+    state: { isStreaming: session.streaming, isPromptRunning: session.promptRunning, ...(typeof session.paused === 'boolean' ? { paused: session.paused } : {}) },
     pendingUiRequests: session.getPendingUiDialogs(),
   };
 }

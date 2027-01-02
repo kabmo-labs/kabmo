@@ -28,7 +28,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-preact';
 import type { ToolImageRef } from '@kabmo-labs/kabmo-chat/contracts/chat';
-import { toolImageSrc } from '@kabmo-labs/kabmo-omp/session-parse/tool-images';
+import { toolImageFallbackSrc, toolImageSrc } from '@kabmo-labs/kabmo-omp/session-parse/tool-images';
 import { ImageFullscreen } from '@/client/components/common/image-viewer/fullscreen';
 
 interface ToolScreenshotsProps {
@@ -39,6 +39,8 @@ interface ToolScreenshotsProps {
 /** One picture with a URL the browser can paint. */
 interface Picture {
   src: string;
+  /** URL of the model copy when `src` is omp's full-quality `original` blob. */
+  fallbackSrc?: string;
   /** 1-based position in the result, for the label and the dialog title. */
   position: number;
 }
@@ -55,12 +57,16 @@ export function ToolScreenshots({ images }: ToolScreenshotsProps) {
   const [openAt, setOpenAt] = useState<number | null>(null);
   const [active, setActive] = useState(0);
   const [overflowing, setOverflowing] = useState(false);
+  const [failed, setFailed] = useState<Record<number, boolean>>({});
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   const pictures: Picture[] = [];
   for (const [index, image] of images.entries()) {
     const src = toolImageSrc(image);
-    if (src) pictures.push({ src, position: index + 1 });
+    if (src) {
+      const fallbackSrc = toolImageFallbackSrc(image);
+      pictures.push({ src, ...(fallbackSrc ? { fallbackSrc } : {}), position: index + 1 });
+    }
   }
   const carousel = pictures.length > 1;
 
@@ -106,22 +112,28 @@ export function ToolScreenshots({ images }: ToolScreenshotsProps) {
     setActive(Math.max(0, Math.min(pictures.length - 1, index)));
   };
 
-  const slide = (picture: Picture, index: number) => (
-    <button
-      key={`${index}-${picture.src}`}
-      type="button"
-      onClick={() => setOpenAt(index)}
-      title={`Screenshot ${picture.position} — open full size`}
-      className="group w-full cursor-pointer overflow-hidden rounded-md border border-ink/8 bg-canvas/60 transition-colors hover:border-ink/20"
-    >
-      <img
-        src={picture.src}
-        alt={`Screenshot ${picture.position}`}
-        loading="lazy"
-        className="h-40 w-full object-contain object-top"
-      />
-    </button>
-  );
+  const slide = (picture: Picture, index: number) => {
+    const src = failed[index] && picture.fallbackSrc ? picture.fallbackSrc : picture.src;
+    return (
+      <button
+        key={`${index}-${picture.src}`}
+        type="button"
+        onClick={() => setOpenAt(index)}
+        title={`Screenshot ${picture.position} — open full size`}
+        className="group w-full cursor-pointer overflow-hidden rounded-md border border-ink/8 bg-canvas/60 transition-colors hover:border-ink/20"
+      >
+        <img
+          src={src}
+          alt={`Screenshot ${picture.position}`}
+          loading="lazy"
+          onError={() => {
+            if (picture.fallbackSrc && !failed[index]) setFailed((prev) => ({ ...prev, [index]: true }));
+          }}
+          className="h-40 w-full object-contain object-top"
+        />
+      </button>
+    );
+  };
 
   return (
     <div className="overflow-hidden rounded-lg border border-ink/8 bg-paper">
@@ -177,9 +189,9 @@ export function ToolScreenshots({ images }: ToolScreenshotsProps) {
         <div className="p-2">{pictures.map(slide)}</div>
       )}
 
-      {open && (
+      {open && openAt !== null && (
         <ImageFullscreen
-          src={open.src}
+          src={failed[openAt] && open.fallbackSrc ? open.fallbackSrc : open.src}
           name={`Screenshot ${open.position} of ${pictures.length}`}
           onClose={() => setOpenAt(null)}
         />

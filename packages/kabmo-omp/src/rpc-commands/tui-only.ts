@@ -35,8 +35,11 @@
  * sees them, so omp's own controllers cannot bypass Kabmo's plan review or
  * goal continuation. The extension still registers both real command names as
  * aliases, so the docs' syntax works on paths without the rewrite.
- * `guided-goal` and `loop` moved to text mode in 19.8.7 and are no longer
- * guarded; `plan-review` stays listed (no RPC counterpart).
+ * `guided-goal` and `loop` moved to text mode in 19.8.7, and `tan` and
+ * `plan-review` joined them in 19.9.2. `/plan-review` is rewritten by the RPC
+ * dispatcher to `/kabmo-mode plan review`, because omp's RPC handler requires
+ * plan mode entered by omp's own `RpcPlanController` while Kabmo owns plan mode
+ * and the review surface through `extensions/kabmo-modes`.
  *
  * `btw` is listed because omp's entry is TUI-only — Kabmo's own `/btw`
  * is intercepted before this predicate is consulted (see `dispatchBtwCommand`),
@@ -72,7 +75,6 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   settings: true,
   setup: true,
   providers: true,
-  'plan-review': true,
   vibe: true,
   queue: true,
   collab: true,
@@ -106,7 +108,6 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   delete: true,
   resume: true,
   btw: true,
-  tan: true,
   omfg: true,
   cleanse: true,
   debug: true,
@@ -127,6 +128,9 @@ export const TUI_ONLY_SLASH_COMMANDS: Record<string, true> = {
   skills: true,
   live: true,
   record: true,
+  // omp 19.9.2 exposes pause through the RPC `set_paused` command, which Kabmo
+  // drives from its own Pause/Resume control; omp's `/pause` entry itself is
+  // still `handleTui`-only, so a typed `/pause` would reach the model.
   pause: true,
   quit: true,
   q: true,

@@ -50,6 +50,8 @@ export interface SessionFrameHost extends AutoTitleHost, QueueDeliveryHost {
   awaitingAgentStart: boolean;
   awaitingAgentStartDeadline: number;
   continuationGraceUntil: number;
+  /** omp 19.9.2 pause gate, mirrored from `get_state` and `paused_changed`. */
+  paused?: boolean;
   emit(event: AgentEvent): void;
   /** Remember a blocking ask/approval dialog so a reattaching client can answer it. */
   trackUiDialog(frame: AgentEvent): void;

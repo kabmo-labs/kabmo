@@ -65,7 +65,7 @@ export class AgentSessionWrapper {
   retrySagaOpen = false;
   retryFinalError: string | null = null;
   runOutcomeReported = false;
-  fastModeEnabled = false;
+  fastModeEnabled = false; paused?: boolean; // omp 19.9.2 pause gate; undefined on older builds
   runModel: SessionRunModel | null = null;
   private onDestroyCallback: (() => void) | null = null;
   private unsubscribeFrames: (() => void) | null = null;
@@ -216,7 +216,7 @@ export class AgentSessionWrapper {
     this.adoptSessionIdentity(state);
     this.streaming = state.isStreaming;
     this.compacting = state.isCompacting;
-    this.fastModeEnabled = state.fastModeEnabled ?? state.fastMode ?? this.fastModeEnabled;
+    this.fastModeEnabled = state.fastModeEnabled ?? state.fastMode ?? this.fastModeEnabled; if (typeof state.paused === 'boolean') this.paused = state.paused;
     // omp reports the messages it restored, so a child spawned for an EXISTING
     // conversation already has a first turn behind it — it must never be titled
     // from whatever the operator asks next. Only a conversation with no messages

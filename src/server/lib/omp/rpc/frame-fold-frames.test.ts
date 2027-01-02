@@ -110,6 +110,18 @@ describe('session_info_update', () => {
  * carrying omp's own sentence. Before it a typed `/compact` emitted nothing, so
  * the flag stayed false and `isBusy()` called the session idle mid-pass.
  */
+describe('paused_changed', () => {
+  test('mirrors omp 19.9.2 pause gate onto the wrapper', () => {
+    const host = makeHost({ sessionId: 's1' });
+    const result = foldSessionFrame(host, { type: 'paused_changed', paused: true });
+    expect(result.suppressForward).toBe(false);
+    expect(host.paused).toBe(true);
+
+    foldSessionFrame(host, { type: 'paused_changed', paused: false });
+    expect(host.paused).toBe(false);
+  });
+});
+
 describe('compaction frames', () => {
   test('the auto pair sets and clears `compacting`', () => {
     const host = makeHost({ sessionId: 's1' });

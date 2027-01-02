@@ -84,6 +84,16 @@ describe('foldAgentEvent prompt_result (builtin slash commands)', () => {
   });
 });
 
+describe('foldAgentEvent paused_changed', () => {
+  test('mirrors the pause gate into client state', () => {
+    const { deps, state } = makeDeps();
+    foldAgentEvent({ type: 'paused_changed', paused: true }, deps);
+    expect(state().paused).toBe(true);
+    foldAgentEvent({ type: 'paused_changed', paused: false }, deps);
+    expect(state().paused).toBe(false);
+  });
+});
+
 describe('foldAgentEvent command_output (builtin slash output)', () => {
   test('forwards trimmed text to onCommandOutput', () => {
     const { deps, commandOutputs } = makeDeps();

@@ -3,11 +3,10 @@ import type { ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
 import type { IrcMessageData } from '@kabmo-labs/kabmo-omp/contracts/session';
 import type { ToolRender } from './tool-render';
 
-/** One image a tool result returned (a `read` of a picture, an `eval` that
- *  painted one). Exactly one payload field is set: omp externalizes anything
- *  large to the blob store and inlines the rest. */
+/** One image a tool result returned (`read`/`eval`). `original` (omp 19.9.2)
+ *  is the full-quality blob ref behind `data`; `blobRef`/`dataBase64` hold the model copy. */
 export interface ToolImageRef {
-  mimeType: string;
+  mimeType: string; original?: string;
   /** `blob:sha256:<hash>` when omp externalized the bytes to the blob store. */
   blobRef?: string;
   /** Inline base64 payload (a small image, or a session written before the

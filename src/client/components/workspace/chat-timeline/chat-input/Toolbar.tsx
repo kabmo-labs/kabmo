@@ -5,6 +5,7 @@ import { ModeToggles } from '@/client/components/workspace/chat-timeline/chat-in
 import { PluginComposerActions } from '@/client/components/workspace/chat-timeline/chat-input/PluginComposerSlots';
 import { VoiceButton } from '@/client/components/workspace/chat-timeline/chat-input/VoiceButton';
 import { StopButton } from '@/client/components/workspace/chat-timeline/chat-input/StopButton';
+import { PauseButton } from '@/client/components/workspace/chat-timeline/chat-input/PauseButton';
 import { SendButton } from '@/client/components/workspace/chat-timeline/chat-input/SendButton';
 import type { ComposerModes } from '@/client/components/workspace/chat-timeline/chat-input/modes-props';
 import { DEFAULT_APPROVAL_MODE, type ApprovalMode } from '@kabmo-labs/kabmo-omp/access-mode';
@@ -132,9 +133,17 @@ export function ComposerToolbar({
   const sendButton = showSend ? (
     <SendButton onSend={onSend} sendDisabled={sendDisabled} inFlight={chatInFlight} isMobile={isMobile} />
   ) : null;
+  const paused = modes?.paused;
+  const onTogglePause = modes?.onTogglePause;
+  const pauseButton = onTogglePause && paused !== undefined && (paused || chatInFlight)
+    ? <PauseButton paused={paused} onToggle={onTogglePause} isMobile={isMobile} />
+    : null;
   // Desktop keeps Stop left of Send; on a phone Stop always owns the last
-  // slot (the bottom-right corner), so a compact card puts Send before it.
-  const actionPair = isMobile && showStop ? [sendButton, stopButton] : [stopButton, sendButton];
+  // slot (the bottom-right corner), so a compact card puts Send before it and
+  // Pause/Resume sits just left of Stop.
+  const actionPair = isMobile && showStop
+    ? [sendButton, pauseButton, stopButton]
+    : [pauseButton, stopButton, sendButton];
 
   return (
     <div

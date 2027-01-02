@@ -23,7 +23,7 @@ import {
   type SessionCommandHost,
 } from './session-command-guards';
 
-import { goalCommandPrompt, planCommandPrompt } from '@kabmo-labs/kabmo-omp/mode-request';
+import { goalCommandPrompt, planCommandPrompt, planReviewCommandPrompt } from '@kabmo-labs/kabmo-omp/mode-request';
 import { dispatchExtraCommand, EXTRA_COMMAND_TYPES } from './extra-commands';
 
 export type { SessionCommandHost } from './session-command-guards';
@@ -49,7 +49,7 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
       // refusal from clearing a running turn's flags when the prompt was a
       // steer aimed at that turn.
       const message = typeof command.message === 'string'
-        ? (planCommandPrompt(command.message) ?? goalCommandPrompt(command.message) ?? command.message)
+        ? (planCommandPrompt(command.message) ?? goalCommandPrompt(command.message) ?? planReviewCommandPrompt(command.message) ?? command.message)
         : command.message;
       if (refuseTuiOnlyPrompt(host, message, Boolean(command.streamingBehavior))) return null;
       // A rename the finished run asked for must be ON THE WIRE before this
@@ -330,7 +330,7 @@ export async function dispatchSessionCommand(host: SessionCommandHost, command: 
         if (type === 'abort_and_prompt') {
           refuseWhenBlockedOnDialog(host);
           const rewritten = typeof command.message === 'string'
-            ? (planCommandPrompt(command.message) ?? goalCommandPrompt(command.message))
+            ? (planCommandPrompt(command.message) ?? goalCommandPrompt(command.message) ?? planReviewCommandPrompt(command.message))
             : null;
           const forwarded = rewritten ? { ...command, message: rewritten } : command;
           const result = await host.proc.sendCommand(forwarded as { type: string }, STEER_ACK_TIMEOUT_MS);

@@ -75,7 +75,8 @@ export function foldTransportFrame(data: OmpAgentEvent, host: TransportFrameHost
     // meter, and `tool_stream_update` is a tool's own projection of a call
     // whose arguments the card already reads from `toolcall_delta`. The advisor
     // / live-voice / `queue_update` / `config_update` frames (omp 18.9+) are
-    // the same kind of no-op here.
+    // the same kind of no-op here. `advisor_reviewing_changed` (omp 19.9.2)
+    // joins them: Kabmo renders no advisor roster.
     case 'cache_warming_start':
     case 'cache_warming_end':
     case 'retry_fallback_applied':
@@ -91,6 +92,7 @@ export function foldTransportFrame(data: OmpAgentEvent, host: TransportFrameHost
     case 'tool_stream_update':
     case 'advisor_yielded':
     case 'advisor_cost_changed':
+    case 'advisor_reviewing_changed':
     case 'queue_update':
     case 'config_update':
       return true;

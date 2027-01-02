@@ -17,9 +17,10 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { blobHashOf, extractToolImages, toolImageSrc } from './tool-images';
+import { blobHashOf, extractToolImages, toolImageFallbackSrc, toolImageSrc } from './tool-images';
 
 const HASH = 'a'.repeat(64);
+const ORIGINAL = 'b'.repeat(64);
 
 describe('extractToolImages', () => {
   test('reads a blob-ref image beside its text note', () => {
@@ -58,6 +59,44 @@ describe('extractToolImages', () => {
     expect(extractToolImages([{ type: 'image', data: '' }])).toEqual([]);
     expect(extractToolImages('not content')).toEqual([]);
     expect(extractToolImages(null)).toEqual([]);
+  });
+
+  test('reads the full-quality original and keeps the model copy as the fallback', () => {
+    const images = extractToolImages([{
+      type: 'image',
+      data: 'QUJD',
+      mimeType: 'image/webp',
+      original: `blob:sha256:${ORIGINAL}`,
+    }]);
+    expect(images).toEqual([{
+      mimeType: 'image/webp',
+      original: `blob:sha256:${ORIGINAL}`,
+      dataBase64: 'QUJD',
+    }]);
+    expect(toolImageSrc(images[0])).toBe(`/api/omp/blob?hash=${ORIGINAL}`);
+    expect(toolImageFallbackSrc(images[0])).toBe('data:image/webp;base64,QUJD');
+  });
+
+  test('reads an original over a shrunk blob ref and falls back to that ref', () => {
+    const images = extractToolImages([{
+      type: 'image',
+      data: `blob:sha256:${HASH}`,
+      mimeType: 'image/png',
+      original: `blob:sha256:${ORIGINAL}`,
+    }]);
+    expect(toolImageSrc(images[0])).toBe(`/api/omp/blob?hash=${ORIGINAL}`);
+    expect(toolImageFallbackSrc(images[0])).toBe(`/api/omp/blob?hash=${HASH}`);
+  });
+
+  test('ignores a malformed original instead of losing the model copy', () => {
+    const images = extractToolImages([{
+      type: 'image',
+      data: 'QUJD',
+      mimeType: 'image/png',
+      original: 'blob:sha256:short',
+    }]);
+    expect(images).toEqual([{ mimeType: 'image/png', dataBase64: 'QUJD' }]);
+    expect(toolImageFallbackSrc(images[0])).toBeNull();
   });
 
   test('a malformed blob ref falls back to the inline branch', () => {

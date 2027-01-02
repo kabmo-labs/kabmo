@@ -85,6 +85,10 @@ describe('isTuiOnlySlashCommand', () => {
       // omp 19.8.7 moved `/guided-goal` and `/loop` to text mode.
       '/guided-goal make auth safer',
       '/loop 3 fix the build',
+      // omp 19.9.2 gave `/tan` a text-mode RPC handler (`runTanCommand`) and
+      // `/plan-review` an RPC handler Kabmo rewrites to its own review action.
+      '/tan audit the queue',
+      '/plan-review',
     ]) {
       expect(isTuiOnlySlashCommand(command)).toBe(false);
     }
@@ -101,12 +105,13 @@ describe('isTuiOnlySlashCommand', () => {
     // Kabmo drives both through its own extension inside the child — `/plan`
     // gained a text-mode handle in 19.8.3 and `/goal` in 19.8.7, but Kabmo
     // rewrites both to its mode channel — so neither reaches the model as
-    // literal text. `plan-review` stays refused: it has no RPC counterpart.
+    // literal text. `/plan-review` moved out of the guard in 19.9.2 and the
+    // dispatcher rewrites it to the extension's review action.
     expect(isTuiOnlySlashCommand('/plan')).toBe(false);
     expect(isTuiOnlySlashCommand('/plan replace the queue')).toBe(false);
     expect(isTuiOnlySlashCommand('/goal')).toBe(false);
     expect(isTuiOnlySlashCommand('/goal Migrate the importer')).toBe(false);
-    expect(isTuiOnlySlashCommand('/plan-review')).toBe(true);
+    expect(isTuiOnlySlashCommand('/plan-review')).toBe(false);
   });
 
   test('does NOT refuse the UI commands Kabmo answers itself', () => {

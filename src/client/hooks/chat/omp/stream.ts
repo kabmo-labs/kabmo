@@ -35,7 +35,7 @@ import { sessionTopic } from '@/shared/lib/realtime/protocol';
 interface AgentTopicSnapshot {
   running?: boolean;
   busy?: boolean;
-  state?: { isStreaming?: boolean; isPromptRunning?: boolean };
+  state?: { isStreaming?: boolean; isPromptRunning?: boolean; paused?: boolean };
   pendingUiRequests?: ExtensionUiDialogRequest[];
 }
 
@@ -94,7 +94,12 @@ export function useOmpAgentStream({
       if (frame.kind === 'snapshot') {
         const snapshot = frame.payload as AgentTopicSnapshot | null;
         const callbacks = callbacksRef.current;
-        setState((prev) => ({ ...prev, connected: true }));
+        const paused = snapshot?.state?.paused;
+        setState((prev) => ({
+          ...prev,
+          connected: true,
+          ...(typeof paused === 'boolean' ? { paused } : {}),
+        }));
         callbacks?.onConnected?.();
         if (!snapshot?.running) return;
         const probe = snapshot.state;

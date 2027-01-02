@@ -5,7 +5,7 @@ import { useDeferredHighlightLines } from '@/client/hooks/code/deferred-highligh
 import { parseDirListing, parseNumberedCode } from '@/shared/lib/code/parser';
 import { getPaintableImageMimeType, SVG_MIME } from '@kabmo-labs/kabmo-fs/media/mime';
 import { buildFsRawUrl, isVirtualPath, stripReadSelector } from '@kabmo-labs/kabmo-fs/media/paths';
-import { toolImageSrc } from '@kabmo-labs/kabmo-omp/session-parse/tool-images';
+import { toolImageFallbackSrc, toolImageSrc } from '@kabmo-labs/kabmo-omp/session-parse/tool-images';
 import { MarkdownRenderer } from '@/client/components/common/MarkdownRenderer';
 import { xmlSectionsToHeadings } from '@/shared/lib/markdown/xml-sections';
 import type { ToolCallData } from '@kabmo-labs/kabmo-chat/contracts/chat';
@@ -64,8 +64,8 @@ export function Read({ tool, targetFilePath, output }: ReadPanelProps) {
   // no image at all.
   const resultImage = useMemo(() => {
     for (const image of tool?.images ?? []) {
-      const src = toolImageSrc(image);
-      if (src) return { src, name: cleanFetchPath || 'Image' };
+      const src = toolImageSrc(image), fallbackSrc = toolImageFallbackSrc(image);
+      if (src) return { src, ...(fallbackSrc ? { fallbackSrc } : {}), name: cleanFetchPath || 'Image' };
     }
     return null;
   }, [tool?.images, cleanFetchPath]);

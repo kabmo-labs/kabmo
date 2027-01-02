@@ -146,6 +146,38 @@ describe('useOmpAgent session-arrival probe', () => {
     expect(replayed).toEqual(['ask-1']);
   });
 
+  test('the arrival probe restores paused from the snapshot', async () => {
+    stubProbe({ running: true, state: { isStreaming: false, isPromptRunning: false, paused: true } });
+    const agent = mountAgent({});
+    await agent.render('omp-paused');
+    await settle();
+
+    expect(agent.handle().paused).toBe(true);
+    // Leaving the omp session clears the gate: a pending chat must not offer
+    // Resume for an agent it does not have.
+    await agent.render(null);
+    expect(agent.handle().paused).toBeUndefined();
+  });
+
+  test('setPaused posts set_paused and mirrors the resolved value', async () => {
+    let posted: unknown;
+    Reflect.set(globalThis, 'fetch', async (_input: unknown, init?: { method?: string; body?: string }) => {
+      if ((init?.method ?? 'GET') === 'POST') {
+        posted = init?.body ? JSON.parse(init.body) : undefined;
+        return new Response(JSON.stringify({ success: true, data: { paused: true } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ running: true, state: { paused: false } }), { status: 200 });
+    });
+    const agent = mountAgent({});
+    await agent.render('omp-pause-post');
+    await settle();
+    expect(agent.handle().paused).toBe(false);
+
+    await act(async () => { await agent.handle().setPaused(true); });
+    expect(posted).toEqual({ type: 'set_paused', paused: true });
+    expect(agent.handle().paused).toBe(true);
+  });
+
   test('a re-render with the SAME id does not re-probe', async () => {
     // The effect keys on the id, so an unrelated re-render must not re-ask the
     // server on every paint.

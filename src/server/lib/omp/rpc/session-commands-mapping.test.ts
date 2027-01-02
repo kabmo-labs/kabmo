@@ -66,6 +66,18 @@ describe('argument mapping', () => {
     ]);
   });
 
+  test('a typed /plan-review is rewritten to Kabmo\'s extension review action', async () => {
+    const h = makeHarness();
+    h.respond(() => ({ agentInvoked: false }));
+    await dispatchSessionCommand(h.host, { type: 'prompt', message: '/plan-review' });
+    h.respond(() => ({}));
+    await dispatchSessionCommand(h.host, { type: 'abort_and_prompt', message: '/plan-review' });
+    expect(h.calls).toEqual([
+      { type: 'prompt', message: '/kabmo-mode plan review' },
+      { type: 'abort_and_prompt', message: '/kabmo-mode plan review' },
+    ]);
+  });
+
   test('set_fast_mode only treats the literal true as enabled', async () => {
     const h = makeHarness();
     h.respond(() => ({}));

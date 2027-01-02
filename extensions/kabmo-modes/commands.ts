@@ -41,7 +41,7 @@ import {
   startGoalTurn,
   startGuidedGoal,
 } from './goal';
-import { decidePlan, installPlanProposal, republishParkedProposal } from './plan';
+import { decidePlan, installPlanProposal, republishParkedProposal, reviewLatestPlan } from './plan';
 
 /** Report an outcome through the notice channel, which is how Kabmo
  *  learns the new state without polling (the frame reaches it over the same
@@ -171,6 +171,11 @@ export async function dispatchPlan(
     const feedback = typeof payload.feedback === 'string' ? payload.feedback : '';
     const handled = await decidePlan(api, session, ctx, choice, feedback);
     if (!handled) emitModeError(ctx, 'plan', 'no plan is awaiting review');
+    return;
+  }
+  if (action === 'review') {
+    const outcome = await reviewLatestPlan(session, ctx);
+    if (!outcome.ok) emitModeError(ctx, 'plan', outcome.error);
     return;
   }
   if (action === 'republish') {

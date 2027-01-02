@@ -27,6 +27,8 @@ export interface WebStateHost {
   continuationGraceUntil: number;
   bashRunning: boolean;
   fastModeEnabled: boolean;
+  /** omp 19.9.2 pause gate; undefined until a build that reports it answers. */
+  paused?: boolean;
   isRunning(): boolean;
   /** Persist the identity omp reports, when the payload carries one. */
   adoptSessionIdentity(state: RpcSessionState): void;
@@ -35,6 +37,7 @@ export interface WebStateHost {
 export function buildWebState(host: WebStateHost, state: RpcSessionState): WebSessionState {
   host.streaming = state.isStreaming;
   host.compacting = state.isCompacting;
+  if (typeof state.paused === 'boolean') host.paused = state.paused;
   host.adoptSessionIdentity(state);
 
   const awaitingExpired = !host.awaitingAgentStart || Date.now() >= host.awaitingAgentStartDeadline;
@@ -88,6 +91,7 @@ export function buildWebState(host: WebStateHost, state: RpcSessionState): WebSe
     thinkingLevel: state.thinkingLevel ?? 'off',
     fastModeEnabled: state.fastModeEnabled ?? state.fastMode ?? host.fastModeEnabled,
     fastModeActive: state.fastModeActive,
+    ...(typeof state.paused === 'boolean' ? { paused: state.paused } : {}),
     slowModeSupported: state.slowModeSupported,
     slowModeEnabled: state.slowModeEnabled,
     slowModeScope: state.slowModeScope,

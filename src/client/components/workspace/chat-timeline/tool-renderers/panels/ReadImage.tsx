@@ -14,18 +14,23 @@
  * shell for this card is how two previews drift apart.
  */
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ImageFullscreen } from '@/client/components/common/image-viewer/fullscreen';
 
 interface ReadImageProps {
   /** Raw-byte URL the result carries, or the raw-file route for the path fallback. */
   src: string;
+  /** URL of the model copy when `src` is omp's full-quality `original` blob. */
+  fallbackSrc?: string;
   /** The file's name, used as the `alt`, the dialog's label and the title. */
   name: string;
 }
 
-export function ReadImage({ src, name }: ReadImageProps) {
+export function ReadImage({ src, fallbackSrc, name }: ReadImageProps) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+  const displaySrc = failed && fallbackSrc ? fallbackSrc : src;
 
   return (
     <>
@@ -38,14 +43,15 @@ export function ReadImage({ src, name }: ReadImageProps) {
           className="group flex max-h-80 w-full cursor-pointer items-center justify-center overflow-auto bg-canvas/60 p-3"
         >
           <img
-            src={src}
+            src={displaySrc}
             alt={name}
+            onError={() => { if (fallbackSrc) setFailed(true); }}
             className="max-h-72 max-w-full object-contain transition-opacity group-hover:opacity-90"
           />
         </button>
       </div>
 
-      {open && <ImageFullscreen src={src} name={name} onClose={() => setOpen(false)} />}
+      {open && <ImageFullscreen src={displaySrc} name={name} onClose={() => setOpen(false)} />}
     </>
   );
 }

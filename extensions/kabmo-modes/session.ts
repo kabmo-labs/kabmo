@@ -88,7 +88,7 @@ export interface ExtensionCtx {
   };
   cwd?: string;
   /** The session's `local://` root mapping, needed to read a plan artifact. */
-  localProtocolOptions?: unknown;
+  localProtocolOptions?: { getArtifactsDir?: () => string | null; getSessionId?: () => string | null };
   /** Start a new session (command context only). */
   newSession?(options?: { parentSession?: string }): Promise<{ cancelled: boolean }>;
   /** Compact the session context (command context only). */

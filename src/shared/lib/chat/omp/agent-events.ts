@@ -276,6 +276,12 @@ export function foldAgentEvent(data: OmpAgentEvent, deps: OmpAgentFoldDeps): voi
       break;
     }
 
+    // omp 19.9.2: the user pause gate went on or off (from this tab or
+    // another). The composer's Pause/Resume control reads this state.
+    case 'paused_changed':
+      deps.setState((prev) => (prev.paused === (data.paused === true) ? prev : { ...prev, paused: data.paused === true }));
+      break;
+
     case 'model_changed':
       callbacks?.onModelChanged?.();
       break;

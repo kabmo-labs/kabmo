@@ -122,4 +122,23 @@ describe('session mode commands', () => {
     await dispatchSessionCommand(h.host, { type: 'set_cache_warming', mode: 'off' });
     expect(h.calls).toEqual([{ type: 'set_cache_warming', mode: 'off' }]);
   });
+
+  test('set_paused requires a boolean and mirrors the child answer', async () => {
+    const h = makeHarness();
+    expect(String(await rejectionOf(dispatchSessionCommand(h.host, { type: 'set_paused' })))).toContain(
+      'set_paused requires a boolean paused',
+    );
+    expect(String(await rejectionOf(dispatchSessionCommand(h.host, { type: 'set_paused', paused: 'yes' })))).toContain(
+      'set_paused requires a boolean paused',
+    );
+    h.respond((command) => ({ paused: command.paused }));
+    expect(await dispatchSessionCommand(h.host, { type: 'set_paused', paused: true })).toEqual({ paused: true });
+    expect(h.host.paused).toBe(true);
+    expect(await dispatchSessionCommand(h.host, { type: 'set_paused', paused: false })).toEqual({ paused: false });
+    expect(h.host.paused).toBe(false);
+    expect(h.calls).toEqual([
+      { type: 'set_paused', paused: true },
+      { type: 'set_paused', paused: false },
+    ]);
+  });
 });

@@ -83,6 +83,12 @@ describe('GeneratingIndicator identity', () => {
     expect(el.textContent).not.toContain('Loading');
   });
 
+  test('a paused run reads Paused and stops the rotating dots', async () => {
+    const el = await mount({ modelName: 'DeepSeek V4 Flash', paused: true });
+    expect(el.textContent).toContain('Paused');
+    expect(el.querySelector('.dot-anim-1')).toBeNull();
+  });
+
   test('a provider-only identity still names the run', async () => {
     const el = await mount({ provider: 'kenari' });
     expect(el.textContent).toContain('Kenari');

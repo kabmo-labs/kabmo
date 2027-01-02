@@ -19,7 +19,10 @@
  * reloaded client was not attached to, and omp never re-delivers the frame.
  */
 
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { dispatchGoal, dispatchPlan } from './commands';
 import { awaitParkedProposal, installPlanProposal } from './plan';
 import {
@@ -141,6 +144,12 @@ const GOAL: GoalRecord = {
   updatedAt: 0,
 };
 
+const roots: string[] = [];
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+});
+
 beforeEach(() => {
   // The parked proposal is module-level state; clear it through the extension's
   // own teardown so one test cannot leak a review into the next.
@@ -255,6 +264,47 @@ describe('plan/goal mutual exclusion', () => {
     // Nothing was created, so the composer's Goal button stays off instead of
     // showing a goal the child refused to start.
     expect(h.session.getGoalModeState?.()).toBeUndefined();
+  });
+});
+
+describe('review', () => {
+  test('refuses outside plan mode', async () => {
+    const h = harness();
+    await dispatchPlan(h.api, h.session, h.ctx, 'review', '');
+    expect(refusalReasons(h)).toEqual(['Plan mode is not active.']);
+  });
+
+  test('opens the newest plan file with no parked propose to settle', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'kabmo-plan-review-'));
+    roots.push(root);
+    await mkdir(path.join(root, 'local'), { recursive: true });
+    await Bun.write(path.join(root, 'local', 'old-plan.md'), '# Old plan\n');
+    await Bun.write(path.join(root, 'local', 'migrate-importer-plan.md'), '# Migrate importer\n\nSteps.\n');
+    const h = harness();
+    h.setPlan(true);
+    h.ctx.localProtocolOptions = { getArtifactsDir: () => root };
+
+    await dispatchPlan(h.api, h.session, h.ctx, 'review', '');
+    const marker = h.notices.find((notice) => notice.startsWith(KABMO_PLAN_PROPOSAL_MARKER));
+    expect(marker).toBeDefined();
+    const payload = JSON.parse((marker as string).slice(KABMO_PLAN_PROPOSAL_MARKER.length)) as {
+      title: string;
+      planFilePath: string;
+      planContent: string;
+    };
+    expect(payload).toMatchObject({
+      title: 'migrate importer',
+      planFilePath: 'local://migrate-importer-plan.md',
+      planContent: '# Migrate importer\n\nSteps.\n',
+    });
+  });
+
+  test('refuses while the agent is streaming', async () => {
+    const h = harness();
+    h.setPlan(true);
+    h.session.isStreaming = true;
+    await dispatchPlan(h.api, h.session, h.ctx, 'review', '');
+    expect(refusalReasons(h)[0]).toContain('agent is working');
   });
 });
 

@@ -50,7 +50,13 @@ export interface RpcSessionState {
   computerActive?: boolean;
   dictationAvailable?: boolean;
   advisorEnabled?: boolean;
-  advisors?: Array<{ name: string; status: string; model?: { provider: string; id: string } }>;
+  advisors?: Array<{ name: string; status: string; model?: { provider: string; id: string }; reviewing?: boolean }>;
+  /** omp 19.9.2: configured sleep prevention for running turns. Kabmo reads
+   *  `power.sleepPrevention` through the settings schema, not this snapshot. */
+  sleepPrevention?: 'off' | 'idle' | 'display' | 'system';
+  /** omp 19.9.2: whether the user pause gate (`set_paused`) is engaged.
+   *  Absent on older builds. */
+  paused?: boolean;
   /** `/slow` is offered only where the provider has a low-priority tier. */
   slowModeSupported?: boolean;
   slowModeEnabled?: boolean;
@@ -87,6 +93,8 @@ export interface WebSessionState {
   thinkingLevel: string;
   fastModeEnabled: boolean;
   fastModeActive?: boolean;
+  /** omp 19.9.2: the user pause gate; absent on older builds. */
+  paused?: boolean;
   slowModeSupported?: boolean;
   slowModeEnabled?: boolean;
   slowModeScope?: 'session' | 'global';
@@ -253,6 +261,9 @@ export const OBSERVER_ONLY_COMMANDS = new Set(['get_subagents', 'get_subagent_me
 export const LIVE_RUN_COMMANDS: Record<string, true> = {
   abort: true,
   force_reset: true,
+  // omp 19.9.2: the user pause gate is process-local like a stop — spawning a
+  // child just to pause it would resume the file for a control that names no work.
+  set_paused: true,
 };
 
 /**

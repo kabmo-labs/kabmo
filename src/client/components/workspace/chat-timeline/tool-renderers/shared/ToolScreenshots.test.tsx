@@ -90,6 +90,15 @@ describe('ToolScreenshots', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
+  test('prefers the full-quality original and falls back to the model copy on error', () => {
+    const original = 'b'.repeat(64);
+    const root = mount([{ mimeType: 'image/png', original: `blob:sha256:${original}`, dataBase64: 'AAAA' }]);
+    const img = root.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe(`/api/omp/blob?hash=${original}`);
+    act(() => { img.dispatchEvent(new window.Event('error')); });
+    expect(img.getAttribute('src')).toBe(INLINE_SRC);
+  });
+
   test('one picture is a plain thumbnail, with no carousel chrome', () => {
     const root = mount([BLOB_IMAGE]);
     expect(root.querySelector('[aria-label="Next screenshot"]')).toBeNull();

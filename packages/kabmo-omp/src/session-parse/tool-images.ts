@@ -64,13 +64,17 @@ export function extractToolImages(content: unknown): ToolImageRef[] {
   const images: ToolImageRef[] = [];
   for (const block of blocks) {
     if (!isRecord(block)) continue;
-    const { type, data, mimeType } = block;
+    const { type, data, mimeType, original } = block;
     if (type !== 'image' || typeof data !== 'string' || !data) continue;
     const mime = typeof mimeType === 'string' && mimeType ? mimeType : 'image/png';
+    // omp 19.9.2 keeps the full-quality picture behind `original` when `data`
+    // was shrunk/re-encoded for the model: show that to the reader, keeping the
+    // model copy as the fallback when the original blob is gone.
+    const fullQuality = typeof original === 'string' && blobHashOf(original) ? original : undefined;
     if (blobHashOf(data)) {
-      images.push({ mimeType: mime, blobRef: data });
+      images.push({ mimeType: mime, ...(fullQuality ? { original: fullQuality } : {}), blobRef: data });
     } else {
-      images.push({ mimeType: mime, dataBase64: data });
+      images.push({ mimeType: mime, ...(fullQuality ? { original: fullQuality } : {}), dataBase64: data });
     }
   }
   return images;
@@ -87,6 +91,10 @@ export function extractToolImages(content: unknown): ToolImageRef[] {
  * the browser can paint, so it becomes a data URL.
  */
 export function toolImageSrc(image: ToolImageRef): string | null {
+  if (image.original) {
+    const hash = blobHashOf(image.original);
+    if (hash) return `/api/omp/blob?hash=${hash}`;
+  }
   if (image.blobRef) {
     const hash = blobHashOf(image.blobRef);
     return hash ? `/api/omp/blob?hash=${hash}` : null;
@@ -94,5 +102,17 @@ export function toolImageSrc(image: ToolImageRef): string | null {
   if (image.dataBase64) {
     return `data:${image.mimeType};base64,${image.dataBase64}`;
   }
+  return null;
+}
+
+/** The model copy's URL, for an `<img>` whose `original` blob failed to load.
+ *  Null when the image has no separate fallback or the primary is already it. */
+export function toolImageFallbackSrc(image: ToolImageRef): string | null {
+  if (!image.original || !blobHashOf(image.original)) return null;
+  if (image.blobRef) {
+    const hash = blobHashOf(image.blobRef);
+    return hash ? `/api/omp/blob?hash=${hash}` : null;
+  }
+  if (image.dataBase64) return `data:${image.mimeType};base64,${image.dataBase64}`;
   return null;
 }

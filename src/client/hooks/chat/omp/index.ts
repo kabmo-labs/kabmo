@@ -6,6 +6,7 @@ import { type ToolResultRecord, useOmpAgentStream } from '@/client/hooks/chat/om
 import { useOmpPromptSender } from '@/client/hooks/chat/omp/prompt-send';
 import { stopAgentSession } from '@/shared/lib/chat/omp/abort';
 import { isRunSwitch } from '@/client/hooks/chat/omp/run-switch';
+import { postAgentCommand } from '@/client/hooks/chat/timeline/agent-command';
 
 /**
  * Client-side cap on a steer request, above the server's own `STEER_ACK_TIMEOUT_MS`
@@ -91,7 +92,10 @@ export function useOmpAgent(
   const preparedSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      setState((prev) => (prev.paused === undefined ? prev : { ...prev, paused: undefined }));
+      return;
+    }
     // A spawn adoption, or a send that began with no `?sessionId=` at all, is
     // the SAME conversation under a new id — see `run-switch.ts` for why the
     // stream attachment is the evidence, and for what breaks when this is read
@@ -106,6 +110,9 @@ export function useOmpAgent(
     // `ask.e2e.ts`: `/^Yes\b/` matched no button at all).
     const previous = preparedSessionRef.current;
     preparedSessionRef.current = sessionId;
+    if (previous !== sessionId) {
+      setState((prev) => (prev.paused === undefined ? prev : { ...prev, paused: undefined }));
+    }
     if (isRunSwitch({ previous, sessionId, attached: attachedSession() })) {
       // Session changed: drop the previous session's tool results. The refs are
       // empty on a genuine first mount, so this cannot disturb a resumed
@@ -130,11 +137,16 @@ export function useOmpAgent(
         running?: boolean;
         /** Set when the server answered from local flags, not a get_state RPC. */
         busy?: boolean;
-        state?: { isStreaming?: boolean; isPromptRunning?: boolean };
+        state?: { isStreaming?: boolean; isPromptRunning?: boolean; paused?: boolean };
         pendingUiRequests?: ExtensionUiDialogRequest[];
       } | null) => {
-        if (cancelled || !data?.running) return;
-        const probe = data.state;
+        if (cancelled) return;
+        const probe = data?.state;
+        const paused = probe?.paused;
+        if (typeof paused === 'boolean') {
+          setState((prev) => (prev.paused === paused ? prev : { ...prev, paused }));
+        }
+        if (!data?.running) return;
         // Attach when there is anything live to receive: a run, or work a probe
         // would queue behind (a subagent, an unanswered dialog). Attaching is
         // how this tab starts receiving that session's frames.
@@ -167,6 +179,17 @@ export function useOmpAgent(
   // Prompt delivery (warm-up + stream attach + the dispatch-time sidebar
   // signal) lives in its own module so this hook stays under the size ceiling.
   const { sendPrompt, sendNewPrompt } = useOmpPromptSender({ sessionIdRef, connect, setState });
+
+  /** omp 19.9.2: engage or release the process-wide user pause gate. */
+  const setPaused = useCallback(async (paused: boolean): Promise<{ ok: boolean; error?: string }> => {
+    const sid = sessionIdRef.current;
+    if (!sid) return { ok: false, error: 'No live session' };
+    const answer = await postAgentCommand<{ paused?: boolean }>(sid, { type: 'set_paused', paused });
+    if (!answer.ok) return { ok: false, error: answer.error ?? 'The agent refused the pause change.' };
+    const resolved = answer.data?.paused;
+    setState((prev) => ({ ...prev, paused: typeof resolved === 'boolean' ? resolved : paused }));
+    return { ok: true };
+  }, []);
 
   /** Abort the running agent turn. */
   const abort = useCallback(async () => {
@@ -285,6 +308,7 @@ export function useOmpAgent(
     sendNewPrompt,
     steerOmpRun,
     abort,
+    setPaused,
     setModel,
     setThinkingLevel,
     respondToExtensionUi,

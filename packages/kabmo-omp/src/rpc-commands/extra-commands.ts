@@ -41,6 +41,8 @@ export const EXTRA_COMMAND_TYPES: Record<string, true> = {
   export_html: true,
   set_slow_mode: true,
   set_cache_warming: true,
+  // omp 19.9.2 pause gate. `paused_changed` mirrors the same change back.
+  set_paused: true,
 };
 
 export async function dispatchExtraCommand(
@@ -129,6 +131,17 @@ export async function dispatchExtraCommand(
       const mode = typeof command.mode === 'string' ? command.mode : undefined;
       if (!mode) throw new Error('set_cache_warming requires a mode');
       return host.proc.sendCommand({ type: 'set_cache_warming', mode }, LOCAL_TIMEOUT_MS);
+    }
+
+    case 'set_paused': {
+      if (typeof command.paused !== 'boolean') throw new Error('set_paused requires a boolean paused');
+      const result = await host.proc.sendCommand<{ paused?: boolean }>(
+        { type: 'set_paused', paused: command.paused },
+        LOCAL_TIMEOUT_MS,
+      );
+      const paused = typeof result?.paused === 'boolean' ? result.paused : command.paused;
+      host.paused = paused;
+      return { paused };
     }
 
     default:

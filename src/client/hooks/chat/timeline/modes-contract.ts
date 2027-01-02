@@ -47,6 +47,9 @@ export interface ChatTimelineModes {
   /** True while a mode command is in flight; the toggle shows a pending state
    *  rather than flipping optimistically and snapping back. */
   pending: boolean;
+  /** omp 19.9.2 user pause gate, merged by `useComposerModes` from the agent. */
+  paused?: boolean;
+  onTogglePause?: () => void;
   /** omp refuses to enter one mode while the other is active, so Plan is not
    *  offered while Goal is on — a button whose only outcome is a refusal is
    *  worse than an absent one. The child enforces the same rule, because this

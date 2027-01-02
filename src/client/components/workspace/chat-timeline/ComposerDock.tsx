@@ -149,6 +149,7 @@ export function ComposerDock({
           provider={provider}
           providerNames={providerNames}
           {...(harness ? { harness } : {})}
+          {...(modes?.paused !== undefined ? { paused: modes.paused } : {})}
         />
       )}
       {heldWait && (

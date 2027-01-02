@@ -17,8 +17,10 @@
  * unit: a caller that wants one always wants the other.
  */
 
+import { useCallback } from 'preact/hooks';
 import type { ChatTimelineModes } from '@/client/hooks/chat/timeline/modes';
 import { useHarnesses } from '@/client/hooks/models/use-harnesses';
+import type { OmpAgentHandle } from '@/shared/types';
 import type { PlanReviewState } from '@/client/hooks/chat/timeline/plan-review';
 import { useChatTimelineModes } from '@/client/hooks/chat/timeline/modes';
 import { usePlanReview } from '@/client/hooks/chat/timeline/plan-review';
@@ -28,7 +30,12 @@ export interface ComposerModesHandle {
   planReview: PlanReviewState;
 }
 
-export function useComposerModes(sessionId: string | null, harness?: string | null): ComposerModesHandle {
+export function useComposerModes(
+  sessionId: string | null,
+  harness?: string | null,
+  ompAgent?: Pick<OmpAgentHandle, 'paused' | 'setPaused'>,
+  reportActionError?: (message: string) => void,
+): ComposerModesHandle {
   // The harness's PROBE is what says whether it has a `plan` mode at all: the
   // mode list is the agent's own, and a non-omp agent has no `/kabmo-mode`
   // extension to fall back on.
@@ -46,8 +53,14 @@ export function useComposerModes(sessionId: string | null, harness?: string | nu
     ...(modeChoices ? { modeChoices } : {}),
     ...(modeChoices && probe?.currentMode ? { modeCurrent: probe.currentMode } : {}),
   });
+  const paused = ompAgent?.paused;
+  const togglePaused = useCallback(async () => {
+    if (!ompAgent || paused === undefined) return;
+    const result = await ompAgent.setPaused(!paused);
+    if (!result.ok) reportActionError?.(result.error ?? 'The agent refused the pause change.');
+  }, [ompAgent, paused, reportActionError]);
   return {
-    modes,
+    modes: { ...modes, ...(paused !== undefined ? { paused, onTogglePause: togglePaused } : {}) },
     // The republish probe is a PLAN-MODE question: a proposal can only be
     // parked by that path, so a chat outside plan mode must not dispatch it.
     planReview: usePlanReview(sessionId, modes.plan),

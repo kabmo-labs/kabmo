@@ -158,6 +158,18 @@ describe('useOmpAgentStream over the session topic', () => {
     probe.server.stop();
   });
 
+  test('a snapshot carries the pause gate into agent state', async () => {
+    const probe = await mountStream({
+      running: true,
+      state: { isStreaming: false, isPromptRunning: false, paused: true },
+    });
+    await act(async () => { probe.api().connect('s1'); });
+    await settleTopic(probe.server, sessionTopic('s1'));
+
+    expect(probe.state().paused).toBe(true);
+    probe.server.stop();
+  });
+
   test('a finished snapshot reattaches without resuming', async () => {
     const probe = await mountStream({ running: true, state: { isStreaming: false, isPromptRunning: false } });
     await act(async () => { probe.api().connect('s1'); });

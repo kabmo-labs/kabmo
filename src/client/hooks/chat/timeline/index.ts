@@ -202,7 +202,7 @@ export function useChatTimeline({
     () => resolveSessionHarness(folders, sessionId, harnessPick).harness,
     [folders, sessionId, harnessPick],
   );
-  const { modes, planReview } = useComposerModes(sessionId, chatHarness);
+  const { modes, planReview } = useComposerModes(sessionId, chatHarness, ompAgent, reportActionError);
 
   // Access control, remembered PER HARNESS (a pick made for one agent must not
   // follow the operator onto another). The tier is INERT when the agent brings

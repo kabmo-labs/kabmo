@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { goalCommandPrompt, modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection, planCommandPrompt } from './request';
+import { goalCommandPrompt, modeCommandPrompt, modeEnvValue, parseModeRequest, parseModeSelection, planCommandPrompt, planReviewCommandPrompt } from './request';
 
 describe('parseModeRequest', () => {
   test('accepts a well-formed request', () => {
@@ -70,6 +70,21 @@ describe('planCommandPrompt', () => {
     expect(planCommandPrompt('/planning')).toBeNull();
     expect(planCommandPrompt('/plan-review')).toBeNull();
     expect(planCommandPrompt('/kabmo-mode plan on')).toBeNull();
+  });
+});
+
+describe('planReviewCommandPrompt', () => {
+  test('rewrites a typed /plan-review to the extension review action', () => {
+    expect(planReviewCommandPrompt('/plan-review')).toBe('/kabmo-mode plan review');
+    expect(planReviewCommandPrompt('  /PLAN-REVIEW')).toBe('/kabmo-mode plan review');
+    expect(planReviewCommandPrompt('/plan-review:foo')).toBe('/kabmo-mode plan review');
+  });
+
+  test('leaves every other prompt alone', () => {
+    expect(planReviewCommandPrompt('review the plan')).toBeNull();
+    expect(planReviewCommandPrompt('/plan-reviewer')).toBeNull();
+    expect(planReviewCommandPrompt('/plan-reviewing')).toBeNull();
+    expect(planReviewCommandPrompt('/plan')).toBeNull();
   });
 });
 

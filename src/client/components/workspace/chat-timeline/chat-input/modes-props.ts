@@ -38,6 +38,10 @@ export interface ComposerModes {
   /** Cancel the armed goal. */
   disarmGoal: () => void;
   pending: boolean;
+  /** omp 19.9.2 user pause gate; `undefined` when no omp child reports it. */
+  paused?: boolean;
+  /** Toggle the pause gate. Present exactly when `paused` is defined. */
+  onTogglePause?: () => void;
   /** Plan is hidden while Goal is on: omp refuses to enter one mode while the
    *  other is active, so offering both would present a button whose only
    *  outcome is a refusal. */
