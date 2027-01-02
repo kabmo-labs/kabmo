@@ -6,7 +6,7 @@ import android.content.ComponentCallbacks2
  * What the shell gives back for each `onTrimMemory` level.
  *
  * The console is one WebView holding a long transcript, a code editor and up to
- * eight xterm buffers, so its renderer is the largest allocation on the device —
+ * eight terminal buffers, so its renderer is the largest allocation on the device —
  * and Android reclaims a background app by killing the process, which is what
  * "Kabmo restarts when I come back to it" looks like from the outside. Acting on
  * the level the platform sends is the only lever the shell has.

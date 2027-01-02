@@ -195,7 +195,7 @@ verbatim.
 ## Memory while minimised
 
 The console is one WebView2 holding a long transcript, a code editor and up to
-eight xterm buffers, so its renderer is the largest thing the shell owns. Measured
+eight terminal buffers, so its renderer is the largest thing the shell owns. Measured
 on the WebKit builds of this same page: 817 MB of physical footprint for one long
 session, of which the JS heap was 12.6 MB — the rest is the render tree and
 graphics layers, which no page-level collection can return.

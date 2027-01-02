@@ -7,7 +7,7 @@
  * When WebKitGTK should treat the process as under memory pressure.
  *
  * The console is one WebView holding a long transcript, a code editor and up to
- * eight xterm buffers, so its web process is the largest thing the shell owns.
+ * eight terminal buffers, so its web process is the largest thing the shell owns.
  * Measured on the WebKit builds of this same console (the macOS shell, same
  * engine family): 817 MB of physical footprint for one long session, of which the
  * JS heap was 12.6 MB — the rest is the render tree and graphics layers, which no

@@ -295,7 +295,7 @@ class MainActivity : Activity() {
      * Give memory back when the system asks for it.
      *
      * The console is a single WebView holding a long transcript, a code editor
-     * and up to eight xterm buffers, so the renderer is the largest allocation on
+     * and up to eight terminal buffers, so the renderer is the largest allocation on
      * the device — and Android reclaims a background app by killing the process,
      * which is what "Kabmo restarts when I come back to it" looks like from the
      * outside. `TrimPolicy` owns the mapping (tested without a device); this is

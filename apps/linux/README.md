@@ -458,8 +458,8 @@ memory a page-level collection can return (see `src/memory.rs`).
   `servers.json`. A CI job would need a compositor plus `xdotool`; a shell without
   a window manager cannot move anything at all, because `begin_move_drag` is a
   window-manager operation.
-- **WebGL in WebKitGTK is the least predictable of the three engines.** The
-  terminal (`@xterm/addon-webgl`), Shiki and mermaid all work, but a driver
+- **Canvas and WebGL in WebKitGTK are the least predictable of the three engines.** The
+  terminal (ghostty-web, Canvas 2D), Shiki and mermaid all work, but a driver
   without hardware acceleration falls back to software rendering. That is the
   risk `docs/milestones/M10-packaging-and-shells.md` names for this platform, and it is
   why the shell does not bundle a second engine.

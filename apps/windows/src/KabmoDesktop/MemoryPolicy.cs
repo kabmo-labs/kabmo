@@ -7,7 +7,7 @@
  * What the webview's memory target should be, given what the window is doing.
  *
  * The console is a single WebView2 holding a long transcript, a code editor and
- * up to eight xterm buffers, so its renderer is the largest thing the shell
+ * up to eight terminal buffers, so its renderer is the largest thing the shell
  * owns. Measured on the WebKit builds of this same console (macOS shell, same
  * page): 817 MB of physical footprint for one long session, of which the JS heap
  * was 12.6 MB — the rest is the render tree and graphics layers, which the shell

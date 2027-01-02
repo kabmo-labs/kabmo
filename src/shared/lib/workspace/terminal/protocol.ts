@@ -15,8 +15,8 @@
  *   is unambiguous on both ends.
  * - **binary** frames are raw PTY bytes in both directions. Keystrokes are
  *   never JSON-escaped, so `\x03`, `\x1b[A` and paste payloads reach the shell
- *   byte-for-byte, and output is written straight into xterm without a decode
- *   step in between.
+ *   byte-for-byte, and output is written straight into the terminal renderer
+ *   without a decode step in between.
  *
  * The first binary frame after `ready` is the retained scrollback (it may be
  * empty); everything after it is live output.

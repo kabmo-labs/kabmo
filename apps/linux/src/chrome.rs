@@ -92,7 +92,7 @@ pub fn build_view() -> WebView {
         .build();
     let mut context_builder = WebContext::builder().website_data_manager(&manager);
     // Tell the web process when to trim instead of hoping it notices. The console
-    // holds a long transcript, an editor and up to eight xterm buffers in one
+    // holds a long transcript, an editor and up to eight terminal buffers in one
     // renderer — measured 817 MB of physical footprint for one long session on
     // this engine family, against a 12.6 MB JS heap — and none of that is memory a
     // page-level collection can return. `PressurePolicy` owns the numbers and why
