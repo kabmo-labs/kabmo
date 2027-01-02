@@ -5,6 +5,12 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.5.0...kabmo-chat/v1.6.0) — 2027-01-02
+
+### Added
+
+* **omp:** adopt omp 19.9.2 pause, plan review and full-quality tool images ([04bd577](https://github.com/kabmo-labs/kabmo/commit/04bd5774ba95f9a5173c7f4e29a3d28880b965eb)) (thanks [@rajebdev](https://github.com/rajebdev))
+
 ## [1.5.0](https://github.com/kabmo-labs/kabmo/compare/kabmo-chat/v1.4.0...kabmo-chat/v1.5.0) — 2026-12-16
 
 ### Added
