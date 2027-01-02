@@ -48,13 +48,17 @@ export interface CadenceBucket {
   byProvider: Record<string, { cost: number; tokens: number }>;
 }
 
-export function bucketDays(days: readonly UsageDayRow[], granularity: BucketGranularity): CadenceBucket[] {
+export function bucketDays(
+  days: readonly UsageDayRow[],
+  granularity: BucketGranularity,
+  now: number = Date.now(),
+): CadenceBucket[] {
   const buckets = new Map<string, CadenceBucket>();
   for (const day of days) {
     const key = bucketKey(day.day, granularity);
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = { key, label: bucketLabel(key, granularity), cost: 0, tokens: 0, byProvider: {} };
+      bucket = { key, label: bucketLabel(key, granularity, now), cost: 0, tokens: 0, byProvider: {} };
       buckets.set(key, bucket);
     }
     bucket.cost += day.cost;
@@ -70,8 +74,12 @@ export function bucketDays(days: readonly UsageDayRow[], granularity: BucketGran
 }
 
 /** Flat series for the single-line chart. */
-export function chartSeries(days: readonly UsageDayRow[], granularity: BucketGranularity): ChartSeriesPoint[] {
-  return bucketDays(days, granularity).map((bucket) => ({
+export function chartSeries(
+  days: readonly UsageDayRow[],
+  granularity: BucketGranularity,
+  now: number = Date.now(),
+): ChartSeriesPoint[] {
+  return bucketDays(days, granularity, now).map((bucket) => ({
     label: bucket.label,
     cost: bucket.cost,
     tokens: bucket.tokens,
@@ -160,8 +168,9 @@ export function dayRows(
   granularity: BucketGranularity,
   totalCost: number,
   window: DayWindow | null,
+  now: number = Date.now(),
 ): BreakdownViewRow[] {
-  const buckets = bucketDays(days, granularity);
+  const buckets = bucketDays(days, granularity, now);
   // One pass collects the counters `bucketDays` does not carry (turns and the
   // input split), so no bucket re-scans the day list.
   const extra = new Map<string, { records: number; cacheRead: number; input: number }>();
@@ -180,7 +189,7 @@ export function dayRows(
     const key = bucketKey(day, granularity);
     if (known.has(key)) continue;
     known.add(key);
-    buckets.push({ key, label: bucketLabel(key, granularity), cost: 0, tokens: 0, byProvider: {} });
+    buckets.push({ key, label: bucketLabel(key, granularity, now), cost: 0, tokens: 0, byProvider: {} });
   }
   return [...buckets]
     .sort((a, b) => compareDayKeys(a.key, b.key))
@@ -228,13 +237,14 @@ export function breakdownRows(
   },
   granularity: BucketGranularity,
   window: DayWindow | null,
+  now: number = Date.now(),
 ): BreakdownViewRow[] {
   switch (tab) {
     case 'provider':
     case 'model':
       return providerModelRows(payload.providers, payload.totals.cost);
     case 'day':
-      return dayRows(payload.days, granularity, payload.totals.cost, window);
+      return dayRows(payload.days, granularity, payload.totals.cost, window, now);
     case 'project':
       return projectRows(payload.projects, payload.totals.cost);
   }

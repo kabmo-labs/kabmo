@@ -193,9 +193,9 @@ describe('bucketKey', () => {
   });
 
   test('bucket labels follow the granularity', () => {
-    expect(bucketLabel('2026-11', 'month')).toBe('Nov');
-    expect(bucketLabel('2025-11', 'month')).toBe('Nov 2025');
-    expect(bucketLabel('2026-11-02', 'week')).toBe('Nov 2');
+    expect(bucketLabel('2026-11', 'month', NOW)).toBe('Nov');
+    expect(bucketLabel('2025-11', 'month', NOW)).toBe('Nov 2025');
+    expect(bucketLabel('2026-11-02', 'week', NOW)).toBe('Nov 2');
   });
 
   test('day keys sort lexicographically', () => {

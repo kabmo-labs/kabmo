@@ -20,7 +20,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dispatchGoal, dispatchPlan } from './commands';
@@ -278,8 +278,14 @@ describe('review', () => {
     const root = await mkdtemp(path.join(tmpdir(), 'kabmo-plan-review-'));
     roots.push(root);
     await mkdir(path.join(root, 'local'), { recursive: true });
-    await Bun.write(path.join(root, 'local', 'old-plan.md'), '# Old plan\n');
-    await Bun.write(path.join(root, 'local', 'migrate-importer-plan.md'), '# Migrate importer\n\nSteps.\n');
+    const oldPlan = path.join(root, 'local', 'old-plan.md');
+    const newPlan = path.join(root, 'local', 'migrate-importer-plan.md');
+    await Bun.write(oldPlan, '# Old plan\n');
+    await Bun.write(newPlan, '# Migrate importer\n\nSteps.\n');
+    // Two writes can land in the same filesystem clock tick; `/plan-review`
+    // orders by mtime, so pin the difference instead of relying on timing.
+    await utimes(oldPlan, new Date(2026, 0, 1), new Date(2026, 0, 1));
+    await utimes(newPlan, new Date(2026, 0, 2), new Date(2026, 0, 2));
     const h = harness();
     h.setPlan(true);
     h.ctx.localProtocolOptions = { getArtifactsDir: () => root };

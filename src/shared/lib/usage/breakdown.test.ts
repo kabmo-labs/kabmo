@@ -23,6 +23,9 @@ import {
 } from '@/shared/lib/usage/breakdown';
 import type { UsageDayRow, UsageProviderRow, UsageTotals } from '@/shared/types';
 
+/** The reference instant the month labels compare their year against. */
+const NOW = new Date(2026, 10, 3, 12).getTime();
+
 const counters = (cost: number, tokens: number, records = 1, cacheRead = 0, input = 0) => ({
   cost, tokens, input, output: tokens - input - cacheRead, cacheRead, cacheWrite: 0,
   reasoning: 0, cacheReadCost: cost * 0.1, records, unpriced: 0,
@@ -76,7 +79,7 @@ describe('bucketDays', () => {
   });
 
   test('a month keeps one bucket per month, ordered', () => {
-    const buckets = bucketDays(days, 'month');
+    const buckets = bucketDays(days, 'month', NOW);
     expect(buckets.map((bucket) => bucket.label)).toEqual(['Oct', 'Nov']);
     expect(buckets[1].cost).toBe(7);
   });
@@ -165,6 +168,7 @@ describe('dayRows', () => {
       'month',
       3,
       { from: '2026-06-24', to: '2026-08-02' },
+      NOW,
     );
     expect(rows.map((row) => row.label)).toEqual(['Jun', 'Jul', 'Aug']);
     expect(rows[1].cost).toBe(0);

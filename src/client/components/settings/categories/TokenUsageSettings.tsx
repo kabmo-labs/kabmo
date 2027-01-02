@@ -82,7 +82,12 @@ export function TokenUsageSettings({ settings: _settings, onUpdate: _onUpdate }:
       spanOfDays((payload?.days ?? []).map((row) => row.day)),
     [range, payload?.generatedAt, payload?.days, customFrom, customTo],
   );
-  const buckets = useMemo(() => bucketDays(payload?.days ?? [], granularity), [payload?.days, granularity]);
+  // The payload's own timestamp is the "now" the month labels compare against,
+  // the same instant the period window was computed from.
+  const buckets = useMemo(
+    () => bucketDays(payload?.days ?? [], granularity, payload?.generatedAt),
+    [payload?.days, payload?.generatedAt, granularity],
+  );
   const rows = useMemo(
     () =>
       payload
@@ -91,6 +96,7 @@ export function TokenUsageSettings({ settings: _settings, onUpdate: _onUpdate }:
             { totals, providers: payload.providers, days: payload.days, projects: payload.projects },
             granularity,
             window,
+            payload.generatedAt,
           )
         : [],
     [tab, payload, totals, granularity, window],

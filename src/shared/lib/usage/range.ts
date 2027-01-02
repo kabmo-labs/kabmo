@@ -141,12 +141,12 @@ export function bucketKey(dayKey: string, granularity: BucketGranularity): strin
 }
 
 /** Label for a bucket key, matching the granularity that produced it. */
-export function bucketLabel(key: string, granularity: BucketGranularity): string {
+export function bucketLabel(key: string, granularity: BucketGranularity, now: number = Date.now()): string {
   if (granularity === 'month') {
     const [year, month] = key.split('-');
     const label = MONTH_LABELS[Number(month) - 1] ?? key;
     const fullYear = Number(year);
-    return Number.isFinite(fullYear) && fullYear !== new Date().getFullYear() ? `${label} ${year}` : label;
+    return Number.isFinite(fullYear) && fullYear !== new Date(now).getFullYear() ? `${label} ${year}` : label;
   }
   return dayLabel(key);
 }
