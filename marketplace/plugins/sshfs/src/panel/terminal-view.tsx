@@ -4,22 +4,27 @@
  */
 
 /**
- * An SSH terminal: xterm in the panel, a shell channel on the mount, and an SSE
- * reader between them.
+ * An SSH terminal: ghostty-web in the panel, a shell channel on the mount, and
+ * an SSE reader between them.
  *
- * Output is never routed through the plugin's realtime topic. That topic hands
- * out one snapshot per publish, and terminal bytes between two publishes would
- * be lost silently — a terminal that drops output is worse than no terminal.
+ * Output is never routed through the plugin's realtime topic: a topic hands out
+ * one snapshot per publish, so bytes between two publishes would be lost.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useRpc } from '@kabmo-labs/kabmo-ui';
-import { Terminal } from '@xterm/xterm';
-import { FitAddon } from '@xterm/addon-fit';
-import type { ITheme } from '@xterm/xterm';
+import type * as GhosttyWeb from 'ghostty-web';
+import type { FitAddon, Ghostty, Terminal } from 'ghostty-web';
 import { Button } from '@kabmo-labs/kabmo-ui/components';
 import { ROUTES } from '../protocol';
 import { readTerminalStream, routeUrl } from './api';
+import {
+  currentTerminalTheme,
+  TERMINAL_FONT_FAMILY,
+  TERMINAL_FONT_SIZE,
+  TERMINAL_SCROLLBACK_BYTES,
+} from './terminal-theme';
+import { holdAcrossWrite, watchPointerPress } from './terminal-viewport';
 
 export interface TerminalViewProps {
   pluginId: string;
@@ -28,18 +33,18 @@ export interface TerminalViewProps {
 
 type Status = 'connecting' | 'open' | 'closed' | 'error';
 
-function currentTheme(): ITheme {
-  const style = getComputedStyle(document.documentElement);
-  const paper = style.getPropertyValue('--theme-paper').trim() || '#0b0b0b';
-  const ink = style.getPropertyValue('--theme-ink').trim() || '#e6e6e6';
-  const selection = style.getPropertyValue('--theme-ink-25').trim();
-  return {
-    background: paper,
-    foreground: ink,
-    cursor: ink,
-    cursorAccent: paper,
-    selectionBackground: selection || 'rgba(128,128,128,0.3)',
-  };
+type TerminalModule = typeof GhosttyWeb;
+
+interface MountedTerminal {
+  term: Terminal;
+  fit: FitAddon;
+}
+
+function disposeTerminal(mounted: MountedTerminal | null): void {
+  if (!mounted) return;
+  try {
+    mounted.term.dispose();
+  } catch {}
 }
 
 export function TerminalView(props: TerminalViewProps) {
@@ -55,85 +60,177 @@ export function TerminalView(props: TerminalViewProps) {
   const closeRpc = useRpc<{ sessionId: string }, { closed: boolean }>('terminal_close');
 
   useEffect(() => {
-    const win = globalThis.window;
-    if (!host.current) return;
-    const terminal = new Terminal({
-      fontFamily: 'var(--font-mono, ui-monospace, monospace)',
-      fontSize: 12,
-      cursorBlink: true,
-      scrollback: 5000,
-      theme: currentTheme(),
-      convertEol: false,
-    });
-    const fitAddon = new FitAddon();
-    terminal.loadAddon(fitAddon);
-    terminal.open(host.current);
-    const onTheme = () => {
-      terminal.options.theme = currentTheme();
-    };
-    window.addEventListener('omp:theme-changed', onTheme);
+    const hostEl = host.current;
+    if (!hostEl) return;
+    let disposed = false;
+    let module: TerminalModule | null = null;
+    let ghostty: Ghostty | null = null;
+    let mounted: MountedTerminal | null = null;
+    let observer: ResizeObserver | null = null;
+    let stream: AbortController | null = null;
+    let openedCols = 0;
+    let openedRows = 0;
+    const pointer = watchPointerPress(hostEl);
 
-    const controller = new AbortController();
-    setStatus('connecting');
-    setMessage(null);
-
-    void (async () => {
-      fitAddon.fit();
-      const outcome = await openRpc.call({
-        mount: props.mount,
-        cols: Math.max(20, terminal.cols),
-        rows: Math.max(5, terminal.rows),
-      });
-      if (controller.signal.aborted) return;
-      if (!outcome.ok) {
-        setStatus('error');
-        setMessage(outcome.error.message);
+    const fitAndAnnounce = (): void => {
+      if (disposed || !mounted) return;
+      try {
+        mounted.fit.fit();
+      } catch {
         return;
       }
-      const value = outcome.value as { sessionId: string }; // this plugin's own server shape
-      session.current = value.sessionId;
-      setStatus('open');
-      terminal.onData((data) => {
+      const id = session.current;
+      if (!id) return;
+      const { cols, rows } = mounted.term;
+      if (cols === openedCols && rows === openedRows) return;
+      openedCols = cols;
+      openedRows = rows;
+      void resizeRpc.call({ sessionId: id, cols, rows });
+    };
+
+    const createTerminal = (cols?: number, rows?: number): MountedTerminal | null => {
+      if (disposed || !module || !ghostty) return null;
+      const term = new module.Terminal({
+        cols,
+        rows,
+        fontFamily: TERMINAL_FONT_FAMILY,
+        fontSize: TERMINAL_FONT_SIZE,
+        cursorBlink: true,
+        cursorStyle: 'block',
+        scrollback: TERMINAL_SCROLLBACK_BYTES,
+        theme: currentTerminalTheme(),
+        convertEol: false,
+        smoothScrollDuration: 0,
+        ghostty,
+      });
+      term.open(hostEl);
+      // The WASM allocator reuses pages; clear before the first replay lands.
+      term.clear();
+      const fit = new module.FitAddon();
+      term.loadAddon(fit);
+      term.onData((data) => {
         const id = session.current;
         if (id) void writeRpc.call({ sessionId: id, data });
       });
-      await readTerminalStream(
-        routeUrl(props.pluginId, ROUTES.terminal, { sessionId: value.sessionId }),
+      return { term, fit };
+    };
+
+    const onCopy = (event: ClipboardEvent): void => {
+      const selection = mounted?.term.getSelection() ?? '';
+      if (!selection) return;
+      event.preventDefault();
+      if (event.clipboardData) event.clipboardData.setData('text/plain', selection);
+    };
+
+    const startStream = (id: string, target: Terminal): void => {
+      stream?.abort();
+      const controller = new AbortController();
+      stream = controller;
+      void readTerminalStream(
+        routeUrl(props.pluginId, ROUTES.terminal, { sessionId: id }),
         controller.signal,
         {
-          onChunk: (bytes) => terminal.write(bytes),
+          onChunk: (bytes) => {
+            if (controller.signal.aborted || disposed || mounted?.term !== target) return;
+            if (bytes.byteLength === 0) return;
+            holdAcrossWrite(target, pointer, () => target.write(bytes));
+          },
           onClose: () => {
+            if (controller.signal.aborted || disposed) return;
             setStatus('closed');
             setMessage('The shell session ended.');
           },
           onError: (reason) => {
+            if (controller.signal.aborted || disposed) return;
             setStatus('error');
             setMessage(reason);
           },
         },
       );
-    })();
+    };
 
-    const observer = new ResizeObserver(() => {
-      if (!host.current) return;
+    const rebuild = (): void => {
+      if (disposed || !module || !ghostty || !mounted) return;
+      const cols = mounted.term.cols;
+      const rows = mounted.term.rows;
+      stream?.abort();
+      stream = null;
+      // ANSI colors resolve at terminal creation, so a theme switch rebuilds;
+      // the new SSE subscription replays the shell's backlog into it.
+      disposeTerminal(mounted);
+      mounted = createTerminal(cols, rows);
+      if (!mounted) return;
+      const id = session.current;
+      if (id) startStream(id, mounted.term);
+      fitAndAnnounce();
+    };
+
+    const win = globalThis.window;
+    win.addEventListener('omp:theme-changed', rebuild);
+    hostEl.addEventListener('copy', onCopy);
+
+    void (async () => {
+      setStatus('connecting');
+      setMessage(null);
       try {
-        fitAddon.fit();
-      } catch {
+        // Static import cannot work: ghostty-web carries its WASM as embedded base64,
+        // so it must stay out of the SSHFS panel's initial load until a terminal opens.
+        module = await import('ghostty-web');
+        ghostty = await module.Ghostty.load();
+      } catch (error) {
+        if (disposed) return;
+        setStatus('error');
+        setMessage(error instanceof Error ? error.message : String(error));
         return;
       }
-      const id = session.current;
-      if (id) void resizeRpc.call({ sessionId: id, cols: terminal.cols, rows: terminal.rows });
-    });
-    observer.observe(host.current);
+      if (disposed) return;
+      mounted = createTerminal();
+      if (!mounted) return;
+      try {
+        mounted.fit.fit();
+      } catch {}
+      observer = new ResizeObserver(() => fitAndAnnounce());
+      observer.observe(hostEl);
+
+      const cols = Math.max(20, mounted.term.cols);
+      const rows = Math.max(5, mounted.term.rows);
+      const outcome = await openRpc.call({ mount: props.mount, cols, rows });
+      if (disposed) {
+        if (outcome.ok) {
+          // The server's terminal_open reply is this plugin's own shape.
+          const opened = outcome.value as { sessionId: string };
+          void closeRpc.call({ sessionId: opened.sessionId });
+        }
+        return;
+      }
+      if (!outcome.ok) {
+        setStatus('error');
+        setMessage(outcome.error.message);
+        return;
+      }
+      const value = outcome.value as { sessionId: string };
+      session.current = value.sessionId;
+      openedCols = cols;
+      openedRows = rows;
+      setStatus('open');
+      if (mounted) {
+        startStream(value.sessionId, mounted.term);
+        fitAndAnnounce();
+      }
+    })();
 
     return () => {
-      observer.disconnect();
-      controller.abort();
-      win.removeEventListener('omp:theme-changed', onTheme);
+      disposed = true;
+      win.removeEventListener('omp:theme-changed', rebuild);
+      hostEl.removeEventListener('copy', onCopy);
+      pointer.stop();
+      observer?.disconnect();
+      stream?.abort();
       const id = session.current;
       session.current = null;
       if (id) void closeRpc.call({ sessionId: id });
-      terminal.dispose();
+      disposeTerminal(mounted);
+      mounted = null;
     };
   }, [props.pluginId, props.mount, generation]);
 
@@ -157,7 +254,7 @@ export function TerminalView(props: TerminalViewProps) {
           Reconnect
         </Button>
       </div>
-      <div ref={host} class="min-h-0 flex-1 overflow-hidden bg-paper px-1.5 py-1" />
+      <div ref={host} class="sshfs-terminal relative min-h-0 flex-1 overflow-hidden bg-paper px-1.5 py-1" />
     </div>
   );
 }
